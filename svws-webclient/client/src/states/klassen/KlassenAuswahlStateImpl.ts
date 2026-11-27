@@ -4,6 +4,7 @@ import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMin
 import type { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
 import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenStatistikGesamt";
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
@@ -29,6 +30,7 @@ import { SchuelerStatusFilter } from "../SchuelerStatusFilter";
 import { schuleStateImpl } from "../SchuleStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
 import { api } from "~/router/Api";
+import { routeKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { routeLehrer } from "~/router/apps/lehrer/RouteLehrer";
 import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { RouteManager } from "~/router/RouteManager";
@@ -292,6 +294,9 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		await RouteManager.doRoute(routeLehrer.getRoute({ id: eintrag.id }));
 	};
 
+	gotoKlasse = async (eintrag: KlassenStatistikGesamt | KlassenListeEintrag) => {
+		await RouteManager.doRoute(routeKlassen.getRoute({ id: eintrag.id }));
+	};
 }
 
 export const klassenAuswahlStateImpl = new KlassenAuswahlStateImpl();

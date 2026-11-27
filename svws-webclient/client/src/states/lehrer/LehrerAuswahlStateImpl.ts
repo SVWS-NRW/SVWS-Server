@@ -18,6 +18,8 @@ import type { GenericAuswahlReactiveState } from "../GenericAuswahlStateImpl";
 import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
 import { api } from "~/router/Api";
+import { routeLehrer } from "~/router/apps/lehrer/RouteLehrer";
+import { RouteManager } from "~/router/RouteManager";
 
 import { LehrerAuswahlFilter } from "./LehrerAuswahlFilter";
 import type { LehrerAuswahlState } from "./LehrerAuswahlState";
@@ -234,7 +236,9 @@ export class LehrerAuswahlStateImpl extends GenericAuswahlStateImpl<LehrerListeE
 		return result;
 	};
 
-
+	gotoLehrer = async (eintrag: LehrerListeEintrag) => {
+		await RouteManager.doRoute(routeLehrer.getRoute({ id: eintrag.id }));
+	};
 
 	public async loadPersonaldaten(): Promise<void> {
 		if (!this.stammdaten.hasDaten) {

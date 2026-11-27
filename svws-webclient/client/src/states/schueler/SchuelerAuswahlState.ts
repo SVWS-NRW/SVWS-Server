@@ -1,6 +1,7 @@
 import type { InjectionKey } from "vue";
 
 import type { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
+import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { SchuelerNeu } from "@core/asd/data/schueler/SchuelerNeu";
 import type { SchuelerStammdaten } from "@core/asd/data/schueler/SchuelerStammdaten";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
@@ -140,6 +141,7 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 
 	unloadSchulbesuchsdaten(): Promise<void>;
 
+	gotoSchueler(eintrag: SchuelerListeEintrag | Schueler): Promise<void>;
 }
 
 export const SchuelerAuswahlStateKey: InjectionKey<SchuelerAuswahlState> = Symbol('SchuelerAuswahlState');

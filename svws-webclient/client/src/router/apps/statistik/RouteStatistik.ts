@@ -9,7 +9,8 @@ import type { TabData } from "@ui/ui/nav/TabManager";
 
 import type { RouteApp } from "../RouteApp";
 import type { StatistikAppProps } from "~/components/statistik/StatistikAppProps";
-import { api } from "~/router/Api";
+import type { RouteStateInterface } from "~/router/RouteData";
+import { RouteData } from "~/router/RouteData";
 import { RouteManager } from "~/router/RouteManager";
 import { RouteNode } from "~/router/RouteNode";
 import { beschaeftigungsartenStateImpl } from "~/states/kataloge/BeschaeftigungsartenStateImpl";
@@ -31,7 +32,6 @@ import { telefonartenStateImpl } from "~/states/kataloge/TelefonartenStateImpl";
 import { vermerkartenStateImpl } from "~/states/kataloge/VermerkartenStateImpl";
 import { statistikStateImpl } from "~/states/statistik/StatistikStateImpl";
 
-import { RouteDataStatistik } from "./RouteDataStatistik";
 import { routeStatistikKlassen } from "./RouteStatistikKlassen";
 import { routeStatistikKurse } from "./RouteStatistikKurse";
 import { routeStatistikLehrer } from "./RouteStatistikLehrer";
@@ -41,7 +41,15 @@ import { routeStatistikZusatzerhebungen } from "./RouteStatistikZusatzerhebungen
 
 const StatistikApp = () => import("~/components/statistik/StatistikApp.vue");
 
-export class RouteStatistik extends RouteNode<RouteDataStatistik, RouteApp> {
+export class RouteDataStatistik extends RouteData<RouteStateInterface> {
+
+	public constructor() {
+		super({ view: routeStatistikUebersicht });
+	}
+
+}
+
+export class RouteStatistik extends RouteNode<any, RouteApp> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.ADMIN], "statistik", "statistik", StatistikApp, new RouteDataStatistik());

@@ -2,6 +2,7 @@
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import type { KursStatistikGesamt } from "@core/asd/data/statistik/KursStatistikGesamt";
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
@@ -28,6 +29,7 @@ import type { GenericAuswahlReactiveState } from "../GenericAuswahlStateImpl";
 import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import { SchuelerStatusFilter } from "../SchuelerStatusFilter";
 import { api } from "~/router/Api";
+import { routeKurse } from "~/router/apps/kurse/RouteKurse";
 import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { RouteManager } from "~/router/RouteManager";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
@@ -230,6 +232,9 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 		await RouteManager.doRoute(routeSchueler.getRoute({ id: eintrag.id }));
 	};
 
+	gotoKurs = async (eintrag: KursStatistikGesamt) => {
+		await RouteManager.doRoute(routeKurse.getRoute({ id: eintrag.id }));
+	};
 }
 
 export const kurseAuswahlStateImpl = new KurseAuswahlStateImpl();

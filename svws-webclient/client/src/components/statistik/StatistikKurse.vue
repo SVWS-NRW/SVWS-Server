@@ -37,9 +37,9 @@
 			</template>
 		</ui-table-grid>
 		<div v-if="kurseAuswahlState.idSelected !== null" class="flex min-w-0 flex-1 flex-col">
-			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="gotoKurs(kurseAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ kurseAuswahlState.selected.kuerzel }}</div>
+			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="kurseAuswahlState.gotoKurs(kurseAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ kurseAuswahlState.selected.kuerzel }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
-				<kurs-daten v-bind="$props" v-if="tabManager.tab.name === 'UF'" />
+				<kurs-daten v-bind="$props" v-if="tabManager.tab.name === 'UF'" :zeige-alles="false" />
 			</svws-ui-tab-bar>
 		</div>
 	</div>
@@ -61,11 +61,8 @@
 
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 
-	import type { StatistikKurseProps } from './StatistikKurseProps';
-
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 
-	const props = defineProps<StatistikKurseProps>();
 	const statistikState = useStatistikState();
 	const kurseAuswahlState = useKurseAuswahlState();
 

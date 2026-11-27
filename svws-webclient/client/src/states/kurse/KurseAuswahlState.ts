@@ -3,6 +3,7 @@ import { type InjectionKey } from "vue";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import type { KursStatistikGesamt } from "@core/asd/data/statistik/KursStatistikGesamt";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
@@ -87,6 +88,8 @@ export interface KurseAuswahlState extends GenericAuswahlState<KursDaten, KursDa
 	 * @returns eine leere Promise
 	 */
 	gotoSchueler(eintrag: Schueler): Promise<void>;
+
+	gotoKurs(eintrag: KursStatistikGesamt): Promise<void>;
 
 }
 

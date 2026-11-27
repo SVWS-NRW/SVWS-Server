@@ -101,7 +101,7 @@
 				<ui-select label="Übergangsempfehlung Jg. 5"
 					:manager="grundschuleUebergangsempfehlungManager"
 					v-model="model.idUebergangsempfehlungGrundschule.value"
-					:readonly />
+					:readonly statistics />
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
 

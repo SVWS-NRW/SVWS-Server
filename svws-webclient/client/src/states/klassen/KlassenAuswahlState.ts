@@ -5,6 +5,7 @@ import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMin
 import type { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
 import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenStatistikGesamt";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
@@ -124,11 +125,20 @@ export interface KlassenAuswahlState extends GenericAuswahlState<KlassenListeEin
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Lehrers
 	 *
-	 * @param eintrag   der Lehrer, zu dme geroutet werden soll
+	 * @param eintrag   der Lehrer, zu dem geroutet werden soll
 	 *
 	 * @returns eine leere Promise
 	 */
 	gotoLehrer(eintrag: LehrerListeEintrag): Promise<void>;
+
+	/**
+	 * Triggert das Routing zu den Daten der übergebenen Klasse
+	 *
+	 * @param eintrag   die Klasse, zu der geroutet werden soll
+	 *
+	 * @returns eine leere Promise
+	 */
+	gotoKlasse(eintrag: KlassenStatistikGesamt | KlassenListeEintrag): Promise<void>;
 
 }
 

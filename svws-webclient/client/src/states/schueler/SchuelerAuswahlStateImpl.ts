@@ -1,6 +1,7 @@
 
 import type { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
+import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { SchuelerNeu } from "@core/asd/data/schueler/SchuelerNeu";
 import type { SchuelerStammdaten } from "@core/asd/data/schueler/SchuelerStammdaten";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
@@ -30,6 +31,8 @@ import type { GenericAuswahlReactiveState } from "../GenericAuswahlStateImpl";
 import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
 import { api } from "~/router/Api";
+import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
+import { RouteManager } from "~/router/RouteManager";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 import { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
@@ -261,6 +264,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		return result;
 	};
 
+	gotoSchueler = async (eintrag: SchuelerListeEintrag | Schueler) => {
+		await RouteManager.doRoute(routeSchueler.getRoute({ id: eintrag.id }));
+	};
 
 	public async loadSchulbesuchsdaten(): Promise<void> {
 		if (!this.stammdaten.hasDaten) {

@@ -64,6 +64,7 @@ export interface LehrerAuswahlState extends GenericAuswahlState<LehrerListeEintr
 
 	unloadPersonaldaten(): Promise<void>;
 
+	gotoLehrer(eintrag: LehrerListeEintrag): Promise<void>;
 }
 
 export const LehrerAuswahlStateKey: InjectionKey<LehrerAuswahlState> = Symbol('LehrerAuswahlState');

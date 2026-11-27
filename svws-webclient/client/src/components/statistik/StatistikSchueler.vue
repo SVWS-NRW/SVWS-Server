@@ -37,10 +37,10 @@
 			</template>
 		</ui-table-grid>
 		<div v-if="schuelerAuswahlState.idSelected !== null" class="flex min-w-0 flex-1 flex-col">
-			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="gotoSchueler(schuelerAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
+			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="schuelerAuswahlState.gotoSchueler(schuelerAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
-				<schueler-individualdaten v-if="tabManager.tab.name === 'SS'"
-					:zeige-alles="false" />
+				<schueler-individualdaten v-if="tabManager.tab.name === 'SS'" :zeige-alles="false" />
+				<schueler-schulbesuch v-if="tabManager.tab.name === 'SB'" />
 			</svws-ui-tab-bar>
 		</div>
 	</div>
@@ -64,12 +64,7 @@
 
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	import type { StatistikSchuelerProps } from "./StatistikSchuelerProps";
-
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
-
-	const props = defineProps<StatistikSchuelerProps>();
-
 
 	function getIconClass(fehler: ValidatorFehlerart) {
 		return {
@@ -156,6 +151,7 @@
 
 	const tabs = [
 		{ name: "SS", text: "Stammdaten" },
+		{ name: "SB", text: "Schulbesuch" },
 	];
 
 	const tabManager = new TabManager(tabs, tabs[0], async () => void 0);
