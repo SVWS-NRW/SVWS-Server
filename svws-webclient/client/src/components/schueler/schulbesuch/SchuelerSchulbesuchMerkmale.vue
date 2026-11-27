@@ -61,31 +61,25 @@
 
 	import { SchuelerSchulbesuchMerkmal } from "@core/asd/data/schueler/SchuelerSchulbesuchMerkmal";
 	import type { Merkmal } from "@core/core/data/schule/Merkmal";
-	import { ArrayList } from "@core/java/util/ArrayList";
-	import type { List } from "@core/java/util/List";
 	import { useMerkmaleState } from "@ui/states/kataloge/MerkmaleState";
 	import type { DataTableColumn } from "@ui/types";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
-	import type { SchuelerSchulbesuchManager } from "@ui/ui/manager/schueler/SchuelerSchulbesuchManager";
 
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 	import { formatToLocalDate } from "~/utils/date";
 
 	import { SchuelerSchulbesuchMerkmaleModelProxy } from "./modelProxy/SchuelerSchulbesuchMerkmaleModelProxy";
 
 	const props = defineProps<{
-		manager: () => SchuelerSchulbesuchManager;
-		getMerkmale: () => List<SchuelerSchulbesuchMerkmal>;
-		addMerkmal: (data: Partial<SchuelerSchulbesuchMerkmal>) => Promise<void>;
-		patchMerkmal: (data: Partial<SchuelerSchulbesuchMerkmal>) => Promise<void>;
-		deleteMerkmale: (idsEintraege: List<number>) => Promise<void>;
 		updateKompetenz: boolean;
 	}>();
 
+	const schuelerAuswahlState = useSchuelerAuswahlState();
 	const merkmaleState = useMerkmaleState();
 
 	const selectedEntries = ref<SchuelerSchulbesuchMerkmal[]>([]);
 	let model = new SchuelerSchulbesuchMerkmaleModelProxy(() => new SchuelerSchulbesuchMerkmal());
-	const entries = computed(() => [...props.getMerkmale()]);
+	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.manager.daten.merkmale]);
 
 	const merkmalManager = new SelectManager<Merkmal>({
 		options: computed(() => merkmaleState.merkmale.list),
@@ -97,7 +91,7 @@
 
 	function addEntry() {
 		resetData();
-		model.proxy.idSchueler = props.manager().idSchueler;
+		model.proxy.idSchueler = schuelerAuswahlState.schulbesuchsdaten.manager.idSchueler;
 		setMode(Mode.ADD);
 		openModal();
 	}
@@ -114,20 +108,16 @@
 		if (selectedEntries.value.length === 0) {
 			return;
 		}
-		const ids = new ArrayList<number>();
-		for (const s of selectedEntries.value) {
-			ids.add(s.id);
-		}
-		await props.deleteMerkmale(ids);
+		await schuelerAuswahlState.schulbesuchsdaten.merkmale.remove(selectedEntries.value);
 		selectedEntries.value = [];
 	}
 
 	async function sendRequest() {
 		if (currentMode.value === Mode.ADD) {
-			await props.addMerkmal(model.proxy);
+			await schuelerAuswahlState.schulbesuchsdaten.merkmale.add(model.proxy);
 		}
 		if (currentMode.value === Mode.PATCH) {
-			await props.patchMerkmal(model.proxy);
+			await schuelerAuswahlState.schulbesuchsdaten.merkmale.patch(model.data, model.proxy);
 		}
 		enterDefaultMode();
 	}

@@ -26,8 +26,8 @@
 				v-model="model.vorherigeSchule.value"
 				:readonly />
 			<svws-ui-button type="transparent" class="min-w-fit"
-				@click="goToSchule(manager().daten.idVorherigeSchule ?? -1)"
-				:disabled="manager().daten.idVorherigeSchule === null">
+				@click="schuelerAuswahlState.schulbesuchsdaten.goToSchule(schuelerAuswahlState.schulbesuchsdaten.manager.daten.idVorherigeSchule ?? -1)"
+				:disabled="schuelerAuswahlState.schulbesuchsdaten.manager.daten.idVorherigeSchule === null">
 				<span class="icon i-ri-link" />Zur Schule
 			</svws-ui-button>
 		</div>
@@ -117,16 +117,15 @@
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
-	import type { SchuelerSchulbesuchManager } from "@ui/ui/manager/schueler/SchuelerSchulbesuchManager";
 
 	import type { SchuelerSchulbesuchModelProxy } from "~/components/schueler/schulbesuch/modelProxy/SchuelerSchulbesuchModelProxy";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 	const props = defineProps<{
-		manager: () => SchuelerSchulbesuchManager;
-		goToSchule: (idSchule: number) => Promise<void>;
 		model: SchuelerSchulbesuchModelProxy;
 		readonly: boolean;
 	}>();
+	const schuelerAuswahlState = useSchuelerAuswahlState();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 	const entlassgruendeState = useEntlassgruendeState();
@@ -134,7 +133,7 @@
 
 	const updateKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
 	const disabled = computed(() => !updateKompetenz.value);
-	const schuljahr = computed(() => props.manager().schuljahr);
+	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr);
 	const PRAEFIX_SCHULNUMMER_NRW = "1";
 	const PRAEFIX_SCHULNUMMER_SONSTIGE = "9";
 
@@ -175,7 +174,7 @@
 	);
 	const keineSchuleAusgewaehlt = computed(() => props.model.proxy.idVorherigeSchule === null);
 
-	watch(() => props.manager().daten.id, () => {
+	watch(() => schuelerAuswahlState.schulbesuchsdaten.manager.daten.id, () => {
 		schulauswahlMode.value = null;
 	});
 

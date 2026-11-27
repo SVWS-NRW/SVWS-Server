@@ -38,7 +38,6 @@ import { useEntlassgruendeState } from "@ui/states/kataloge/EntlassgruendeState"
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
 import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 import { useKindergaertenState } from "@ui/states/kataloge/KindergaertenState";
-import type { SchuelerSchulbesuchManager } from "@ui/ui/manager/schueler/SchuelerSchulbesuchManager";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 

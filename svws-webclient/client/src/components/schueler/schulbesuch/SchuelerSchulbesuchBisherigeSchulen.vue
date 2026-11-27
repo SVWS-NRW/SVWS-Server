@@ -109,27 +109,23 @@
 	import type { DataTableColumn } from "@ui/types";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
-	import type { SchuelerSchulbesuchManager } from "@ui/ui/manager/schueler/SchuelerSchulbesuchManager";
 
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 	import { formatToLocalDate } from "~/utils/date";
 
 	import { SchuelerSchulbesuchSchuleModelProxy } from "./modelProxy/SchuelerSchulbesuchSchuleModelProxy";
 
 	const props = defineProps<{
-		manager: () => SchuelerSchulbesuchManager;
-		getBisherigeSchulen: () => List<SchuelerSchulbesuchSchule>;
-		addBisherigeSchule: (data: Partial<SchuelerSchulbesuchSchule>) => Promise<void>;
-		patchBisherigeSchule: (data: Partial<SchuelerSchulbesuchSchule>) => Promise<void>;
-		deleteBisherigeSchulen: (idsEintraege: List<number>) => Promise<void>;
 		updateKompetenz: boolean;
 	}>();
 
+	const schuelerAuswahlState = useSchuelerAuswahlState();
 	const entlassgruendeState = useEntlassgruendeState();
 	const herkunftschulenState = useHerkunftschulenState();
 
 	const selectedEntries = ref<SchuelerSchulbesuchSchule[]>([]);
-	let model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => props.manager());
-	const entries = computed(() => [...props.getBisherigeSchulen()]);
+	let model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.manager);
+	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.manager.daten.bisherBesuchteSchulen]);
 
 	const bezeichnungSchulformModal = computed<string>(() => Schulform.data().getEintragByID(model.schule.value?.idSchulform ?? -1)?.text ?? '');
 	const schuljahrDatumVon = computed<number>(() => (model.proxy.datumVon === null) ? -1 : Number(model.proxy.datumVon.substring(0, 4)));
@@ -189,7 +185,7 @@
 
 	function addEntry() {
 		resetData();
-		model.proxy.idSchueler = props.manager().idSchueler;
+		model.proxy.idSchueler = schuelerAuswahlState.schulbesuchsdaten.manager.idSchueler;
 		setMode(Mode.ADD);
 		openModal();
 	}
@@ -210,16 +206,16 @@
 		for (const s of selectedEntries.value) {
 			ids.add(s.id);
 		}
-		await props.deleteBisherigeSchulen(ids);
+		await schuelerAuswahlState.schulbesuchsdaten.schulen.remove(selectedEntries.value);
 		selectedEntries.value = [];
 	}
 
 	async function sendRequest() {
 		if (currentMode.value === Mode.ADD) {
-			await props.addBisherigeSchule(model.proxy);
+			await schuelerAuswahlState.schulbesuchsdaten.schulen.add(model.proxy);
 		}
 		if (currentMode.value === Mode.PATCH) {
-			await props.patchBisherigeSchule(model.proxy);
+			await schuelerAuswahlState.schulbesuchsdaten.schulen.patch(model.data, model.proxy);
 		}
 		enterDefaultMode();
 	}
@@ -250,7 +246,7 @@
 	}
 
 	function bezeichnungSchulgliederung(schule: SchuelerSchulbesuchSchule): string {
-		return Schulgliederung.data().getWertBySchluessel(schule.schluesselSchulgliederung ?? '')?.daten(props.manager().schuljahr)?.text ?? '-';
+		return Schulgliederung.data().getWertBySchluessel(schule.schluesselSchulgliederung ?? '')?.daten(schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr)?.text ?? '-';
 	}
 
 	function bezeichnungEntlassgrund(schule: SchuelerSchulbesuchSchule): string {
@@ -287,7 +283,7 @@
 	// --- util ---
 
 	function resetData() {
-		model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => props.manager());
+		model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.manager);
 	}
 
 </script>

@@ -17,6 +17,7 @@ import type { AuswahlStateMitStundenplaenen } from "../AuswahlStateMitStundenpla
 import type { GenericAuswahlState } from "../GenericAuswahlState";
 
 import type { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
+import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 import type { SchuelerStammdatenState } from "./SchuelerStammdatenState";
 
 /**
@@ -101,6 +102,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get stammdaten(): SchuelerStammdatenState;
 
 	/**
+	 * Gibt den State für die Schulbesuche der Schüler zurück.
+	 *
+	 * @returns der State für die Schulbesuche
+	 */
+	get schulbesuchsdaten(): SchuelerSchulbesuchState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -122,6 +130,15 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns die Information, ob die Berechtigung vorliegt mit einem Log, falls dies nicht der Fall ist
 	 */
 	deleteCheck(): [boolean, List<string>];
+
+	/**
+	 * Lädt die Schulbesuchsdaten des ausgewählten Schuelers.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadSchulbesuchsdaten(): Promise<void>;
+
+	unloadSchulbesuchsdaten(): Promise<void>;
 
 }
 

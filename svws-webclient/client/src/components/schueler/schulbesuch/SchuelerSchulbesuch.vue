@@ -15,7 +15,7 @@
 			</svws-ui-content-card>
 			<div />
 		</template>
-		<schulbesuch-vorherige-schule :manager :go-to-schule :model :readonly />
+		<schulbesuch-vorherige-schule :model :readonly />
 		<!-- Entlassung von eigener Schule !-->
 		<svws-ui-content-card title="Entlassung von eigener Schule">
 			<svws-ui-input-wrapper :grid="2">
@@ -48,13 +48,13 @@
 			<template #actions>
 				<svws-ui-checkbox v-if="serverState.hasDev"
 					v-model="wechselBevorstehend"
-					:indeterminate="manager().daten.wechselBestaetigtAufnehmendeSchule === null"
+					:indeterminate="schuelerAuswahlState.schulbesuchsdaten.manager.daten.wechselBestaetigtAufnehmendeSchule === null"
 					disabled :readonly>
 					<!-- Disabled, solange keine Backend-Funktionalität für den Schulwechsel implementiert ist. -->
 					Wechsel bevorstehend
 				</svws-ui-checkbox>
 				<svws-ui-checkbox v-model="model.proxy.wechselBestaetigtAufnehmendeSchule"
-					:indeterminate="manager().daten.wechselBestaetigtAufnehmendeSchule === null"
+					:indeterminate="schuelerAuswahlState.schulbesuchsdaten.manager.daten.wechselBestaetigtAufnehmendeSchule === null"
 					focus-class-content :readonly>
 					Aufnahme bestätigt
 				</svws-ui-checkbox>
@@ -65,8 +65,8 @@
 					v-model="model.idAufnehmendeSchule.value"
 					:readonly />
 				<svws-ui-button type="transparent"
-					@click="goToSchule(manager().daten.idAufnehmendeSchule ?? -1)"
-					:disabled="manager().daten.idAufnehmendeSchule === null"
+					@click="schuelerAuswahlState.schulbesuchsdaten.goToSchule(schuelerAuswahlState.schulbesuchsdaten.manager.daten.idAufnehmendeSchule ?? -1)"
+					:disabled="schuelerAuswahlState.schulbesuchsdaten.manager.daten.idAufnehmendeSchule === null"
 					class="self-end"
 					:readonly>
 					<span class="icon i-ri-link" /> Zur Schule
@@ -127,18 +127,8 @@
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
 		<div v-else />
-		<schueler-schulbesuch-merkmale :manager
-			:get-merkmale="() => props.manager().daten.merkmale"
-			:add-merkmal
-			:patch-merkmal
-			:delete-merkmale
-			:update-kompetenz />
-		<schueler-schulbesuch-bisherige-schulen :manager
-			:get-bisherige-schulen="() => props.manager().daten.bisherBesuchteSchulen"
-			:add-bisherige-schule
-			:patch-bisherige-schule
-			:delete-bisherige-schulen
-			:update-kompetenz />
+		<schueler-schulbesuch-merkmale :update-kompetenz />
+		<schueler-schulbesuch-bisherige-schulen :update-kompetenz />
 	</div>
 </template>
 
@@ -167,10 +157,9 @@
 
 	import { SchuelerSchulbesuchModelProxy } from "~/components/schueler/schulbesuch/modelProxy/SchuelerSchulbesuchModelProxy";
 	import SchulbesuchVorherigeSchule from "~/components/schueler/schulbesuch/SchulbesuchVorherigeSchule.vue";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	import type { SchuelerSchulbesuchProps } from './SchuelerSchulbesuchProps';
-
-	const props = defineProps<SchuelerSchulbesuchProps>();
+	const schuelerAuswahlState = useSchuelerAuswahlState();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 	const serverState = useServerState();
@@ -181,11 +170,11 @@
 	const updateKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
 	const readonly = computed(() => !updateKompetenz.value);
 	const model = new SchuelerSchulbesuchModelProxy(
-		() => props.manager().daten,
-		() => props.manager().schuljahr,
-		(data) => props.patch(props.manager().daten.id, data)
+		() => schuelerAuswahlState.schulbesuchsdaten.manager.daten,
+		() => schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr,
+		(data) => schuelerAuswahlState.schulbesuchsdaten.patch(data)
 	);
-	const schuljahr = computed(() => props.manager().schuljahr);
+	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr);
 
 	const schuleHatPrimarstufe = computed(
 		() => [Schulform.G, Schulform.FW, Schulform.WF, Schulform.GM, Schulform.KS, Schulform.S, Schulform.GE, Schulform.V].includes(schuleState.schulform));
