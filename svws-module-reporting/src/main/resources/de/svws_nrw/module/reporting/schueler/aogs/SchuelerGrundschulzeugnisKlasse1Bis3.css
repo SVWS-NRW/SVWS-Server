@@ -326,6 +326,11 @@ body {
 	overflow: hidden;
 }
 
+/* Der Blocksatz ist eine Option der Vorlage. Die doppelte Klasse setzt sich gegen ta-lt der Fachbemerkungen durch. */
+.freitext.blocksatz {
+	text-align: justify;
+}
+
 /* Begrenzung einzelner Freitexte auf eine Zeilenzahl (Zeilenhöhe 4.5mm). */
 .max-zeilen-8 {
 	max-height: 36mm;

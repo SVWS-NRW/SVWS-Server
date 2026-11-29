@@ -87,6 +87,31 @@ class TestReportingParameterBuilder {
 	}
 
 	@Test
+	void testOptionsParameterUebernimmtGueltigeOptionUndOptionen() {
+		final List<ReportingReportvorlageParameterGruppe> soll = List.of(gruppe("G", true, optionsParam()));
+		final List<ReportingReportvorlageParameterGruppe> ergebnis =
+				builder.kombiniereParameterGruppen(soll, new HashMap<>(), Map.of("noten", "alsBlock"), new HashSet<>(), null);
+		assertEquals("alsBlock", flach(ergebnis).get("noten"));
+		assertEquals(3, ergebnis.get(0).reportvorlageParameter.get(0).optionen.size(), "Die Optionen müssen im Ergebnis erhalten bleiben.");
+	}
+
+	@Test
+	void testWertAusserhalbDerOptionenWirdVerworfen() {
+		final List<ReportingReportvorlageParameterGruppe> soll = List.of(gruppe("G", true, optionsParam()));
+		final List<ReportingReportvorlageParameterGruppe> ergebnis =
+				builder.kombiniereParameterGruppen(soll, Map.of("noten", "true"), Map.of("noten", "irgendwas"), new HashSet<>(), null);
+		assertEquals("keine", flach(ergebnis).get("noten"), "Werte außerhalb der Optionen müssen auf jeder Ebene verworfen werden.");
+	}
+
+	@Test
+	void testGespeicherteOptionGiltOhneUebermitteltenWert() {
+		final List<ReportingReportvorlageParameterGruppe> soll = List.of(gruppe("G", true, optionsParam()));
+		final List<ReportingReportvorlageParameterGruppe> ergebnis =
+				builder.kombiniereParameterGruppen(soll, Map.of("noten", "beimFach"), new HashMap<>(), new HashSet<>(), null);
+		assertEquals("beimFach", flach(ergebnis).get("noten"));
+	}
+
+	@Test
 	void testBereitsVergebeneNamenWerdenUebersprungen() {
 		final List<ReportingReportvorlageParameterGruppe> soll = List.of(gruppe("G", true, boolParam("a", true), boolParam("b", false)));
 		final Set<String> vergebeneNamen = new HashSet<>(Set.of("a"));
@@ -501,6 +526,13 @@ class TestReportingParameterBuilder {
 	private static ReportingReportvorlageParameterGruppe gruppe(final String name, final boolean sichtbar,
 			final ReportingReportvorlageParameter... parameter) {
 		return ReportingReportvorlageUtils.erzeugeReportingvorlageParameterGruppe(name, "", sichtbar, 1, List.of(parameter));
+	}
+
+	private static ReportingReportvorlageParameter optionsParam() {
+		return ReportingReportvorlageUtils.erzeugeOptionsParameter("noten", "Noten", "keine", List.of(
+				ReportingReportvorlageUtils.erzeugeOption("keine", "keine Noten"),
+				ReportingReportvorlageUtils.erzeugeOption("beimFach", "Noten beim Fach"),
+				ReportingReportvorlageUtils.erzeugeOption("alsBlock", "Noten als Block")), true, 1);
 	}
 
 	private static ReportingReportvorlageParameter boolParam(final String name, final boolean wert) {

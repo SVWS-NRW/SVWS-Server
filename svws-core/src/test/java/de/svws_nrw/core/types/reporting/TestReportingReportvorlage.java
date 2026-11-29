@@ -297,6 +297,40 @@ class TestReportingReportvorlage {
 		assertTrue(verstoesse.isEmpty(), "Diese Vorlagen an Lehrkräfte lassen die private E-Mail-Adresse zu: " + verstoesse);
 	}
 
+	/**
+	 * Jeder Optionsparameter einer Vorlage nutzt die UI-Komponente SELECT und hat als Vorgabe eine seiner Optionen, sonst erhält das Template ohne
+	 * Auswahl einen unbekannten Wert. Die Werte sind eindeutig und mindestens zwei Zeichen lang, weil OGNL ein einzelnes Zeichen als Character liest.
+	 */
+	@Test
+	void testOptionsParameterHabenGueltigeOptionen() {
+		final List<String> verstoesse = new ArrayList<>();
+		for (final ReportingReportvorlage reportvorlage : ReportingReportvorlage.values()) {
+			for (final ReportingReportvorlageParameterGruppe gruppe : reportvorlage.getReportingParameter().reportvorlageParameterGruppen) {
+				for (final ReportingReportvorlageParameter parameter : gruppe.reportvorlageParameter) {
+					final boolean istSelect = parameter.uiKomponentenTyp == ReportingUIKomponentenTyp.SELECT.getId();
+					if (!istSelect && parameter.optionen.isEmpty()) {
+						continue;
+					}
+					final List<String> werte = parameter.optionen.stream().map(o -> o.wert).toList();
+					final String ort = reportvorlage.name() + "." + parameter.name;
+					if (!istSelect) {
+						verstoesse.add(ort + ": Optionen ohne UI-Komponente SELECT");
+					}
+					if (werte.isEmpty() || !werte.contains(parameter.wert)) {
+						verstoesse.add(ort + ": Vorgabe '" + parameter.wert + "' ist keine Option");
+					}
+					if (Set.copyOf(werte).size() != werte.size()) {
+						verstoesse.add(ort + ": Optionswerte nicht eindeutig");
+					}
+					if (werte.stream().anyMatch(w -> w.length() < 2)) {
+						verstoesse.add(ort + ": Optionswert mit weniger als zwei Zeichen");
+					}
+				}
+			}
+		}
+		assertTrue(verstoesse.isEmpty(), "Ungültige Optionsparameter:\n" + String.join("\n", verstoesse));
+	}
+
 	/** Die Suche nach einer Nutzung liefert genau die Vorlagen, die diese Nutzung nennen. */
 	@Test
 	void testGetByUiNutzungLiefertGenauDieVorlagenMitDieserNutzung() {

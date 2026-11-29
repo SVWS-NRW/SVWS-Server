@@ -177,6 +177,11 @@ body {
 	overflow: hidden;
 }
 
+/* Die Vorlage bietet Blocksatz als Option für alle Freitexte. */
+.freitext.blocksatz {
+	text-align: justify;
+}
+
 /* Die oberen Freitexte sind zusätzlich begrenzt, damit sie die Abschnitte darunter nicht aus dem Bereich schieben. */
 .max-zeilen-8 {
 	max-height: 36mm;

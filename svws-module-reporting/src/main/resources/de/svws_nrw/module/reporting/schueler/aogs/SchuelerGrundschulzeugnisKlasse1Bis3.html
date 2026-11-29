@@ -8,12 +8,13 @@
 		<title></title>
 	</head>
 
-	<body th:with="mitNoten = ${VorlageParameter.get('mitNoten')},
-				   notenAlsBlock = ${VorlageParameter.get('notenAlsBlock')},
-				   fbOhneUmbruch = ${VorlageParameter.get('fbOhneUmbruch')},
-				   mitFachbemerkungen = ${VorlageParameter.get('mitFachbemerkungen')},
-				   mitAnkreuzkompetenzen = ${VorlageParameter.get('mitAnkreuzkompetenzen')},
-				   akOhneUmbruch = ${VorlageParameter.get('akOhneUmbruch')},
+	<body th:with="klasseTextausrichtung = ${'blocksatz'.equals(VorlageParameter.get('textausrichtung')) ? 'blocksatz' : ''},
+				   mitNoten = ${'beimFach'.equals(VorlageParameter.get('noten')) || 'alsBlock'.equals(VorlageParameter.get('noten'))},
+				   notenAlsBlock = ${'alsBlock'.equals(VorlageParameter.get('noten'))},
+				   fbOhneUmbruch = ${'ohneUmbruch'.equals(VorlageParameter.get('fachbemerkungen'))},
+				   mitFachbemerkungen = ${'mitUmbruch'.equals(VorlageParameter.get('fachbemerkungen')) || 'ohneUmbruch'.equals(VorlageParameter.get('fachbemerkungen'))},
+				   mitAnkreuzkompetenzen = ${'mitUmbruch'.equals(VorlageParameter.get('ankreuzkompetenzen')) || 'ohneUmbruch'.equals(VorlageParameter.get('ankreuzkompetenzen'))},
+				   akOhneUmbruch = ${'ohneUmbruch'.equals(VorlageParameter.get('ankreuzkompetenzen'))},
 				   broschuerendruck = ${VorlageParameter.get('broschuerendruck')},
 				   mitSchullogo = ${VorlageParameter.get('mitSchullogo')},
 				   mitSchultraegerlogo = ${VorlageParameter.get('mitSchultraegerlogo')},
@@ -390,7 +391,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungDeutsch.ankreuzkompetenzen()}, ${fnDeutsch})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen && leistungDeutschFB}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungDeutsch.textFachbezogeneLernentwicklung()}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungDeutsch.textFachbezogeneLernentwicklung()}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -421,7 +422,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungSprachgebrauch.ankreuzkompetenzen()}, ${fnSprachgebrauch})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungSprachgebrauchFB ? leistungSprachgebrauch.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungSprachgebrauchFB ? leistungSprachgebrauch.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -452,7 +453,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungLesen.ankreuzkompetenzen()}, ${fnLesen})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungLesenFB ? leistungLesen.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungLesenFB ? leistungLesen.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -483,7 +484,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungRechtschreibung.ankreuzkompetenzen()}, ${fnRechtschreibung})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungRechtschreibungFB ? leistungRechtschreibung.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungRechtschreibungFB ? leistungRechtschreibung.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -515,7 +516,7 @@
 														<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungDGS.ankreuzkompetenzen()}, ${fnDGS})}"></div></td>
 													</tr>
 													<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-														<td colspan="2" class="freitext ta-lt" th:text="${leistungDGSFB ? leistungDGS.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+														<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungDGSFB ? leistungDGS.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 													</tr>
 												</tbody>
 											</table>
@@ -547,7 +548,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungMathematik.ankreuzkompetenzen()}, ${fnMathematik})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungMathematikFB ? leistungMathematik.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungMathematikFB ? leistungMathematik.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -578,7 +579,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungSachunterricht.ankreuzkompetenzen()}, ${fnSachunterricht})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungSachunterrichtFB ? leistungSachunterricht.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungSachunterrichtFB ? leistungSachunterricht.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -610,7 +611,7 @@
 														<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungEnglisch.ankreuzkompetenzen()}, ${fnEnglisch})}"></div></td>
 													</tr>
 													<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-														<td colspan="2" class="freitext ta-lt" th:text="${leistungEnglischFB ? leistungEnglisch.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+														<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungEnglischFB ? leistungEnglisch.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 													</tr>
 												</tbody>
 											</table>
@@ -642,7 +643,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungKunst.ankreuzkompetenzen()}, ${fnKunst})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungKunstFB ? leistungKunst.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungKunstFB ? leistungKunst.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -673,7 +674,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungMusik.ankreuzkompetenzen()}, ${fnMusik})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungMusikFB ? leistungMusik.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungMusikFB ? leistungMusik.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -704,7 +705,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungReligion.ankreuzkompetenzen()}, ${fnReligion})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungReligionFB ? leistungReligion.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungReligionFB ? leistungReligion.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -735,7 +736,7 @@
 													<td colspan="2" class="mp-0"><div th:replace="~{::akTabelle(${leistungSport.ankreuzkompetenzen()}, ${fnSport})}"></div></td>
 												</tr>
 												<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-													<td colspan="2" class="freitext ta-lt" th:text="${leistungSportFB ? leistungSport.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
+													<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistungSportFB ? leistungSport.textFachbezogeneLernentwicklung() : ''}">Bemerkung</td>
 												</tr>
 											</tbody>
 										</table>
@@ -755,7 +756,7 @@
 							<th:block th:if="${akASV}">
 								<div th:replace="~{::akTabelle(${lernabschnitt.ankreuzkompetenzenASV()}, ${fnASV})}"></div>
 							</th:block>
-							<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisASVText())}" class="freitext max-zeilen-15" th:text="${lernabschnitt.zeugnisASVText()}"></div>
+							<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisASVText())}" class="freitext max-zeilen-15" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.zeugnisASVText()}"></div>
 							<div th:if="${!(lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisASVText())) && !akASV}" class="f-ital">- keine -</div>
 						</div>
 
@@ -823,7 +824,7 @@
 								</td>
 							</tr>
 							<tr th:if="${mitFachbemerkungen}" th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-								<td colspan="2" class="freitext ta-lt" th:text="${leistung.textFachbezogeneLernentwicklung()}">Bemerkung</td>
+								<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistung.textFachbezogeneLernentwicklung()}">Bemerkung</td>
 							</tr>
 						</tbody>
 					</table>
@@ -853,7 +854,7 @@
 									</td>
 								</tr>
 								<tr th:classappend="${fbOhneUmbruch ? 'fach-als-block' : 'fach-umbrechbar'}">
-									<td colspan="2" class="freitext ta-lt" th:text="${leistung.textFachbezogeneLernentwicklung()}">Bemerkung</td>
+									<td colspan="2" class="freitext ta-lt" th:classappend="${klasseTextausrichtung}" th:text="${leistung.textFachbezogeneLernentwicklung()}">Bemerkung</td>
 								</tr>
 							</tbody>
 						</table>
@@ -924,9 +925,8 @@
 							</div>
 
 							<div class="einzug m-t-2">
-								<div class="m-b-2 f-9" th:if="${mitTerminElternsprechtag && terminElternsprechtag != null && !terminElternsprechtag.datum().isEmpty()}"
-									 th:text="${'Elternsprechtag am ' + #convert.toDateDELong(terminElternsprechtag.datum())
-											   + (terminElternsprechtag.uhrzeit().isEmpty() ? '' : ' um ' + terminElternsprechtag.uhrzeit() + ' Uhr')}">Elternsprechtag am 15. Juni 2026 um 18:00 Uhr</div>
+								<div class="m-b-2 f-9" th:if="${mitTerminElternsprechtag && terminElternsprechtag != null && !terminElternsprechtag.isEmpty()}"
+									 th:text="${'Elternsprechtag am ' + #convert.toDateDELong(terminElternsprechtag)}">Elternsprechtag am 15. Juni 2026</div>
 								<div class="m-b-2 f-9" th:if="${mitTerminWiederbeginnUnterricht && terminWiederbeginnUnterricht != null && !terminWiederbeginnUnterricht.datum().isEmpty()}"
 									 th:text="${'Wiederbeginn des Unterrichts am ' + #convert.toDateDELong(terminWiederbeginnUnterricht.datum())
 											   + (terminWiederbeginnUnterricht.uhrzeit().isEmpty() ? '' : ' um ' + terminWiederbeginnUnterricht.uhrzeit() + ' Uhr')}">Wiederbeginn des Unterrichts am 1. September 2026 um 08:00 Uhr</div>
@@ -964,12 +964,12 @@
 						<div class="abschnitt zeugnis-abschnittstitel-container">
 							<span class="f-bold">Angaben zum außerunterrichtlichen Engagement</span><sup class="fussnote-verweis" th:text="${akGedruckt ? '3)' : '2)'}">2)</sup>
 						</div>
-						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisAUEText())}" class="freitext" th:text="${lernabschnitt.zeugnisAUEText()}"></div>
+						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisAUEText())}" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.zeugnisAUEText()}"></div>
 						<div th:unless="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisAUEText())}" class="f-ital">- keine -</div>
 
 						<!-- Bemerkungen -->
 						<div class="abschnitt abschnitt-folge f-bold zeugnis-abschnittstitel-container">Bemerkungen</div>
-						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisBemerkungText())}" class="freitext max-zeilen-8" th:text="${lernabschnitt.zeugnisBemerkungText()}"></div>
+						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisBemerkungText())}" class="freitext max-zeilen-8" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.zeugnisBemerkungText()}"></div>
 						<div th:unless="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisBemerkungText())}" class="f-ital">- keine -</div>
 
 						<!-- Versetzungsvermerk (Anlage zu Nr. 6.1 VVzAO-GS): nur im 2. Halbjahr. Der Freitext der Schule hat Vorrang vor dem Satz aus dem
@@ -982,14 +982,14 @@
 										   vermerkSchluessel = ${bereich + '-' + lernabschnitt.versetzungsvermerkKuerzel()},
 										   vermerkFreitext = ${lernabschnitt.versetzungsentscheidungText()}">
 							<div class="abschnitt abschnitt-folge f-bold zeugnis-abschnittstitel-container">Versetzungsvermerk</div>
-							<div th:if="${!vermerkFreitext.isEmpty()}" class="freitext" th:text="${vermerkFreitext}">Freitext zur Versetzung</div>
+							<div th:if="${!vermerkFreitext.isEmpty()}" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${vermerkFreitext}">Freitext zur Versetzung</div>
 							<th:block th:if="${vermerkFreitext.isEmpty()}" th:switch="${vermerkSchluessel}">
-								<div th:case="'EP-BE'" class="freitext" th:text="${schueler.vorname() + ' verbleibt in der Schuleingangsphase.'}">Mia verbleibt in der Schuleingangsphase.</div>
-								<div th:case="'EP-V'" class="freitext" th:text="${schueler.vorname() + ' wird in die Klasse 3 versetzt.'}">Mia wird in die Klasse 3 versetzt.</div>
-								<div th:case="'K3-V'" class="freitext" th:text="${schueler.vorname() + ' wird in die Klasse 4 versetzt.'}">Mia wird in die Klasse 4 versetzt.</div>
-								<div th:case="'K3-VV'" class="freitext" th:text="${schueler.vorname() + ' wird in die Klasse 5 vorversetzt.'}">Mia wird in die Klasse 5 vorversetzt.</div>
-								<div th:case="'K3-FR'" class="freitext" th:text="${schueler.vorname() + ' tritt freiwillig in die Klasse 2 zurück.'}">Mia tritt freiwillig in die Klasse 2 zurück.</div>
-								<div th:case="'K3-N'" class="freitext" th:text="${schueler.vorname() + ' wird nicht versetzt.'}">Mia wird nicht versetzt.</div>
+								<div th:case="'EP-BE'" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${schueler.vorname() + ' verbleibt in der Schuleingangsphase.'}">Mia verbleibt in der Schuleingangsphase.</div>
+								<div th:case="'EP-V'" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${schueler.vorname() + ' wird in die Klasse 3 versetzt.'}">Mia wird in die Klasse 3 versetzt.</div>
+								<div th:case="'K3-V'" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${schueler.vorname() + ' wird in die Klasse 4 versetzt.'}">Mia wird in die Klasse 4 versetzt.</div>
+								<div th:case="'K3-VV'" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${schueler.vorname() + ' wird in die Klasse 5 vorversetzt.'}">Mia wird in die Klasse 5 vorversetzt.</div>
+								<div th:case="'K3-FR'" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${schueler.vorname() + ' tritt freiwillig in die Klasse 2 zurück.'}">Mia tritt freiwillig in die Klasse 2 zurück.</div>
+								<div th:case="'K3-N'" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${schueler.vorname() + ' wird nicht versetzt.'}">Mia wird nicht versetzt.</div>
 								<div th:case="*" class="f-ital">- kein -</div>
 							</th:block>
 						</th:block>

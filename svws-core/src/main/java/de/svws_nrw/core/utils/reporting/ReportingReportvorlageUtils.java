@@ -14,6 +14,7 @@ import de.svws_nrw.core.data.reporting.ReportingFilterKriterium;
 import de.svws_nrw.core.data.reporting.ReportingParameter;
 import de.svws_nrw.core.data.reporting.ReportingReportvorlageParameterGruppe;
 import de.svws_nrw.core.data.reporting.ReportingReportvorlageParameter;
+import de.svws_nrw.core.data.reporting.ReportingReportvorlageParameterOption;
 import de.svws_nrw.core.data.reporting.ReportingSortierungDefinition;
 import de.svws_nrw.core.data.reporting.ReportingSortierungDefinitionGruppe;
 import de.svws_nrw.core.types.PersonalTyp;
@@ -265,6 +266,44 @@ public final class ReportingReportvorlageUtils {
 		parameter.uiErforderlicherServerMode = serverModeText(uiErforderlicherServerMode);
 		parameter.uiErforderlicheKompetenzen = kompetenzIds(uiErforderlicheKompetenzen);
 		return parameter;
+	}
+
+	/**
+	 * Erstellt einen Optionsparameter, den die UI als Select anzeigt. Der Wert ist immer der Wert einer der Optionen; andere Werte verwirft der
+	 * Server beim Aufbau der Parameter.
+	 *
+	 * @param name            Name des Parameters
+	 * @param bezeichnung     Bezeichnung des Parameters
+	 * @param wert            Wert des Parameters; muss der Wert einer der Optionen sein
+	 * @param optionen        die wählbaren Optionen in der Reihenfolge der Anzeige
+	 * @param uiIstSichtbar   Gibt an, ob der Parameter in der UI sichtbar sein soll
+	 * @param uiAnzahlSpalten Anzahl der Spalten für die UI-Komponente
+	 *
+	 * @return Ein ReportingReportvorlageParameter-Objekt mit den angegebenen Eigenschaften
+	 */
+	public static @NotNull ReportingReportvorlageParameter erzeugeOptionsParameter(final @NotNull String name, final @NotNull String bezeichnung,
+			final @NotNull String wert, final @NotNull List<ReportingReportvorlageParameterOption> optionen, final boolean uiIstSichtbar,
+			final int uiAnzahlSpalten) {
+		final ReportingReportvorlageParameter parameter = erzeugeVorlageParameter(name, bezeichnung, ReportingReportvorlageParameterTyp.STRING, wert,
+				uiIstSichtbar, ReportingUIKomponentenTyp.SELECT, uiAnzahlSpalten);
+		parameter.optionen = new ArrayList<>(optionen);
+		return parameter;
+	}
+
+	/**
+	 * Erstellt eine Option für einen Optionsparameter. Der Wert sollte mindestens zwei Zeichen lang sein, weil OGNL ein einzelnes Zeichen in
+	 * einfachen Anführungszeichen als Character und nicht als String liest.
+	 *
+	 * @param wert        der Wert der Option, wie ihn das HTML-Template erhält
+	 * @param bezeichnung die Bezeichnung der Option in der UI
+	 *
+	 * @return die Option
+	 */
+	public static @NotNull ReportingReportvorlageParameterOption erzeugeOption(final @NotNull String wert, final @NotNull String bezeichnung) {
+		final ReportingReportvorlageParameterOption option = new ReportingReportvorlageParameterOption();
+		option.wert = wert;
+		option.bezeichnung = bezeichnung;
+		return option;
 	}
 
 	/**
@@ -669,6 +708,11 @@ public final class ReportingReportvorlageUtils {
 			vpCopy.bezeichnung = vp.bezeichnung;
 			vpCopy.typ = vp.typ;
 			vpCopy.wert = vp.wert;
+			if (vp.optionen != null) {
+				for (final ReportingReportvorlageParameterOption option : vp.optionen) {
+					vpCopy.optionen.add(erzeugeOption(option.wert, option.bezeichnung));
+				}
+			}
 			vpCopy.uiIstSichtbar = vp.uiIstSichtbar;
 			vpCopy.uiKomponentenTyp = vp.uiKomponentenTyp;
 			vpCopy.uiAnzahlSpalten = vp.uiAnzahlSpalten;

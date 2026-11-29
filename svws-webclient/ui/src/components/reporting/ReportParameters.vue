@@ -37,7 +37,17 @@
 								<template v-for="vp in gruppe.reportvorlageParameter" :key="vp.name">
 									<div v-if="reportingState.istParameterSichtbar(gruppe, vp)"
 										:class="[vp.uiAnzahlSpalten === 0 ? 'col-span-1' : vp.uiAnzahlSpalten > 6 ? 'col-span-6' : `col-span-${vp.uiAnzahlSpalten}`, { 'opacity-50': !reportingState.istParameterAktiv(gruppe, vp) }]">
-										<component :is="inputComponent(vp)" v-model="parameterWert(vp).value" :name="vp.name" :disabled="!reportingState.istParameterAktiv(gruppe, vp)" :placeholder="vp.bezeichnung" :type="getInputType(vp.typ)">
+										<div v-if="istOptionsParameter(vp)" class="flex items-center gap-1">
+											<ui-select class="flex-1 min-w-0" :label="vp.bezeichnung" :manager="mapSelectManagerOptionen.get(vp.name)" :disabled="!reportingState.istParameterAktiv(gruppe, vp)"
+												:removable="false" :model-value="gewaehlteOption(vp)" @update:model-value="option => setzeOption(vp, option)" />
+											<svws-ui-tooltip v-if="!reportingState.istParameterAktiv(gruppe, vp)">
+												<span class="icon i-ri-information-line" />
+												<template #content>
+													{{ parameterBerechtigungText(gruppe, vp) }}
+												</template>
+											</svws-ui-tooltip>
+										</div>
+										<component v-else :is="inputComponent(vp)" v-model="parameterWert(vp).value" :name="vp.name" :disabled="!reportingState.istParameterAktiv(gruppe, vp)" :placeholder="vp.bezeichnung" :type="getInputType(vp.typ)">
 											<label :for="vp.name"> {{ vp.bezeichnung }} </label>
 											<svws-ui-tooltip v-if="!reportingState.istParameterAktiv(gruppe, vp)">
 												<span class="icon i-ri-information-line" />
@@ -54,37 +64,39 @@
 					<div class="text-left" />
 					<div v-if="sortierungGruppen.length > 0" class="border-2 border-ui-25 rounded-md p-2 my-2 col-span-full">
 						<div class="font-bold mb-2">Sortierung</div>
-						<div class="flex items-center gap-x-4 gap-y-2">
+						<div class="flex flex-col gap-y-2">
 							<template v-for="gruppe of sortierungGruppen" :key="gruppe.bezeichnung">
-								<span>{{ gruppe.bezeichnung }}</span>
-								<ui-select :manager="mapSelectManagerSortierung.get(gruppe.bezeichnung)" :disabled="!reportingState.istAktiv(gruppe)"
-									:model-value="gruppe.sortierungDefinitionen.isEmpty() ? undefined : gruppe.sortierungDefinitionen.get(0)"
-									@update:model-value="v => v instanceof ReportingSortierungDefinition ? gruppe.sortierungDefinitionen = ListUtils.create1(v) : gruppe.sortierungDefinitionen.clear()" />
-								<svws-ui-tooltip v-if="!reportingState.istAktiv(gruppe)">
-									<span class="icon i-ri-information-line" />
-									<template #content>
-										{{ gruppeBerechtigungText(gruppe) }}
-									</template>
-								</svws-ui-tooltip>
+								<div class="flex items-center gap-1">
+									<ui-select class="flex-1 min-w-0" :label="gruppe.bezeichnung" :manager="mapSelectManagerSortierung.get(gruppe.bezeichnung)" :disabled="!reportingState.istAktiv(gruppe)"
+										:model-value="gruppe.sortierungDefinitionen.isEmpty() ? undefined : gruppe.sortierungDefinitionen.get(0)"
+										@update:model-value="v => v instanceof ReportingSortierungDefinition ? gruppe.sortierungDefinitionen = ListUtils.create1(v) : gruppe.sortierungDefinitionen.clear()" />
+									<svws-ui-tooltip v-if="!reportingState.istAktiv(gruppe)">
+										<span class="icon i-ri-information-line" />
+										<template #content>
+											{{ gruppeBerechtigungText(gruppe) }}
+										</template>
+									</svws-ui-tooltip>
+								</div>
 							</template>
 						</div>
 					</div>
 					<div v-if="filterGruppen.length > 0" class="border-2 border-ui-25 rounded-md p-2 my-2 col-span-full">
 						<div class="font-bold mb-2">Filterung</div>
-						<div class="flex items-center gap-x-4 gap-y-2">
+						<div class="flex flex-col gap-y-2">
 							<template v-for="gruppe of filterGruppen" :key="gruppe.bezeichnung">
-								<span>{{ gruppe.bezeichnung }}</span>
-								<ui-select-multi v-if="gruppe.uiIstFilterMultiselect" :manager="mapSelectManagerFilter.get(gruppe.bezeichnung)" :disabled="!reportingState.istAktiv(gruppe)" :model-value="gruppe.filterDefinitionen"
-									@update:model-value="v => filterUpdate(v, gruppe.filterDefinitionen)" />
-								<ui-select v-else :manager="mapSelectManagerFilter.get(gruppe.bezeichnung)" :disabled="!reportingState.istAktiv(gruppe)"
-									:model-value="gruppe.filterDefinitionen.isEmpty() ? undefined : gruppe.filterDefinitionen.get(0)"
-									@update:model-value="v => v instanceof ReportingFilterDefinition ? gruppe.filterDefinitionen = ListUtils.create1(v) : gruppe.filterDefinitionen.clear()" />
-								<svws-ui-tooltip v-if="!reportingState.istAktiv(gruppe)">
-									<span class="icon i-ri-information-line" />
-									<template #content>
-										{{ gruppeBerechtigungText(gruppe) }}
-									</template>
-								</svws-ui-tooltip>
+								<div class="flex items-center gap-1">
+									<ui-select-multi v-if="gruppe.uiIstFilterMultiselect" class="flex-1 min-w-0" :label="gruppe.bezeichnung" :manager="mapSelectManagerFilter.get(gruppe.bezeichnung)" :disabled="!reportingState.istAktiv(gruppe)" :model-value="gruppe.filterDefinitionen"
+										@update:model-value="v => filterUpdate(v, gruppe.filterDefinitionen)" />
+									<ui-select v-else class="flex-1 min-w-0" :label="gruppe.bezeichnung" :manager="mapSelectManagerFilter.get(gruppe.bezeichnung)" :disabled="!reportingState.istAktiv(gruppe)"
+										:model-value="gruppe.filterDefinitionen.isEmpty() ? undefined : gruppe.filterDefinitionen.get(0)"
+										@update:model-value="v => v instanceof ReportingFilterDefinition ? gruppe.filterDefinitionen = ListUtils.create1(v) : gruppe.filterDefinitionen.clear()" />
+									<svws-ui-tooltip v-if="!reportingState.istAktiv(gruppe)">
+										<span class="icon i-ri-information-line" />
+										<template #content>
+											{{ gruppeBerechtigungText(gruppe) }}
+										</template>
+									</svws-ui-tooltip>
+								</div>
 							</template>
 						</div>
 					</div>
@@ -191,6 +203,7 @@
 	import { ReportingParameter } from "@core/core/data/reporting/ReportingParameter";
 	import type { ReportingReportvorlageParameter } from "@core/core/data/reporting/ReportingReportvorlageParameter";
 	import type { ReportingReportvorlageParameterGruppe } from "@core/core/data/reporting/ReportingReportvorlageParameterGruppe";
+	import { ReportingReportvorlageParameterOption } from "@core/core/data/reporting/ReportingReportvorlageParameterOption";
 	import { ReportingSortierungDefinition } from "@core/core/data/reporting/ReportingSortierungDefinition";
 	import { ReportingAusgabeformat } from "@core/core/types/reporting/ReportingAusgabeformat";
 	import { ReportingReportvorlage } from "@core/core/types/reporting/ReportingReportvorlage";
@@ -203,7 +216,6 @@
 	import { useReportingState } from "@ui/states/ReportingState";
 	import { useServerState } from "@ui/states/ServerState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
-	import Select from "@ui/ui/controls/select/UiSelect.vue";
 	import Checkbox from "@ui/ui/controls/SvwsUiCheckbox.vue";
 	import InputNumber from "@ui/ui/controls/SvwsUiInputNumber.vue";
 	import TextArea from "@ui/ui/controls/SvwsUiTextareaInput.vue";
@@ -380,7 +392,6 @@
 			const type = ReportingUIKomponentenTyp.getByID(vp.uiKomponentenTyp);
 			switch (type.name()) {
 				case "INPUT":
-				case "SELECT":
 				case "TEXTAREA":
 					return vp.wert;
 				case "NUMBERPICKER":
@@ -394,6 +405,44 @@
 		},
 		set: (value) => vp.wert = value.toString(),
 	});
+
+	/** Ein Optionsparameter erlaubt nur feste Werte und erscheint deshalb als Select statt als freie Eingabe. */
+	function istOptionsParameter(vp: ReportingReportvorlageParameter): boolean {
+		return !vp.optionen.isEmpty();
+	}
+
+	/** Je Optionsparameter ein SelectManager. Die Optionen bleiben unsortiert, weil ihre Reihenfolge aus der Vorlage stammt. */
+	const mapSelectManagerOptionen = computed<Map<string, SelectManager<ReportingReportvorlageParameterOption>>>(() => {
+		const map = new Map<string, SelectManager<ReportingReportvorlageParameterOption>>();
+		for (const gruppe of parameter.value.reportvorlageParameterGruppen) {
+			for (const vp of gruppe.reportvorlageParameter) {
+				if (istOptionsParameter(vp)) {
+					map.set(vp.name, new SelectManager({
+						options: vp.optionen,
+						sort: 'unsorted',
+						selectionDisplayText: (option): string => option.bezeichnung,
+						optionDisplayText: (option): string => option.bezeichnung,
+					}));
+				}
+			}
+		}
+		return map;
+	});
+
+	function gewaehlteOption(vp: ReportingReportvorlageParameter): ReportingReportvorlageParameterOption | null {
+		for (const option of vp.optionen) {
+			if (option.wert === vp.wert) {
+				return option;
+			}
+		}
+		return null;
+	}
+
+	function setzeOption(vp: ReportingReportvorlageParameter, option: unknown): void {
+		if (option instanceof ReportingReportvorlageParameterOption) {
+			vp.wert = option.wert;
+		}
+	}
 
 	const listHauptdaten = computed(() => {
 		const list = new ArrayList<number>();
@@ -420,8 +469,6 @@
 				return Input;
 			case "NUMBERPICKER":
 				return InputNumber;
-			case "SELECT":
-				return Select;
 			case "DATEPICKER":
 				return Input;
 			case "TEXTAREA":

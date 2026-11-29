@@ -8,7 +8,8 @@
 		<title></title>
 	</head>
 
-	<body th:with="mitSchullogo = ${VorlageParameter.get('mitSchullogo')},
+	<body th:with="klasseTextausrichtung = ${'blocksatz'.equals(VorlageParameter.get('textausrichtung')) ? 'blocksatz' : ''},
+				   mitSchullogo = ${VorlageParameter.get('mitSchullogo')},
 				   mitSchultraegerlogo = ${VorlageParameter.get('mitSchultraegerlogo')},
 				   mitBildZeugniskopf = ${VorlageParameter.get('mitBildZeugniskopf')},
 				   mitTextZeugniskopf = ${VorlageParameter.get('mitTextZeugniskopf')},
@@ -304,14 +305,14 @@
 						<div class="abschnitt abschnitt-folge">
 							<span class="f-bold">Angaben zum Arbeits- und Sozialverhalten</span><sup class="m-l-1">1)</sup>
 						</div>
-						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisASVText())}" class="freitext max-zeilen-15" th:text="${lernabschnitt.zeugnisASVText()}"></div>
+						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisASVText())}" class="freitext max-zeilen-15" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.zeugnisASVText()}"></div>
 						<div th:unless="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisASVText())}" class="f-ital">- keine -</div>
 
 						<!-- außerunterrichtlichen Engagement -->
 						<div class="abschnitt abschnitt-folge">
 							<span class="f-bold">Angaben zum außerunterrichtlichen Engagement</span><sup class="m-l-1">2)</sup>
 						</div>
-						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisAUEText())}" class="freitext" th:text="${lernabschnitt.zeugnisAUEText()}"></div>
+						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisAUEText())}" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.zeugnisAUEText()}"></div>
 						<div th:unless="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisAUEText())}" class="f-ital">- keine -</div>
 
 					</div>
@@ -335,7 +336,7 @@
 						<div class="abschnitt abschnitt-bemerkungen f-bold">
 							Bemerkungen
 						</div>
-						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisBemerkungText())}" class="freitext max-zeilen-8" th:text="${lernabschnitt.zeugnisBemerkungText()}"></div>
+						<div th:if="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisBemerkungText())}" class="freitext max-zeilen-8" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.zeugnisBemerkungText()}"></div>
 						<div th:unless="${lernabschnitt != null && !#strings.isEmpty(lernabschnitt.zeugnisBemerkungText())}" class="f-ital">- keine -</div>
 
 						<!-- Empfehlung zur Schulform im ersten Halbjahr -->
@@ -367,7 +368,7 @@
 							<div class="abschnitt m-t-4 f-bold">
 								Begründung für die Empfehlung für die weitere Schullaufbahn
 							</div>
-							<div th:if="${!#strings.isEmpty(lernabschnitt.uebergangsempfehlungText())}" class="freitext" th:text="${lernabschnitt.uebergangsempfehlungText()}"></div>
+							<div th:if="${!#strings.isEmpty(lernabschnitt.uebergangsempfehlungText())}" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${lernabschnitt.uebergangsempfehlungText()}"></div>
 							<div th:unless="${!#strings.isEmpty(lernabschnitt.uebergangsempfehlungText())}" class="f-ital">- keine -</div>
 						</th:block>
 
@@ -378,7 +379,7 @@
 							<div class="abschnitt m-t-2 f-bold">
 								Versetzungsvermerk
 							</div>
-							<div th:unless="${#strings.isEmpty(versetzungstext)}" th:text="${versetzungstext}"></div>
+							<div th:unless="${#strings.isEmpty(versetzungstext)}" class="freitext" th:classappend="${klasseTextausrichtung}" th:text="${versetzungstext}"></div>
 							<div th:if="${#strings.isEmpty(versetzungstext)}" class="f-ital">- kein -</div>
 						</th:block>
 					</div>
@@ -441,8 +442,8 @@
 						</div>
 
 						<div class="einzug m-t-2">
-							<div class="m-b-2 f-9" th:if="${mitTerminElternsprechtag && terminElternsprechtag != null && !terminElternsprechtag.istLeer()}"
-								 th:text="${'Elternsprechtag am ' + #convert.toDateDELong(terminElternsprechtag.datum()) + ' um ' + terminElternsprechtag.uhrzeit() + ' Uhr'}">Elternsprechtag am 15. Juni 2026 um 18:00 Uhr</div>
+							<div class="m-b-2 f-9" th:if="${mitTerminElternsprechtag && terminElternsprechtag != null && !terminElternsprechtag.isEmpty()}"
+								 th:text="${'Elternsprechtag am ' + #convert.toDateDELong(terminElternsprechtag)}">Elternsprechtag am 15. Juni 2026</div>
 							<div class="m-b-2 f-9" th:if="${mitTerminWiederbeginnUnterricht && terminWiederbeginnUnterricht != null && !terminWiederbeginnUnterricht.istLeer()}"
 								 th:text="${'Wiederbeginn des Unterrichts am ' + #convert.toDateDELong(terminWiederbeginnUnterricht.datum()) + ' um ' + terminWiederbeginnUnterricht.uhrzeit() + ' Uhr'}">Wiederbeginn des Unterrichts am 1. September 2026 um 08:00 Uhr</div>
 						</div>

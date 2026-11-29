@@ -38,6 +38,10 @@ public class ReportingReportvorlageParameter {
 	@Schema(description = "Der Wert des Vorlage-Parameters.")
 	public @NotNull String wert = "";
 
+	/** Die erlaubten Werte eines Optionsparameters. Leer = freie Eingabe gemäß Typ. */
+	@Schema(description = "Die erlaubten Werte eines Optionsparameters. Leer = freie Eingabe gemäß Typ.")
+	public @NotNull List<ReportingReportvorlageParameterOption> optionen = new ArrayList<>();
+
 	/** Gibt an, ob der Parameter in der UI sichtbar sein soll. */
 	@Schema(description = "Gibt an, ob der Parameter in der UI sichtbar sein soll.")
 	public @NotNull boolean uiIstSichtbar = true;

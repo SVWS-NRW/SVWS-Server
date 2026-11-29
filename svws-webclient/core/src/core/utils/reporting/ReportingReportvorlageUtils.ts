@@ -24,6 +24,7 @@ import { ReportingUIKomponentenTyp, cast_de_svws_nrw_core_types_reporting_Report
 import { PersonalTyp } from '../../../core/types/PersonalTyp';
 import { ReportingFilterEintrag } from '../../../core/data/reporting/ReportingFilterEintrag';
 import { ReportingReportvorlageParameterGruppe } from '../../../core/data/reporting/ReportingReportvorlageParameterGruppe';
+import { ReportingReportvorlageParameterOption } from '../../../core/data/reporting/ReportingReportvorlageParameterOption';
 import { Class } from '../../../java/lang/Class';
 import { Arrays } from '../../../java/util/Arrays';
 
@@ -275,6 +276,41 @@ export class ReportingReportvorlageUtils extends JavaObject {
 		} else {
 			throw new Error('invalid method overload');
 		}
+	}
+
+	/**
+	 * Erstellt einen Optionsparameter, den die UI als Select anzeigt. Der Wert ist immer der Wert einer der Optionen; andere Werte verwirft der
+	 * Server beim Aufbau der Parameter.
+	 *
+	 * @param name            Name des Parameters
+	 * @param bezeichnung     Bezeichnung des Parameters
+	 * @param wert            Wert des Parameters; muss der Wert einer der Optionen sein
+	 * @param optionen        die wählbaren Optionen in der Reihenfolge der Anzeige
+	 * @param uiIstSichtbar   Gibt an, ob der Parameter in der UI sichtbar sein soll
+	 * @param uiAnzahlSpalten Anzahl der Spalten für die UI-Komponente
+	 *
+	 * @return Ein ReportingReportvorlageParameter-Objekt mit den angegebenen Eigenschaften
+	 */
+	public static erzeugeOptionsParameter(name: string, bezeichnung: string, wert: string, optionen: List<ReportingReportvorlageParameterOption>, uiIstSichtbar: boolean, uiAnzahlSpalten: number): ReportingReportvorlageParameter {
+		const parameter: ReportingReportvorlageParameter | null = ReportingReportvorlageUtils.erzeugeVorlageParameter(name, bezeichnung, ReportingReportvorlageParameterTyp.STRING, wert, uiIstSichtbar, ReportingUIKomponentenTyp.SELECT, uiAnzahlSpalten);
+		parameter.optionen = new ArrayList(optionen);
+		return parameter;
+	}
+
+	/**
+	 * Erstellt eine Option für einen Optionsparameter. Der Wert sollte mindestens zwei Zeichen lang sein, weil OGNL ein einzelnes Zeichen in
+	 * einfachen Anführungszeichen als Character und nicht als String liest.
+	 *
+	 * @param wert        der Wert der Option, wie ihn das HTML-Template erhält
+	 * @param bezeichnung die Bezeichnung der Option in der UI
+	 *
+	 * @return die Option
+	 */
+	public static erzeugeOption(wert: string, bezeichnung: string): ReportingReportvorlageParameterOption {
+		const option: ReportingReportvorlageParameterOption | null = new ReportingReportvorlageParameterOption();
+		option.wert = wert;
+		option.bezeichnung = bezeichnung;
+		return option;
 	}
 
 	/**
@@ -694,6 +730,11 @@ export class ReportingReportvorlageUtils extends JavaObject {
 			vpCopy.bezeichnung = vp.bezeichnung;
 			vpCopy.typ = vp.typ;
 			vpCopy.wert = vp.wert;
+			if (vp.optionen !== null) {
+				for (const option of vp.optionen) {
+					vpCopy.optionen.add(ReportingReportvorlageUtils.erzeugeOption(option.wert, option.bezeichnung));
+				}
+			}
 			vpCopy.uiIstSichtbar = vp.uiIstSichtbar;
 			vpCopy.uiKomponentenTyp = vp.uiKomponentenTyp;
 			vpCopy.uiAnzahlSpalten = vp.uiAnzahlSpalten;

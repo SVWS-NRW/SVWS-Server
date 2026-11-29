@@ -1,8 +1,9 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
 import { ReportingReportvorlageParameterTyp } from '../../../core/types/reporting/ReportingReportvorlageParameterTyp';
 import { ArrayList } from '../../../java/util/ArrayList';
-import { ReportingUIKomponentenTyp } from '../../../core/types/reporting/ReportingUIKomponentenTyp';
+import { ReportingReportvorlageParameterOption } from '../../../core/data/reporting/ReportingReportvorlageParameterOption';
 import type { List } from '../../../java/util/List';
+import { ReportingUIKomponentenTyp } from '../../../core/types/reporting/ReportingUIKomponentenTyp';
 import { Class } from '../../../java/lang/Class';
 
 export class ReportingReportvorlageParameter extends JavaObject {
@@ -26,6 +27,11 @@ export class ReportingReportvorlageParameter extends JavaObject {
 	 * Der Wert des Vorlage-Parameters.
 	 */
 	public wert: string = "";
+
+	/**
+	 * Die erlaubten Werte eines Optionsparameters. Leer = freie Eingabe gemäß Typ.
+	 */
+	public optionen: List<ReportingReportvorlageParameterOption> = new ArrayList<ReportingReportvorlageParameterOption>();
 
 	/**
 	 * Gibt an, ob der Parameter in der UI sichtbar sein soll.
@@ -85,6 +91,11 @@ export class ReportingReportvorlageParameter extends JavaObject {
 		if (obj.wert === undefined)
 			throw new Error('invalid json format, missing attribute wert');
 		result.wert = obj.wert;
+		if (obj.optionen !== undefined) {
+			for (const elem of obj.optionen) {
+				result.optionen.add(ReportingReportvorlageParameterOption.transpilerFromJSON(JSON.stringify(elem)));
+			}
+		}
 		if (obj.uiIstSichtbar === undefined)
 			throw new Error('invalid json format, missing attribute uiIstSichtbar');
 		result.uiIstSichtbar = obj.uiIstSichtbar;
@@ -111,6 +122,14 @@ export class ReportingReportvorlageParameter extends JavaObject {
 		result += '"bezeichnung" : ' + JSON.stringify(obj.bezeichnung) + ',';
 		result += '"typ" : ' + obj.typ.toString() + ',';
 		result += '"wert" : ' + JSON.stringify(obj.wert) + ',';
+		result += '"optionen" : [ ';
+		for (let i = 0; i < obj.optionen.size(); i++) {
+			const elem = obj.optionen.get(i);
+			result += ReportingReportvorlageParameterOption.transpilerToJSON(elem);
+			if (i < obj.optionen.size() - 1)
+				result += ',';
+		}
+		result += ' ]' + ',';
 		result += '"uiIstSichtbar" : ' + obj.uiIstSichtbar.toString() + ',';
 		result += '"uiKomponentenTyp" : ' + obj.uiKomponentenTyp.toString() + ',';
 		result += '"uiAnzahlSpalten" : ' + obj.uiAnzahlSpalten.toString() + ',';
@@ -141,6 +160,16 @@ export class ReportingReportvorlageParameter extends JavaObject {
 		}
 		if (obj.wert !== undefined) {
 			result += '"wert" : ' + JSON.stringify(obj.wert) + ',';
+		}
+		if (obj.optionen !== undefined) {
+			result += '"optionen" : [ ';
+			for (let i = 0; i < obj.optionen.size(); i++) {
+				const elem = obj.optionen.get(i);
+				result += ReportingReportvorlageParameterOption.transpilerToJSON(elem);
+				if (i < obj.optionen.size() - 1)
+					result += ',';
+			}
+			result += ' ]' + ',';
 		}
 		if (obj.uiIstSichtbar !== undefined) {
 			result += '"uiIstSichtbar" : ' + obj.uiIstSichtbar.toString() + ',';

@@ -341,6 +341,7 @@ public class ReportingParameterBuilder {
 		kombinierterParameter.bezeichnung = sollParameter.bezeichnung;
 		kombinierterParameter.typ = sollParameter.typ;
 		kombinierterParameter.wert = sollParameter.wert;
+		kombinierterParameter.optionen = new ArrayList<>(sollParameter.optionen);
 		kombinierterParameter.uiIstSichtbar = sollParameter.uiIstSichtbar;
 		kombinierterParameter.uiKomponentenTyp = sollParameter.uiKomponentenTyp;
 		kombinierterParameter.uiAnzahlSpalten = sollParameter.uiAnzahlSpalten;
@@ -354,7 +355,8 @@ public class ReportingParameterBuilder {
 
 	/**
 	 * Gibt den überlagernden Wert zurück, wenn dieser nicht null und für den Typ des Parameters konform ist, andernfalls den bisherigen Wert des Parameters.
-	 * Ein nicht typkonformer Wert wird verworfen und protokolliert, sodass der darunter liegende Wert (Config- bzw. Katalog-Ebene) erhalten bleibt.
+	 * Ein nicht typkonformer Wert wird verworfen und protokolliert, sodass der darunter liegende Wert (Config- bzw. Katalog-Ebene) erhalten bleibt. Bei
+	 * einem Optionsparameter gilt dasselbe für einen Wert, der keiner Option entspricht, weil das Template nur die Werte der Optionen kennt.
 	 *
 	 * @param parameter     der Parameter mit dem bisherigen Wert und dem Typ
 	 * @param ueberlagerung der potentiell überlagernde Wert oder null
@@ -368,6 +370,11 @@ public class ReportingParameterBuilder {
 		if (!ReportingVorlageParameterTypisiert.istWertTypkonform(parameter.typ, ueberlagerung)) {
 			this.logger.logLn(LogLevel.INFO, 4, "HINWEIS: Der Wert '" + ueberlagerung + "' des Parameters '" + parameter.name
 					+ "' ist für dessen Typ ungültig und wird verworfen.");
+			return parameter.wert;
+		}
+		if (!parameter.optionen.isEmpty() && parameter.optionen.stream().noneMatch(option -> option.wert.equals(ueberlagerung))) {
+			this.logger.logLn(LogLevel.INFO, 4, "HINWEIS: Der Wert '" + ueberlagerung + "' des Parameters '" + parameter.name
+					+ "' ist keine der Optionen und wird verworfen.");
 			return parameter.wert;
 		}
 		return ueberlagerung;
