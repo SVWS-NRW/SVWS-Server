@@ -7,14 +7,9 @@ image: ${REGISTRY_HOST}/svws-ci/builder:jdk21
 variables:
     GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
-cache: &global_cache
-    key: "$CI_COMMIT_REF_NAME"
-    policy: pull-push
-    paths:
-        - ./**/build
-        - .gradle_user
-        - .gradle
-
+# ---------------------------------------------------------------
+# STAGES
+# ---------------------------------------------------------------
 stages:
     - lint
     - build
@@ -25,6 +20,7 @@ stages:
     - sign
     - publish
     - scheduled
+
 
 # ---------------------------------------------------------------
 # JOB RULES
@@ -69,15 +65,51 @@ stages:
     if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULED_JOB_NAME == "cleanup-sonarqube"'
 
 
-lint:eslint:
+# ---------------------------------------------------------------
+# CACHES
+# ---------------------------------------------------------------
+cache: &global_cache
+    key: "$CI_COMMIT_REF_NAME"
+    policy: pull-push
+    paths:
+        - ./**/build
+        - .gradle_user
+        - .gradle
+
+.npm_cache: &npm_cache
+    key:
+        files:
+            - package-lock.json
+    paths:
+        - .npm/
+
+
+# ---------------------------------------------------------------
+# BASE JOBS
+# ---------------------------------------------------------------
+.node-base:
     image: ${REGISTRY_HOST}/svws-ci/builder:jdk21-node26
+    variables:
+        npm_config_cache: "$CI_PROJECT_DIR/.npm"
+        npm_config_audit: "false"
+        npm_config_fund: "false"
+    cache:
+        - <<: *npm_cache
+          policy: pull
+    before_script:
+        - npm ci --prefer-offline
+
+
+# ---------------------------------------------------------------
+# JOBS
+# ---------------------------------------------------------------
+lint:eslint:
+    extends: .node-base
     stage: lint
     interruptible: true
-    before_script:
-        - apt-get update
-        - apt-get install -y git
-        - rm -rf /var/lib/apt/lists/*
-        - npm ci
+    cache:
+        - <<: *npm_cache
+          policy: pull-push
     script:
         - time echo -e "svws-webclient/admin\nsvws-webclient/client\nsvws-webclient/ui\nsvws-webclient/enmserver\nsvws-webclient/laufbahnplanung" \
             | xargs -P5 -I{} npm --workspace {} run lint
@@ -87,12 +119,14 @@ lint:eslint:
         - *rule_branch
 
 build:
-    image: ${REGISTRY_HOST}/svws-ci/builder:jdk21-node26
+    extends: .node-base
     stage: build
     interruptible: true
     cache:
-        <<: *global_cache
-        policy: pull
+        - <<: *npm_cache
+          policy: pull
+        - <<: *global_cache
+          policy: pull
     variables:
         # Node aus dem Runner Image wird verwendet und nicht erneut heruntergeladen
         USE_SYSTEM_NODE: "1"
@@ -131,6 +165,11 @@ test:integration-tests:
     variables:
         # Node aus dem Test-Runner Image wird verwendet und nicht erneut heruntergeladen
         USE_SYSTEM_NODE: "1"
+        # Gradle ruft über npmPrepare npm install auf; der Download-Cache soll dabei genutzt werden
+        npm_config_cache: "$CI_PROJECT_DIR/.npm"
+        npm_config_prefer_offline: "true"
+        npm_config_audit: "false"
+        npm_config_fund: "false"
     before_script:
         - chmod +x ./deployment/setupVersion.sh
         - ./deployment/setupVersion.sh
@@ -140,8 +179,10 @@ test:integration-tests:
           -x sourcesJar -x transpile
           -x assembleClient -x assembleEnmServer -x doZip
     cache:
-        <<: *global_cache
-        policy: pull
+        - <<: *npm_cache
+          policy: pull
+        - <<: *global_cache
+          policy: pull
     artifacts:
         when: always
         expire_in: "7 days"
