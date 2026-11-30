@@ -1476,28 +1476,37 @@ public final class DBMigrationManager {
 
 	/**
 	 * Prüft die Entitäten der Tabelle "SchuelerFoerderempfehlungen".
-	 * Hierbei wird geprüft, ob Abschnitt existiert. Doppelte Einträge für den gleichen Abschnitt werden auch entfernt.
+	 * Hierbei wird geprüft, ob Schüler und Abschnitt existieren. Zu einem Lernabschnitt sind mehrere Förderempfehlungen zulässig.
+	 * In SchILD 2 sind die Einträge nur über Schuljahr und Abschnitt zugeordnet. Fehlt die Lernabschnitts-ID, so wird der aktuelle
+	 * Lernabschnitt des Schülers in diesem Schuljahresabschnitt verwendet.
 	 *
 	 * @param entities   die Entitäten
 	 *
 	 * @return true, falls die Daten ohne schwerwiegenden Fehler geprüft wurden
 	 */
 	private boolean checkSchuelerFoerderempfehlungen(final List<MigrationDTOSchuelerFoerderempfehlung> entities) {
-		final HashSet<Long> localSchuelerLernabschnittsIDs = new HashSet<>();
 		for (int i = entities.size() - 1; i >= 0; i--) {
 			final MigrationDTOSchuelerFoerderempfehlung daten = entities.get(i);
 			if ((daten.Schueler_ID == null) || (!schuelerIDs.contains(daten.Schueler_ID))) {
 				logger.logLn(LogLevel.ERROR,
 						"Entferne ungültigen Datensatz: Es gibt keinen Schüler mit der ID %d in der Datenbank.".formatted(daten.Schueler_ID));
 				entities.remove(i);
-			} else if ((daten.Abschnitt_ID == null) || (!schuelerLernabschnittsIDs.contains(daten.Abschnitt_ID))) {
+				continue;
+			}
+			if (daten.Abschnitt_ID == null) {
+				daten.Abschnitt_ID = ((daten.Jahr == null) || (daten.Abschnitt == null)) ? null
+						: mapAktuellerLernabschnitt.getOrNull(daten.Schueler_ID, daten.Jahr, daten.Abschnitt);
+				if (daten.Abschnitt_ID == null) {
+					logger.logLn(LogLevel.ERROR,
+							"Entferne ungültigen Datensatz: Es gibt keinen Lernabschnitt des Schülers mit der ID %d im Schuljahresabschnitt %s.%s in der Datenbank."
+									.formatted(daten.Schueler_ID, daten.Jahr, daten.Abschnitt));
+					entities.remove(i);
+					continue;
+				}
+			}
+			if (!schuelerLernabschnittsIDs.contains(daten.Abschnitt_ID)) {
 				logger.logLn(LogLevel.ERROR, strFehlerKeinLernabschnitt.formatted(daten.Abschnitt_ID));
 				entities.remove(i);
-			} else if (localSchuelerLernabschnittsIDs.contains(daten.Abschnitt_ID)) {
-				logger.logLn(LogLevel.ERROR, "Entferne ungültigen Datensatz: Doppelte Lernabschnitt-IDs (%d) sind unzulässig.".formatted(daten.Abschnitt_ID));
-				entities.remove(i);
-			} else {
-				localSchuelerLernabschnittsIDs.add(daten.Abschnitt_ID);
 			}
 		}
 		return true;
