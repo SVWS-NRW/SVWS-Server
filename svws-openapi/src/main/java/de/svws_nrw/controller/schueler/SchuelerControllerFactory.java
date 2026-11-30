@@ -10,6 +10,8 @@ import de.svws_nrw.controller.schueler.leistungsdaten.SchuelerLeistungsdatenCont
 import de.svws_nrw.controller.schueler.leistungsdaten.SchuelerLeistungsdatenControllerImpl;
 import de.svws_nrw.controller.schueler.lernabschnitt.SchuelerLernabschnittController;
 import de.svws_nrw.controller.schueler.lernabschnitt.SchuelerLernabschnittControllerImpl;
+import de.svws_nrw.controller.schueler.lernabschnitt.SchuelerLernabschnittListeController;
+import de.svws_nrw.controller.schueler.lernabschnitt.SchuelerLernabschnittListeControllerImpl;
 import de.svws_nrw.controller.schueler.liste.SchuelerListeEintragController;
 import de.svws_nrw.controller.schueler.liste.SchuelerListeEintragControllerImpl;
 import de.svws_nrw.controller.schueler.liste.SchuelerListeController;
@@ -194,6 +196,15 @@ public final class SchuelerControllerFactory {
 	 */
 	public SchuelerLernabschnittController getSchuelerLernabschnittController() {
 		return new SchuelerLernabschnittControllerImpl(schuelerServiceFactory.getSchuelerLernabschnittService());
+	}
+
+	/**
+	 * Erstellt eine neue SchuelerLernabschnittListeController-Instanz.
+	 *
+	 * @return ein neuer SchuelerLernabschnittListeController mit dem konfigurierten SchuelerLernabschnittListeService
+	 */
+	public SchuelerLernabschnittListeController getSchuelerLernabschnittListeController() {
+		return new SchuelerLernabschnittListeControllerImpl(schuelerServiceFactory.getSchuelerLernabschnittListeService());
 	}
 
 	/**

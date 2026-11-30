@@ -9,6 +9,7 @@ import de.svws_nrw.mapper.schueler.foto.SchuelerFotoMapper;
 import de.svws_nrw.mapper.schueler.kaoa.SchuelerKAoAMapper;
 import de.svws_nrw.mapper.schueler.leistungsdaten.SchuelerLeistungsdatenMapper;
 import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittBemerkungenMapper;
+import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittListeEintragMapper;
 import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittsdatenMapper;
 import de.svws_nrw.mapper.schueler.lernplattform.SchuelerLernplattformMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerBisherigeSchuleMapper;
@@ -37,6 +38,7 @@ import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService
 import de.svws_nrw.service.schueler.liste.SchuelerListeEintragService;
 import de.svws_nrw.service.schueler.liste.SchuelerListeService;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittEpJahre;
+import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittListeService;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittMappingContextLoader;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittService;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenRepos;
@@ -292,6 +294,21 @@ public final class SchuelerServiceFactory {
 				new SchuelerLernabschnittEpJahre(lernabschnittRepository),
 				eigeneSchuleServiceFactory.getSchuleService(),
 				BenutzerServiceFactory.getNewInstance(benutzerRepositoryFactory).getBenutzerKompetenzService()
+		);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des {@link SchuelerLernabschnittListeService}.
+	 *
+	 * @return ein neuer {@code SchuelerLernabschnittListeService} mit allen erforderlichen Abhängigkeiten
+	 */
+	public SchuelerLernabschnittListeService getSchuelerLernabschnittListeService() {
+		return new SchuelerLernabschnittListeService(
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				KlassenRepositoryFactory.getNewInstance().getKlassenRepository(),
+				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
+				SchuelerLernabschnittListeEintragMapper.INSTANCE
 		);
 	}
 

@@ -41,6 +41,7 @@ import de.svws_nrw.service.klassen.KlassenServiceFactory;
 import de.svws_nrw.service.kurse.KursService;
 import de.svws_nrw.service.kurse.KursServiceFactory;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService;
+import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittListeService;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schule.SchuljahresabschnittService;
@@ -250,6 +251,29 @@ class SchuelerServiceFactoryTest {
 		verify(katalogRepositoryFactory).getFachRepository();
 		verify(kurseRepositoryFactory).getKurseRepository();
 		verify(eigeneSchuleServiceFactory).getSchuleService();
+	}
+
+	@Test
+	@DisplayName("getSchuelerLernabschnittListeService | Erstellt den Service und ruft alle benötigten Repositories ab")
+	void getSchuelerLernabschnittListeService_success() {
+		final var schuelerRepository = mock(SchuelerRepository.class);
+		final var lernabschnittRepository = mock(SchuelerLernabschnittRepository.class);
+		final var schuljahresabschnitteRepository = mock(SchuljahresabschnitteRepository.class);
+		final var conn = mock(DBEntityManager.class);
+		when(schuelerRepositoryFactory.getSchuelerRepository()).thenReturn(schuelerRepository);
+		when(schuelerRepositoryFactory.getSchuelerLernabschnittRepository()).thenReturn(lernabschnittRepository);
+		when(eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository()).thenReturn(schuljahresabschnitteRepository);
+
+		try (var dbConnectionProvider = mockStatic(DbConnectionProvider.class)) {
+			dbConnectionProvider.when(DbConnectionProvider::getConnection).thenReturn(conn);
+
+			final var service = factory.getSchuelerLernabschnittListeService();
+
+			assertThat(service).isInstanceOf(SchuelerLernabschnittListeService.class);
+		}
+		verify(schuelerRepositoryFactory).getSchuelerRepository();
+		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
+		verify(eigeneSchuleRepositoryFactory).getSchuljahresabschnitteRepository();
 	}
 
 }

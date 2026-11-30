@@ -231,6 +231,16 @@ class SchuelerControllerFactoryTest {
 	}
 
 	@Test
+	@DisplayName("withReadAccess | getSchuelerLernabschnittListeController gibt einen Controller zurück")
+	void getSchuelerLernabschnittListeController() {
+		final var factory = SchuelerControllerFactory.withReadAccess(request);
+		assertNotNull(factory);
+
+		final var controller = factory.getSchuelerLernabschnittListeController();
+		assertNotNull(controller);
+	}
+
+	@Test
 	@DisplayName("withLeistungsdatenReadAccess | getSchuelerLeistungsdatenController gibt einen Controller zurück")
 	void getSchuelerLeistungsdatenController() {
 		final var factory = SchuelerControllerFactory.withLeistungsdatenReadAccess(request);
