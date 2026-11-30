@@ -76,7 +76,7 @@
 							Nachprüfung erlaubt
 						</svws-ui-checkbox>
 						<svws-ui-checkbox v-model="model.proxy.istSchriftlichZK" :disabled="!hatKompetenzAdd">
-							Schriftliches Fach für ZK
+							Schriftliches Prüfungsfach für ZP10
 						</svws-ui-checkbox>
 						<svws-ui-checkbox v-model="model.proxy.holeAusAltenLernabschnitten" :disabled="!hatKompetenzAdd">
 							Berücksichtigen beim Holen von abgeschlossenen Fächern
