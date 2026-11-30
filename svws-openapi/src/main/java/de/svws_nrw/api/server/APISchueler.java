@@ -252,6 +252,36 @@ public class APISchueler {
 	}
 
 	/**
+	 * Die OpenAPI-Methode für die Abfrage der Stammdaten mehrerer Schüler ohne die Fotos.
+	 *
+	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
+	 * @param ids       eine Liste von Schüler IDs
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Stammdaten der Schüler ohne Fotos
+	 */
+	@POST
+	@GZIP
+	@Path("/stammdaten/ohnefotos")
+	@Operation(summary = "Liefert zu den Schüler IDs die zugehörigen Stammdaten ohne Fotos.",
+			description = "Liest die Stammdaten der Schüler zu der angegebenen IDs aus der Datenbank und liefert diese ohne die Fotos zurück. "
+					+ "Das Feld foto ist dabei immer null. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Stammdaten der Schüler ohne Fotos",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerStammdaten.class))))
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.")
+	public Response getSchuelerStammdatenMultipleOhneFotos(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der Schüler", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory
+				.withReadAccess(request)
+				.getSchuelerStammdatenController()
+				.getListOhneFotos(ids);
+	}
+
+	/**
 	 * Die OpenAPI-Methode für das Hinzufügen eines neuen Schülers mit Lernabschnitt.
 	 *
 	 * @param schema    das Datenbankschema

@@ -31,6 +31,11 @@ public final class SchuelerStammdatenControllerImpl implements SchuelerStammdate
 	}
 
 	@Override
+	public Response getListOhneFotos(final List<Long> ids) {
+		return Responses.ok(service.getListOhneFotos(ids));
+	}
+
+	@Override
 	public Response patch(final long id, final SchuelerStammdatenPatchRequest dto) {
 		BeanValidator.validate(dto);
 		final var patched = service.patch(id, dto);

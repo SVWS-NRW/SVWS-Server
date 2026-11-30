@@ -25,6 +25,14 @@ public interface SchuelerStammdatenController {
 	Response getList(List<Long> ids);
 
 	/**
+	 * Ermittelt die Stammdaten mehrerer Schüler anhand ihrer IDs ohne die Fotos.
+	 *
+	 * @param ids die IDs der Schüler
+	 * @return die Response
+	 */
+	Response getListOhneFotos(List<Long> ids);
+
+	/**
 	 * Führt einen Patch für die Stammdaten eines Schülers aus.
 	 *
 	 * @param id die ID des Schülers

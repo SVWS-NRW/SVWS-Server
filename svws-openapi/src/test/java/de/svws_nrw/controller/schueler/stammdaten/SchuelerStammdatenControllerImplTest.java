@@ -112,6 +112,27 @@ class SchuelerStammdatenControllerImplTest {
 	}
 
 	@Test
+	@DisplayName("getListOhneFotos | Erfolg mit mehreren IDs")
+	void getListOhneFotos_success() {
+		final var ids = List.of(1L, 2L, 3L);
+		final var stammdaten = List.of(
+				mock(SchuelerStammdaten.class),
+				mock(SchuelerStammdaten.class)
+		);
+
+		when(schuelerStammdatenService.getListOhneFotos(ids)).thenReturn(stammdaten);
+
+		assertThat(schuelerStammdatenControllerImpl.getListOhneFotos(ids))
+				.isInstanceOf(Response.class)
+				.hasFieldOrPropertyWithValue("status", Response.Status.OK.getStatusCode())
+				.extracting(Response::getEntity)
+				.isEqualTo(stammdaten);
+
+		verify(schuelerStammdatenService, times(1)).getListOhneFotos(ids);
+		verify(schuelerStammdatenService, never()).getList(ids);
+	}
+
+	@Test
 	@DisplayName("softDelete | Erfolg mit mehreren IDs")
 	void softDelete_success() {
 		final var ids = List.of(1L, 2L, 3L);

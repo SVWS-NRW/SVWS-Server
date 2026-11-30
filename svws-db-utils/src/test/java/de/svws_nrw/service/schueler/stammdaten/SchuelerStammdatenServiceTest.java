@@ -225,6 +225,20 @@ class SchuelerStammdatenServiceTest {
 		assertThat(result).containsExactly(apiModel, apiModel2);
 	}
 
+	@Test
+	@DisplayName("getList - liefert die Fotos mit")
+	void getList_mitFoto() {
+		final var foto = new SchuelerFoto(1L, "base64data");
+		when(repository.findListByIds(List.of(1L))).thenReturn(List.of(entity));
+		when(schuelerFotoService.getBySchuelerIds(List.of(1L))).thenReturn(List.of(foto));
+		stubToApi(apiModel);
+
+		final var result = service.getList(List.of(1L));
+
+		assertThat(result).hasSize(1);
+		assertThat(result.getFirst().foto).isEqualTo("base64data");
+	}
+
 	// =========================================================================
 	// getListOhneFotos
 	// =========================================================================

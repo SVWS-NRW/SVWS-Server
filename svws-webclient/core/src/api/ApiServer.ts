@@ -10185,14 +10185,13 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der GET-Methode getLehrerLernplattformen für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/{id : \d+}/lernplattformen
 	 *
-	 * Liest die Lernplattformen des Lehrers zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Lehrerdaten besitzt.
+	 * Liest die Lernplattformen des Lehrers zu der angegebenen ID aus der Datenbank und liefert diese zurück. Sind dem Lehrer keine Lernplattformen zugeordnet, wird eine leere Liste zurückgegeben. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Lehrerdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lernplattformen des Lehrers
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<LehrerLernplattform>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Lehrerdaten anzusehen.
-	 *   Code 404: Keine Lernplattform für den Lehrer mit der angegebenen ID gefunden
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
@@ -10217,13 +10216,13 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der PATCH-Methode patchLehrerLernplattform für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/{id : \d+}/lernplattformen/{idLernplattform : \d+}
 	 *
-	 * Passt die Einwilligung zu der angegebenen Lehrer- und Einwilligungsart-ID an und speichert das Ergebnis in der Datenbank.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Einwilligungen besitzt.
+	 * Passt die Einwilligungen zu der angegebenen Lehrer- und Lernplattform-ID an und speichert das Ergebnis in der Datenbank. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrerdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich in die Lernplattform integriert.
+	 *   Code 200: Der Patch wurde erfolgreich in die Lernplattform-Zuordnung des Lehrers integriert.
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lernplattform der Lehrer zu ändern.
-	 *   Code 404: Kein Lehrer oder keine Lernplattform der angegebenen Art gefunden.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Lehrerdaten zu ändern.
+	 *   Code 404: Keine Lernplattform-Zuordnung für die angegebene Lehrer- und Lernplattform-ID gefunden.
 	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde. (z.B. eine negative ID)
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -15613,6 +15612,37 @@ export class ApiServer extends BaseApi {
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<SchuelerStammdaten>).map(d => SchuelerStammdaten.transpilerToJSONPatch(d)).join() + "]";
 		const result: string = await super.patchJSONWithResponse(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerStammdaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerStammdaten.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode getSchuelerStammdatenMultipleOhneFotos für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/stammdaten/ohnefotos
+	 *
+	 * Liest die Stammdaten der Schüler zu der angegebenen IDs aus der Datenbank und liefert diese ohne die Fotos zurück. Das Feld foto ist dabei immer null. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Stammdaten der Schüler ohne Fotos
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerStammdaten>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Stammdaten der Schüler ohne Fotos
+	 */
+	public async getSchuelerStammdatenMultipleOhneFotos(data: List<number>, schema: string): Promise<List<SchuelerStammdaten>> {
+		const path = "/db/{schema}/schueler/stammdaten/ohnefotos"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
 		const obj = JSON.parse(result);
 		const ret = new ArrayList<SchuelerStammdaten>();
 		obj.forEach((elem: any) => {
