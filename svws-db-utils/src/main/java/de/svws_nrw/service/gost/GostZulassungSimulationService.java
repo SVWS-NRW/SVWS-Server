@@ -104,12 +104,28 @@ public class GostZulassungSimulationService {
 	 * @return der Stand der Simulation
 	 */
 	private @NotNull GostZulassungSimulation getZulassungSimulation(final long idSchueler) {
-		final DTOGostSchuelerWiederholung wiederholung = aktuellePlanung ? null : gostSchuelerWiederholungRepository.findById(idSchueler).orElse(null);
+		final DTOGostSchuelerWiederholung wiederholung = getWiederholung(idSchueler);
 		if (wiederholung != null) {
 			return leseZulassungSimulation(wiederholung.ZulassungSimulation);
 		}
 		final DTOGostSchueler gostSchueler = gostSchuelerRepository.findById(idSchueler).orElse(null);
 		return leseZulassungSimulation((gostSchueler == null) ? null : gostSchueler.ZulassungSimulation);
+	}
+
+
+	/**
+	 * Gibt die Wiederholung des Schülers zurück, zu der der Stand der Simulation gehört. In der aktuellen Planung und bei einer
+	 * entfallenen Wiederholung gehört er zu den Schülerdaten der Oberstufe.
+	 *
+	 * @param idSchueler   die ID des Schülers
+	 *
+	 * @return die Wiederholung oder null
+	 */
+	private DTOGostSchuelerWiederholung getWiederholung(final long idSchueler) {
+		if (aktuellePlanung || !gostSchuelerService.getMapWiederholungen(List.of(idSchueler)).containsKey(idSchueler)) {
+			return null;
+		}
+		return gostSchuelerWiederholungRepository.findById(idSchueler).orElse(null);
 	}
 
 
@@ -141,7 +157,7 @@ public class GostZulassungSimulationService {
 		} catch (final JsonProcessingException e) {
 			throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, "Der Stand der Simulation konnte nicht in JSON umgewandelt werden.");
 		}
-		final DTOGostSchuelerWiederholung wiederholung = aktuellePlanung ? null : gostSchuelerWiederholungRepository.findById(idSchueler).orElse(null);
+		final DTOGostSchuelerWiederholung wiederholung = getWiederholung(idSchueler);
 		if (wiederholung != null) {
 			wiederholung.ZulassungSimulation = json;
 			gostSchuelerWiederholungRepository.update(wiederholung);

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -30,6 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import de.svws_nrw.core.data.gost.GostSchuelerWiederholung;
 import de.svws_nrw.core.data.gost.GostZulassungSimulation;
 import de.svws_nrw.core.data.gost.GostZulassungSimulationNote;
 import de.svws_nrw.core.types.gost.GostHalbjahr;
@@ -132,6 +134,13 @@ class GostZulassungSimulationServiceTest {
 		assertThat(simulation.noten).isEmpty();
 		assertThat(simulation.abiturfaecher).isEmpty();
 		assertThat(simulation.besondereLernleistung).isEqualTo("K");
+	}
+
+	/**
+	 * Lässt den Schüler-Service die Wiederholung des Schülers als gültig melden, also weder entfallen noch übernommen.
+	 */
+	private void mockWiederholungGueltig() {
+		when(gostSchuelerService.getMapWiederholungen(List.of(ID_SCHUELER))).thenReturn(Map.of(ID_SCHUELER, new GostSchuelerWiederholung()));
 	}
 
 	private void mockSchule(final boolean hatGymOb) {
@@ -238,6 +247,7 @@ class GostZulassungSimulationServiceTest {
 	@Test
 	@DisplayName("get: Außerhalb der aktuellen Planung gilt der Stand der Wiederholung")
 	void testGetWiederholung() {
+		mockWiederholungGueltig();
 		when(gostSchuelerWiederholungRepository.findById(ID_SCHUELER)).thenReturn(Optional.of(erzeugeWiederholung(erzeugeJson(9))));
 
 		assertThat(service.get(ID_SCHUELER).noten.get(0).notenpunkte).isEqualTo(9);
@@ -245,8 +255,18 @@ class GostZulassungSimulationServiceTest {
 	}
 
 	@Test
+	@DisplayName("get: Eine entfallene, aber noch gespeicherte Wiederholung zählt nicht, es gilt der Stand aus den Schülerdaten der Oberstufe")
+	void testGetEntfalleneWiederholung() {
+		when(gostSchuelerWiederholungRepository.findById(ID_SCHUELER)).thenReturn(Optional.of(erzeugeWiederholung(erzeugeJson(9))));
+		when(gostSchuelerRepository.findById(ID_SCHUELER)).thenReturn(Optional.of(erzeugeGostSchueler(erzeugeJson(7))));
+
+		assertThat(service.get(ID_SCHUELER).noten.get(0).notenpunkte).isEqualTo(7);
+	}
+
+	@Test
 	@DisplayName("get: Eine neue Wiederholung startet leer, auch wenn die aktuelle Planung einen Stand hat")
 	void testGetNeueWiederholung() {
+		mockWiederholungGueltig();
 		when(gostSchuelerWiederholungRepository.findById(ID_SCHUELER)).thenReturn(Optional.of(new DTOGostSchuelerWiederholung(ID_SCHUELER, 2029, GostHalbjahr.Q11)));
 
 		pruefeLeer(service.get(ID_SCHUELER));
@@ -305,6 +325,7 @@ class GostZulassungSimulationServiceTest {
 	@DisplayName("put: Außerhalb der aktuellen Planung wird die Wiederholung geschrieben, die Schülerdaten der Oberstufe bleiben")
 	void testSetWiederholung() {
 		final DTOGostSchuelerWiederholung wiederholung = erzeugeWiederholung(erzeugeJson(1));
+		mockWiederholungGueltig();
 		when(gostSchuelerWiederholungRepository.findById(ID_SCHUELER)).thenReturn(Optional.of(wiederholung));
 
 		service.put(ID_SCHUELER, erzeugeSimulation(11));

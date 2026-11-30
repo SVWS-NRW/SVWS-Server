@@ -10,7 +10,7 @@ import de.svws_nrw.module.reporting.types.ReportingBaseType;
  */
 public class ReportingSchuelerGostWiederholung extends ReportingBaseType {
 
-	/** Der Abiturjahrgang laut aktuellem Lernabschnitt. */
+	/** Der bisherige Abiturjahrgang, ein Jahr vor dem der Wiederholung. */
 	protected Integer abiturjahrgangBisher;
 
 	/** Der Abiturjahrgang der Wiederholung. */
@@ -19,17 +19,19 @@ public class ReportingSchuelerGostWiederholung extends ReportingBaseType {
 	/** Das Halbjahr, mit dem der Schüler im neuen Abiturjahrgang einsteigt. */
 	protected GostHalbjahr einstiegshalbjahr;
 
-	/** Gibt an, ob die Schule das Einstiegshalbjahr erreicht hat, der Lernabschnitt aber nicht zum neuen Abiturjahrgang passt. */
+	/** Gibt an, ob die Schule das Einstiegshalbjahr erreicht hat, der Lernabschnitt aber nicht zum neuen Abiturjahrgang passt. Bei offener
+	 * Nachprüfung ist das false, weil das Ergebnis noch aussteht. */
 	protected boolean wechselNichtVollzogen;
 
 
 	/**
 	 * Erstellt ein neues Reporting-Objekt auf Basis dieser Klasse.
 	 *
-	 * @param abiturjahrgangBisher    der Abiturjahrgang laut aktuellem Lernabschnitt oder null, wenn er nicht bestimmt werden kann
+	 * @param abiturjahrgangBisher    der bisherige Abiturjahrgang, ein Jahr vor dem der Wiederholung
 	 * @param abiturjahrgangNeu       der Abiturjahrgang der Wiederholung
 	 * @param einstiegshalbjahr       das Halbjahr, mit dem der Schüler im neuen Abiturjahrgang einsteigt
-	 * @param wechselNichtVollzogen   true, wenn die Schule das Einstiegshalbjahr erreicht hat, der Lernabschnitt aber nicht passt
+	 * @param wechselNichtVollzogen   true, wenn die Schule das Einstiegshalbjahr erreicht hat, der Lernabschnitt aber nicht passt und keine
+	 *                                Nachprüfung offen ist
 	 */
 	public ReportingSchuelerGostWiederholung(final Integer abiturjahrgangBisher, final int abiturjahrgangNeu, final GostHalbjahr einstiegshalbjahr,
 			final boolean wechselNichtVollzogen) {
@@ -43,9 +45,9 @@ public class ReportingSchuelerGostWiederholung extends ReportingBaseType {
 	// ##### Getter #####
 
 	/**
-	 * Der Abiturjahrgang laut aktuellem Lernabschnitt.
+	 * Der bisherige Abiturjahrgang, ein Jahr vor dem der Wiederholung.
 	 *
-	 * @return Inhalt des Feldes abiturjahrgangBisher; kann {@code null} sein, wenn der Jahrgang aus dem Lernabschnitt nicht bestimmt werden kann.
+	 * @return Inhalt des Feldes abiturjahrgangBisher
 	 */
 	public Integer abiturjahrgangBisher() {
 		return abiturjahrgangBisher;
@@ -70,7 +72,8 @@ public class ReportingSchuelerGostWiederholung extends ReportingBaseType {
 	}
 
 	/**
-	 * Gibt an, ob die Schule das Einstiegshalbjahr erreicht hat, der Lernabschnitt aber nicht zum neuen Abiturjahrgang passt.
+	 * Gibt an, ob die Schule das Einstiegshalbjahr erreicht hat, der Lernabschnitt aber nicht zum neuen Abiturjahrgang passt. Bei offener
+	 * Nachprüfung ist das false, weil das Ergebnis noch aussteht.
 	 *
 	 * @return Inhalt des Feldes wechselNichtVollzogen
 	 */

@@ -97,11 +97,12 @@ public interface GostLaufbahnplanungController {
 
 
 	/**
-	 * Übernimmt die Planung der Wiederholung des angegebenen Schülers, sofern der Wechsel in den neuen Jahrgang vollzogen ist.
+	 * Schließt die Wiederholung des angegebenen Schülers ab: Bei vollzogenem Wechsel wird die Planung übernommen, bei entfallenem
+	 * Wechsel wird die Wiederholung verworfen.
 	 *
 	 * @param idSchueler   die ID des Schülers
 	 *
-	 * @return die Response mit dem Stand nach der Übernahme
+	 * @return die Response mit dem Stand nach dem Abschluss
 	 */
 	Response uebernehmeWiederholung(long idSchueler);
 

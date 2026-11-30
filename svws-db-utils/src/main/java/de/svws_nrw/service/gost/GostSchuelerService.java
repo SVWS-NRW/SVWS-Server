@@ -9,11 +9,14 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
+import de.svws_nrw.asd.types.Note;
 import de.svws_nrw.asd.types.schueler.SchuelerStatus;
+import de.svws_nrw.asd.types.schueler.Versetzungsvermerk;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.core.data.gost.GostSchuelerGKLWahl;
@@ -49,7 +52,8 @@ import jakarta.ws.rs.core.Response.Status;
  * Ein Service für die Schüler des Gymnasialen Oberstufe.
  * Er bestimmt, welche Schüler zu einem Abiturjahrgang gehören, und verwaltet die Wiederholung im folgenden Abiturjahrgang.
  * Vor dem Einstiegshalbjahr der Wiederholung gehört der Schüler beiden Jahrgängen an, ab dem Einstieg dem neuen Jahrgang.
- * Die Wiederholung besteht, bis der Schüler im neuen Jahrgang angekommen ist und seine Planungsdaten übernommen sind.
+ * Die Wiederholung besteht, bis der Schüler im neuen Jahrgang angekommen ist und seine Planungsdaten übernommen sind
+ * oder bis feststeht, dass er im bisherigen Jahrgang bleibt.
  */
 public class GostSchuelerService {
 
@@ -297,6 +301,25 @@ public class GostSchuelerService {
 
 
 	/**
+	 * Prüft, ob ein Lernabschnitt in der Planung einer Wiederholung zählt. Vor dem Einstiegshalbjahr zählt er immer. Ab dem
+	 * Einstiegshalbjahr zählt er nur, wenn er zum neuen Jahrgang gehört, da Lernabschnitte des bisherigen Jahrgangs dort ersetzt werden.
+	 *
+	 * @param wiederholung   die Wiederholung
+	 * @param halbjahr       das Halbjahr laut Jahrgang des Lernabschnitts
+	 * @param schuljahr      das Schuljahr des Lernabschnitts
+	 *
+	 * @return true, wenn der Lernabschnitt zählt
+	 */
+	public static boolean zaehltLernabschnittBeiWiederholung(final @NotNull GostSchuelerWiederholung wiederholung, final @NotNull GostHalbjahr halbjahr,
+			final int schuljahr) {
+		if (halbjahr.compareTo(GostHalbjahr.fromIDorException(wiederholung.gostHalbjahr)) < 0) {
+			return true;
+		}
+		return wiederholung.abiturjahr == halbjahr.getAbiturjahrFromSchuljahr(schuljahr);
+	}
+
+
+	/**
 	 * Prüft, ob die Schule das Einstiegshalbjahr der Wiederholung erreicht hat.
 	 *
 	 * @param wiederholung   die Wiederholung
@@ -312,14 +335,141 @@ public class GostSchuelerService {
 
 
 	/**
-	 * Bestimmt für die angegebenen Schüler die Wiederholungen mit Abiturjahrgang und Einstiegshalbjahr.
-	 * Schüler ohne Wiederholung fehlen in der Map.
+	 * Prüft, ob in einem Lernabschnitt eine Nachprüfung offen ist. Das ist der Fall, solange der Vermerk „Nachprüfung möglich“ gesetzt
+	 * und keine Note 5 oder 6 eingetragen ist. Eine bessere Note zählt noch als offen, da der Versetzungsvorgang bei bestandener Prüfung
+	 * den Vermerk durch „versetzt“ ersetzt. Das Fach wird nicht geprüft, da manche Schulen Fach und Note erst zusammen eintragen.
+	 *
+	 * @param versetzungKrz      das Kürzel des Versetzungsvermerks oder null
+	 * @param noteNachpruefung   das Notenkürzel der Nachprüfung oder null
+	 *
+	 * @return true, wenn die Nachprüfung offen ist
+	 */
+	public static boolean istNachpruefungOffen(final String versetzungKrz, final String noteNachpruefung) {
+		if ((versetzungKrz == null) || (Versetzungsvermerk.data().getWertByKuerzel(versetzungKrz) != Versetzungsvermerk.NICHT_VERSETZT_NACHPRUEFUNG)) {
+			return false;
+		}
+		final Note note = Note.fromKuerzel((noteNachpruefung == null) ? null : noteNachpruefung.trim());
+		return (note != Note.MANGELHAFT_PLUS) && (note != Note.MANGELHAFT) && (note != Note.MANGELHAFT_MINUS) && (note != Note.UNGENUEGEND);
+	}
+
+
+	/**
+	 * Prüft, ob der Versetzungsvermerk eine Versetzung bedeutet.
+	 *
+	 * @param versetzungKrz   das Kürzel des Versetzungsvermerks oder null
+	 *
+	 * @return true, wenn der Schüler versetzt ist
+	 */
+	public static boolean istVersetzt(final String versetzungKrz) {
+		final Versetzungsvermerk vermerk = (versetzungKrz == null) ? null : Versetzungsvermerk.data().getWertByKuerzel(versetzungKrz);
+		return (vermerk == Versetzungsvermerk.VERSETZT) || (vermerk == Versetzungsvermerk.VERSETZT_ANFORERUNGEN_UNERFUELLT)
+				|| (vermerk == Versetzungsvermerk.VORVERSETZT) || (vermerk == Versetzungsvermerk.VERSETZUNG_PROBE);
+	}
+
+
+	/**
+	 * Prüft, ob der Schülerstatus bedeutet, dass der Schüler die Schule verlassen hat.
+	 *
+	 * @param idStatus   die ID des Schülerstatus
+	 *
+	 * @return true bei Abschluss, Abgang oder Ehemaligen
+	 */
+	public static boolean istAbgegangen(final int idStatus) {
+		final SchuelerStatus status = SchuelerStatus.data().getWertByIDOrNull(Long.valueOf(idStatus));
+		return (status == SchuelerStatus.ABSCHLUSS) || (status == SchuelerStatus.ABGANG) || (status == SchuelerStatus.EHEMALIGE);
+	}
+
+
+	/**
+	 * Prüft, ob die Schule genau im Einstiegshalbjahr der Wiederholung steht. Nur dann kann eine offene Nachprüfung den Wechsel aufhalten,
+	 * da Nachprüfungen vor Beginn des Schuljahres stattfinden und eine fehlende Note sonst dauerhaft warten ließe.
+	 *
+	 * @param wiederholung   die Wiederholung
+	 * @param schule         der aktuelle Schuljahresabschnitt der Schule
+	 *
+	 * @return true, wenn die Schule im Einstiegshalbjahr steht
+	 */
+	public static boolean istSchuleImEinstieg(final @NotNull GostSchuelerWiederholung wiederholung, final @NotNull Schuljahresabschnitt schule) {
+		final GostHalbjahr halbjahr = GostHalbjahr.fromIDorException(wiederholung.gostHalbjahr);
+		return (schule.schuljahr == halbjahr.getSchuljahrFromAbiturjahr(wiederholung.abiturjahr)) && (schule.abschnitt == halbjahr.halbjahr);
+	}
+
+
+	/**
+	 * Bestimmt den Stand des Wechsels. Ist im Lernabschnitt vor dem Einstieg eine Nachprüfung offen, wird weder übernommen noch verworfen,
+	 * da eine bestandene Nachprüfung den Schüler in den bisherigen Jahrgang zurückführt. Verworfen wird nur, wenn der Schüler schon im
+	 * Lernabschnitt des Einstiegs steht, damit ein noch nicht erfasster Versetzungslauf die Wiederholung nicht entfernt. Zeigt der Vermerk
+	 * vor dem Einstieg eine Versetzung, der Lernabschnitt aber den neuen Jahrgang, wird nicht übernommen. Die Daten widersprechen sich dann,
+	 * etwa weil der Versetzungsvorgang nach einer bestandenen Nachprüfung die Stufe noch nicht angepasst hat. Ein Abgänger erreicht den
+	 * Lernabschnitt des Einstiegs nie. Für ihn entfällt die Wiederholung, sofern sein Lernabschnitt nicht schon zum neuen Jahrgang gehört.
+	 *
+	 * @param wiederholung        die Wiederholung, bei der das Abiturjahr laut Lernabschnitt bereits gesetzt ist
+	 * @param schule              der aktuelle Schuljahresabschnitt der Schule
+	 * @param abschnittSchueler   der Schuljahresabschnitt des aktuellen Lernabschnitts des Schülers oder null
+	 * @param nachpruefungOffen   true, wenn im Lernabschnitt vor dem Einstieg eine Nachprüfung offen ist
+	 * @param versetzt            true, wenn der Vermerk im Lernabschnitt vor dem Einstieg eine Versetzung bedeutet
+	 * @param abgegangen          true, wenn der Schüler die Schule verlassen hat
+	 */
+	public static void bestimmeStandWechsel(final @NotNull GostSchuelerWiederholung wiederholung, final @NotNull Schuljahresabschnitt schule,
+			final Schuljahresabschnitt abschnittSchueler, final boolean nachpruefungOffen, final boolean versetzt, final boolean abgegangen) {
+		wiederholung.wechselFaellig = istWechselFaellig(wiederholung, schule.schuljahr, schule.abschnitt);
+		wiederholung.nachpruefungOffen = nachpruefungOffen && istSchuleImEinstieg(wiederholung, schule);
+		wiederholung.wechselVollzogen = false;
+		wiederholung.wechselEntfaellt = false;
+		if (abgegangen && !wiederholung.abiturjahr.equals(wiederholung.abiturjahrLernabschnitt)) {
+			wiederholung.nachpruefungOffen = false;
+			wiederholung.wechselEntfaellt = true;
+			return;
+		}
+		if (!wiederholung.wechselFaellig || wiederholung.nachpruefungOffen || (wiederholung.abiturjahrLernabschnitt == null)) {
+			return;
+		}
+		wiederholung.wechselVollzogen = wiederholung.abiturjahr.equals(wiederholung.abiturjahrLernabschnitt)
+				&& !(versetzt && istSchuleImEinstieg(wiederholung, schule));
+		final boolean stehtImEinstieg = (abschnittSchueler != null) && istWechselFaellig(wiederholung, abschnittSchueler.schuljahr, abschnittSchueler.abschnitt);
+		wiederholung.wechselEntfaellt = stehtImEinstieg && (wiederholung.abiturjahrLernabschnitt.intValue() == (wiederholung.abiturjahr.intValue() - 1));
+	}
+
+
+	/**
+	 * Bestimmt für die angegebenen Schüler die Wiederholungen mit Abiturjahrgang, Einstiegshalbjahr und Stand des Wechsels.
+	 * Schüler ohne Wiederholung fehlen in der Map, ebenso Schüler mit entfallener Wiederholung. Diese gilt sofort als nicht vorhanden,
+	 * damit der Schüler in Listen und Blockungen seines bisherigen Jahrgangs steht, auch bevor sie verworfen ist.
 	 *
 	 * @param idsSchueler   die IDs der Schüler
 	 *
 	 * @return die Map mit den Wiederholungen zu den Schüler-IDs
 	 */
 	public Map<Long, GostSchuelerWiederholung> getMapWiederholungen(final Collection<Long> idsSchueler) {
+		final Map<Long, GostSchuelerWiederholung> result = ladeWiederholungen(idsSchueler);
+		if (result.isEmpty()) {
+			return result;
+		}
+		final Benutzer benutzer = benutzerRepository.getAktuellerBenutzer();
+		final Map<Long, DTOSchueler> mapSchueler = schuelerRepository.findMapByIds(result.keySet());
+		for (final GostSchuelerWiederholung wiederholung : new ArrayList<>(result.values())) {
+			final DTOSchueler schueler = mapSchueler.get(wiederholung.idSchueler);
+			if (schueler == null) {
+				continue;
+			}
+			ergaenzeWechsel(benutzer, schueler, wiederholung);
+			if (wiederholung.wechselEntfaellt) {
+				result.remove(wiederholung.idSchueler);
+			}
+		}
+		return result;
+	}
+
+
+	/**
+	 * Lädt die Wiederholungen der angegebenen Schüler mit Abiturjahrgang und Einstiegshalbjahr, auch entfallene.
+	 * Schüler ohne Wiederholung fehlen in der Map.
+	 *
+	 * @param idsSchueler   die IDs der Schüler
+	 *
+	 * @return die Map mit den Wiederholungen zu den Schüler-IDs
+	 */
+	private Map<Long, GostSchuelerWiederholung> ladeWiederholungen(final Collection<Long> idsSchueler) {
 		final Map<Long, GostSchuelerWiederholung> result = new HashMap<>();
 		if ((idsSchueler == null) || idsSchueler.isEmpty()) {
 			return result;
@@ -384,8 +534,8 @@ public class GostSchuelerService {
 
 
 	/**
-	 * Ergänzt bei einer Wiederholung die Angaben zum Lernabschnitt und zum Stand des Wechsels. Fällig ist der Wechsel, wenn die Schule
-	 * das Einstiegshalbjahr erreicht hat. Vollzogen ist er, wenn der Lernabschnitt zum neuen Jahrgang passt.
+	 * Ergänzt bei einer Wiederholung die Angaben zum Lernabschnitt und zum Stand des Wechsels, siehe
+	 * {@link #bestimmeStandWechsel(GostSchuelerWiederholung, Schuljahresabschnitt, Schuljahresabschnitt, boolean, boolean, boolean)}.
 	 *
 	 * @param benutzer       der angemeldete Benutzer mit den Informationen zur Schule
 	 * @param schueler       der Schüler
@@ -397,8 +547,38 @@ public class GostSchuelerService {
 			return;
 		}
 		final Schuljahresabschnitt schule = benutzer.schuleGetSchuljahresabschnitt();
-		wiederholung.wechselFaellig = istWechselFaellig(wiederholung, schule.schuljahr, schule.abschnitt);
-		wiederholung.wechselVollzogen = wiederholung.wechselFaellig && wiederholung.abiturjahr.equals(wiederholung.abiturjahrLernabschnitt);
+		final Schuljahresabschnitt abschnittSchueler = (schueler.Schuljahresabschnitts_ID == null) ? null
+				: benutzer.schuleGetAbschnittById(schueler.Schuljahresabschnitts_ID);
+		final DTOSchuelerLernabschnittsdaten vorEinstieg = istSchuleImEinstieg(wiederholung, schule)
+				? getLernabschnittVorEinstieg(benutzer, schueler.ID, wiederholung) : null;
+		final boolean nachpruefungOffen = (vorEinstieg != null) && istNachpruefungOffen(vorEinstieg.VersetzungKrz, vorEinstieg.NPV_NoteKrz);
+		final boolean versetzt = (vorEinstieg != null) && istVersetzt(vorEinstieg.VersetzungKrz);
+		bestimmeStandWechsel(wiederholung, schule, abschnittSchueler, nachpruefungOffen, versetzt, istAbgegangen(schueler.idStatus));
+	}
+
+
+	/**
+	 * Bestimmt den Lernabschnitt direkt vor dem Einstieg der Wiederholung. In ihm steht die Versetzungsentscheidung, die zur
+	 * Wiederholung führt.
+	 *
+	 * @param benutzer       der angemeldete Benutzer mit den Informationen zur Schule
+	 * @param idSchueler     die ID des Schülers
+	 * @param wiederholung   die Wiederholung
+	 *
+	 * @return der Lernabschnitt oder null, wenn keiner existiert
+	 */
+	private DTOSchuelerLernabschnittsdaten getLernabschnittVorEinstieg(final @NotNull Benutzer benutzer, final long idSchueler,
+			final @NotNull GostSchuelerWiederholung wiederholung) {
+		final GostHalbjahr halbjahr = GostHalbjahr.fromIDorException(wiederholung.gostHalbjahr);
+		final int schuljahr = halbjahr.getSchuljahrFromAbiturjahr(wiederholung.abiturjahr);
+		final Schuljahresabschnitt abschnitt = (halbjahr.halbjahr == 1) ? benutzer.schuleGetAbschnittBySchuljahrUndHalbjahr(schuljahr - 1, 2)
+				: benutzer.schuleGetAbschnittBySchuljahrUndHalbjahr(schuljahr, 1);
+		if (abschnitt == null) {
+			return null;
+		}
+		return schuelerLernabschnittRepository.findListBySchuelerAndSchuljahresabschnitt(idSchueler, abschnitt.id).stream()
+				.filter(l -> (l.WechselNr == null) || (l.WechselNr == 0))
+				.findFirst().orElse(null);
 	}
 
 
@@ -430,18 +610,20 @@ public class GostSchuelerService {
 
 	/**
 	 * Gibt die Wiederholung des Schülers im folgenden Abiturjahrgang zurück. Besteht keine Wiederholung, so sind Abiturjahr
-	 * und Halbjahr null. Lesen darf, wer auf einen der beiden Abiturjahrgänge zugreifen darf.
+	 * und Halbjahr null. Lesen darf, wer auf einen der beiden Abiturjahrgänge zugreifen darf. Ist die Wiederholung entfallen,
+	 * gehört der Schüler nur noch zum bisherigen Jahrgang. Dann genügt die Kompetenz für den neuen Jahrgang nicht mehr.
 	 *
 	 * @param idSchueler   die ID des Schülers
 	 *
-	 * @return die Wiederholung
+	 * @return die Wiederholung, auch eine entfallene, damit der Client sie verwerfen kann
 	 */
 	public GostSchuelerWiederholung getWiederholung(final long idSchueler) {
 		return transactional(() -> {
 			final Benutzer benutzer = benutzerRepository.getAktuellerBenutzer();
 			pruefeGymOb(benutzer);
 			final GostSchuelerWiederholung result = ermittleWiederholung(benutzer, idSchueler);
-			benutzerKompetenzService.pruefeKompetenzGost(Arrays.asList(result.abiturjahrLernabschnitt, result.abiturjahr));
+			benutzerKompetenzService.pruefeKompetenzGost(result.wechselEntfaellt ? Arrays.asList(result.abiturjahrLernabschnitt)
+					: Arrays.asList(result.abiturjahrLernabschnitt, result.abiturjahr));
 			return result;
 		});
 	}
@@ -458,7 +640,7 @@ public class GostSchuelerService {
 	 */
 	private GostSchuelerWiederholung ermittleWiederholung(final @NotNull Benutzer benutzer, final long idSchueler) {
 		final DTOSchueler schueler = getSchuelerOrException(idSchueler);
-		final GostSchuelerWiederholung wiederholung = getMapWiederholungen(List.of(idSchueler)).get(idSchueler);
+		final GostSchuelerWiederholung wiederholung = ladeWiederholungen(List.of(idSchueler)).get(idSchueler);
 		final GostSchuelerWiederholung result = (wiederholung == null) ? new GostSchuelerWiederholung() : wiederholung;
 		result.idSchueler = idSchueler;
 		ergaenzeWechsel(benutzer, schueler, result);
@@ -591,16 +773,22 @@ public class GostSchuelerService {
 
 
 	/**
-	 * Übernimmt die Planung der Wiederholungen der angegebenen Schüler, sofern der Wechsel vollzogen ist. Dabei ersetzen die Fachwahlen und
-	 * GKL-Wahlen der Wiederholung die der aktuellen Planung. Wiederholungen ohne vollzogenen Wechsel bleiben bestehen.
-	 * Für die aktuelle Planung ist ein vollzogener Wechsel ein Fehler, da sie dann nicht mehr geändert werden darf.
+	 * Schließt die Wiederholungen der angegebenen Schüler ab, deren Ausgang feststeht. Bei vollzogenem Wechsel ersetzen die Fachwahlen und
+	 * GKL-Wahlen der Wiederholung die der aktuellen Planung. Entfällt der Wechsel, wird die Wiederholung verworfen und die aktuelle Planung
+	 * bleibt gültig. Alle anderen Wiederholungen bleiben bestehen. Für die aktuelle Planung ist ein vollzogener Wechsel ein Fehler, da sie
+	 * dann nicht mehr geändert werden darf. Ein Fehler ist es dort auch, wenn die Wiederholung fehlt. Sie ist dann inzwischen übernommen
+	 * oder verworfen, und eine Änderung könnte die übernommene Planung überschreiben.
 	 *
 	 * @param idsSchueler   die IDs der Schüler
 	 */
 	public void uebernehmeWiederholungen(final Collection<Long> idsSchueler) {
 		transactional(() -> {
 			final Benutzer benutzer = benutzerRepository.getAktuellerBenutzer();
-			final Map<Long, GostSchuelerWiederholung> mapWiederholungen = getMapWiederholungen(idsSchueler);
+			final Map<Long, GostSchuelerWiederholung> mapWiederholungen = ladeWiederholungen(idsSchueler);
+			if (aktuellePlanung && !mapWiederholungen.keySet().containsAll(idsSchueler)) {
+				throw new ApiOperationException(Status.CONFLICT,
+						"Für den Schüler besteht keine Wiederholung mehr. Bitte die Laufbahnplanung neu laden.");
+			}
 			if (mapWiederholungen.isEmpty()) {
 				return;
 			}
@@ -611,6 +799,10 @@ public class GostSchuelerService {
 					continue;
 				}
 				ergaenzeWechsel(benutzer, schueler, wiederholung);
+				if (wiederholung.wechselEntfaellt) {
+					entferneWiederholung(wiederholung.idSchueler);
+					continue;
+				}
 				if (!wiederholung.wechselVollzogen) {
 					continue;
 				}
@@ -625,23 +817,48 @@ public class GostSchuelerService {
 
 
 	/**
-	 * Übernimmt die Planung der Wiederholung des Schülers, sofern der Wechsel vollzogen ist, und gibt den Stand danach zurück.
+	 * Prüft, ob der Ausgang der Wiederholung feststeht, und bricht sonst mit 409 ab. Ist der Wechsel fällig und gehört der Lernabschnitt
+	 * schon zum neuen Jahrgang, ohne dass der Wechsel vollzogen ist, widerspricht der Versetzungsvermerk dem Lernabschnitt. Das wird
+	 * eigens gemeldet, da der Schüler laut Lernabschnitt im neuen Jahrgang angekommen ist.
+	 *
+	 * @param wiederholung   die Wiederholung mit dem Stand des Wechsels
+	 */
+	static void pruefeAusgangWiederholung(final @NotNull GostSchuelerWiederholung wiederholung) {
+		if (wiederholung.nachpruefungOffen) {
+			throw new ApiOperationException(Status.CONFLICT, "Die geplante Wiederholung wird erst nach dem Ergebnis der Nachprüfung übernommen oder verworfen.");
+		}
+		if (wiederholung.wechselVollzogen || wiederholung.wechselEntfaellt) {
+			return;
+		}
+		if (wiederholung.wechselFaellig && Objects.equals(wiederholung.abiturjahr, wiederholung.abiturjahrLernabschnitt)) {
+			throw new ApiOperationException(Status.CONFLICT, ("Laut Versetzungsvermerk ist der Schüler versetzt, laut Lernabschnitt gehört er aber zum Abiturjahrgang %d. "
+					+ "Bitte Versetzungsvermerk und Lernabschnitt prüfen.").formatted(wiederholung.abiturjahr));
+		}
+		throw new ApiOperationException(Status.CONFLICT, "Die geplante Wiederholung kann erst übernommen werden, wenn der Schüler im Abiturjahrgang %d angekommen ist."
+				.formatted(wiederholung.abiturjahr));
+	}
+
+
+	/**
+	 * Schließt die Wiederholung des Schülers ab und gibt den Stand danach zurück. Bei vollzogenem Wechsel wird die Planung übernommen,
+	 * bei entfallenem Wechsel wird die Wiederholung verworfen.
 	 *
 	 * @param idSchueler   die ID des Schülers
 	 *
-	 * @return der Stand nach der Übernahme, ohne Abiturjahr, wenn die Planung übernommen wurde
+	 * @return der Stand nach dem Abschluss, ohne Abiturjahr, wenn die Wiederholung übernommen oder verworfen wurde
 	 */
 	public GostSchuelerWiederholung uebernehmeWiederholung(final long idSchueler) {
 		final GostSchuelerWiederholung wiederholung = getWiederholung(idSchueler);
 		if (wiederholung.abiturjahr == null) {
 			return wiederholung;
 		}
-		if (!wiederholung.wechselVollzogen) {
-			throw new ApiOperationException(Status.CONFLICT, "Die geplante Wiederholung kann erst übernommen werden, wenn der Schüler im Abiturjahrgang %d angekommen ist."
-					.formatted(wiederholung.abiturjahr));
-		}
+		pruefeAusgangWiederholung(wiederholung);
 		return transactional(() -> {
-			uebertrageWiederholung(idSchueler);
+			if (wiederholung.wechselEntfaellt) {
+				entferneWiederholung(idSchueler);
+			} else {
+				uebertrageWiederholung(idSchueler);
+			}
 			return ermittleWiederholung(benutzerRepository.getAktuellerBenutzer(), idSchueler);
 		});
 	}
@@ -682,7 +899,8 @@ public class GostSchuelerService {
 
 	/**
 	 * Gibt die GKL-Wahlen der angegebenen Schüler zurück. Bei einer Wiederholung gelten außerhalb der aktuellen Planung die Wahlen
-	 * für den neuen Jahrgang, da die Klausurvorgaben zum jeweiligen Abiturjahrgang gehören. Schüler ohne Eintrag erhalten leere Wahlen.
+	 * für den neuen Jahrgang, da die Klausurvorgaben zum jeweiligen Abiturjahrgang gehören. Eine entfallene Wiederholung zählt
+	 * nicht, auch wenn sie noch gespeichert ist. Schüler ohne Eintrag erhalten leere Wahlen.
 	 *
 	 * @param idsSchueler   die IDs der Schüler
 	 *
@@ -693,8 +911,10 @@ public class GostSchuelerService {
 		if ((idsSchueler == null) || idsSchueler.isEmpty()) {
 			return result;
 		}
-		final Map<Long, DTOGostSchuelerWiederholung> mapWiederholungen = aktuellePlanung ? Map.of()
-				: gostSchuelerWiederholungRepository.findMapByIds(idsSchueler);
+		final Map<Long, DTOGostSchuelerWiederholung> mapWiederholungen = aktuellePlanung ? new HashMap<>()
+				: new HashMap<>(gostSchuelerWiederholungRepository.findMapByIds(idsSchueler));
+		final Set<Long> idsGueltig = getMapWiederholungen(mapWiederholungen.keySet()).keySet();
+		mapWiederholungen.keySet().retainAll(idsGueltig);
 		final Map<Long, DTOGostSchueler> mapGostSchueler = gostSchuelerRepository.findMapByIds(idsSchueler);
 		for (final Long idSchueler : idsSchueler) {
 			final GostSchuelerGKLWahl wahl = new GostSchuelerGKLWahl();

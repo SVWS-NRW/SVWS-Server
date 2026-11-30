@@ -8764,20 +8764,20 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode uebernehmeGostSchuelerWiederholung für den Zugriff auf die URL https://{hostname}/db/{schema}/gost/schueler/{schuelerid : \d+}/wiederholung/uebernehmen
 	 *
-	 * Übernimmt die Planung der Wiederholung des Schülers mit der angegebenen ID. Die für den neuen Jahrgang geplanten Fachwahlen und GKL-Wahlen ersetzen dabei die der aktuellen Planung, danach wird die Wiederholung entfernt. Das ist nur möglich, wenn die Schule das Einstiegshalbjahr erreicht hat und der aktuelle Lernabschnitt des Schülers zum neuen Jahrgang passt. Dabei wird geprüft, ob der SVWS-Benutzer die Berechtigung für die Laufbahnplanung besitzt.
+	 * Schließt die Wiederholung des Schülers mit der angegebenen ID ab. Ist der Wechsel in den neuen Jahrgang vollzogen, ersetzen die für ihn geplanten Fachwahlen und GKL-Wahlen die der aktuellen Planung. Steht der Schüler im Lernabschnitt des Einstiegs, gehört aber weiter zum bisherigen Jahrgang, wird die Wiederholung verworfen. In beiden Fällen wird die Wiederholung danach entfernt. Solange eine Nachprüfung offen ist, ist beides nicht möglich. Dabei wird geprüft, ob der SVWS-Benutzer die Berechtigung für die Laufbahnplanung besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Stand der Wiederholung nach der Übernahme
+	 *   Code 200: Der Stand der Wiederholung nach dem Abschluss
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: GostSchuelerWiederholung
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Planung der Wiederholung zu übernehmen.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Wiederholung abzuschließen.
 	 *   Code 404: Kein Schüler mit der angegebenen ID gefunden
-	 *   Code 409: Der Wechsel in den neuen Jahrgang ist noch nicht vollzogen.
+	 *   Code 409: Der Ausgang der Wiederholung steht noch nicht fest.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} schuelerid - der Pfad-Parameter schuelerid
 	 *
-	 * @returns Der Stand der Wiederholung nach der Übernahme
+	 * @returns Der Stand der Wiederholung nach dem Abschluss
 	 */
 	public async uebernehmeGostSchuelerWiederholung(schema: string, schuelerid: number): Promise<GostSchuelerWiederholung> {
 		const path = "/db/{schema}/gost/schueler/{schuelerid : \\d+}/wiederholung/uebernehmen"

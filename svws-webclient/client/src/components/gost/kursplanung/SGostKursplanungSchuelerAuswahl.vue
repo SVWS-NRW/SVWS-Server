@@ -281,7 +281,8 @@
 			return "";
 		}
 		const kurz = (abiturjahr: number | null) => (abiturjahr === null) ? "—" : String(abiturjahr % 100).padStart(2, "0");
-		return `${kurz(wiederholung.abiturjahrLernabschnitt)} → ${kurz(wiederholung.abiturjahr)}`;
+		// Der bisherige Jahrgang liegt immer ein Jahr vor dem der Wiederholung, der Lernabschnitt kann schon den neuen zeigen
+		return `${kurz((wiederholung.abiturjahr === null) ? null : wiederholung.abiturjahr - 1)} → ${kurz(wiederholung.abiturjahr)}`;
 	}
 
 	function istSchriftlich(id: number) {

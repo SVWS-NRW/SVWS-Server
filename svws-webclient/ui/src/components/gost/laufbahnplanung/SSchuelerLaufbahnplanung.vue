@@ -33,6 +33,18 @@
 				Die geplante Wiederholung im Abiturjahrgang {{ gostLaufbahnplanungState.wiederholung.abiturjahr }} wurde nicht vollzogen. Der aktuelle Lernabschnitt
 				passt nicht zu diesem Jahrgang. Bitte den Lernabschnitt prüfen oder die geplante Wiederholung zurücknehmen.
 			</div>
+			<div v-if="visible && versetztImWiederholungsjahrgang" class="p-2 rounded-md bg-ui-danger text-ui-ondanger min-w-fit font-bold flex flex-row items-center gap-2">
+				<span class="icon-lg i-ri-error-warning-fill icon-ui-ondanger" />
+				Laut Versetzungsvermerk ist der Schüler versetzt. Der aktuelle Lernabschnitt weist ihn aber dem Abiturjahrgang
+				{{ gostLaufbahnplanungState.wiederholung.abiturjahr }} zu. Bitte Versetzungsvermerk und Lernabschnitt prüfen. Bis dahin ist kein Wechsel zur
+				Ansicht der aktuellen Planung möglich.
+			</div>
+			<div v-if="visible && nachpruefungOffen" class="p-2 rounded-md bg-ui-caution text-ui-oncaution min-w-fit font-bold flex flex-row items-center gap-2">
+				<span class="icon-lg i-ri-information-fill icon-ui-oncaution" />
+				Die Nachprüfung ist noch offen. Die geplante Wiederholung im Abiturjahrgang {{ gostLaufbahnplanungState.wiederholung.abiturjahr }} wird erst nach
+				Eintrag des Ergebnisses übernommen oder verworfen.
+				<template v-if="gostLaufbahnplanungState.lernabschnittImWiederholungsjahrgang">Bis dahin ist kein Wechsel zur Ansicht der aktuellen Planung möglich.</template>
+			</div>
 			<s-laufbahnplanung-card-planung v-if="visible" :manager />
 		</div>
 		<div class="w-2/5 3xl:w-1/2 min-w-xl overflow-y-auto overflow-x-hidden pr-4">
@@ -91,7 +103,16 @@
 
 	const hatWiederholung = computed<boolean>(() => gostLaufbahnplanungState.wiederholung.abiturjahr !== null);
 
-	const nichtVollzogen = computed<boolean>(() => gostLaufbahnplanungState.wiederholung.wechselFaellig && !gostLaufbahnplanungState.wiederholung.wechselVollzogen);
+	// Fällig, keine offene Nachprüfung und nicht vollzogen: Entweder passt der Lernabschnitt nicht zum Jahrgang der Wiederholung,
+	// oder er passt, widerspricht aber einem Vermerk, der eine Versetzung bedeutet
+	const nichtAbgeschlossen = computed<boolean>(() => gostLaufbahnplanungState.wiederholung.wechselFaellig
+		&& !gostLaufbahnplanungState.wiederholung.wechselVollzogen && !gostLaufbahnplanungState.wiederholung.nachpruefungOffen);
+
+	const nichtVollzogen = computed<boolean>(() => nichtAbgeschlossen.value && !gostLaufbahnplanungState.lernabschnittImWiederholungsjahrgang);
+
+	const versetztImWiederholungsjahrgang = computed<boolean>(() => nichtAbgeschlossen.value && gostLaufbahnplanungState.lernabschnittImWiederholungsjahrgang);
+
+	const nachpruefungOffen = computed<boolean>(() => gostLaufbahnplanungState.wiederholung.nachpruefungOffen);
 
 	const visible = computed<boolean>(() => (gostLaufbahnplanungState.schuelerOrNull !== null)
 		&& (gostLaufbahnplanungState.schuelerOrNull.abiturjahrgang !== null));

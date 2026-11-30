@@ -43,10 +43,29 @@ public class GostSchuelerWiederholung {
 			example = "false", accessMode = Schema.AccessMode.READ_ONLY)
 	public boolean wechselFaellig = false;
 
-	/** Gibt an, ob der aktuelle Lernabschnitt des Schülers zum Jahrgang der Wiederholung passt und der Wechsel damit vollzogen ist */
-	@Schema(description = "gibt an, ob der aktuelle Lernabschnitt des Schülers zum Jahrgang der Wiederholung passt und der Wechsel damit vollzogen ist",
-			example = "false", accessMode = Schema.AccessMode.READ_ONLY)
+	/**
+	 * Gibt an, ob der aktuelle Lernabschnitt des Schülers zum Jahrgang der Wiederholung passt und keine Nachprüfung offen ist.
+	 * Dann ist der Wechsel vollzogen und die Planung wird übernommen.
+	 */
+	@Schema(description = "gibt an, ob der aktuelle Lernabschnitt des Schülers zum Jahrgang der Wiederholung passt und keine Nachprüfung offen ist "
+			+ "und der Wechsel damit vollzogen ist", example = "false", accessMode = Schema.AccessMode.READ_ONLY)
 	public boolean wechselVollzogen = false;
+
+	/**
+	 * Gibt an, ob im Lernabschnitt vor dem Einstieg eine Nachprüfung offen ist. Bis zu ihrem Ergebnis bleibt die Wiederholung bestehen,
+	 * da eine bestandene Nachprüfung den Wechsel rückgängig macht.
+	 */
+	@Schema(description = "gibt an, ob im Lernabschnitt vor dem Einstieg eine Nachprüfung offen ist", example = "false",
+			accessMode = Schema.AccessMode.READ_ONLY)
+	public boolean nachpruefungOffen = false;
+
+	/**
+	 * Gibt an, ob der Schüler schon im Lernabschnitt des Einstiegs steht, dieser aber zum bisherigen Jahrgang gehört.
+	 * Die Wiederholung findet dann nicht statt und wird verworfen.
+	 */
+	@Schema(description = "gibt an, ob der Schüler schon im Lernabschnitt des Einstiegs steht, dieser aber zum bisherigen Jahrgang gehört "
+			+ "und die Wiederholung damit entfällt", example = "false", accessMode = Schema.AccessMode.READ_ONLY)
+	public boolean wechselEntfaellt = false;
 
 	/**
 	 * Leerer Standardkonstruktor.

@@ -91,4 +91,30 @@ class GostSchuelerServiceWiederholungTest {
 		assertThat(GostSchuelerService.istWiederholungMassgeblich(erzeugeWiederholung(), 2029, GostHalbjahr.EF2)).isFalse();
 	}
 
+	@Test
+	@DisplayName("Lernabschnitte vor dem Einstiegshalbjahr zählen in der Planung der Wiederholung")
+	void testLernabschnittVorDemEinstieg() {
+		assertThat(GostSchuelerService.zaehltLernabschnittBeiWiederholung(erzeugeWiederholung(), GostHalbjahr.EF1, 2025)).isTrue();
+		assertThat(GostSchuelerService.zaehltLernabschnittBeiWiederholung(erzeugeWiederholung(), GostHalbjahr.EF2, 2025)).isTrue();
+	}
+
+	@Test
+	@DisplayName("Die wiederholten Halbjahre des bisherigen Jahrgangs zählen in der Planung der Wiederholung nicht")
+	void testLernabschnittWiederholteHalbjahre() {
+		assertThat(GostSchuelerService.zaehltLernabschnittBeiWiederholung(erzeugeWiederholung(), GostHalbjahr.Q11, 2026)).isFalse();
+		assertThat(GostSchuelerService.zaehltLernabschnittBeiWiederholung(erzeugeWiederholung(), GostHalbjahr.Q12, 2026)).isFalse();
+	}
+
+	@Test
+	@DisplayName("Ein Lernabschnitt des bisherigen Jahrgangs ab dem Einstieg zählt nicht, etwa die Q2.1 aus einer schon hochgeschriebenen Blockung")
+	void testLernabschnittBisherigerJahrgangAbEinstieg() {
+		assertThat(GostSchuelerService.zaehltLernabschnittBeiWiederholung(erzeugeWiederholung(), GostHalbjahr.Q21, 2027)).isFalse();
+	}
+
+	@Test
+	@DisplayName("Ein Lernabschnitt des neuen Jahrgangs ab dem Einstieg zählt")
+	void testLernabschnittNeuerJahrgangAbEinstieg() {
+		assertThat(GostSchuelerService.zaehltLernabschnittBeiWiederholung(erzeugeWiederholung(), GostHalbjahr.Q11, 2027)).isTrue();
+	}
+
 }

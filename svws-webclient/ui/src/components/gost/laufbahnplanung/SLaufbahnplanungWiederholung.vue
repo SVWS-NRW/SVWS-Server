@@ -96,7 +96,7 @@
 		if (gostLaufbahnplanungState.aktuellePlanung) {
 			result.push({ text: `Zukünftige Planung anzeigen (Abitur ${wiederholung.abiturjahr})`,
 				action: () => gostLaufbahnplanungState.setAktuellePlanung(false) });
-		} else {
+		} else if (!gostLaufbahnplanungState.lernabschnittImWiederholungsjahrgang) {
 			result.push({ text: `Aktuelle Planung anzeigen (Abitur ${wiederholung.abiturjahrLernabschnitt ?? '—'})`,
 				action: () => gostLaufbahnplanungState.setAktuellePlanung(true) });
 		}

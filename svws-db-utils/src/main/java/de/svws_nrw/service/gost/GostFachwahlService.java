@@ -610,6 +610,8 @@ public class GostFachwahlService {
 			gostJahrgangsdatenRepository.findById(abijahr)
 					.orElseThrow(() -> new ApiOperationException(Status.NOT_FOUND, "Der Abiturjahrgang konnte nicht gefunden werden."));
 			final List<DTOSchueler> listSchueler = gostSchuelerService.getByAbiturjahrgang(abijahr);
+			// Wiederholungen mit feststehendem Ausgang werden vorher abgeschlossen, damit die Umleitung nicht in eine entfallene Planung schreibt
+			gostSchuelerService.uebernehmeWiederholungen(listSchueler.stream().map(s -> s.ID).toList());
 			// Wer im folgenden Jahrgang wiederholt, wird dort geplant. Diese Planung bleibt beim Zurücksetzen des bisherigen Jahrgangs erhalten.
 			final Set<Long> idsAndererJahrgang = gostSchuelerService.getMapWiederholungen(listSchueler.stream().map(s -> s.ID).toList()).values().stream()
 					.filter(w -> !abijahr.equals(w.abiturjahr)).map(w -> w.idSchueler).collect(Collectors.toSet());

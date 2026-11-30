@@ -18,6 +18,7 @@ import type { GostLaufbahnplanungExportV2 } from "@core/core/data/gost/laufbahnp
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
+import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { BenutzerTyp } from "@core/core/types/benutzer/BenutzerTyp";
 import { GostHalbjahr } from "@core/core/types/gost/GostHalbjahr";
@@ -190,6 +191,9 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			if (this.mode !== 'schueler') {
 				throw new DeveloperNotificationException("Der Import von Schüler-Laufbahnplanungen steht nur in der Schüleransicht zur Verfügung.");
 			}
+			if (!(await this.pruefeWiederholungVorAenderung())) {
+				return;
+			}
 			if (this.aktuellePlanung) {
 				await api.server.importGostSchuelerLaufbahnplanungAktuellePlanung(data, api.schema, this.schueler.id);
 			} else {
@@ -213,6 +217,9 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 	public async setWahl(idFach: number, wahl: GostSchuelerFachwahl) {
 		let abiturdaten;
 		if (this.mode === 'schueler') {
+			if (!(await this.pruefeWiederholungVorAenderung())) {
+				return;
+			}
 			if (this.aktuellePlanung) {
 				await api.server.patchGostSchuelerFachwahlAktuellePlanung(wahl, api.schema, this.schueler.id, idFach);
 			} else {
@@ -273,6 +280,9 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 
 	public async patchGKLWahlen(patch: Partial<GostSchuelerGKLWahl>) {
 		const gklWahlen = Object.assign(new GostSchuelerGKLWahl(), this._state.value.gklWahlen, patch);
+		if (!(await this.pruefeWiederholungVorAenderung())) {
+			return;
+		}
 		if (this.aktuellePlanung) {
 			await api.server.putGostSchuelerGKLWahlAktuellePlanung(gklWahlen, api.schema);
 		} else {
@@ -307,6 +317,9 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 
 
 	public async setZulassungSimulation(simulation: GostZulassungSimulation) {
+		if (!(await this.pruefeWiederholungVorAenderung())) {
+			return;
+		}
 		if (this.aktuellePlanung) {
 			await api.server.putGostSchuelerZulassungSimulationAktuellePlanung(simulation, api.schema, this.schueler.id);
 		} else {
@@ -317,6 +330,51 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 
 	public get wiederholung(): GostSchuelerWiederholung {
 		return this._state.value.wiederholung;
+	}
+
+
+	public get lernabschnittImWiederholungsjahrgang(): boolean {
+		return GostLaufbahnplanungStateImpl.istLernabschnittImWiederholungsjahrgang(this._state.value.wiederholung);
+	}
+
+
+	/**
+	 * Prüft, ob eine Wiederholung besteht und der aktuelle Lernabschnitt schon zu ihrem Jahrgang gehört. Der Vergleich ohne
+	 * Wiederholung ergäbe sonst bei zwei fehlenden Jahrgängen ebenfalls true.
+	 *
+	 * @param wiederholung   die Wiederholung
+	 *
+	 * @returns true, wenn der Lernabschnitt zum Jahrgang der Wiederholung gehört
+	 */
+	private static istLernabschnittImWiederholungsjahrgang(wiederholung: GostSchuelerWiederholung): boolean {
+		return (wiederholung.abiturjahr !== null) && (wiederholung.abiturjahrLernabschnitt === wiederholung.abiturjahr);
+	}
+
+
+	/**
+	 * Prüft vor einer Änderung an der Planung einer Wiederholung, ob sie noch gilt. Ist sie inzwischen verworfen, schreibt der Server
+	 * die Änderung sonst in die Laufbahnplanung des bisherigen Jahrgangs. Ist die Wiederholung inzwischen übernommen, bleibt die Änderung
+	 * erlaubt. Ihre Planung ist dann die normale Laufbahnplanung, und die Änderung landet dort, wo der Benutzer sie erwartet.
+	 * Wechselt während der Abfrage die Auswahl, entfällt die Änderung, damit sie nicht beim neu gewählten Schüler landet.
+	 *
+	 * @returns false, wenn inzwischen ein anderer Schüler oder die andere Planung gewählt ist
+	 */
+	private async pruefeWiederholungVorAenderung(): Promise<boolean> {
+		const abiturjahr = this._state.value.wiederholung.abiturjahr;
+		if ((this.mode !== 'schueler') || this.aktuellePlanung || (abiturjahr === null)) {
+			return true;
+		}
+		const idSchueler = this.schueler.id;
+		const wiederholung = await api.server.getGostSchuelerWiederholung(api.schema, idSchueler);
+		if ((this._state.value.auswahlSchueler?.id !== idSchueler) || this._state.value.aktuellePlanung) {
+			return false;
+		}
+		const besteht = (wiederholung.abiturjahr === abiturjahr) && !wiederholung.wechselEntfaellt;
+		const uebernommen = (wiederholung.abiturjahr === null) && (wiederholung.abiturjahrLernabschnitt === abiturjahr);
+		if (!besteht && !uebernommen) {
+			throw new UserNotificationException("Für den Schüler besteht keine Wiederholung mehr. Bitte die Laufbahnplanung neu laden.");
+		}
+		return true;
 	}
 
 
@@ -436,6 +494,9 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			if (this._state.value.zwischenspeicher === undefined) {
 				return;
 			}
+			if (!(await this.pruefeWiederholungVorAenderung())) {
+				return;
+			}
 			if (this.aktuellePlanung) {
 				await api.server.importGostSchuelerLaufbahnplanungsdatenV2AktuellePlanung(this._state.value.zwischenspeicher, api.schema, this.schueler.id);
 			} else {
@@ -457,6 +518,9 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 	public async resetFachwahlen(forceDelete: boolean) {
 		await api.call(async (forceDelete: boolean) => {
 			if (this.mode === 'schueler') {
+				if (!(await this.pruefeWiederholungVorAenderung())) {
+					return;
+				}
 				if (forceDelete && this.aktuellePlanung) {
 					await api.server.deleteGostSchuelerFachwahlenAktuellePlanung(api.schema, this.schueler.id);
 				} else if (forceDelete) {
@@ -669,13 +733,24 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			// Wiederholungen gibt es zunächst nur im Servermode DEV, sonst lehnt der Server die Abfrage ab
 			let wiederholung = serverStateImpl.hasDev ? await api.server.getGostSchuelerWiederholung(api.schema, auswahlSchueler.id)
 				: new GostSchuelerWiederholung();
-			// Ist der Wechsel vollzogen, wird die Planung beim Öffnen übernommen. Der Benutzer braucht dafür die Kompetenz für den
-			// neuen Jahrgang, da der Schüler danach nur noch zu diesem gehört.
-			if (wiederholung.wechselVollzogen && this.hatKompetenzLaufbahnplanung(wiederholung.abiturjahr)) {
+			// Steht der Ausgang fest, wird die Wiederholung beim Öffnen abgeschlossen: bei vollzogenem Wechsel übernommen, bei entfallenem
+			// verworfen. Der Benutzer braucht die Kompetenz für den Jahrgang, zu dem der Schüler danach gehört.
+			const abschliessen = (wiederholung.wechselVollzogen && this.hatKompetenzLaufbahnplanung(wiederholung.abiturjahr))
+				|| (wiederholung.wechselEntfaellt && this.hatKompetenzLaufbahnplanung(wiederholung.abiturjahrLernabschnitt));
+			if (abschliessen) {
 				wiederholung = await api.server.uebernehmeGostSchuelerWiederholung(api.schema, auswahlSchueler.id);
 				auswahlSchueler.abiturjahrgangWiederholung = wiederholung.abiturjahr;
 			}
-			const aktuell = aktuellePlanung && (wiederholung.abiturjahr !== null) && !wiederholung.wechselVollzogen;
+			// Eine entfallene Wiederholung gilt für die Anzeige als nicht vorhanden, auch wenn der Benutzer sie mangels Kompetenz nicht verwerfen kann
+			if (wiederholung.wechselEntfaellt) {
+				const keineWiederholung = new GostSchuelerWiederholung();
+				keineWiederholung.idSchueler = wiederholung.idSchueler;
+				keineWiederholung.abiturjahrLernabschnitt = wiederholung.abiturjahrLernabschnitt;
+				wiederholung = keineWiederholung;
+				auswahlSchueler.abiturjahrgangWiederholung = null;
+			}
+			const aktuell = aktuellePlanung && (wiederholung.abiturjahr !== null) && !wiederholung.wechselVollzogen
+				&& !GostLaufbahnplanungStateImpl.istLernabschnittImWiederholungsjahrgang(wiederholung);
 			// Der Server liefert das Abiturjahr der Planung. Bei einer Wiederholung ist das außerhalb der aktuellen Planung der Jahrgang
 			// der Wiederholung, nicht der aus der Schülerliste.
 			const abiturdaten = await this.getAbiturdatenSchueler(auswahlSchueler.id, aktuell);

@@ -328,8 +328,13 @@ public class ProxyReportingSchueler extends ReportingSchueler {
 			if ((wiederholung == null) || (wiederholung.abiturjahr == null) || (wiederholung.gostHalbjahr == null) || wiederholung.wechselVollzogen) {
 				return null;
 			}
-			super.gostWiederholung = new ReportingSchuelerGostWiederholung(wiederholung.abiturjahrLernabschnitt, wiederholung.abiturjahr,
-					GostHalbjahr.fromIDorException(wiederholung.gostHalbjahr), wiederholung.wechselFaellig);
+			final boolean nichtVollzogen = wiederholung.wechselFaellig && !wiederholung.nachpruefungOffen
+					&& !wiederholung.abiturjahr.equals(wiederholung.abiturjahrLernabschnitt);
+			// Den bisherigen Abiturjahrgang liefert nicht der Lernabschnitt. Der kann schon zur Wiederholung gehören, bevor der Wechsel
+			// feststeht. Der bisherige liegt daher immer ein Jahr vor dem der Wiederholung.
+			// Beispiel: Bei offener Nachprüfung zeigt der Lernabschnitt schon 2030, bisher war es aber 2029.
+			super.gostWiederholung = new ReportingSchuelerGostWiederholung(wiederholung.abiturjahr - 1, wiederholung.abiturjahr,
+					GostHalbjahr.fromIDorException(wiederholung.gostHalbjahr), nichtVollzogen);
 		}
 		return super.gostWiederholung;
 	}

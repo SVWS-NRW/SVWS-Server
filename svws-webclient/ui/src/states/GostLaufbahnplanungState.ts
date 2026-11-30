@@ -193,6 +193,12 @@ export interface GostLaufbahnplanungState {
 	get wiederholung(): GostSchuelerWiederholung;
 
 	/**
+	 * Gibt zurück, ob eine Wiederholung besteht und der aktuelle Lernabschnitt schon zu ihrem Jahrgang gehört. Die aktuelle Planung
+	 * würde dann gegen den Jahrgang der Wiederholung geprüft, daher ist ihre Ansicht gesperrt.
+	 */
+	get lernabschnittImWiederholungsjahrgang(): boolean;
+
+	/**
 	 * Gibt zurück, ob die aktuelle Laufbahnplanung statt der Planung der Wiederholung angezeigt und bearbeitet wird.
 	 */
 	get aktuellePlanung(): boolean;

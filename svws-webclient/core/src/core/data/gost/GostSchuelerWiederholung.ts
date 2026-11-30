@@ -30,9 +30,22 @@ export class GostSchuelerWiederholung extends JavaObject {
 	public wechselFaellig: boolean = false;
 
 	/**
-	 * Gibt an, ob der aktuelle Lernabschnitt des Schülers zum Jahrgang der Wiederholung passt und der Wechsel damit vollzogen ist
+	 *  Gibt an, ob der aktuelle Lernabschnitt des Schülers zum Jahrgang der Wiederholung passt und keine Nachprüfung offen ist.
+	 *  Dann ist der Wechsel vollzogen und die Planung wird übernommen.
 	 */
 	public wechselVollzogen: boolean = false;
+
+	/**
+	 *  Gibt an, ob im Lernabschnitt vor dem Einstieg eine Nachprüfung offen ist. Bis zu ihrem Ergebnis bleibt die Wiederholung bestehen,
+	 *  da eine bestandene Nachprüfung den Wechsel rückgängig macht.
+	 */
+	public nachpruefungOffen: boolean = false;
+
+	/**
+	 *  Gibt an, ob der Schüler schon im Lernabschnitt des Einstiegs steht, dieser aber zum bisherigen Jahrgang gehört.
+	 *  Die Wiederholung findet dann nicht statt und wird verworfen.
+	 */
+	public wechselEntfaellt: boolean = false;
 
 
 	/**
@@ -67,6 +80,12 @@ export class GostSchuelerWiederholung extends JavaObject {
 		if (obj.wechselVollzogen === undefined)
 			throw new Error('invalid json format, missing attribute wechselVollzogen');
 		result.wechselVollzogen = obj.wechselVollzogen;
+		if (obj.nachpruefungOffen === undefined)
+			throw new Error('invalid json format, missing attribute nachpruefungOffen');
+		result.nachpruefungOffen = obj.nachpruefungOffen;
+		if (obj.wechselEntfaellt === undefined)
+			throw new Error('invalid json format, missing attribute wechselEntfaellt');
+		result.wechselEntfaellt = obj.wechselEntfaellt;
 		return result;
 	}
 
@@ -78,6 +97,8 @@ export class GostSchuelerWiederholung extends JavaObject {
 		result += '"abiturjahrLernabschnitt" : ' + ((obj.abiturjahrLernabschnitt === null) ? 'null' : obj.abiturjahrLernabschnitt.toString()) + ',';
 		result += '"wechselFaellig" : ' + obj.wechselFaellig.toString() + ',';
 		result += '"wechselVollzogen" : ' + obj.wechselVollzogen.toString() + ',';
+		result += '"nachpruefungOffen" : ' + obj.nachpruefungOffen.toString() + ',';
+		result += '"wechselEntfaellt" : ' + obj.wechselEntfaellt.toString() + ',';
 		result = result.slice(0, -1);
 		result += '}';
 		return result;
@@ -102,6 +123,12 @@ export class GostSchuelerWiederholung extends JavaObject {
 		}
 		if (obj.wechselVollzogen !== undefined) {
 			result += '"wechselVollzogen" : ' + obj.wechselVollzogen.toString() + ',';
+		}
+		if (obj.nachpruefungOffen !== undefined) {
+			result += '"nachpruefungOffen" : ' + obj.nachpruefungOffen.toString() + ',';
+		}
+		if (obj.wechselEntfaellt !== undefined) {
+			result += '"wechselEntfaellt" : ' + obj.wechselEntfaellt.toString() + ',';
 		}
 		result = result.slice(0, -1);
 		result += '}';

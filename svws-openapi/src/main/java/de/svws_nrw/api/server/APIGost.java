@@ -1023,26 +1023,26 @@ public class APIGost {
 
 
 	/**
-	 * Die OpenAPI-Methode für die Übernahme der Planung einer Wiederholung, deren Wechsel in den neuen Jahrgang vollzogen ist.
+	 * Die OpenAPI-Methode für den Abschluss einer Wiederholung, deren Ausgang feststeht: Übernahme der Planung oder Verwerfen.
 	 *
 	 * @param schema        das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
 	 * @param schueler_id   die ID des Schülers
 	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
-	 * @return der Stand der Wiederholung nach der Übernahme
+	 * @return der Stand der Wiederholung nach dem Abschluss
 	 */
 	@POST
 	@Path("/schueler/{schuelerid : \\d+}/wiederholung/uebernehmen")
-	@Operation(summary = "Übernimmt die Planung der Wiederholung des Schülers, sobald der Wechsel in den neuen Jahrgang vollzogen ist.",
-			description = "Übernimmt die Planung der Wiederholung des Schülers mit der angegebenen ID. Die für den neuen Jahrgang geplanten Fachwahlen und GKL-Wahlen "
-					+ "ersetzen dabei die der aktuellen Planung, danach wird die Wiederholung entfernt. Das ist nur möglich, wenn die Schule das Einstiegshalbjahr erreicht hat "
-					+ "und der aktuelle Lernabschnitt des Schülers zum neuen Jahrgang passt. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die Berechtigung für die Laufbahnplanung besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Stand der Wiederholung nach der Übernahme",
+	@Operation(summary = "Schließt die Wiederholung des Schülers ab, sobald ihr Ausgang feststeht.",
+			description = "Schließt die Wiederholung des Schülers mit der angegebenen ID ab. Ist der Wechsel in den neuen Jahrgang vollzogen, ersetzen die für ihn "
+					+ "geplanten Fachwahlen und GKL-Wahlen die der aktuellen Planung. Steht der Schüler im Lernabschnitt des Einstiegs, gehört aber weiter zum bisherigen "
+					+ "Jahrgang, wird die Wiederholung verworfen. In beiden Fällen wird die Wiederholung danach entfernt. Solange eine Nachprüfung offen ist, "
+					+ "ist beides nicht möglich. Dabei wird geprüft, ob der SVWS-Benutzer die Berechtigung für die Laufbahnplanung besitzt.")
+	@ApiResponse(responseCode = "200", description = "Der Stand der Wiederholung nach dem Abschluss",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = GostSchuelerWiederholung.class)))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Planung der Wiederholung zu übernehmen.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Wiederholung abzuschließen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Wechsel in den neuen Jahrgang ist noch nicht vollzogen.")
+	@ApiResponse(responseCode = "409", description = "Der Ausgang der Wiederholung steht noch nicht fest.")
 	public Response uebernehmeGostSchuelerWiederholung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schueler_id,
 			@Context final HttpServletRequest request) {
 		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)

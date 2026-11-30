@@ -30,7 +30,6 @@ import de.svws_nrw.core.data.gost.GostSchuelerWiederholung;
 import de.svws_nrw.core.types.gost.GostAbiturFach;
 import de.svws_nrw.core.types.gost.GostHalbjahr;
 import de.svws_nrw.core.types.gost.GostKursart;
-import de.svws_nrw.core.utils.gost.GostAbiturjahrUtils;
 import de.svws_nrw.core.utils.gost.GostFachUtils;
 import de.svws_nrw.core.utils.gost.GostFaecherManager;
 import de.svws_nrw.core.utils.schueler.SprachendatenUtils;
@@ -595,7 +594,6 @@ public class GostAbiturdatenService {
 			final DTOSchuelerLernabschnittsdaten aktLernabschnitt, final List<DTOSchuelerLernabschnittsdaten> lernabschnitte,
 			final Map<Long, List<DTOSchuelerLeistungsdaten>> mapAbschnittsLeistungen,
 			final int abiturjahr, final Sprachendaten sprachendaten, final GostFaecherManager gostFaecher, final GostSchuelerWiederholung wiederholung) {
-		final GostHalbjahr halbjahrWiederholung = (wiederholung == null) ? null : GostHalbjahr.fromIDorException(wiederholung.gostHalbjahr);
 		final Schuljahresabschnitt abschnittSchueler =
 				benutzerRepository.getAktuellerBenutzer().schuleGetAbschnittById(schueler.Schuljahresabschnitts_ID);
 
@@ -630,9 +628,7 @@ public class GostAbiturdatenService {
 			if (halbjahr == null) {
 				continue;
 			}
-			// Ab dem Einstiegshalbjahr einer Wiederholung wird neu geplant, Leistungsdaten aus dem ersten Durchgang zählen dort nicht
-			if ((halbjahrWiederholung != null) && (halbjahr.compareTo(halbjahrWiederholung) >= 0)
-					&& GostAbiturjahrUtils.liegtVorWiederholung(abiturjahr, halbjahrWiederholung, abschnittLeistungsdaten.schuljahr, abschnittLeistungsdaten.abschnitt)) {
+			if ((wiederholung != null) && !GostSchuelerService.zaehltLernabschnittBeiWiederholung(wiederholung, halbjahr, abschnittLeistungsdaten.schuljahr)) {
 				continue;
 			}
 			if (Boolean.TRUE.equals(lernabschnitt.SemesterWertung)) {

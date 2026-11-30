@@ -97,12 +97,27 @@ public final class DataGostAbiturdaten extends DataManagerRevised<Long, DTOSchue
 	}
 
 
+	/**
+	 * Liest die Vergleichsdaten aus der bisherigen Laufbahn. Für das Abitur zählen nur die gewerteten Abschnitte, die Planung einer
+	 * Wiederholung bleibt deshalb unberücksichtigt.
+	 *
+	 * @param idSchueler   die ID des Schülers
+	 *
+	 * @return die Vergleichsdaten
+	 */
 	private Abiturdaten getVergleichsdaten(final long idSchueler) {
-		return GostServiceFactoryBuilder.getGostServiceFactory().getGostAbiturdatenService().get(idSchueler);
+		return GostServiceFactoryBuilder.getGostServiceFactory().fuerAktuellePlanung().getGostAbiturdatenService().get(idSchueler);
 	}
 
+	/**
+	 * Liest die Vergleichsdaten aus der bisherigen Laufbahn, siehe {@link #getVergleichsdaten(long)}.
+	 *
+	 * @param idsSchueler   die IDs der Schüler
+	 *
+	 * @return die Vergleichsdaten zu den Schüler-IDs
+	 */
 	private Map<Long, Abiturdaten> getVergleichsdaten(final List<Long> idsSchueler) {
-		return GostServiceFactoryBuilder.getGostServiceFactory().getGostAbiturdatenService().getMap(idsSchueler);
+		return GostServiceFactoryBuilder.getGostServiceFactory().fuerAktuellePlanung().getGostAbiturdatenService().getMap(idsSchueler);
 	}
 
 
@@ -915,7 +930,7 @@ public final class DataGostAbiturdaten extends DataManagerRevised<Long, DTOSchue
 	 * @throws ApiOperationException im Fehlerfall
 	 */
 	public Response copyAbiturdatenAusLeistungsdaten(final long id) throws ApiOperationException {
-		final Abiturdaten abidaten = GostServiceFactoryBuilder.getGostServiceFactory().getGostAbiturdatenService().get(id);
+		final Abiturdaten abidaten = getVergleichsdaten(id);
 		if ((!abidaten.bewertetesHalbjahr[GostHalbjahr.Q11.id]) || (!abidaten.bewertetesHalbjahr[GostHalbjahr.Q12.id])
 				|| (!abidaten.bewertetesHalbjahr[GostHalbjahr.Q21.id]) || (!abidaten.bewertetesHalbjahr[GostHalbjahr.Q22.id])) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Es liegen noch nicht alle Leistungen für die Qualifikationsphase vor.");

@@ -297,6 +297,8 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 		return new GostSchuelerWiederholung();
 	}
 
+	public readonly lernabschnittImWiederholungsjahrgang = false;
+
 	public readonly aktuellePlanung = false;
 
 	setAktuellePlanung = async () => {
