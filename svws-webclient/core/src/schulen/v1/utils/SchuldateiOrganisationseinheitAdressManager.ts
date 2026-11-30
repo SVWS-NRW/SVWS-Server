@@ -1,5 +1,4 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
-import { SchuldateiManager } from '../../../schulen/v1/utils/SchuldateiManager';
 import { SchuldateiOrganisationseinheitAdresse } from '../../../schulen/v1/data/SchuldateiOrganisationseinheitAdresse';
 import { HashMap } from '../../../java/util/HashMap';
 import { ArrayList } from '../../../java/util/ArrayList';
@@ -8,15 +7,9 @@ import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
 import { SchuldateiOrganisationseinheitErreichbarkeit } from '../../../schulen/v1/data/SchuldateiOrganisationseinheitErreichbarkeit';
 import type { JavaMap } from '../../../java/util/JavaMap';
-import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException';
 import { SchuldateiUtils } from '../../../schulen/v1/utils/SchuldateiUtils';
 
 export class SchuldateiOrganisationseinheitAdressManager extends JavaObject {
-
-	/**
-	 * Die Referenz auf den Manager für die Schuldatei
-	 */
-	private readonly _managerSchuldatei: SchuldateiManager;
 
 	/**
 	 * Die Referenz auf den Manager der Organisationseinheit
@@ -46,34 +39,30 @@ export class SchuldateiOrganisationseinheitAdressManager extends JavaObject {
 
 	/**
 	 * Erstellt einen neuen Manager und initialisiert diesen mit der übergebenen Adresse und
-	 * den beiden zugehörigen Managern für die Schuldatei sowie die Organisationseinheit.
+	 * dem zugehörigen Manager für die Organisationseinheit.
+	 * Die Adresse wird hier nicht validiert, siehe {@link SchuldateiOrganisationseinheitValidator}.
 	 *
-	 * @param managerSchuldatei             der Manager für die Schuldatei
 	 * @param managerOrganisationseinheit   der Manager für die Organisationseinheit
 	 * @param adresse                       die Adresse der Organisationseinheit
 	 * @param erreichbarkeiten				die Erreichbarkeiten der Organisationseinheit
 	 */
-	public constructor(managerSchuldatei: SchuldateiManager, managerOrganisationseinheit: SchuldateiOrganisationseinheitManager, adresse: SchuldateiOrganisationseinheitAdresse, erreichbarkeiten: List<SchuldateiOrganisationseinheitErreichbarkeit>) {
+	public constructor(managerOrganisationseinheit: SchuldateiOrganisationseinheitManager, adresse: SchuldateiOrganisationseinheitAdresse, erreichbarkeiten: List<SchuldateiOrganisationseinheitErreichbarkeit>) {
 		super();
-		this._managerSchuldatei = managerSchuldatei;
 		this._managerOrganisationseinheit = managerOrganisationseinheit;
 		this._adresse = adresse;
-		if (!JavaObject.equalsTranspiler(this._managerOrganisationseinheit.getSchulnummer(), (this._adresse.schulnummer))) {
-			throw new IllegalArgumentException("Die Schulnummer " + this._adresse.schulnummer + " bei der Adresse mit der ID " + this._adresse.id + " passt nicht zu der Schulnummer der Organisationseinheit " + this._managerOrganisationseinheit.getSchulnummer() + ".");
-		}
-		if (!this._managerSchuldatei.katalogQualitaetenVerortung.hasEintragInZeitraum(this._adresse, this._adresse.qualitaetverortung)) {
-			throw new IllegalArgumentException("Der Wert von QualitätVerortung '" + this._adresse.qualitaetverortung + "' bei der Adresse mit der ID " + this._adresse.id + " der Organisationseinheit mit der Schulnummer " + this._managerOrganisationseinheit.getSchulnummer() + " ist im zugehörigen Katalog nicht vorhanden.");
-		}
 		this._artDerAdresse = (this._adresse.adresstypeid === null) ? "" : ("" + this._adresse.adresstypeid);
-		if (!this._managerSchuldatei.katalogAddressarten.hasEintragInZeitraum(this._adresse, this._artDerAdresse)) {
-			throw new IllegalArgumentException("Die Art der Adresse '" + this._artDerAdresse + "' bei der Adresse mit der ID " + this._adresse.id + " der Organisationseinheit mit der Schulnummer " + this._managerOrganisationseinheit.getSchulnummer() + " ist im zugehörigen Katalog nicht vorhanden.");
-		}
-		if (!this._managerSchuldatei.katalogHauptstandort.hasEintragInZeitraum(this._adresse, this._adresse.hauptstandortadresse)) {
-			throw new IllegalArgumentException("Der Wert von Hauptstandortadresse '" + this._adresse.hauptstandortadresse + "' bei der Adresse mit der ID " + this._adresse.id + " der Organisationseinheit mit der Schulnummer " + this._managerOrganisationseinheit.getSchulnummer() + " ist im zugehörigen Katalog nicht vorhanden.");
-		}
 		this._istHauptstandort = JavaObject.equalsTranspiler("1", (adresse.hauptstandortadresse));
 		for (const erreichbarkeit of erreichbarkeiten) {
-			if (((erreichbarkeit.liegenschaft === 0) || (erreichbarkeit.liegenschaft === adresse.liegenschaft)) && (erreichbarkeit.codekey !== null) && (SchuldateiUtils.pruefeUeberlappung(erreichbarkeit, adresse))) {
+			if (((erreichbarkeit.liegenschaft !== 0) && (erreichbarkeit.liegenschaft !== adresse.liegenschaft)) || (erreichbarkeit.codekey === null)) {
+				continue;
+			}
+			let ueberlappung: boolean = false;
+			try {
+				ueberlappung = SchuldateiUtils.pruefeUeberlappung(erreichbarkeit, adresse);
+			} catch (e: any) {
+				ueberlappung = false;
+			}
+			if (ueberlappung) {
 				const listErreichbarkeit: List<string> | null = this._mapErreichbarkeitenByKanal.computeIfAbsent(erreichbarkeit.codekey, { apply: (k: string) => new ArrayList<string>() });
 				if (listErreichbarkeit !== null) {
 					listErreichbarkeit.add(erreichbarkeit.codewert);

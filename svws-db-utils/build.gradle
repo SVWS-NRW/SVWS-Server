@@ -14,6 +14,7 @@ dependencies {
 	implementation project(':svws-core')
 	implementation project(':svws-db')
 	implementation project(':svws-db-dto')
+	implementation project(':svws-schulen')
 }
 
 compileJava.dependsOn(":svws-core:assemble")

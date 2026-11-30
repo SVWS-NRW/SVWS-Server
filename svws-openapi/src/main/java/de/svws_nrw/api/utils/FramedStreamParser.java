@@ -163,6 +163,16 @@ public final class FramedStreamParser {
 			}
 			logger.logLn(2, "Fehler: Das Schreiben der Daten in die temporäre Datei war nicht erfolgreich. Die temporäre Datei wurde entfernt.");
 			throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, simpleResponse(false, log));
+		} catch (final RuntimeException e) {
+			// Auch bei einem Abbruch durch eine Exception, z.B. das Überschreiten des Limits (413) oder die Begrenzung des entpackten Requests durch
+			// RESTEasy, darf die (teil-)geschriebene Datei nicht im Temp-Verzeichnis liegen bleiben
+			try {
+				Files.deleteIfExists(tempFile);
+			} catch (final IOException e2) {
+				e.addSuppressed(e2);
+				logger.logLn(2, "Fehler: Die temporäre Datei konnte nach dem Abbruch nicht entfernt werden.");
+			}
+			throw e;
 		}
 	}
 

@@ -1,6 +1,7 @@
 package de.svws_nrw.data.schule;
 
 import java.io.InputStream;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +29,8 @@ import de.svws_nrw.asd.types.schule.Talentschule;
 import de.svws_nrw.asd.utils.CoreTypeDataManager;
 import de.svws_nrw.base.CsvReader;
 import de.svws_nrw.core.data.schule.SchulenKatalogEintrag;
+import de.svws_nrw.core.logger.LogLevel;
+import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.core.types.schule.PersonTyp;
 import de.svws_nrw.core.utils.AdressenUtils;
 import de.svws_nrw.data.DataManager;
@@ -58,6 +61,7 @@ import de.svws_nrw.mapper.schule.SchuljahresabschnittMapper;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryImpl;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepositoryImpl;
 import de.svws_nrw.service.schule.SchuljahresabschnittService;
+import de.svws_nrw.service.schule.schuldatei.SchuldateiService;
 import jakarta.annotation.Nonnull;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.MediaType;
@@ -386,6 +390,49 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 
 
 	/**
+	 * Bestimmt den Eintrag der Schule im Katalog der Schulen. Da das Schema noch keine Schule enthält und damit keinen Stand der Schuldatei
+	 * speichern kann, wird der Katalog aus der mit dem Server ausgelieferten Schuldatei erstellt. Kann die Schuldatei nicht gelesen werden, wird der
+	 * Katalog aus der CSV-Datei (Schulverzeichnis) verwendet.
+	 *
+	 * @param schulnummer   die Schulnummer der Schule
+	 * @param schuljahr     das Schuljahr, für das der Eintrag bestimmt wird
+	 *
+	 * @return der Eintrag oder null, falls es die Schule im Katalog nicht gibt
+	 */
+	static SchulenKatalogEintrag findKatalogEintrag(final int schulnummer, final int schuljahr) {
+		try {
+			return SchuldateiService.findSchulenKatalogEintrag("" + schulnummer, schuljahr);
+		} catch (final RuntimeException e) {
+			Logger.global().logLn(LogLevel.WARNING, "Die Schuldatei kann nicht gelesen werden, es wird der Katalog der Schulen aus der CSV-Datei verwendet: " + e.getMessage());
+			for (final SchulenKatalogEintrag eintrag : DataKatalogSchulen.getKatalog()) {
+				if (eintrag.SchulNr.equals("" + schulnummer)) {
+					return eintrag;
+				}
+			}
+			return null;
+		}
+	}
+
+
+	/**
+	 * Bestimmt die Schulform der Schule aus dem Eintrag im Katalog der Schulen.
+	 *
+	 * @param schulEintrag   der Eintrag der Schule im Katalog der Schulen
+	 *
+	 * @return die Schulform oder null, falls der Eintrag keine Schulform enthält oder diese unbekannt ist
+	 */
+	static Schulform findSchulform(final SchulenKatalogEintrag schulEintrag) {
+		if (schulEintrag.SF == null) {
+			return null;
+		}
+		return switch (schulEintrag.SF) {
+			case "81" -> Schulform.S;
+			default -> Schulform.data().getWertBySchluessel(schulEintrag.SF);
+		};
+	}
+
+
+	/**
 	 * Initialisiert das Schema mit der angebenen Schulnummer
 	 *
 	 * @param schulnummer   die Schulnummer der anzulegenden Schule
@@ -401,36 +448,26 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 			throw new ApiOperationException(Status.CONFLICT, "Das Datenbank-Schema kann nicht mit einer Schule initialisiert werden, da es bereits einen"
 					+ " Schuleintrag enthält.");
 		}
+		// Bestimme das aktuelle Datum und das Schuljahr
+		final LocalDate date = LocalDate.now();
+		final int month = date.getMonthValue();
+		final int schuljahr = SchuldateiService.getCurrentSchuljahr(Clock.systemUTC());
 		// Prüfe, ob die Schulnummer im Katalog der Schulen vorkommt.
-		final List<SchulenKatalogEintrag> katalogSchulen = DataKatalogSchulen.getKatalog();
-		SchulenKatalogEintrag schulEintrag = null;
-		for (final SchulenKatalogEintrag eintrag : katalogSchulen) {
-			if (eintrag.SchulNr.equals("" + schulnummer)) {
-				schulEintrag = eintrag;
-				break;
-			}
-		}
+		final SchulenKatalogEintrag schulEintrag = findKatalogEintrag(schulnummer, schuljahr);
 		if (schulEintrag == null) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Keine Schule mit der Schulnummer " + schulnummer + " im Katalog der Schulen gefunden.");
 		}
-		// Bestimme das aktuelle Datum
-		final LocalDate date = LocalDate.now();
-		final int month = date.getMonthValue();
-		final int year = date.getYear();
 		// Lege den ersten Schuljahresabschnitt an
-		final int schuljahr = (month > 7) ? year : (year - 1);
 		final int abschnitt = ((month > 2) && (month < 8)) ? 2 : 1;
 		final DTOSchuljahresabschnitte schuljahresabschnitt = new DTOSchuljahresabschnitte(1L, schuljahr, abschnitt);
 		conn.transactionPersist(schuljahresabschnitt);
 		conn.transactionFlush();
 		// Initialisiere die Daten in der Tabelle EigeneSchule
 		eigeneSchule = new DTOEigeneSchule(1L, 1L, 3L, false, 1L, false, false, 1L, 0L);
-		final Schulform schulform = switch (schulEintrag.SF) {
-			case "81" -> Schulform.S;
-			default -> Schulform.data().getWertBySchluessel(schulEintrag.SF);
-		};
+		final Schulform schulform = findSchulform(schulEintrag);
 		if (schulform == null) {
-			throw new ApiOperationException(Status.NOT_FOUND, "Keine Schulform mit der Nummer " + schulEintrag.SF + " bei den Schulformen gefunden.");
+			throw new ApiOperationException(Status.NOT_FOUND, (schulEintrag.SF == null) ? "Der Eintrag der Schule im Katalog der Schulen enthält keine Schulform."
+					: ("Keine Schulform mit der Nummer " + schulEintrag.SF + " bei den Schulformen gefunden."));
 		}
 		final SchulformKatalogEintrag ske = schulform.daten(schuljahr);
 		if (ske == null) {

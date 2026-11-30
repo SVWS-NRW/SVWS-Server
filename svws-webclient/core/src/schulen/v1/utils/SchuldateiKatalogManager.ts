@@ -62,7 +62,7 @@ export class SchuldateiKatalogManager extends JavaObject {
 	 * Fügt diesem Katalog einen neuen Eintrag hinzu.
 	 * Einträge eines Kataloges werden in der Schuldatei über die Eigenschaft "wert" referenziert.
 	 * Es können mehrere Einträge eines Kataloges mit demselben Wert vorkommen, wobei sich der Zeitraum unterscheiden muss.
-	 * Die entsprechende Überprüfung führt die Methode validate aus, die auch die Liste der Einträge in _mapEintraegeByWert sortiert.
+	 * Die entsprechende Überprüfung führt die Methode validate aus.
 	 *
 	 * Wenn die Gültigkeit von Katalogeinträgen innerhalb eines Schuljahres wechseln, so ist der alte Eintrag
 	 * bis zum Ende des Schuljahres gültig und der neue Eintrag erst ab kommenden Schuljahr.
@@ -75,15 +75,22 @@ export class SchuldateiKatalogManager extends JavaObject {
 	 * @param eintrag   der Eintrag
 	 */
 	addEintrag(eintrag: SchuldateiKatalogeintrag): void {
-		const schuljahrBis: number = eintrag.gueltigbis === null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis);
-		const schuljahrAb: number = eintrag.gueltigab === null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab);
+		const schuljahrBis: number = SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis).valueOf();
+		const schuljahrAb: number = SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab).valueOf();
 		if (schuljahrAb > schuljahrBis) {
 			return;
 		}
 		this._katalogeintraege.add(eintrag);
 		const eintraegeByWert: List<SchuldateiKatalogeintrag> | null = this._mapKatalogeintraegeByWert.computeIfAbsent(eintrag.wert, { apply: (k: string) => new ArrayList<SchuldateiKatalogeintrag>() });
 		if (eintraegeByWert !== null) {
-			eintraegeByWert.add(eintrag);
+			let index: number = eintraegeByWert.size();
+			for (let i: number = 0; i < eintraegeByWert.size(); i++) {
+				if (SchuldateiUtils._comparatorSchuldateieintragZeitraumDescending.compare(eintrag, eintraegeByWert.get(i)) < 0) {
+					index = i;
+					break;
+				}
+			}
+			eintraegeByWert.add(index, eintrag);
 		}
 		if (!JavaString.isBlank(eintrag.schluessel)) {
 			const eintraegeBySchluessel: List<SchuldateiKatalogeintrag> | null = this._mapKatalogeintraegeBySchluessel.computeIfAbsent(eintrag.schluessel, { apply: (k: string) => new ArrayList<SchuldateiKatalogeintrag>() });
@@ -337,8 +344,8 @@ export class SchuldateiKatalogManager extends JavaObject {
 			if (wert === null) {
 				return false;
 			}
-			const ab: number = abBis.gueltigab === null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrAusDatum(abBis.gueltigab);
-			const bis: number = abBis.gueltigbis === null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrAusDatum(abBis.gueltigbis);
+			const ab: number = SchuldateiUtils.schuljahrAusGueltigAb(abBis.gueltigab);
+			const bis: number = SchuldateiUtils.schuljahrAusGueltigBis(abBis.gueltigbis);
 			return this.hasEintragInZeitraum(ab, bis, wert, false);
 		} else if (((__param0 !== undefined) && ((__param0 instanceof JavaObject) && (__param0.isTranspiledInstanceOf('de.svws_nrw.schulen.v1.data.SchuldateiEintrag'))) || (__param0 === null)) && ((__param1 !== undefined) && typeof __param1 === "number") && (__param2 === undefined) && (__param3 === undefined)) {
 			const abBis: SchuldateiEintrag | null = cast_de_svws_nrw_schulen_v1_data_SchuldateiEintrag(__param0);
@@ -353,14 +360,14 @@ export class SchuldateiKatalogManager extends JavaObject {
 			if (list === null) {
 				return false;
 			}
-			list.sort(SchuldateiUtils._comparatorSchuldateieintragZeitraumDescending);
 			const ab: number = schuljahrAb < SchuldateiUtils._immerGueltigAb ? SchuldateiUtils._immerGueltigAb : schuljahrAb;
 			let bis: number = schuljahrBis > SchuldateiUtils._immerGueltigBis ? SchuldateiUtils._immerGueltigBis : schuljahrBis;
 			for (const eintrag of list) {
-				if ((eintrag.gueltigbis !== null) && SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigbis) < bis) {
-					return (mitTeilgueltigkeit && (SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigbis) >= ab));
+				const bisSchuljahr: number = SchuldateiUtils.schuljahrAusGueltigBis(eintrag.gueltigbis);
+				if (bisSchuljahr < bis) {
+					return (mitTeilgueltigkeit && (bisSchuljahr >= ab));
 				}
-				const vonSchuljahr: number = (eintrag.gueltigab === null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigab));
+				const vonSchuljahr: number = SchuldateiUtils.schuljahrAusGueltigAb(eintrag.gueltigab);
 				if (vonSchuljahr <= bis) {
 					if (mitTeilgueltigkeit || (vonSchuljahr <= ab)) {
 						return true;
@@ -372,6 +379,20 @@ export class SchuldateiKatalogManager extends JavaObject {
 		} else {
 			throw new Error('invalid method overload');
 		}
+	}
+
+	/**
+	 * Gibt zurück, ob ein Katalog-Eintrag für den numerischen Wert zumindest in Teilen des Zeitraums existiert.
+	 *
+	 * @param abBis  Der Schuldateieintrag, der den Zeitraum definiert, für den der Eintrag zumindest teilweise vorliegen muss.
+	 * @param wert   der zu prüfende Wert
+	 *
+	 * @return true, falls ein Katalog-Eintrag zumindest in Teilen des Zeitraums existiert und ansonsten false.
+	 */
+	public hasEintragInTeilzeitraum(abBis: SchuldateiEintrag, wert: number): boolean {
+		const ab: number = SchuldateiUtils.schuljahrAusGueltigAb(abBis.gueltigab);
+		const bis: number = SchuldateiUtils.schuljahrAusGueltigBis(abBis.gueltigbis);
+		return this.hasEintragInZeitraum(ab, bis, "" + wert, true);
 	}
 
 	/**
@@ -414,8 +435,8 @@ export class SchuldateiKatalogManager extends JavaObject {
 	}
 
 	/**
-	 * sortiert die Listen in _mapKatalogeintraegeByWert und prüft, dass die Werte nicht überlappend sind.
-	 * (Die Liste wird absteigend sortiert!)
+	 * prüft, dass die Werte in _mapKatalogeintraegeByWert nicht überlappend sind.
+	 * (Die Listen sind absteigend sortiert, dies erfolgt beim Einfügen der Einträge!)
 	 *
 	 * @throws IllegalArgumentException   falls eine Überlappung festgestellt wird.
 	 */
@@ -423,27 +444,26 @@ export class SchuldateiKatalogManager extends JavaObject {
 		for (const list of this._mapKatalogeintraegeByWert.values()) {
 			let eintrag: SchuldateiKatalogeintrag;
 			if (list.size() > 1) {
-				list.sort(SchuldateiUtils._comparatorSchuldateieintragZeitraumDescending);
 				eintrag = list.getFirst();
-				let schuljahrBis: number = eintrag.gueltigbis === null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis);
-				let schuljahrAb: number = eintrag.gueltigab === null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab);
+				let schuljahrBis: number = SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis).valueOf();
+				let schuljahrAb: number = SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab).valueOf();
 				for (let i: number = 1; i < list.size(); i++) {
 					if (schuljahrBis < schuljahrAb) {
 						throw new IllegalArgumentException("Dieser Katalogeintrag Katalog='" + eintrag.katalog + "', Wert='" + eintrag.wert + "' hat einen ungültigen Gültigkeitszeitraum.");
 					}
 					eintrag = list.get(i);
-					schuljahrBis = eintrag.gueltigbis === null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigbis);
+					schuljahrBis = SchuldateiUtils.schuljahrAusGueltigBis(eintrag.gueltigbis);
 					if (schuljahrBis >= schuljahrAb) {
 						throw new IllegalArgumentException("Dieser Katalogeintrag Katalog='" + eintrag.katalog + "', Wert='" + eintrag.wert + "' hat überlappende Gültigkeitszeiträume.");
 					}
-					schuljahrAb = eintrag.gueltigab === null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigab);
+					schuljahrAb = SchuldateiUtils.schuljahrAusGueltigAb(eintrag.gueltigab);
 				}
 				if (schuljahrBis < schuljahrAb) {
 					throw new IllegalArgumentException("Dieser Katalogeintrag Katalog='" + eintrag.katalog + "', Wert='" + eintrag.wert + "' hat einen ungültigen Gültigkeitszeitraum.");
 				}
 			} else {
 				eintrag = list.getFirst();
-				if (SchuldateiUtils.istFrueher(eintrag.gueltigbis, eintrag.gueltigab)) {
+				if (SchuldateiUtils.istEndeVorBeginn(eintrag.gueltigbis, eintrag.gueltigab)) {
 					throw new IllegalArgumentException("Dieser Katalogeintrag Katalog='" + eintrag.katalog + "', Wert='" + eintrag.wert + "' hat einen ungültigen Gültigkeitszeitraum.");
 				}
 			}

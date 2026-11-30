@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -28,7 +29,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public final class ResourceUtils {
 
 	/** Eine Map für die bereits geöffneten Jar-Dateisysteme */
-	private static final HashMap<String, FileSystem> jarFS = new HashMap<>();
+	private static final Map<String, FileSystem> jarFS = new ConcurrentHashMap<>();
 
 	private static final String FILE_EXTENSION_JSON = ".json";
 
@@ -82,7 +83,7 @@ public final class ResourceUtils {
 	 *
 	 * @throws IOException   falls das JAR-Dateisystem nicht erstellt werden kann
 	 */
-	private static FileSystem getJARFileSystem(final URI uri) throws IOException {
+	private static synchronized FileSystem getJARFileSystem(final URI uri) throws IOException {
 		final String[] array = uri.toString().split("!");
 		FileSystem fs = jarFS.get(array[0]);
 		if (fs != null) {

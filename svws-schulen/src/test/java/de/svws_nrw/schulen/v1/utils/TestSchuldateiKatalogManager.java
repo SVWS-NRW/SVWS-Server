@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import de.svws_nrw.schulen.ResourceUtils;
 import de.svws_nrw.schulen.v1.SchuldateiReader;
+import de.svws_nrw.schulen.v1.SchuldateiResources;
 import de.svws_nrw.schulen.v1.data.SchuldateiEintrag;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
 import de.svws_nrw.schulen.v1.data.SchuldateiKatalogeintrag;
@@ -36,15 +37,15 @@ class TestSchuldateiKatalogManager {
 	private static SchuldateiManager createManagerMitTestKatalogEintraegen() {
 		try {
 			final ObjectMapper mapper = new ObjectMapper();
-			final String jsonSchuldatei = ResourceUtils.text(SchuldateiReader.filenameSchuldatei);
+			final String jsonSchuldatei = SchuldateiResources.readKonten();
 			final Schuldatei schuldatei = mapper.readValue(jsonSchuldatei, Schuldatei.class);
 			final String jsonSchuldateiKataloge = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
 			final SchuldateiKataloge kataloge = mapper.readValue(jsonSchuldateiKataloge, SchuldateiKataloge.class);
 
 			// gültige SCHULJAHR-Zeiträume für Eintrag 12:
 			// 1969-1993 , 1994-1995 , 1998-1999
-			kataloge.kataloge.add(createSchulformEintrag12("Abend-Realschule", "01.08.1994", "31.07.1996", "22.07.2023 09:00:00"));
-			kataloge.kataloge.add(createSchulformEintrag12("Abend-Sekundarschule", "01.08.1998", "31.07.2000", "23.07.2023 09:00:00"));
+			kataloge.katalog.add(createSchulformEintrag12("Abend-Realschule", "01.08.1994", "31.07.1996", "22.07.2023 09:00:00"));
+			kataloge.katalog.add(createSchulformEintrag12("Abend-Sekundarschule", "01.08.1998", "31.07.2000", "23.07.2023 09:00:00"));
 
 			return new SchuldateiManager(schuldatei, kataloge);
 		} catch (final IOException e) {
@@ -70,7 +71,6 @@ class TestSchuldateiKatalogManager {
 		eintrag.schluessel = "12";
 		eintrag.wert = "12";
 		eintrag.bezeichnung = bezeichnung;
-		eintrag.datentypwert = "";
 		eintrag.gueltigab = gueltigab;
 		eintrag.gueltigbis = gueltigbis;
 		eintrag.geaendertam = geaendertam;

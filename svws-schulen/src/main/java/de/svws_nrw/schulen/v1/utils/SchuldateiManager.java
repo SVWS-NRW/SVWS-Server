@@ -1,10 +1,13 @@
 package de.svws_nrw.schulen.v1.utils;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
 import de.svws_nrw.schulen.v1.data.Schuldatei;
+import de.svws_nrw.schulen.v1.data.SchuldateiIssue;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
 import de.svws_nrw.schulen.v1.data.SchuldateiKatalogeintrag;
 import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheit;
@@ -60,7 +63,7 @@ public final class SchuldateiManager {
 	public final @NotNull SchuldateiKatalogManager katalogMerkmale;
 
 	/** Der Katalog der Eigenschaften von Organisationseinheiten */
-	public final @NotNull SchuldateiKatalogManager katalogOergangisationseinheitEigenschaften;
+	public final @NotNull SchuldateiKatalogManager katalogOrganisationseinheitEigenschaften;
 
 	/** Der Katalog der Arten von Organisationseinheiten*/
 	public final @NotNull SchuldateiKatalogManager katalogOrganisationseinheitarten;
@@ -79,6 +82,9 @@ public final class SchuldateiManager {
 
 	/** Der Katalog der Schulträger */
 	public final @NotNull SchuldateiKatalogManager katalogArtDerTraegerschaft;
+
+	/** Die Befunde, die beim Aufbau der Schuldatei und der Validierung der Kataloge festgestellt wurden (ohne die Befunde der einzelnen Organisationseinheiten) */
+	private final @NotNull List<@NotNull SchuldateiIssue> _issues = new ArrayList<>();
 
 	/** Eine Map mit den Managern für alle Organisationseinheiten, welche den Schulnummern ihrer Organisationseinheiten zugeordnet sind */
 	private final @NotNull Map<String, SchuldateiOrganisationseinheitManager> _mapOrganisationseinheitManagerBySchulnummer = new HashMap<>();
@@ -103,6 +109,21 @@ public final class SchuldateiManager {
 
 
 	/**
+	 * Ermittelt den Manager für den Katalog mit angegebenen Namen aus der übergebenen Map der Katalog-Manager.
+	 * Ist der Katalog nicht vorhanden, so wird ein leerer Katalog-Manager zurückgegeben. Dies ist für Kataloge
+	 * gedacht, die der Webservice nicht zwingend liefert (z.B. LiegenschaftArt im aktuellen Export).
+	 *
+	 * @param nameKatalog   der Name des Katalogs
+	 *
+	 * @return der Katalog-Manager
+	 */
+	private @NotNull SchuldateiKatalogManager getKatalogFromMapOrEmpty(final @NotNull String nameKatalog) {
+		final SchuldateiKatalogManager katalog = _mapKataloge.get(nameKatalog);
+		return (katalog == null) ? new SchuldateiKatalogManager(nameKatalog) : katalog;
+	}
+
+
+	/**
 	 * Erstellt einen neuen Manager und initialisiert diesen mit den übergebenen
 	 * Organisationseinheiten der Schuldatei.
 	 *
@@ -114,11 +135,17 @@ public final class SchuldateiManager {
 		this._kataloge = kataloge;
 
 		// Durchwandere die Katalog-Einträge und erzeuge die zugehörigen Katalog-Manager
-		for (final @NotNull SchuldateiKatalogeintrag eintrag : kataloge.kataloge) {
+		for (final @NotNull SchuldateiKatalogeintrag eintrag : kataloge.katalog) {
 			final SchuldateiKatalogManager katalog =
 					_mapKataloge.computeIfAbsent(eintrag.katalog, (final @NotNull String k) -> new SchuldateiKatalogManager(k));
 			if (katalog != null) {
-				katalog.addEintrag(eintrag);
+				try {
+					katalog.addEintrag(eintrag);
+				} catch (final IllegalArgumentException e) {
+					// Ein fehlerhafter Katalogeintrag (z.B. ein Datum) darf nicht den Aufbau aller anderen verhindern.
+					_issues.add(new SchuldateiIssue("", "Katalog " + eintrag.katalog,
+							"Der Katalogeintrag mit dem Wert '" + eintrag.wert + "' kann nicht verarbeitet werden, da eine Angabe fehlerhaft ist: " + e.getMessage()));
+				}
 			}
 		}
 		katalogAddressarten = getKatalogFromMap("ArtDerAdresse");
@@ -130,9 +157,9 @@ public final class SchuldateiManager {
 		katalogHauptstandort = getKatalogFromMap("Hauptstandortadresse");
 		katalogHeimInternat = getKatalogFromMap("HeimInternat");
 		katalogKommunikationsgruppen = getKatalogFromMap("Kommunikationsgruppe");
-		katalogLiegenschaftsarten = getKatalogFromMap("LiegenschaftArt");
+		katalogLiegenschaftsarten = getKatalogFromMapOrEmpty("LiegenschaftArt");
 		katalogMerkmale = getKatalogFromMap("Merkmal");
-		katalogOergangisationseinheitEigenschaften = getKatalogFromMap("OE_Eigenschaften");
+		katalogOrganisationseinheitEigenschaften = getKatalogFromMap("OE_Eigenschaften");
 		katalogOrganisationseinheitarten = getKatalogFromMap("OrganisationseinheitArt");
 		katalogQualitaetenVerortung = getKatalogFromMap("QualitaetVerortung");
 		katalogRechtsstatus = getKatalogFromMap("Rechtsstatus");
@@ -141,40 +168,82 @@ public final class SchuldateiManager {
 		katalogArtDerTraegerschaft = getKatalogFromMap("Traeger");
 
 		// validiere die Kataloge
-		katalogAddressarten.validate();
-		katalogAttribute.validate();
-		katalogSchulbetriebsschluessel.validate();
-		katalogErreichbarkeiten.validate();
-		katalogFoerderschwerpunkte.validate();
-		katalogGliederungen.validate();
-		katalogHauptstandort.validate();
-		katalogHeimInternat.validate();
-		katalogKommunikationsgruppen.validate();
-		katalogLiegenschaftsarten.validate();
-		katalogMerkmale.validate();
-		katalogOergangisationseinheitEigenschaften.validate();
-		katalogOrganisationseinheitarten.validate();
-		katalogQualitaetenVerortung.validate();
-		katalogRechtsstatus.validate();
-		katalogSchularten.validate();
-		katalogSchulformen.validate();
-		katalogArtDerTraegerschaft.validate();
+		validiereKatalog(katalogAddressarten);
+		validiereKatalog(katalogAttribute);
+		validiereKatalog(katalogSchulbetriebsschluessel);
+		validiereKatalog(katalogErreichbarkeiten);
+		validiereKatalog(katalogFoerderschwerpunkte);
+		validiereKatalog(katalogGliederungen);
+		validiereKatalog(katalogHauptstandort);
+		validiereKatalog(katalogHeimInternat);
+		validiereKatalog(katalogKommunikationsgruppen);
+		validiereKatalog(katalogLiegenschaftsarten);
+		validiereKatalog(katalogMerkmale);
+		validiereKatalog(katalogOrganisationseinheitEigenschaften);
+		validiereKatalog(katalogOrganisationseinheitarten);
+		validiereKatalog(katalogQualitaetenVerortung);
+		validiereKatalog(katalogRechtsstatus);
+		validiereKatalog(katalogSchularten);
+		validiereKatalog(katalogSchulformen);
+		validiereKatalog(katalogArtDerTraegerschaft);
 
 		// Durchwandere die Organisationseinheiten und erzeuge Manager für jede Organisationseinheit
-		for (final @NotNull SchuldateiOrganisationseinheit organisationseinheit : schuldatei.organisationseinheiten) {
-			// Prüfe, ob die Schulnummer schonmal eingelesen wurde. In diesem Fall sind die Daten der Schuldatei inkonsistent
+		for (final @NotNull SchuldateiOrganisationseinheit organisationseinheit : schuldatei.organisationseinheit) {
+			// Prüfe, ob die Schulnummer schonmal eingelesen wurde. In diesem Fall sind die Daten der Schuldatei inkonsistent,
+			// der erste Eintrag bleibt erhalten und der doppelte Eintrag wird als Befund gemeldet.
 			if (_mapOrganisationseinheitManagerBySchulnummer.containsKey(organisationseinheit.schulnummer)) {
-				throw new IllegalArgumentException("Die Liste mit den Organisationseinheiten enthält mindestens einen doppelten Eintrag (Schulnummer "
-						+ organisationseinheit.schulnummer + ")");
+				_issues.add(new SchuldateiIssue(organisationseinheit.schulnummer, "Organisationseinheit",
+						"Die Liste mit den Organisationseinheiten enthält mindestens einen doppelten Eintrag (Schulnummer " + organisationseinheit.schulnummer + ")"));
+				continue;
 			}
-			_mapOrganisationseinheitManagerBySchulnummer.put(organisationseinheit.schulnummer,
-					new SchuldateiOrganisationseinheitManager(this, organisationseinheit));
+			try {
+				_mapOrganisationseinheitManagerBySchulnummer.put(organisationseinheit.schulnummer,
+						new SchuldateiOrganisationseinheitManager(this, organisationseinheit));
+			} catch (final IllegalArgumentException e) {
+				// Eine fehlerhafte Angabe (z.B. ein Datum) in einer Organisationseinheit darf nicht den Aufbau aller anderen verhindern.
+				_issues.add(new SchuldateiIssue(organisationseinheit.schulnummer, "Organisationseinheit",
+						"Die Organisationseinheit kann nicht verarbeitet werden, da eine Angabe fehlerhaft ist: " + e.getMessage()));
+			}
 		}
+	}
 
-		// Durchwandere die Organisationseinheiten und prüfe die Referenzen auf andere Organisationseinheiten
-		for (final @NotNull SchuldateiOrganisationseinheitManager manager : this._mapOrganisationseinheitManagerBySchulnummer.values()) {
-			manager.validateOeReferenzen();
+
+	/**
+	 * Validiert den übergebenen Katalog und fügt einen festgestellten Befund zu den Befunden hinzu.
+	 *
+	 * @param katalog   der Katalog-Manager
+	 */
+	private void validiereKatalog(final @NotNull SchuldateiKatalogManager katalog) {
+		try {
+			katalog.validate();
+		} catch (final IllegalArgumentException e) {
+			_issues.add(new SchuldateiIssue("", "Katalog " + katalog.getName(), e.getMessage()));
 		}
+	}
+
+
+	/**
+	 * Gibt die Befunde zurück, die bei der Validierung der Schuldatei und der Kataloge festgestellt wurden.
+	 * Dabei werden auch alle Organisationseinheiten validiert, sofern dies noch nicht erfolgt ist. Ein Befund
+	 * bedeutet nicht notwendigerweise einen Fehler in der Schuldatei, sondern kann auch auf eine zu strenge
+	 * Prüfung hinweisen. Soll nur eine Organisationseinheit geprüft werden, so ist
+	 * {@link SchuldateiOrganisationseinheitManager#getIssues()} zu verwenden.
+	 *
+	 * @return die Liste der Befunde (leer, wenn keine Befunde vorliegen)
+	 */
+	public @NotNull List<@NotNull SchuldateiIssue> getValidationIssues() {
+		final @NotNull List<@NotNull SchuldateiIssue> result = new ArrayList<>(this._issues);
+		final @NotNull HashSet<String> bereitsGeprueft = new HashSet<>();
+		for (final @NotNull SchuldateiOrganisationseinheit oe : this._schuldatei.organisationseinheit) {
+			// Doppelte Einträge haben keinen eigenen Manager und wurden bereits beim Aufbau als Befund gemeldet.
+			if (bereitsGeprueft.add(oe.schulnummer)) {
+				final SchuldateiOrganisationseinheitManager manager = this._mapOrganisationseinheitManagerBySchulnummer.get(oe.schulnummer);
+				if (manager != null) {
+					result.addAll(manager.getIssues());
+				}
+			}
+		}
+		return result;
 	}
 
 
@@ -184,7 +253,7 @@ public final class SchuldateiManager {
 	 * @return die Liste aller Organisationseinheiten der Schuldatei
 	 */
 	public @NotNull List<SchuldateiOrganisationseinheit> getList() {
-		return this._schuldatei.organisationseinheiten;
+		return this._schuldatei.organisationseinheit;
 	}
 
 

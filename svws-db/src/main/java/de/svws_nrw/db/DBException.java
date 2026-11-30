@@ -34,7 +34,7 @@ public class DBException extends Exception {
 	 * @param cause   der Grund für diese Exception
 	 */
 	public DBException(final String message, final Throwable cause) {
-		super(message);
+		super(message, cause);
 	}
 
 }

@@ -1,20 +1,20 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
 import { SchuldateiOrganisationseinheitGrunddaten } from '../../../schulen/v1/data/SchuldateiOrganisationseinheitGrunddaten';
-import { SchuldateiKatalogeintrag } from '../../../schulen/v1/data/SchuldateiKatalogeintrag';
 import { SchuldateiOrganisationseinheitEigenschaft } from '../../../schulen/v1/data/SchuldateiOrganisationseinheitEigenschaft';
 import { HashMap } from '../../../java/util/HashMap';
 import { SchuldateiOrganisationseinheitAdressManager } from '../../../schulen/v1/utils/SchuldateiOrganisationseinheitAdressManager';
 import { ArrayList } from '../../../java/util/ArrayList';
-import { JavaString } from '../../../java/lang/JavaString';
 import { SchuldateiManager } from '../../../schulen/v1/utils/SchuldateiManager';
 import { SchuldateiOrganisationseinheitMerkmal } from '../../../schulen/v1/data/SchuldateiOrganisationseinheitMerkmal';
 import { SchuldateiOrganisationseinheit } from '../../../schulen/v1/data/SchuldateiOrganisationseinheit';
 import { SchuldateiOrganisationseinheitGliederung } from '../../../schulen/v1/data/SchuldateiOrganisationseinheitGliederung';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
+import { SchuldateiOrganisationseinheitValidator } from '../../../schulen/v1/utils/SchuldateiOrganisationseinheitValidator';
 import type { JavaMap } from '../../../java/util/JavaMap';
-import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException';
 import { SchuldateiUtils } from '../../../schulen/v1/utils/SchuldateiUtils';
+import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException';
+import { SchuldateiIssue } from '../../../schulen/v1/data/SchuldateiIssue';
 
 export class SchuldateiOrganisationseinheitManager extends JavaObject {
 
@@ -34,9 +34,9 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	private readonly _mapAdressManagerByID: JavaMap<number, SchuldateiOrganisationseinheitAdressManager> = new HashMap<number, SchuldateiOrganisationseinheitAdressManager>();
 
 	/**
-	 * Cache: Eine Map der Grunddaten anhand des Schuljahres
+	 * Die Befunde der Validierung dieser Organisationseinheit (null, solange noch nicht validiert wurde)
 	 */
-	private readonly _mapGrunddatenBySchuljahr: JavaMap<number, SchuldateiOrganisationseinheitGrunddaten> = new HashMap<number, SchuldateiOrganisationseinheitGrunddaten>();
+	private _issues: List<SchuldateiIssue> | null = null;
 
 	/**
 	 * Cache: Eine Map der Gliederung anhand des Schuljahres
@@ -81,7 +81,8 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 
 	/**
 	 * Erstellt einen neuen Manager und initialisiert diesen mit der übergebenen Organisationseinheit und
-	 * dem zugehörigen Manager für die Schuldatei.
+	 * dem zugehörigen Manager für die Schuldatei. Die Organisationseinheit wird dabei nicht validiert, die
+	 * Validierung erfolgt erst beim ersten Aufruf von {@link #getIssues()}.
 	 *
 	 * @param managerSchuldatei      der Manager für die Schuldatei
 	 * @param organisationseinheit   die Organisationseinheit aus der Schuldatei
@@ -90,88 +91,27 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 		super();
 		this._managerSchuldatei = managerSchuldatei;
 		this._organisationseinheit = organisationseinheit;
-		this.validate();
-	}
-
-	/**
-	 * Validiere die Daten der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validate(): void {
-		if ((this._organisationseinheit.oeart !== null) && (!this._managerSchuldatei.katalogOrganisationseinheitarten.hasEintrag(this._organisationseinheit.oeart))) {
-			throw new IllegalArgumentException(JavaString.format("Die Art %s der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", this._organisationseinheit.oeart, this._organisationseinheit.schulnummer));
-		}
-		this.validateGrunddaten();
-		this.validateSchulform();
-		this.validateAdressen();
-		this.validateMerkmale();
-		this.validateErreichbarkeiten();
-		this.validateEigenschaften();
-		this.validateGliederungen();
-	}
-
-	/**
-	 * Validiere die Referenzenzen auf Organisationseinheiten von dieser Organisationseinheit
-	 * Die Prüfung kann erst erfolgen, wenn alle Organisationseinheiten eingelesen wurden, weswegen
-	 * diese Prüfung separat erfolgt.
-	 * Folgender Referenzen sind vorhanden und werden geprüft:
-	 *  - grunddaten.schultraegernummer
-	 *  - grunddaten.obereschulaufsicht
-	 *  - grunddaten.untereschulaufsicht
-	 *  - grunddaten.zfsl
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht widerspruchsfrei sind
-	 */
-	public validateOeReferenzen(): void {
-		for (const grunddaten of this._organisationseinheit.grunddaten) {
-			if ((!JavaObject.equalsTranspiler(grunddaten.schultraegernummer, ("0"))) && (!JavaString.isEmpty(grunddaten.schultraegernummer)) && (this._managerSchuldatei.getOrganisationsheinheitManager(grunddaten.schultraegernummer) === null)) {
-				throw new IllegalArgumentException("Der Schulträger " + grunddaten.schultraegernummer + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
-			}
-			if ((!JavaObject.equalsTranspiler(grunddaten.obereschulaufsicht, ("0"))) && (!JavaString.isEmpty(grunddaten.obereschulaufsicht)) && (this._managerSchuldatei.getOrganisationsheinheitManager(grunddaten.obereschulaufsicht) === null)) {
-				throw new IllegalArgumentException("Die obere Schulaufsicht " + grunddaten.obereschulaufsicht + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
-			}
-			if ((!JavaObject.equalsTranspiler(grunddaten.untereschulaufsicht, ("0"))) && (!JavaString.isEmpty(grunddaten.untereschulaufsicht)) && (this._managerSchuldatei.getOrganisationsheinheitManager(grunddaten.untereschulaufsicht) === null)) {
-				throw new IllegalArgumentException("Die untere Schulaufsicht " + grunddaten.untereschulaufsicht + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
-			}
-			if ((!JavaObject.equalsTranspiler(grunddaten.zfsl, ("0"))) && (!JavaString.isEmpty(grunddaten.zfsl)) && (this._managerSchuldatei.getOrganisationsheinheitManager(grunddaten.zfsl) === null)) {
-				throw new IllegalArgumentException("Das ZfsL " + grunddaten.zfsl + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
+		for (const adresse of organisationseinheit.adressen) {
+			if (!this._mapAdressManagerByID.containsKey(adresse.id)) {
+				this._mapAdressManagerByID.put(adresse.id, new SchuldateiOrganisationseinheitAdressManager(this, adresse, organisationseinheit.erreichbarkeiten));
 			}
 		}
 	}
 
 	/**
-	 * Validiere die Grunddaten der Organisationseinheit
+	 * Gibt die Befunde zurück, die bei der Validierung dieser Organisationseinheit festgestellt wurden.
+	 * Die Validierung erfolgt beim ersten Aufruf und umfasst alle Bereiche der Organisationseinheit
+	 * sowie die Referenzen auf andere Organisationseinheiten der Schuldatei.
 	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
+	 * @return die Liste der Befunde (leer, wenn keine Befunde vorliegen)
 	 */
-	private validateGrunddaten(): void {
-		for (const grunddaten of this._organisationseinheit.grunddaten) {
-			if (!JavaObject.equalsTranspiler(this._organisationseinheit.schulnummer, (grunddaten.schulnummer))) {
-				throw new IllegalArgumentException("Die Schulnummer " + grunddaten.schulnummer + " bei den Grunddaten passt nicht zu der Schulnummer der Organisationseinheit " + this._organisationseinheit.schulnummer + ".");
-			}
-			if (!this._managerSchuldatei.katalogRechtsstatus.hasEintragInZeitraum(grunddaten, grunddaten.rechtsstatus)) {
-				throw new IllegalArgumentException("Der Rechtstatus " + grunddaten.rechtsstatus + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " ist im zugehörigen Katalog nicht vorhanden.");
-			}
-			if ((!JavaString.isEmpty(grunddaten.artdertraegerschaft)) && (!this._managerSchuldatei.katalogArtDerTraegerschaft.hasEintragInZeitraum(grunddaten, grunddaten.artdertraegerschaft))) {
-				throw new IllegalArgumentException("Die Art der Trägerschaft " + grunddaten.artdertraegerschaft + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " ist im zugehörigen Katalog nicht vorhanden.");
-			}
-			if (!this._managerSchuldatei.katalogSchulbetriebsschluessel.hasEintragInZeitraum(grunddaten, grunddaten.schulbetriebsschluessel)) {
-				throw new IllegalArgumentException("Der Schulbetriebsschlüssel " + grunddaten.schulbetriebsschluessel + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " ist im zugehörigen Katalog nicht vorhanden.");
-			}
-			if ((grunddaten.internatsbetrieb !== null) && (!JavaObject.equalsTranspiler(grunddaten.internatsbetrieb, ("0")))) {
-				if (!this._managerSchuldatei.katalogHeimInternat.hasEintragInZeitraum(grunddaten, grunddaten.internatsbetrieb)) {
-					throw new IllegalArgumentException("Der Schlüssel für den Internatsbetrieb " + grunddaten.internatsbetrieb + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " ist im zugehörigen Katalog nicht vorhanden.");
-				} else
-					if (grunddaten.internatsplaetze === 0) {
-						throw new IllegalArgumentException("Die Internatsplätze haben einen Wert von 0 bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " ,obwohl Internatsbetrieb vorliegt.");
-					}
-			} else {
-				if (grunddaten.internatsplaetze > 0) {
-					throw new IllegalArgumentException("Die Internatsplätze haben einen Wert > 0 bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " ,obwohl kein Internatsbetrieb vorliegt.");
-				}
-			}
+	public getIssues(): List<SchuldateiIssue> {
+		let result: List<SchuldateiIssue> | null = this._issues;
+		if (result === null) {
+			result = new SchuldateiOrganisationseinheitValidator(this._managerSchuldatei, this, this._organisationseinheit).validate();
+			this._issues = result;
 		}
+		return result;
 	}
 
 	/**
@@ -190,7 +130,7 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	 */
 	private static getSchulformInfo(schuljahr: number, oe: SchuldateiOrganisationseinheit): Array<string> {
 		const sf: Array<string> = ["", "", ""];
-		for (const schulform of oe.schulform) {
+		for (const schulform of oe.grunddaten.schulform) {
 			if (SchuldateiUtils.pruefeSchuljahr(schuljahr, schulform)) {
 				if (JavaObject.equalsTranspiler("Schulform", (schulform.schulformcode))) {
 					sf[0] = schulform.schulformwert;
@@ -204,154 +144,6 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 			}
 		}
 		return sf;
-	}
-
-	/**
-	 * Validiere die Schulform der übergebenen Grunddaten der Organisationseinheit
-	 * Die Schulformcodes "Schulform" und "SchulformASD" müssen immer zusammen auftreten und der
-	 * Schlüsselwert des Katalogeintrags von SchulformASD muss dem Wert von Schulform entsprechen!
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validateSchulform(): void {
-		const oe: SchuldateiOrganisationseinheit | null = this._organisationseinheit;
-		let isSchulform: boolean = false;
-		let isSchulformASD: boolean = false;
-		let schulformWert: string = "";
-		let schulformAsdWert: string = "";
-		let schuljahr: number = SchuldateiUtils._immerGueltigBis;
-		for (const schulform of oe.schulform) {
-			if (JavaObject.equalsTranspiler("Schulform", (schulform.schulformcode))) {
-				schulformWert = schulform.schulformwert;
-				isSchulform = true;
-			} else
-				if (JavaObject.equalsTranspiler("SchulformASD", (schulform.schulformcode))) {
-					if (!this._managerSchuldatei.katalogSchulformen.hasEintragInZeitraum(schulform, schulform.schulformwert)) {
-						throw new IllegalArgumentException("Die SchulformASD '" + schulform.schulformwert + "' ist bei der Organisationseinheit mit der Schulnummer " + oe.schulnummer + " nicht im Katalog enthalten.");
-					}
-					schulformAsdWert = schulform.schulformwert;
-					schuljahr = (schulform.gueltigbis === null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrAusDatum(schulform.gueltigbis));
-					isSchulformASD = true;
-				} else
-					if (JavaObject.equalsTranspiler("Schulart", (schulform.schulformcode))) {
-						if (!this._managerSchuldatei.katalogSchularten.hasEintragInZeitraum(schulform, schulform.schulformwert)) {
-							throw new IllegalArgumentException("Die Schulart '" + schulform.schulformwert + "' ist bei der Organisationseinheit mit der Schulnummer " + oe.schulnummer + " nicht im Katalog enthalten.");
-						}
-					}
-		}
-		if (!isSchulform || !isSchulformASD) {
-			throw new IllegalArgumentException("Die Schulform ist bei der Organisationseinheit mit der Schulnummer " + oe.schulnummer + " nicht gesetzt.");
-		}
-		const eintrag: SchuldateiKatalogeintrag | null = this._managerSchuldatei.katalogSchulformen.getEintragBySchuljahrAndWert(schuljahr, schulformAsdWert);
-		if (eintrag === null || !JavaObject.equalsTranspiler(eintrag.schluessel, (schulformWert))) {
-			throw new IllegalArgumentException("Die Schulformen Schulform und SchulformASD passen nicht zusammen bei der Organisationseinheit mit der Schulnummer " + oe.schulnummer + ".");
-		}
-	}
-
-	/**
-	 * Validiere die Adressen der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validateAdressen(): void {
-		for (const adresse of this._organisationseinheit.adressen) {
-			if (this._mapAdressManagerByID.containsKey(adresse.id)) {
-				throw new IllegalArgumentException(JavaString.format("Die Addressen bei der Organisationseinheit mit der Schulnummer %s hat Duplikate.", this._organisationseinheit.schulnummer));
-			}
-			this._mapAdressManagerByID.put(adresse.id, new SchuldateiOrganisationseinheitAdressManager(this._managerSchuldatei, this, adresse, this._organisationseinheit.erreichbarkeiten));
-		}
-	}
-
-	/**
-	 * Validiere die Merkmale der Organisationseinheit
-	 * Validiert werden die
-	 *  - Die Schulnummer muss identisch sein mit der Nummer dieser Organisationseinheit
-	 *  - Nummer der Liegenschaft :
-	 *       == 0  für alle Liegenschaften immer ok
-	 *        > 0  die Liegenschaftsnummer muss in den Adressen existieren
-	 *  - Das Merkmal muss im Katalog der Merkmale existieren
-	 *  - Das Attribut muss im Katalog der Attribute existieren
-	 *  Die Properties Merkmalgruppe, Attributgruppe und Wert sollen laut Thomas Heyn nicht berücksichtigt werden,
-	 *  da die Felder nur zur Differenzierung in der Schulaufsicht benötigt werden.
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validateMerkmale(): void {
-		for (const merkmal of this._organisationseinheit.merkmal) {
-			if (!JavaObject.equalsTranspiler(this._organisationseinheit.schulnummer, (merkmal.schulnummer))) {
-				throw new IllegalArgumentException("Die Schulnummer " + merkmal.schulnummer + " bei dem Merkmal mit der ID " + merkmal.id + " passt nicht zu der Schulnummer der Organisationseinheit " + this._organisationseinheit.schulnummer + ".");
-			}
-			if ((merkmal.liegenschaft !== 0) && (!this.existsLiegenschaftInAdressen(merkmal.liegenschaft))) {
-				throw new IllegalArgumentException("Für die Liegenschaftsnummer " + merkmal.liegenschaft + " bei dem Merkmal mit der ID " + merkmal.id + " existiert keine Adresse mit der gleichen Liegenschaftsnummer bei der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + ".");
-			}
-			if (!this._managerSchuldatei.katalogMerkmale.hasEintragInZeitraum(merkmal, merkmal.merkmal)) {
-				throw new IllegalArgumentException("Das Merkmal " + merkmal.merkmal + JavaString.format(" der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", this._organisationseinheit.schulnummer));
-			}
-			if (!this._managerSchuldatei.katalogAttribute.hasEintragInZeitraum(merkmal, merkmal.attribut)) {
-				throw new IllegalArgumentException("Das Attribut " + merkmal.attribut + JavaString.format(" der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", this._organisationseinheit.schulnummer));
-			}
-		}
-	}
-
-	/**
-	 * Validiere die Erreichbarkeiten der Organisationseinheit
-	 * Erreichbarkeiten referenzieren über die Eigenschaft liegenschaft die entsprechende Adresse über die
-	 * gleiche Eigenschaft.
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validateErreichbarkeiten(): void {
-		for (const erreichbarkeit of this._organisationseinheit.erreichbarkeiten) {
-			if (!JavaObject.equalsTranspiler(this._organisationseinheit.schulnummer, (erreichbarkeit.schulnummer))) {
-				throw new IllegalArgumentException("Die Schulnummer " + erreichbarkeit.schulnummer + " bei der Erreichbarkeit passt nicht zu der Schulnummer der Organisationseinheit " + this._organisationseinheit.schulnummer + ".");
-			}
-			if ((erreichbarkeit.liegenschaft !== 0) && !this.existsLiegenschaftInAdressen(erreichbarkeit.liegenschaft)) {
-				throw new IllegalArgumentException("Für die Liegenschaftsnummer " + erreichbarkeit.liegenschaft + " existiert keine Adresse mit der gleichen Liegenschaftsnummer bei der Organisationseinheit mit Schulnummer " + this._organisationseinheit.schulnummer + ".");
-			}
-			if (!this._managerSchuldatei.katalogErreichbarkeiten.hasEintragInZeitraum(erreichbarkeit, erreichbarkeit.codekey)) {
-				throw new IllegalArgumentException(JavaString.format("Der Typ (codekey) der Erreichbarkeit mit der Id %s in der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", erreichbarkeit.id, erreichbarkeit.schulnummer));
-			}
-			if (!this._managerSchuldatei.katalogKommunikationsgruppen.hasEintragInZeitraum(erreichbarkeit, erreichbarkeit.kommgruppe)) {
-				throw new IllegalArgumentException(JavaString.format("Die Kommunikationsgruppe >%s< der Erreichbarkeit mit der Id %s in der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", erreichbarkeit.kommgruppe, erreichbarkeit.id, erreichbarkeit.schulnummer));
-			}
-		}
-	}
-
-	/**
-	 * Validiere die Eigenschaften der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validateEigenschaften(): void {
-		for (const eigenschaft of this._organisationseinheit.oe_eigenschaften) {
-			if (!JavaObject.equalsTranspiler(this._organisationseinheit.schulnummer, (eigenschaft.schulnummer))) {
-				throw new IllegalArgumentException("Die Schulnummer " + eigenschaft.schulnummer + " bei der Erreichbarkeit passt nicht zu der Schulnummer der Organisationseinheit " + this._organisationseinheit.schulnummer + ".");
-			}
-			if (!this._managerSchuldatei.katalogOergangisationseinheitEigenschaften.hasEintragInZeitraum(eigenschaft, eigenschaft.eigenschaft)) {
-				throw new IllegalArgumentException("Die Eigenschaft " + eigenschaft.eigenschaft + JavaString.format(" mit der Id %d in der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", eigenschaft.id, this._organisationseinheit.schulnummer));
-			}
-		}
-	}
-
-	/**
-	 * Validiere die Gliederungen der Organisationseinheit
-	 * (Der Bereich Gliederungen wird in Zukunft wegfallen, da diese Informationen dann unter Merkmale
-	 *  eingestellt werden)
-	 *
-	 * @throws IllegalArgumentException falls die Daten der Schuldatei nicht fehlerfrei eingelesen werden können
-	 */
-	private validateGliederungen(): void {
-		for (const gliederung of this._organisationseinheit.gliederung) {
-			if (!JavaObject.equalsTranspiler(this._organisationseinheit.schulnummer, (gliederung.schulnummer))) {
-				throw new IllegalArgumentException("Die Schulnummer " + gliederung.schulnummer + " bei der Erreichbarkeit passt nicht zu der Schulnummer der Organisationseinheit " + this._organisationseinheit.schulnummer + ".");
-			}
-			if ((!JavaString.isEmpty(gliederung.gliederung)) && (!this._managerSchuldatei.katalogGliederungen.hasEintragInZeitraum(gliederung, gliederung.gliederung))) {
-				throw new IllegalArgumentException("Die Gliederung " + gliederung.gliederung + JavaString.format("mit der Id %d in der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", gliederung.id, this._organisationseinheit.schulnummer));
-			}
-			if ((!JavaString.isEmpty(gliederung.foerderschwerpunkt)) && (!this._managerSchuldatei.katalogFoerderschwerpunkte.hasEintragInZeitraum(gliederung, gliederung.foerderschwerpunkt))) {
-				throw new IllegalArgumentException("Der Förderschwerpunkt " + gliederung.foerderschwerpunkt + JavaString.format("mit der Id %d in der Organisationseinheit mit der Schulnummer %s hat keinen zugehörigen Katalog-Eintrag.", gliederung.id, this._organisationseinheit.schulnummer));
-			}
-		}
 	}
 
 	/**
@@ -404,34 +196,28 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	/**
 	 * Gibt den ersten Teil der amtlichen Bezeichnung der Organisationseinheit zurück
 	 *
-	 * @param schuljahr   das Schuljahr
-	 *
 	 * @return die amtliche Bezeichnung
 	 */
-	public getAmtlicheBezeichnung1(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).amtsbez1;
+	public getAmtlicheBezeichnung1(): string {
+		return this._organisationseinheit.amtsbez1;
 	}
 
 	/**
 	 * Gibt den zweiten Teil der amtlichen Bezeichnung der Organisationseinheit zurück
 	 *
-	 * @param schuljahr   das Schuljahr
-	 *
 	 * @return die amtliche Bezeichnung
 	 */
-	public getAmtlicheBezeichnung2(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).amtsbez2;
+	public getAmtlicheBezeichnung2(): string {
+		return this._organisationseinheit.amtsbez2;
 	}
 
 	/**
 	 * Gibt den dritten Teil der amtlichen Bezeichnung der Organisationseinheit zurück
 	 *
-	 * @param schuljahr   das Schuljahr
-	 *
 	 * @return die amtliche Bezeichnung
 	 */
-	public getAmtlicheBezeichnung3(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).amtsbez3;
+	public getAmtlicheBezeichnung3(): string {
+		return this._organisationseinheit.amtsbez3;
 	}
 
 	/**
@@ -453,95 +239,26 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	}
 
 	/**
-	 * Bestimmt die Grunddaten für das Schuljahr anhand der vorhandenen Grunddaten-Einträge und
-	 * erzeugt einen Cache für den schnellen Zugriff auf diese Grunddaten.
+	 * Gibt die Grunddaten der Organisationseinheit zurück. Die Schuldatei liefert die Grunddaten
+	 * nur für den aktuellen Stand, ohne zeitlichen Verlauf. Die einzelnen Werte (Kurzbezeichnung,
+	 * Rechtsstatus, Schulträgernummer, ...) können direkt aus den Grunddaten gelesen werden.
 	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Grunddaten für das Schuljahr
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
+	 * @return die Grunddaten
 	 */
-	private getGrunddaten(schuljahr: number): SchuldateiOrganisationseinheitGrunddaten {
-		const daten: SchuldateiOrganisationseinheitGrunddaten | null = this._mapGrunddatenBySchuljahr.get(schuljahr);
-		if (daten !== null) {
-			return daten;
-		}
-		const grunddaten: List<SchuldateiOrganisationseinheitGrunddaten> = new ArrayList<SchuldateiOrganisationseinheitGrunddaten>();
-		for (const eintrag of this._organisationseinheit.grunddaten) {
-			if (SchuldateiUtils.pruefeSchuljahr(schuljahr, eintrag)) {
-				grunddaten.add(eintrag);
-			}
-		}
-		if (grunddaten.isEmpty()) {
-			throw new IllegalArgumentException("Es konnten keine Grunddaten für das Schuljahr " + schuljahr + "/" + (schuljahr + 1) + " gefunden werden.");
-		}
-		let eintrag: SchuldateiOrganisationseinheitGrunddaten = grunddaten.get(0);
-		for (let i: number = 1; i < grunddaten.size(); i++) {
-			const other: SchuldateiOrganisationseinheitGrunddaten = grunddaten.get(i);
-			if (SchuldateiUtils.istFrueher(eintrag.gueltigbis, other.gueltigbis)) {
-				eintrag = other;
-			}
-		}
-		this._mapGrunddatenBySchuljahr.put(schuljahr, eintrag);
-		return eintrag;
-	}
-
-	/**
-	 * Gibt die Kurzbezeichnung der Organisationseinheit zurück, die in dem
-	 * angegebenen Schuljahr gültig ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Kurzbezeichnung der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getKurzbezeichnung(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).kurzbezeichnung;
-	}
-
-	/**
-	 * Gibt den Rechtsstatus der Organisationseinheit zurück ("1" für öffentlich und "2" für privat),
-	 * der in dem angegebenen Schuljahr gültig ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return der Rechtsstatus der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getRechtsstatus(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).rechtsstatus;
-	}
-
-	/**
-	 * Gibt die Schulträgernummer der Organisationseinheit zurück,
-	 * welcher in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Schulträgernummer der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getSchultraegernummer(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).schultraegernummer;
+	public getGrunddaten(): SchuldateiOrganisationseinheitGrunddaten {
+		return this._organisationseinheit.grunddaten;
 	}
 
 	/**
 	 * Gibt die Organisationseinheit des Schulträgers dieser Organisationseinheit zurück,
-	 * sofern ein Schulträger in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
+	 * sofern ein Schulträger zugeordnet ist.
 	 *
 	 * @return die Organisationseinheit des Schulträgers
 	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 *   oder für den Schulträger in der Schuldatei keine Daten enthalten sind.
+	 * @throws IllegalArgumentException wenn für den Schulträger in der Schuldatei keine Daten enthalten sind.
 	 */
-	public getSchultraeger(schuljahr: number): SchuldateiOrganisationseinheitManager {
-		const nummer: string = this.getGrunddaten(schuljahr).schultraegernummer;
+	public getSchultraeger(): SchuldateiOrganisationseinheitManager {
+		const nummer: string = this.getGrunddaten().schultraegernummer;
 		const schultraeger: SchuldateiOrganisationseinheitManager | null = this._managerSchuldatei.getOrganisationsheinheitManager(nummer);
 		if (schultraeger === null) {
 			throw new IllegalArgumentException("Der Schulträger " + nummer + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
@@ -550,74 +267,15 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	}
 
 	/**
-	 * Gibt die Art der Trägerschaft der Organisationseinheit zurück,
-	 * welche in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Art der Trägerschaft der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getArtDerTraegerschaft(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).artdertraegerschaft;
-	}
-
-	/**
-	 * Gibt den Betriebsschlüssel der Schule zurück,
-	 * welcher in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return der Betriebsschlüssel der Schule
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getSchulbetriebsschluessel(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).schulbetriebsschluessel;
-	}
-
-	/**
-	 * Gibt das Kapitel der Schule zurück, welches in dem angegebenen
-	 * Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return das Kapitel der Schule
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getKapitel(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).kapitel;
-	}
-
-	/**
-	 * Gibt die Schulnummer der oberen Schulaufsichtsbehörde zurück, welche in dem angegebenen
-	 * Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Schulnummer
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getObereSchulaufsichtNummer(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).obereschulaufsicht;
-	}
-
-	/**
 	 * Gibt die Organisationseinheit der oberen Schulaufsichtsbehörde dieser Organisationseinheit zurück,
-	 * sofern eine obere Schulaufsichtsbehörde in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
+	 * sofern eine obere Schulaufsichtsbehörde zugeordnet ist.
 	 *
 	 * @return die Organisationseinheit der oberen Schulaufsichtsbehörde
 	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 *   oder für obere Schulaufsichtsbehörde in der Schuldatei keine Daten enthalten sind.
+	 * @throws IllegalArgumentException wenn für obere Schulaufsichtsbehörde in der Schuldatei keine Daten enthalten sind.
 	 */
-	public getObereSchulaufsicht(schuljahr: number): SchuldateiOrganisationseinheitManager {
-		const nummer: string = this.getGrunddaten(schuljahr).obereschulaufsicht;
+	public getObereSchulaufsicht(): SchuldateiOrganisationseinheitManager {
+		const nummer: string = this.getGrunddaten().obereschulaufsicht;
 		const schulaufsicht: SchuldateiOrganisationseinheitManager | null = this._managerSchuldatei.getOrganisationsheinheitManager(nummer);
 		if (schulaufsicht === null) {
 			throw new IllegalArgumentException("Die obere Schulfaufsicht " + nummer + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
@@ -626,32 +284,15 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	}
 
 	/**
-	 * Gibt die Schulnummer der unteren Schulaufsichtsbehörde zurück, welche in dem angegebenen
-	 * Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Schulnummer
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getUntererSchulaufsichtNummer(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).untereschulaufsicht;
-	}
-
-	/**
 	 * Gibt die Organisationseinheit der unteren Schulaufsichtsbehörde dieser Organisationseinheit zurück,
-	 * sofern eine untere Schulaufsichtsbehörde in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
+	 * sofern eine untere Schulaufsichtsbehörde zugeordnet ist.
 	 *
 	 * @return die Organisationseinheit der unteren Schulaufsichtsbehörde
 	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 *   oder für untere Schulaufsichtsbehörde in der Schuldatei keine Daten enthalten sind.
+	 * @throws IllegalArgumentException wenn für untere Schulaufsichtsbehörde in der Schuldatei keine Daten enthalten sind.
 	 */
-	public getUntereSchulaufsicht(schuljahr: number): SchuldateiOrganisationseinheitManager {
-		const nummer: string = this.getGrunddaten(schuljahr).untereschulaufsicht;
+	public getUntereSchulaufsicht(): SchuldateiOrganisationseinheitManager {
+		const nummer: string = this.getGrunddaten().untereschulaufsicht;
 		const schulaufsicht: SchuldateiOrganisationseinheitManager | null = this._managerSchuldatei.getOrganisationsheinheitManager(nummer);
 		if (schulaufsicht === null) {
 			throw new IllegalArgumentException("Die untere Schulfaufsicht " + nummer + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
@@ -660,94 +301,20 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 	}
 
 	/**
-	 * Gibt die Schulnummer des ZfsL zurück, welches in dem angegebenen
-	 * Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Schulnummer
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getZfsLNummer(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).zfsl;
-	}
-
-	/**
 	 * Gibt die Organisationseinheit des ZfsL dieser Organisationseinheit zurück,
-	 * sofern ein ZfsL in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
+	 * sofern ein ZfsL zugeordnet ist.
 	 *
 	 * @return die Organisationseinheit des ZfsL
 	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 *   oder für das ZfsL in der Schuldatei keine Daten enthalten sind.
+	 * @throws IllegalArgumentException wenn für das ZfsL in der Schuldatei keine Daten enthalten sind.
 	 */
-	public getZfsL(schuljahr: number): SchuldateiOrganisationseinheitManager {
-		const nummer: string = this.getGrunddaten(schuljahr).zfsl;
+	public getZfsL(): SchuldateiOrganisationseinheitManager {
+		const nummer: string = this.getGrunddaten().zfsl;
 		const zfsl: SchuldateiOrganisationseinheitManager | null = this._managerSchuldatei.getOrganisationsheinheitManager(nummer);
 		if (zfsl === null) {
 			throw new IllegalArgumentException("Das ZfsL " + nummer + " bei den Grunddaten der Organisationseinheit mit der Schulnummer " + this._organisationseinheit.schulnummer + " konnte nicht als Organisationseinheit gefunden werden.");
 		}
 		return zfsl;
-	}
-
-	/**
-	 * Gibt den Dienststellenschlüssel/Personalbereich der Organisationseinheit zurück,
-	 * welcher in dem angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return der Dienststellenschlüssel der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getDienststellenschluessel(schuljahr: number): string {
-		return this.getGrunddaten(schuljahr).dienststellenschluessel;
-	}
-
-	/**
-	 * Gibt den Personalteilbereich der Organisationseinheit an, sofern einer in dem
-	 * angegebenen Schuljahr zugeordnet ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return der Personalteilbereich der Organisationseinheit
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getPersonalteilbereich(schuljahr: number): string | null {
-		return this.getGrunddaten(schuljahr).ptb;
-	}
-
-	/**
-	 * Gibt die Art des Internatsbetriebs an, sofern einer in dem
-	 * angegebenen Schuljahr vorhanden ist.
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Art des Internatsbetriebs
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getInternatsbetrieb(schuljahr: number): string | null {
-		return this.getGrunddaten(schuljahr).internatsbetrieb;
-	}
-
-	/**
-	 * Gibt die Anzahl der Internatsplätze zurück, sofern ein Internatsbetrieb
-	 * vorliegt und ansonsten 0;
-	 *
-	 * @param schuljahr   das Schuljahr
-	 *
-	 * @return die Anzahl der Internatsplätze
-	 *
-	 * @throws IllegalArgumentException wenn für das Schuljahr keine Daten vorhanden sind
-	 */
-	public getInternatsplaetze(schuljahr: number): number {
-		const grunddaten: SchuldateiOrganisationseinheitGrunddaten | null = this.getGrunddaten(schuljahr);
-		return grunddaten.internatsplaetze;
 	}
 
 	/**
@@ -922,7 +489,7 @@ export class SchuldateiOrganisationseinheitManager extends JavaObject {
 			return listEigenschaften;
 		}
 		listEigenschaften = new ArrayList();
-		for (const eintrag of this._organisationseinheit.oe_eigenschaften) {
+		for (const eintrag of this._organisationseinheit.oeEigenschaften) {
 			if (SchuldateiUtils.pruefeSchuljahr(schuljahr, eintrag)) {
 				listEigenschaften.add(eintrag);
 			}

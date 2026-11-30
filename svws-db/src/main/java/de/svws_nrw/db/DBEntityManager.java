@@ -849,39 +849,86 @@ public final class DBEntityManager implements AutoCloseable {
 		if ((entities == null) || (colnames == null) || (tablename == null) || (colnames.isEmpty()) || (entities.isEmpty())) {
 			return false;
 		}
-		final int first = (indexFirst < 0) ? 0 : indexFirst;
-		final int last = (indexLast >= entities.size()) ? (entities.size() - 1) : indexLast;
 		try {
-			final Connection conn = em.unwrap(Connection.class);
-			final StringBuilder sb = new StringBuilder();
-			final String prepCols = colnames.stream().map(col -> "?").collect(Collectors.joining(", ", "(", ")"));
-			sb.append("INSERT INTO ").append(tablename).append("(")
-					.append(colnames.stream().collect(Collectors.joining(", ")))
-					.append(") VALUES ")
-					.append(IntStream.rangeClosed(first, last).mapToObj(e -> prepCols).collect(Collectors.joining(", ")));
-			final String sql = sb.toString();
-			try (PreparedStatement prepared = conn.prepareStatement(sql)) {
-				int pos = 1;
-				for (int i = first; i <= last; i++) {
-					final Object[] data = entities.get(i);
-					for (int j = 0; j < colnames.size(); j++) {
-						if ((factory.getConfig().getDBDriver() == DBDriver.SQLITE) && (data[j] instanceof final Timestamp timestamp)) {
-							prepared.setString(pos, datetimeFormatter.format(timestamp.toLocalDateTime()));
-						} else if ((factory.getConfig().getDBDriver() == DBDriver.SQLITE) && (data[j] instanceof final Date date)) {
-							prepared.setString(pos, dateFormatter.format(date.toLocalDate()));
-						} else if ((factory.getConfig().getDBDriver() == DBDriver.SQLITE) && (data[j] instanceof final Time time)) {
-							prepared.setString(pos, timeFormatter.format(time.toLocalTime()));
-						} else {
-							prepared.setObject(pos, data[j]);
-						}
-						pos++;
-					}
-				}
-				prepared.executeUpdate();
-			}
+			insertRangeNativeStatement(tablename, colnames, entities, indexFirst, indexLast);
 			return true;
 		} catch (@SuppressWarnings("unused") final SQLException e) {
 			return false;
+		}
+	}
+
+
+	/**
+	 * Diese Methode fügt die Entities aus dem angegebenen Bereich der übergebenen Liste in die angebene Tabelle mit den übergebenen Spalten ein,
+	 * wie {@link #transactionInsertRangeNative(String, List, List, int, int)}. Die Werte werden nur als Parameter eines {@link PreparedStatement}
+	 * übergeben. Der Name der Tabelle und der Spalten wird dagegen direkt in die SQL-Anweisung übernommen, dort dürfen daher nur feste Namen
+	 * (z.B. aus dem Schema der Datenbank) und keine Eingaben verwendet werden. Im Unterschied zu der anderen Methode wird bei einem Fehler
+	 * der Grund mitgeteilt.
+	 * Die zugehörige Transaktion darum muss manuell gehandhabt werden.
+	 *
+	 * @param tablename   der Name der Tabelle, in die eingefügt wird
+	 * @param colnames    die Liste mit den Spaltennamen, die zu der Reihenfolge der Object-Array-Elementen
+	 *                    der Entitäten passen muss
+	 * @param entities    die Liste mit den einzelnen Datensätzen in Form von Object-Arrays
+	 * @param indexFirst  der Index des ersten Datensatzes aus der Entitätenliste, der geschrieben wird
+	 * @param indexLast   der Index des letzten Datensatzes aus der Entitätenliste, der geschrieben wird
+	 *
+	 * @throws DBException   falls die Parameter fehlen oder die SQL-Anfrage nicht erfolgreich ausgeführt werden konnte
+	 */
+	public void transactionInsertRangeNativeOrThrow(final String tablename, final List<String> colnames, final List<Object[]> entities, final int indexFirst,
+			final int indexLast) throws DBException {
+		if ((entities == null) || (colnames == null) || (tablename == null) || (colnames.isEmpty()) || (entities.isEmpty())) {
+			throw new DBException("Es fehlen Angaben zum Einfügen der Datensätze in die Tabelle " + tablename + ".");
+		}
+		try {
+			insertRangeNativeStatement(tablename, colnames, entities, indexFirst, indexLast);
+		} catch (final SQLException e) {
+			throw new DBException("Das Einfügen der Datensätze in die Tabelle " + tablename + " ist fehlgeschlagen: " + e.getMessage(), e);
+		}
+	}
+
+
+	/**
+	 * Führt die SQL-INSERT-Anfrage für den Bereich der Datensätze mit einem {@link PreparedStatement} aus. Die Werte werden als Parameter gebunden.
+	 *
+	 * @param tablename   der Name der Tabelle, in die eingefügt wird
+	 * @param colnames    die Liste mit den Spaltennamen
+	 * @param entities    die Liste mit den einzelnen Datensätzen in Form von Object-Arrays
+	 * @param indexFirst  der Index des ersten Datensatzes aus der Entitätenliste, der geschrieben wird
+	 * @param indexLast   der Index des letzten Datensatzes aus der Entitätenliste, der geschrieben wird
+	 *
+	 * @throws SQLException   falls die SQL-Anfrage nicht erfolgreich ausgeführt werden konnte
+	 */
+	private void insertRangeNativeStatement(final String tablename, final List<String> colnames, final List<Object[]> entities, final int indexFirst,
+			final int indexLast) throws SQLException {
+		final int first = (indexFirst < 0) ? 0 : indexFirst;
+		final int last = (indexLast >= entities.size()) ? (entities.size() - 1) : indexLast;
+		final Connection conn = em.unwrap(Connection.class);
+		final StringBuilder sb = new StringBuilder();
+		final String prepCols = colnames.stream().map(col -> "?").collect(Collectors.joining(", ", "(", ")"));
+		sb.append("INSERT INTO ").append(tablename).append("(")
+				.append(colnames.stream().collect(Collectors.joining(", ")))
+				.append(") VALUES ")
+				.append(IntStream.rangeClosed(first, last).mapToObj(e -> prepCols).collect(Collectors.joining(", ")));
+		final String sql = sb.toString();
+		try (PreparedStatement prepared = conn.prepareStatement(sql)) {
+			int pos = 1;
+			for (int i = first; i <= last; i++) {
+				final Object[] data = entities.get(i);
+				for (int j = 0; j < colnames.size(); j++) {
+					if ((factory.getConfig().getDBDriver() == DBDriver.SQLITE) && (data[j] instanceof final Timestamp timestamp)) {
+						prepared.setString(pos, datetimeFormatter.format(timestamp.toLocalDateTime()));
+					} else if ((factory.getConfig().getDBDriver() == DBDriver.SQLITE) && (data[j] instanceof final Date date)) {
+						prepared.setString(pos, dateFormatter.format(date.toLocalDate()));
+					} else if ((factory.getConfig().getDBDriver() == DBDriver.SQLITE) && (data[j] instanceof final Time time)) {
+						prepared.setString(pos, timeFormatter.format(time.toLocalTime()));
+					} else {
+						prepared.setObject(pos, data[j]);
+					}
+					pos++;
+				}
+			}
+			prepared.executeUpdate();
 		}
 	}
 

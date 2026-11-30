@@ -156,7 +156,9 @@ public class APIPrivilegedSchema {
 	@GET
 	@Path("/api/schema/liste/kataloge/schulen")
 	@Operation(summary = "Erstellt eine Liste aller in dem Katalog vorhandenen Schulen.",
-			description = "Erstellt eine Liste aller in dem Katalog vorhandenen Schulen.")
+			description = "Erstellt eine Liste aller in dem Katalog vorhandenen Schulen. Der Katalog wird aus der mit dem Server ausgelieferten Schuldatei "
+					+ "erstellt und enthält die Schulen, die im aktuellen Schuljahr nicht aufgelöst sind und mit denen ein Schema initialisiert werden kann. "
+					+ "Kann die Schuldatei nicht gelesen werden, wird der Katalog aus der CSV-Datei (Schulverzeichnis) geliefert.")
 	@ApiResponse(responseCode = "200", description = "Eine Liste von Schulen-Katalog-Einträgen",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchulenKatalogEintrag.class))))
 	@ApiResponse(responseCode = "403", description = "Der angegebene Benutzer besitzt nicht die Rechte, um den Katalog anzusehen.")

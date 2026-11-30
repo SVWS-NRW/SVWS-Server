@@ -220,6 +220,9 @@ import de.svws_nrw.db.schema.tabellen.Tabelle_SchuelerZP10;
 import de.svws_nrw.db.schema.tabellen.Tabelle_SchuelerZuweisungen;
 import de.svws_nrw.db.schema.tabellen.Tabelle_Schueler_AllgAdr;
 import de.svws_nrw.db.schema.tabellen.Tabelle_Schulbewerbung_Importe;
+import de.svws_nrw.db.schema.tabellen.Tabelle_Schuldatei_Organisationseinheiten_Arten;
+import de.svws_nrw.db.schema.tabellen.Tabelle_Schuldatei_Organisationseinheiten;
+import de.svws_nrw.db.schema.tabellen.Tabelle_Schuldatei_State;
 import de.svws_nrw.db.schema.tabellen.Tabelle_SchuleCredentials;
 import de.svws_nrw.db.schema.tabellen.Tabelle_SchuleOAuthSecrets;
 import de.svws_nrw.db.schema.tabellen.Tabelle_Schulformen;
@@ -1255,6 +1258,15 @@ public final class Schema {
 
 	/** Tabelle Statistik_Zusatzerhebungen */
 	public static final Tabelle_Statistik_Zusatzerhebungen tab_Statistik_Zusatzerhebungen = add(new Tabelle_Statistik_Zusatzerhebungen());
+
+	/** Tabelle Schuldatei_State */
+	public static final Tabelle_Schuldatei_State tab_Schuldatei_State = add(new Tabelle_Schuldatei_State());
+
+	/** Tabelle Schuldatei_Organisationseinheiten_Arten */
+	public static final Tabelle_Schuldatei_Organisationseinheiten_Arten tab_Schuldatei_Organisationseinheiten_Arten = add(new Tabelle_Schuldatei_Organisationseinheiten_Arten());
+
+	/** Tabelle Schuldatei_Organisationseinheiten */
+	public static final Tabelle_Schuldatei_Organisationseinheiten tab_Schuldatei_Organisationseinheiten = add(new Tabelle_Schuldatei_Organisationseinheiten());
 
 	/**
 	 * Liefert die SQL-Befehle zum Anlegen von Default-SVWS-Benutzern

@@ -1,14 +1,17 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
 import { SchuldateiKataloge } from '../../../schulen/v1/data/SchuldateiKataloge';
 import { HashMap } from '../../../java/util/HashMap';
-import { Schuldatei } from '../../../schulen/v1/data/Schuldatei';
+import { ArrayList } from '../../../java/util/ArrayList';
 import { SchuldateiOrganisationseinheitManager } from '../../../schulen/v1/utils/SchuldateiOrganisationseinheitManager';
+import { SchuldateiKatalogManager } from '../../../schulen/v1/utils/SchuldateiKatalogManager';
+import { Schuldatei } from '../../../schulen/v1/data/Schuldatei';
 import { SchuldateiOrganisationseinheit } from '../../../schulen/v1/data/SchuldateiOrganisationseinheit';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
-import { SchuldateiKatalogManager } from '../../../schulen/v1/utils/SchuldateiKatalogManager';
 import type { JavaMap } from '../../../java/util/JavaMap';
 import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException';
+import { SchuldateiIssue } from '../../../schulen/v1/data/SchuldateiIssue';
+import { HashSet } from '../../../java/util/HashSet';
 
 export class SchuldateiManager extends JavaObject {
 
@@ -85,7 +88,7 @@ export class SchuldateiManager extends JavaObject {
 	/**
 	 * Der Katalog der Eigenschaften von Organisationseinheiten
 	 */
-	public readonly katalogOergangisationseinheitEigenschaften: SchuldateiKatalogManager;
+	public readonly katalogOrganisationseinheitEigenschaften: SchuldateiKatalogManager;
 
 	/**
 	 * Der Katalog der Arten von Organisationseinheiten
@@ -118,6 +121,11 @@ export class SchuldateiManager extends JavaObject {
 	public readonly katalogArtDerTraegerschaft: SchuldateiKatalogManager;
 
 	/**
+	 * Die Befunde, die beim Aufbau der Schuldatei und der Validierung der Kataloge festgestellt wurden (ohne die Befunde der einzelnen Organisationseinheiten)
+	 */
+	private readonly _issues: List<SchuldateiIssue> = new ArrayList<SchuldateiIssue>();
+
+	/**
 	 * Eine Map mit den Managern für alle Organisationseinheiten, welche den Schulnummern ihrer Organisationseinheiten zugeordnet sind
 	 */
 	private readonly _mapOrganisationseinheitManagerBySchulnummer: JavaMap<string, SchuldateiOrganisationseinheitManager> = new HashMap<string, SchuldateiOrganisationseinheitManager>();
@@ -134,10 +142,14 @@ export class SchuldateiManager extends JavaObject {
 		super();
 		this._schuldatei = schuldatei;
 		this._kataloge = kataloge;
-		for (const eintrag of kataloge.kataloge) {
+		for (const eintrag of kataloge.katalog) {
 			const katalog: SchuldateiKatalogManager | null = this._mapKataloge.computeIfAbsent(eintrag.katalog, { apply: (k: string) => new SchuldateiKatalogManager(k) });
 			if (katalog !== null) {
-				katalog.addEintrag(eintrag);
+				try {
+					katalog.addEintrag(eintrag);
+				} catch (e: any) {
+					this._issues.add(new SchuldateiIssue("", "Katalog " + eintrag.katalog, "Der Katalogeintrag mit dem Wert '" + eintrag.wert + "' kann nicht verarbeitet werden, da eine Angabe fehlerhaft ist: " + e.getMessage()));
+				}
 			}
 		}
 		this.katalogAddressarten = this.getKatalogFromMap("ArtDerAdresse");
@@ -149,41 +161,43 @@ export class SchuldateiManager extends JavaObject {
 		this.katalogHauptstandort = this.getKatalogFromMap("Hauptstandortadresse");
 		this.katalogHeimInternat = this.getKatalogFromMap("HeimInternat");
 		this.katalogKommunikationsgruppen = this.getKatalogFromMap("Kommunikationsgruppe");
-		this.katalogLiegenschaftsarten = this.getKatalogFromMap("LiegenschaftArt");
+		this.katalogLiegenschaftsarten = this.getKatalogFromMapOrEmpty("LiegenschaftArt");
 		this.katalogMerkmale = this.getKatalogFromMap("Merkmal");
-		this.katalogOergangisationseinheitEigenschaften = this.getKatalogFromMap("OE_Eigenschaften");
+		this.katalogOrganisationseinheitEigenschaften = this.getKatalogFromMap("OE_Eigenschaften");
 		this.katalogOrganisationseinheitarten = this.getKatalogFromMap("OrganisationseinheitArt");
 		this.katalogQualitaetenVerortung = this.getKatalogFromMap("QualitaetVerortung");
 		this.katalogRechtsstatus = this.getKatalogFromMap("Rechtsstatus");
 		this.katalogSchularten = this.getKatalogFromMap("Schulart");
 		this.katalogSchulformen = this.getKatalogFromMap("Schulform");
 		this.katalogArtDerTraegerschaft = this.getKatalogFromMap("Traeger");
-		this.katalogAddressarten.validate();
-		this.katalogAttribute.validate();
-		this.katalogSchulbetriebsschluessel.validate();
-		this.katalogErreichbarkeiten.validate();
-		this.katalogFoerderschwerpunkte.validate();
-		this.katalogGliederungen.validate();
-		this.katalogHauptstandort.validate();
-		this.katalogHeimInternat.validate();
-		this.katalogKommunikationsgruppen.validate();
-		this.katalogLiegenschaftsarten.validate();
-		this.katalogMerkmale.validate();
-		this.katalogOergangisationseinheitEigenschaften.validate();
-		this.katalogOrganisationseinheitarten.validate();
-		this.katalogQualitaetenVerortung.validate();
-		this.katalogRechtsstatus.validate();
-		this.katalogSchularten.validate();
-		this.katalogSchulformen.validate();
-		this.katalogArtDerTraegerschaft.validate();
-		for (const organisationseinheit of schuldatei.organisationseinheiten) {
+		this.validiereKatalog(this.katalogAddressarten);
+		this.validiereKatalog(this.katalogAttribute);
+		this.validiereKatalog(this.katalogSchulbetriebsschluessel);
+		this.validiereKatalog(this.katalogErreichbarkeiten);
+		this.validiereKatalog(this.katalogFoerderschwerpunkte);
+		this.validiereKatalog(this.katalogGliederungen);
+		this.validiereKatalog(this.katalogHauptstandort);
+		this.validiereKatalog(this.katalogHeimInternat);
+		this.validiereKatalog(this.katalogKommunikationsgruppen);
+		this.validiereKatalog(this.katalogLiegenschaftsarten);
+		this.validiereKatalog(this.katalogMerkmale);
+		this.validiereKatalog(this.katalogOrganisationseinheitEigenschaften);
+		this.validiereKatalog(this.katalogOrganisationseinheitarten);
+		this.validiereKatalog(this.katalogQualitaetenVerortung);
+		this.validiereKatalog(this.katalogRechtsstatus);
+		this.validiereKatalog(this.katalogSchularten);
+		this.validiereKatalog(this.katalogSchulformen);
+		this.validiereKatalog(this.katalogArtDerTraegerschaft);
+		for (const organisationseinheit of schuldatei.organisationseinheit) {
 			if (this._mapOrganisationseinheitManagerBySchulnummer.containsKey(organisationseinheit.schulnummer)) {
-				throw new IllegalArgumentException("Die Liste mit den Organisationseinheiten enthält mindestens einen doppelten Eintrag (Schulnummer " + organisationseinheit.schulnummer + ")");
+				this._issues.add(new SchuldateiIssue(organisationseinheit.schulnummer, "Organisationseinheit", "Die Liste mit den Organisationseinheiten enthält mindestens einen doppelten Eintrag (Schulnummer " + organisationseinheit.schulnummer + ")"));
+				continue;
 			}
-			this._mapOrganisationseinheitManagerBySchulnummer.put(organisationseinheit.schulnummer, new SchuldateiOrganisationseinheitManager(this, organisationseinheit));
-		}
-		for (const manager of this._mapOrganisationseinheitManagerBySchulnummer.values()) {
-			manager.validateOeReferenzen();
+			try {
+				this._mapOrganisationseinheitManagerBySchulnummer.put(organisationseinheit.schulnummer, new SchuldateiOrganisationseinheitManager(this, organisationseinheit));
+			} catch (e: any) {
+				this._issues.add(new SchuldateiIssue(organisationseinheit.schulnummer, "Organisationseinheit", "Die Organisationseinheit kann nicht verarbeitet werden, da eine Angabe fehlerhaft ist: " + e.getMessage()));
+			}
 		}
 	}
 
@@ -205,12 +219,62 @@ export class SchuldateiManager extends JavaObject {
 	}
 
 	/**
+	 * Ermittelt den Manager für den Katalog mit angegebenen Namen aus der übergebenen Map der Katalog-Manager.
+	 * Ist der Katalog nicht vorhanden, so wird ein leerer Katalog-Manager zurückgegeben. Dies ist für Kataloge
+	 * gedacht, die der Webservice nicht zwingend liefert (z.B. LiegenschaftArt im aktuellen Export).
+	 *
+	 * @param nameKatalog   der Name des Katalogs
+	 *
+	 * @return der Katalog-Manager
+	 */
+	private getKatalogFromMapOrEmpty(nameKatalog: string): SchuldateiKatalogManager {
+		const katalog: SchuldateiKatalogManager | null = this._mapKataloge.get(nameKatalog);
+		return (katalog === null) ? new SchuldateiKatalogManager(nameKatalog) : katalog;
+	}
+
+	/**
+	 * Validiert den übergebenen Katalog und fügt einen festgestellten Befund zu den Befunden hinzu.
+	 *
+	 * @param katalog   der Katalog-Manager
+	 */
+	private validiereKatalog(katalog: SchuldateiKatalogManager): void {
+		try {
+			katalog.validate();
+		} catch (e: any) {
+			this._issues.add(new SchuldateiIssue("", "Katalog " + katalog.getName(), e.getMessage()));
+		}
+	}
+
+	/**
+	 * Gibt die Befunde zurück, die bei der Validierung der Schuldatei und der Kataloge festgestellt wurden.
+	 * Dabei werden auch alle Organisationseinheiten validiert, sofern dies noch nicht erfolgt ist. Ein Befund
+	 * bedeutet nicht notwendigerweise einen Fehler in der Schuldatei, sondern kann auch auf eine zu strenge
+	 * Prüfung hinweisen. Soll nur eine Organisationseinheit geprüft werden, so ist
+	 * {@link SchuldateiOrganisationseinheitManager#getIssues()} zu verwenden.
+	 *
+	 * @return die Liste der Befunde (leer, wenn keine Befunde vorliegen)
+	 */
+	public getValidationIssues(): List<SchuldateiIssue> {
+		const result: List<SchuldateiIssue> = new ArrayList<SchuldateiIssue>(this._issues);
+		const bereitsGeprueft: HashSet<string> = new HashSet<string>();
+		for (const oe of this._schuldatei.organisationseinheit) {
+			if (bereitsGeprueft.add(oe.schulnummer)) {
+				const manager: SchuldateiOrganisationseinheitManager | null = this._mapOrganisationseinheitManagerBySchulnummer.get(oe.schulnummer);
+				if (manager !== null) {
+					result.addAll(manager.getIssues());
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
 	 * Gibt die Liste aller Organisationseinheiten der Schuldatei zurück.
 	 *
 	 * @return die Liste aller Organisationseinheiten der Schuldatei
 	 */
 	public getList(): List<SchuldateiOrganisationseinheit> {
-		return this._schuldatei.organisationseinheiten;
+		return this._schuldatei.organisationseinheit;
 	}
 
 	/**

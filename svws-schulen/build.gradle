@@ -11,6 +11,46 @@ dependencies {
 	transpilerClasspath project(':svws-transpile')
 }
 
+// Tests, die den echten Webservice der Schuldatei benötigen (Tag "live"), gehören nicht zu den normalen Unit-Tests
+test {
+	useJUnitPlatform {
+		excludeTags 'live'
+	}
+	// Die Schuldatei ist rund 30 MB groß, die Tests halten Text, JSON-Baum und Manager im Speicher
+	maxHeapSize = '2g'
+}
+
+task testLive(type: Test) {
+	group = "verification"
+	description = "Führt die Tests mit dem Tag live aus, die den echten Webservice der Schuldatei benötigen (Internetverbindung erforderlich)"
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'live'
+	}
+	maxHeapSize = '2g'
+	// das Ergebnis hängt vom Webservice ab und darf daher nicht als aktuell gelten
+	outputs.upToDateWhen { false }
+	// Warnungen des Tests (z.B. Befunde der Validierung) sollen in der Ausgabe sichtbar sein
+	testLogging {
+		showStandardStreams = true
+	}
+}
+
+// Aktualisiert manuell die mit dem Server ausgelieferten Dateien der Schuldatei mit den Daten des Webservices des Landes NRW.
+// Der Task schlägt fehl, wenn der Webservice nicht erreichbar ist oder die Daten nicht konsistent sind. Die Dateien bleiben dann unverändert bzw. werden bei einem Fehler beim Ersetzen wiederhergestellt (ansonsten bleibt die Sicherung unter build erhalten).
+tasks.register('updateSchuldatei', JavaExec) {
+	group = "build"
+	description = "Lädt die Schuldatei vom Webservice des Landes NRW und ersetzt bei konsistenten Daten die mitgelieferten Dateien samt Einzeldateien der Organisationseinheiten (manuell auszuführen)"
+	dependsOn compileJava
+	classpath = sourceSets.main.output.classesDirs.plus(configurations.runtimeClasspath)
+	mainClass = "de.svws_nrw.schulen.v1.generator.SchuldateiResourceUpdater"
+	// Die neuen und die gesicherten Dateien liegen im Verzeichnis build (nicht unter den Ressourcen, damit nichts davon im JAR landet)
+	args file("$projectDir/src/main/resources/de/svws_nrw/schulen/v1/data").absolutePath, layout.buildDirectory.dir("schuldatei-update").get().asFile.absolutePath
+	// Das Ergebnis hängt vom Webservice ab und darf nie als aktuell gelten
+	outputs.upToDateWhen { false }
+}
+
 task cleanTranspiled(type: Delete) {
 	group = "build"
 	delete fileTree(dir: "$buildDir/ts"), fileTree(dir: "$buildDir/tmp/transpiler/ts", includes: ["**/*.class"])

@@ -394,7 +394,7 @@ export class ApiPrivileged extends BaseApi {
 	/**
 	 * Implementierung der GET-Methode getAllgemeinenKatalogSchulen für den Zugriff auf die URL https://{hostname}/api/schema/liste/kataloge/schulen
 	 *
-	 * Erstellt eine Liste aller in dem Katalog vorhandenen Schulen.
+	 * Erstellt eine Liste aller in dem Katalog vorhandenen Schulen. Der Katalog wird aus der mit dem Server ausgelieferten Schuldatei erstellt und enthält die Schulen, die im aktuellen Schuljahr nicht aufgelöst sind und mit denen ein Schema initialisiert werden kann. Kann die Schuldatei nicht gelesen werden, wird der Katalog aus der CSV-Datei (Schulverzeichnis) geliefert.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Eine Liste von Schulen-Katalog-Einträgen

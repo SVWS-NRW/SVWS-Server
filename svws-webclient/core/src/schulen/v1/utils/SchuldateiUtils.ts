@@ -24,16 +24,37 @@ export class SchuldateiUtils extends JavaObject {
 	 * Der Comparator zur Sortierung der Zeiträume gueltigab - gueltigbis in absteigender Reihenfolge
 	 */
 	public static readonly _comparatorSchuldateieintragZeitraumDescending: Comparator<SchuldateiEintrag> = { compare: (a: SchuldateiEintrag, b: SchuldateiEintrag) => {
-		if (JavaObject.equalsTranspiler(b.gueltigab, (a.gueltigab))) {
+		const cmp: number = SchuldateiUtils.compareBeginn(b.gueltigab, a.gueltigab);
+		if (cmp === 0) {
 			return SchuldateiUtils.compare(b.gueltigbis, a.gueltigbis);
 		}
-		return SchuldateiUtils.compare(b.gueltigab, a.gueltigab);
+		return cmp;
 	} };
 
 
 	private constructor() {
 		super();
 		throw new IllegalStateException("Instantiation not allowed");
+	}
+
+	/**
+	 * Prüft, ob der Text nur aus Ziffern besteht. Dies wird vor dem Umwandeln geprüft, da JavaScript auch Texte wie "2025x" oder " 01" umwandelt
+	 * und das transpilierte Programm sich sonst anders als Java verhält.
+	 *
+	 * @param text   der Text
+	 *
+	 * @return true, wenn der Text nicht leer ist, höchstens neun Zeichen hat und nur aus Ziffern besteht
+	 */
+	private static isZahl(text: string): boolean {
+		if (JavaString.isEmpty(text) || (text.length > 9)) {
+			return false;
+		}
+		for (let i: number = 0; i < text.length; i++) {
+			if (JavaString.indexOf("0123456789", text.substring(i, i + 1)) < 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -48,8 +69,13 @@ export class SchuldateiUtils extends JavaObject {
 	 *     die Datumsangabe fehlerhaft ist
 	 */
 	private static splitDate(date: string): Array<number> {
-		const dmy: Array<string> = date.split("\\.");
-		if (dmy.length !== 3) {
+		const posFirst: number = JavaString.indexOf(date, ".");
+		const posSecond: number = (posFirst < 0) ? -1 : JavaString.indexOf(date, ".", posFirst + 1);
+		if ((posFirst < 0) || (posSecond < 0) || (JavaString.indexOf(date, ".", posSecond + 1) >= 0)) {
+			throw new IllegalArgumentException("Der Datumswert '" + date + "' ist fehlerhaft.");
+		}
+		const dmy: Array<string> = [date.substring(0, posFirst), date.substring(posFirst + 1, posSecond), date.substring(posSecond + 1)];
+		if (!SchuldateiUtils.isZahl(dmy[0]) || !SchuldateiUtils.isZahl(dmy[1]) || !SchuldateiUtils.isZahl(dmy[2])) {
 			throw new IllegalArgumentException("Der Datumswert '" + date + "' ist fehlerhaft.");
 		}
 		try {
@@ -88,6 +114,40 @@ export class SchuldateiUtils extends JavaObject {
 	}
 
 	/**
+	 * Ermittelt das Schuljahr, in dem die Gültigkeit beginnt. Eine leere Angabe (null oder ein leerer Text) bedeutet,
+	 * dass der Wert schon immer gültig war.
+	 *
+	 * @param gueltigab   der Beginn der Gültigkeit als String in der Form 'DD.MM.YYYY'
+	 *
+	 * @return das Schuljahr oder {@link #_immerGueltigAb}, wenn der Beginn nicht eingeschränkt ist
+	 *
+	 * @throws IllegalArgumentException   falls die Angabe nicht leer ist und das Datum fehlerhaft ist
+	 */
+	public static schuljahrAusGueltigAb(gueltigab: string | null): number {
+		if ((gueltigab === null) || JavaString.isBlank(gueltigab)) {
+			return SchuldateiUtils._immerGueltigAb;
+		}
+		return SchuldateiUtils.schuljahrAusDatum(gueltigab);
+	}
+
+	/**
+	 * Ermittelt das Schuljahr, in dem die Gültigkeit endet. Eine leere Angabe (null oder ein leerer Text) bedeutet,
+	 * dass die Gültigkeit noch nicht eingeschränkt ist.
+	 *
+	 * @param gueltigbis   das Ende der Gültigkeit als String in der Form 'DD.MM.YYYY'
+	 *
+	 * @return das Schuljahr oder {@link #_immerGueltigBis}, wenn das Ende nicht eingeschränkt ist
+	 *
+	 * @throws IllegalArgumentException   falls die Angabe nicht leer ist und das Datum fehlerhaft ist
+	 */
+	public static schuljahrAusGueltigBis(gueltigbis: string | null): number {
+		if ((gueltigbis === null) || JavaString.isBlank(gueltigbis)) {
+			return SchuldateiUtils._immerGueltigBis;
+		}
+		return SchuldateiUtils.schuljahrAusDatum(gueltigbis);
+	}
+
+	/**
 	 * Ermittlung des Schuljahres in dem der Zeitpunkt des angegebenen Datumstrings liegt
 	 * Wenn die Gültigkeit von Katalogeinträgen innerhalb eines Schuljahres wechseln, so ist der alte Eintrag
 	 * bis zum Ende des Schuljahres gültig und der neue Eintrag erst ab kommenden Schuljahr.
@@ -98,13 +158,16 @@ export class SchuldateiUtils extends JavaObject {
 	 * Ein Eintrag, der nur eine Gültigkeit innerhalb eines Schuljahres hat wird verworfen.
 	 *
 	 *
-	 * @param ab		das gueltigab Datum als String
+	 * @param ab		das gueltigab Datum als String, null oder ein leerer Text bedeuten, dass der Wert schon immer gültig war
 	 *
 	 * @return @NotNull INTEGER  , 9999 gilt für immer (Jahr .gte. 3000), sonst das Schuljahr
 	 *
 	 * @throws IllegalArgumentException im Fehlerfall
 	 */
-	public static schuljahrGueltigAb(ab: string): number {
+	public static schuljahrGueltigAb(ab: string | null): number {
+		if ((ab === null) || JavaString.isBlank(ab)) {
+			return SchuldateiUtils._immerGueltigAb;
+		}
 		const dmyAb: Array<number> = SchuldateiUtils.splitDate(ab);
 		let jahrAb: number = dmyAb[2];
 		if ((dmyAb[1] > 8) || ((dmyAb[1] === 8) && (dmyAb[0] > 1))) {
@@ -124,14 +187,55 @@ export class SchuldateiUtils extends JavaObject {
 	 * Ein Eintrag, der nur eine Gültigkeit innerhalb eines Schuljahres hat wird verworfen.
 	 *
 	 *
-	 * @param bis		das gueltigbis Datum als String
+	 * @param bis		das gueltigbis Datum als String, null oder ein leerer Text bedeuten, dass die Gültigkeit nicht eingeschränkt ist
 	 *
 	 * @return @NotNull INTEGER  , 9999 gilt für immer (Jahr .gte. 3000), sonst das Schuljahr
 	 *
 	 * @throws IllegalArgumentException im Fehlerfall
 	 */
-	public static schuljahrGueltigBis(bis: string): number {
-		return SchuldateiUtils.schuljahrAusDatum(bis);
+	public static schuljahrGueltigBis(bis: string | null): number {
+		return SchuldateiUtils.schuljahrAusGueltigBis(bis);
+	}
+
+	/**
+	 * Gibt den Vergleichswert der beiden Beginn-Daten (gueltigab) wie bei einem Comparator zurück. Ein fehlender oder leerer
+	 * Beginn bedeutet, dass der Wert schon immer gültig war, und gilt daher als frühestmögliches Datum.
+	 * Die Strings werden in der Form 'DD.MM.YYYY' erwartet.
+	 *
+	 * @param a   der Beginn a
+	 * @param b   der Beginn b
+	 *
+	 * @return -1,0,1  wie beim Comparator
+	 *
+	 * @throws IllegalArgumentException wenn die Datumsangaben fehlerhaft sind
+	 */
+	public static compareBeginn(a: string | null, b: string | null): number {
+		if ((a === null) || JavaString.isBlank(a)) {
+			return ((b === null) || JavaString.isBlank(b)) ? 0 : -1;
+		}
+		if ((b === null) || JavaString.isBlank(b)) {
+			return 1;
+		}
+		return SchuldateiUtils.compare(a, b);
+	}
+
+	/**
+	 * Prüft, ob ein Ende (gueltigbis) vor einem Beginn (gueltigab) liegt. Ein fehlendes oder leeres Ende bedeutet, dass die Gültigkeit
+	 * nicht eingeschränkt ist, ein fehlender oder leerer Beginn, dass der Wert schon immer gültig war. In beiden Fällen liegt das Ende
+	 * nicht vor dem Beginn.
+	 *
+	 * @param ende     das Ende (gueltigbis) im Format 'DD.MM.YYYY'
+	 * @param beginn   der Beginn (gueltigab) im Format 'DD.MM.YYYY'
+	 *
+	 * @return true, wenn das Ende vor dem Beginn liegt
+	 *
+	 * @throws IllegalArgumentException wenn die Datumsangaben fehlerhaft sind
+	 */
+	public static istEndeVorBeginn(ende: string | null, beginn: string | null): boolean {
+		if ((ende === null) || JavaString.isBlank(ende) || (beginn === null) || JavaString.isBlank(beginn)) {
+			return false;
+		}
+		return SchuldateiUtils.istFrueher(ende, beginn);
 	}
 
 	/**
@@ -185,7 +289,7 @@ export class SchuldateiUtils extends JavaObject {
 	 */
 	public static compare(a: string | null, b: string | null): number {
 		if ((a === null) || (JavaString.isBlank(a))) {
-			return 1;
+			return ((b === null) || JavaString.isBlank(b)) ? 0 : 1;
 		}
 		if ((b === null) || (JavaString.isBlank(b))) {
 			return -1;
@@ -243,7 +347,7 @@ export class SchuldateiUtils extends JavaObject {
 	 * @return				ob die Einträge überlappend sind
 	 */
 	public static pruefeUeberlappung(eintrag1: SchuldateiEintrag, eintrag2: SchuldateiEintrag): boolean {
-		return !(SchuldateiUtils.istFrueher(eintrag1.gueltigbis, eintrag2.gueltigab) || SchuldateiUtils.istFrueher(eintrag2.gueltigbis, eintrag1.gueltigab));
+		return !(SchuldateiUtils.istEndeVorBeginn(eintrag1.gueltigbis, eintrag2.gueltigab) || SchuldateiUtils.istEndeVorBeginn(eintrag2.gueltigbis, eintrag1.gueltigab));
 	}
 
 	transpilerCanonicalName(): string {

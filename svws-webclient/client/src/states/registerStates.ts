@@ -80,6 +80,8 @@ import { notificationStateImpl } from "./NotificationsStateImpl";
 import { reportingStateImpl } from "./ReportingStateImpl";
 import { SchuelerAuswahlStateKey } from "./schueler/SchuelerAuswahlState";
 import { schuelerAuswahlStateImpl } from "./schueler/SchuelerAuswahlStateImpl";
+import { SchuldateiStateKey } from "./SchuldateiState";
+import { schuldateiStateImpl } from "./SchuldateiStateImpl";
 import { schuleStateImpl } from "./SchuleStateImpl";
 import { schulwechselErfolgreicheBewerbungenStateImpl } from "./schulwechsel/SchulwechselErfolgreicheBewerbungenStateImpl";
 import { serverStateImpl } from "./ServerStateImpl";
@@ -117,6 +119,7 @@ export function registerStates(): void {
 	registry.addSessionState(FoerderschwerpunkteStateKey, foerderschwerpunkteStateImpl);
 	registry.addSessionState(ReligionenStateKey, religionenStateImpl);
 	registry.addSessionState(StatistikStateKey, statistikStateImpl);
+	registry.addSessionState(SchuldateiStateKey, schuldateiStateImpl);
 	registry.addSessionState(ErzieherartenStateKey, erzieherartenStateImpl);
 	registry.addSessionState(HaltestellenStateKey, haltestellenStateImpl);
 	registry.addSessionState(KindergaertenStateKey, kindergaertenStateImpl);

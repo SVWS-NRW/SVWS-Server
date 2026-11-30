@@ -213,6 +213,9 @@ import de.svws_nrw.db.dto.current.schild.stundenplan.DTOStundenplanUnterrichtSch
 import de.svws_nrw.db.dto.current.schild.stundenplan.DTOStundenplanZeitraster;
 import de.svws_nrw.db.dto.current.schueler.DTOSchuelerStatus;
 import de.svws_nrw.db.dto.current.schulbewerbung.DTOSchulbewerbungImporte;
+import de.svws_nrw.db.dto.current.schuldatei.DTOSchuldateiOrganisationseinheit;
+import de.svws_nrw.db.dto.current.schuldatei.DTOSchuldateiOrganisationseinheitArt;
+import de.svws_nrw.db.dto.current.schuldatei.DTOSchuldateiState;
 import de.svws_nrw.db.dto.current.schule.DTOHerkunftKeys;
 import de.svws_nrw.db.dto.current.schule.DTOHerkunftsartKeys;
 import de.svws_nrw.db.dto.current.schule.DTOKAoAAnschlussoptionKeys;
@@ -525,6 +528,9 @@ public final class DTOs {
              mapDTOName2DTOClass.put(DTOStundenplanZeitraster.class.getSimpleName(), DTOStundenplanZeitraster.class);
              mapDTOName2DTOClass.put(DTOSchuelerStatus.class.getSimpleName(), DTOSchuelerStatus.class);
              mapDTOName2DTOClass.put(DTOSchulbewerbungImporte.class.getSimpleName(), DTOSchulbewerbungImporte.class);
+             mapDTOName2DTOClass.put(DTOSchuldateiOrganisationseinheit.class.getSimpleName(), DTOSchuldateiOrganisationseinheit.class);
+             mapDTOName2DTOClass.put(DTOSchuldateiOrganisationseinheitArt.class.getSimpleName(), DTOSchuldateiOrganisationseinheitArt.class);
+             mapDTOName2DTOClass.put(DTOSchuldateiState.class.getSimpleName(), DTOSchuldateiState.class);
              mapDTOName2DTOClass.put(DTOHerkunftKeys.class.getSimpleName(), DTOHerkunftKeys.class);
              mapDTOName2DTOClass.put(DTOHerkunftsartKeys.class.getSimpleName(), DTOHerkunftsartKeys.class);
              mapDTOName2DTOClass.put(DTOKAoAAnschlussoptionKeys.class.getSimpleName(), DTOKAoAAnschlussoptionKeys.class);
@@ -832,6 +838,9 @@ public final class DTOs {
              mapTablename2DTOClass.put("Stundenplan_Zeitraster", DTOStundenplanZeitraster.class);
              mapTablename2DTOClass.put("SchuelerStatus_Keys", DTOSchuelerStatus.class);
              mapTablename2DTOClass.put("Schulbewerbung_Importe", DTOSchulbewerbungImporte.class);
+             mapTablename2DTOClass.put("Schuldatei_Organisationseinheiten", DTOSchuldateiOrganisationseinheit.class);
+             mapTablename2DTOClass.put("Schuldatei_Organisationseinheiten_Arten", DTOSchuldateiOrganisationseinheitArt.class);
+             mapTablename2DTOClass.put("Schuldatei_State", DTOSchuldateiState.class);
              mapTablename2DTOClass.put("Herkunft_Keys", DTOHerkunftKeys.class);
              mapTablename2DTOClass.put("Herkunftsart_Keys", DTOHerkunftsartKeys.class);
              mapTablename2DTOClass.put("KAoA_Anschlussoption_Keys", DTOKAoAAnschlussoptionKeys.class);

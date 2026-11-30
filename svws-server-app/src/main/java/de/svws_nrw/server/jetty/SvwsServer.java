@@ -53,6 +53,9 @@ import jakarta.ws.rs.core.Application;
  */
 public final class SvwsServer {
 
+	/** Die maximale Größe von gzip-komprimierten Requests nach dem Entpacken in Bytes (100 MB) */
+	private static final long MAX_GZIP_REQUEST_SIZE = 100L * 1024 * 1024;
+
 	/** Die Instanz dieses SVWS-Servers */
 	private static SvwsServer _instance = null;
 
@@ -333,6 +336,13 @@ public final class SvwsServer {
 		Logger.global().logLn("Registriere API-Applikation " + c.getSimpleName() + ": " + Arrays.toString(mapping.getPathSpecs()));
 		servlet.setInitParameter("jakarta.ws.rs.Application", c.getCanonicalName());
 		servlet.setInitParameter("resteasy.providers", "de.svws_nrw.api.common.SvwsObjectMapperResolver");
+		// Nur die Applikation mit dem Upload der Schuldatei (APISchuldatei) braucht eine höhere Grenze für gzip-komprimierte Requests nach dem
+		// Entpacken (RESTEasy: Standard 10 MB). Der Upload der Schuldatei hat ca. 30 MB. Für alle anderen Applikationen gilt der Standard.
+		// Die Grenze gilt für das Servlet der Applikation und damit für alle ihre Endpunkte (/db/{schema}/...), nicht nur für den Upload. Alle
+		// Endpunkte setzen eine Anmeldung voraus.
+		if (c == RestAppServer.class) {
+			servlet.setInitParameter("resteasy.gzip.max.input", Long.toString(MAX_GZIP_REQUEST_SIZE));
+		}
 	}
 
 

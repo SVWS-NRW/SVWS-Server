@@ -39,6 +39,7 @@ import de.svws_nrw.api.server.APIReporting;
 import de.svws_nrw.api.server.APISchema;
 import de.svws_nrw.api.server.APISchild;
 import de.svws_nrw.api.server.APISchueler;
+import de.svws_nrw.api.server.APISchuldatei;
 import de.svws_nrw.api.server.APISchule;
 import de.svws_nrw.api.server.APIStatistik;
 import de.svws_nrw.api.server.APISchulwechsel;
@@ -69,6 +70,7 @@ public final class RestAppServer extends Application {
 			APIBenutzer.class,
 			APIClientConfig.class,
 			APISchule.class,
+			APISchuldatei.class,
 			APIJahrgaenge.class,
 			APIKlassen.class,
 			APIKurse.class,

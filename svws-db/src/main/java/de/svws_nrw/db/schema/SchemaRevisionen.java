@@ -421,21 +421,29 @@ public enum SchemaRevisionen {
 	 * Tabellen OAuth_Resource_Server_Config und OAuth_Token_Server_Config entfernt. Die Konfiguration der externen OAuth-Systeme
 	 * erfolgt nun über eine Java-basierte Konfiguration.
 	 */
-	REV_89(89, "2026-11-25");
+	REV_89(89, "2026-11-25"),
+
+	/**
+	 * Tabellen Schuldatei_State, Schuldatei_Organisationseinheiten_Arten und Schuldatei_Organisationseinheiten hinzugefügt. Sie
+	 * speichern den von der Schule abgerufenen Stand der Schuldatei (Abrufzeitpunkt, Hashwerte, Kataloge, die Arten der Organisationseinheiten
+	 * und je Schulnummer der JSON-Text der Organisationseinheit mit Art und Verweisen auf Schulaufsicht und Träger) und ersetzen für die Schule
+	 * die mit dem Server ausgelieferten Dateien.
+	 */
+	REV_90(90, "2026-11-27");
 
 	/**
 	 * Gibt die größte Revisionsnummer an, die in dieser Enumeration definiert wurde und
 	 * bis zu welcher alle Schema-Revision als stabil gelten und ab Version 1.0 des SVWS-Servers
 	 * nicht mehr verändert werden.
 	 */
-	public static final SchemaRevisionen maxRevision = REV_89;
+	public static final SchemaRevisionen maxRevision = REV_90;
 
 	/**
 	 * Gibt die größte Revisions-Nummer an, welche in diese Enumeration definiert wurde.
 	 * Dies dient dazu Revisionen als Entwickler-Revisionen zu kennzeichnen, die noch nicht
 	 * stabil sind. Dieser Wert ist also größer oder gleich {@link SchemaRevisionen#maxRevision}.
 	 */
-	public static final SchemaRevisionen maxDeveloperRevision = REV_89;
+	public static final SchemaRevisionen maxDeveloperRevision = REV_90;
 
 
 	/** Eine Map, welche von der Revisionsnummer auf das Objekt der Aufzählung abbildet. */

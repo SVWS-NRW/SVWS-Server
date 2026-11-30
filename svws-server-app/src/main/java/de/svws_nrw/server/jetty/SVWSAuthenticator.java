@@ -19,6 +19,7 @@ import de.svws_nrw.api.RestAppAdminClient;
 import de.svws_nrw.api.RestAppDebug;
 import de.svws_nrw.api.RestAppSchemaRoot;
 import de.svws_nrw.api.RestAppServer;
+import de.svws_nrw.api.common.OpenAPICorsFilter;
 import de.svws_nrw.config.SVWSKonfiguration;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response.Status;
@@ -135,7 +136,7 @@ public final class SVWSAuthenticator extends LoginAuthenticator {
 		final String origin = req.getHeaders().get("Origin");
 		res.getHeaders().add("Vary", "Origin");
 		res.getHeaders().add("Access-Control-Allow-Origin", ((origin == null) || ("".equals(origin))) ? "*" : origin);
-		res.getHeaders().add("Access-Control-Allow-Headers", "origin, content-type, accept, authorization");
+		res.getHeaders().add("Access-Control-Allow-Headers", OpenAPICorsFilter.ALLOWED_HEADERS);
 		res.getHeaders().add("Access-Control-Allow-Credentials", "true");
 		res.getHeaders().add("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS, HEAD");
 		res.getHeaders().add("Access-Control-Max-Age", _ACCESS_CONTROL_MAX_AGE_IN_SECONDS);

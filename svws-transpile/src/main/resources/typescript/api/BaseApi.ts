@@ -3,6 +3,8 @@ import { OpenApiError } from '../api/OpenApiError';
 export interface ApiFile {
 	name: string,
 	data: Blob,
+	/** Die Kodierung des Inhalts (z.B. "gzip"), welche beim Senden als Header Content-Encoding angegeben wird. Der Server entpackt den Inhalt dann transparent. */
+	contentEncoding?: string,
 }
 
 export class BaseApi {
@@ -193,6 +195,9 @@ export class BaseApi {
 		requestInit.headers = { ...this.headers };
 		requestInit.headers["Content-Type"] = mimetype_send;
 		requestInit.headers.Accept = mimetype_receive;
+		if (body.contentEncoding !== undefined) {
+			requestInit.headers["Content-Encoding"] = body.contentEncoding;
+		}
 		requestInit.body = body.data;
 		requestInit.method = 'POST';
 		try {

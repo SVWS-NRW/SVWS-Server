@@ -22,6 +22,7 @@ import de.svws_nrw.asd.data.schule.Schulleitung;
 import de.svws_nrw.asd.data.schule.VerkehrsspracheKatalogEintrag;
 import de.svws_nrw.controller.schule.katalog.KatalogControllerFactory;
 import de.svws_nrw.controller.schule.logoverwaltung.LogoverwaltungControllerFactory;
+import de.svws_nrw.controller.schule.schuldatei.SchuldateiControllerFactory;
 import de.svws_nrw.controller.schule.schuljahresabschnitt.SchuljahresabschnittControllerFactory;
 import de.svws_nrw.controller.schule.schulleitung.SchulleitungControllerFactory;
 import de.svws_nrw.controller.schule.teilstandort.TeilstandortControllerFactory;
@@ -83,7 +84,6 @@ import de.svws_nrw.data.schule.DataKatalogOrganisationsformen;
 import de.svws_nrw.data.schule.DataKatalogPruefungsordnungen;
 import de.svws_nrw.data.schule.DataKatalogSchulabschluesseAllgemeinbildend;
 import de.svws_nrw.data.schule.DataKatalogSchulabschluesseBerufsbildend;
-import de.svws_nrw.data.schule.DataKatalogSchulen;
 import de.svws_nrw.data.schule.DataKatalogSchulformen;
 import de.svws_nrw.data.schule.DataKatalogSchulgliederungen;
 import de.svws_nrw.data.schule.DataKatalogSchultraeger;
@@ -1114,16 +1114,17 @@ public class APISchule {
 	@GET
 	@Path("/allgemein/schulen")
 	@Operation(summary = "Erstellt eine Liste aller in dem Katalog vorhandenen Schulen.",
-			description = "Erstellt eine Liste aller in dem Katalog vorhandenen Schulen. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.")
+			description = "Erstellt eine Liste aller in dem Katalog vorhandenen Schulen. Die Liste wird aus der Schuldatei erstellt, die für die Schule gilt, "
+					+ "und enthält die im aktuellen Schuljahr nicht aufgelösten Schulen. Kann die Schuldatei nicht gelesen werden, wird der Katalog der Schulen "
+					+ "aus der CSV-Datei (Schulverzeichnis) geliefert. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.")
 	@ApiResponse(responseCode = "200", description = "Eine Liste von Schulen-Katalog-Einträgen",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchulenKatalogEintrag.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Keine Schulen-Katalog-Einträge gefunden")
 	public Response getKatalogSchulen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.run(() -> new DataKatalogSchulen().getList(),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KEINE);
+		return SchuldateiControllerFactory.withReadAccess(request)
+				.getController()
+				.getSchulenKatalog();
 	}
 
 

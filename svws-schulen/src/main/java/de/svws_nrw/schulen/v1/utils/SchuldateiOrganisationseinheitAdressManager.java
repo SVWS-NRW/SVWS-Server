@@ -15,9 +15,6 @@ import jakarta.validation.constraints.NotNull;
  */
 public class SchuldateiOrganisationseinheitAdressManager {
 
-	/** Die Referenz auf den Manager für die Schuldatei */
-	private final @NotNull SchuldateiManager _managerSchuldatei;
-
 	/** Die Referenz auf den Manager der Organisationseinheit */
 	private final @NotNull SchuldateiOrganisationseinheitManager _managerOrganisationseinheit;
 
@@ -36,57 +33,38 @@ public class SchuldateiOrganisationseinheitAdressManager {
 
 	/**
 	 * Erstellt einen neuen Manager und initialisiert diesen mit der übergebenen Adresse und
-	 * den beiden zugehörigen Managern für die Schuldatei sowie die Organisationseinheit.
+	 * dem zugehörigen Manager für die Organisationseinheit.
+	 * Die Adresse wird hier nicht validiert, siehe {@link SchuldateiOrganisationseinheitValidator}.
 	 *
-	 * @param managerSchuldatei             der Manager für die Schuldatei
 	 * @param managerOrganisationseinheit   der Manager für die Organisationseinheit
 	 * @param adresse                       die Adresse der Organisationseinheit
 	 * @param erreichbarkeiten				die Erreichbarkeiten der Organisationseinheit
 	 */
-	public SchuldateiOrganisationseinheitAdressManager(final @NotNull SchuldateiManager managerSchuldatei,
-			final @NotNull SchuldateiOrganisationseinheitManager managerOrganisationseinheit,
+	public SchuldateiOrganisationseinheitAdressManager(final @NotNull SchuldateiOrganisationseinheitManager managerOrganisationseinheit,
 			final @NotNull SchuldateiOrganisationseinheitAdresse adresse,
 			final @NotNull List<SchuldateiOrganisationseinheitErreichbarkeit> erreichbarkeiten) {
-		this._managerSchuldatei = managerSchuldatei;
 		this._managerOrganisationseinheit = managerOrganisationseinheit;
 		this._adresse = adresse;
 
-		// Prüfe, ob die Schulnummer passend zur Organisationseinheit ist
-		if (!this._managerOrganisationseinheit.getSchulnummer().equals(_adresse.schulnummer)) {
-			throw new IllegalArgumentException("Die Schulnummer " + _adresse.schulnummer + " bei der Adresse mit der ID " + _adresse.id
-					+ " passt nicht zu der Schulnummer der Organisationseinheit " + this._managerOrganisationseinheit.getSchulnummer() + ".");
-		}
-
-		// Prüfe das Feld qualitaetverortung - Hier wird noch ein Katalog ergänzt
-		if (!_managerSchuldatei.katalogQualitaetenVerortung.hasEintragInZeitraum(_adresse, _adresse.qualitaetverortung)) {
-			throw new IllegalArgumentException("Der Wert von QualitätVerortung '" + _adresse.qualitaetverortung + "' bei der Adresse mit der ID " + _adresse.id
-					+ " der Organisationseinheit mit der Schulnummer " + this._managerOrganisationseinheit.getSchulnummer()
-					+ " ist im zugehörigen Katalog nicht vorhanden.");
-		}
-
-		// Prüfe, ob die Art der Adresse (bzw. adresstypid) im Katalog existiert
+		// Bestimme die Art der Adresse (bzw. adresstypid). Die Validierung der Adresse erfolgt über den Validator der Organisationseinheit.
 		this._artDerAdresse = (_adresse.adresstypeid == null) ? "" : ("" + _adresse.adresstypeid);
-		if (!_managerSchuldatei.katalogAddressarten.hasEintragInZeitraum(_adresse, this._artDerAdresse)) {
-			throw new IllegalArgumentException("Die Art der Adresse '" + this._artDerAdresse + "' bei der Adresse mit der ID " + _adresse.id
-					+ " der Organisationseinheit mit der Schulnummer " + this._managerOrganisationseinheit.getSchulnummer()
-					+ " ist im zugehörigen Katalog nicht vorhanden.");
-		}
 
-		// Prüfe, ob der Wert von hauptstandortadresse bei dieser Adresse gültig ist
-		// hauptstandortadresse 1->ja (Sitz), 0->nein (kein Sitz) - Hier wird noch ein Katalog ergänzt
-		if (!_managerSchuldatei.katalogHauptstandort.hasEintragInZeitraum(_adresse, _adresse.hauptstandortadresse)) {
-			throw new IllegalArgumentException(
-					"Der Wert von Hauptstandortadresse '" + _adresse.hauptstandortadresse + "' bei der Adresse mit der ID " + _adresse.id
-							+ " der Organisationseinheit mit der Schulnummer " + this._managerOrganisationseinheit.getSchulnummer()
-							+ " ist im zugehörigen Katalog nicht vorhanden.");
-		}
 		// Ermittle, ob es sich um einen Hauptstandort handelt oder nicht
 		this._istHauptstandort = "1".equals(adresse.hauptstandortadresse);
 
 		// Ermittle die Erreichbarkeiten zu dieser Adresse und speichere sie typbezogen in der Map
 		for (final @NotNull SchuldateiOrganisationseinheitErreichbarkeit erreichbarkeit : erreichbarkeiten) {
-			if (((erreichbarkeit.liegenschaft == 0) || (erreichbarkeit.liegenschaft == adresse.liegenschaft)) // Erreichbarkeit gehört zur Adresse
-					&& (erreichbarkeit.codekey != null) && (SchuldateiUtils.pruefeUeberlappung(erreichbarkeit, adresse))) { // Überlappung zeitlich vorhanden (codekey != null wegen Transpiler)
+			if (((erreichbarkeit.liegenschaft != 0) && (erreichbarkeit.liegenschaft != adresse.liegenschaft)) || (erreichbarkeit.codekey == null)) { // Erreichbarkeit gehört nicht zur Adresse (codekey != null wegen Transpiler)
+				continue;
+			}
+			// Ein fehlerhaftes Datum verhindert hier nicht den Manager. Die Erreichbarkeit wird dann nicht zugeordnet, der Fehler wird vom Validator gemeldet.
+			boolean ueberlappung = false;
+			try {
+				ueberlappung = SchuldateiUtils.pruefeUeberlappung(erreichbarkeit, adresse);
+			} catch (final IllegalArgumentException e) {
+				ueberlappung = false;
+			}
+			if (ueberlappung) { // Überlappung zeitlich vorhanden
 				final List<String> listErreichbarkeit =
 						_mapErreichbarkeitenByKanal.computeIfAbsent(erreichbarkeit.codekey, (final @NotNull String k) -> new ArrayList<String>());
 				if (listErreichbarkeit != null) {
@@ -285,7 +263,7 @@ public class SchuldateiOrganisationseinheitAdressManager {
 	 *
 	 * @return die Liste mit den Einträgen für den angegebenen codekey (Kanal)
 	 */
-	public @NotNull List<String> getErreichbarkeitenAufKanal(final @NotNull String codekey) {
+	public synchronized @NotNull List<String> getErreichbarkeitenAufKanal(final @NotNull String codekey) {
 		List<String> listErreichbarkeiten = this._mapErreichbarkeitenByKanal.get(codekey);
 		if (listErreichbarkeiten == null) {
 			listErreichbarkeiten = new ArrayList<>();

@@ -203,6 +203,11 @@ import { SchuelerVermerkartZusammenfassung } from '../core/data/schueler/Schuele
 import { SchuelerVermerke } from '../core/data/schueler/SchuelerVermerke';
 import { SchulabschlussAllgemeinbildendKatalogEintrag } from '../asd/data/schule/SchulabschlussAllgemeinbildendKatalogEintrag';
 import { SchulabschlussBerufsbildendKatalogEintrag } from '../asd/data/schule/SchulabschlussBerufsbildendKatalogEintrag';
+import { Schuldatei } from '../schulen/v1/data/Schuldatei';
+import { SchuldateiInfo } from '../core/data/schule/SchuldateiInfo';
+import { SchuldateiKataloge } from '../schulen/v1/data/SchuldateiKataloge';
+import { SchuldateiOrganisationseinheit } from '../schulen/v1/data/SchuldateiOrganisationseinheit';
+import { SchuldateiTeilstandort } from '../core/data/schule/SchuldateiTeilstandort';
 import { SchulEintrag } from '../core/data/kataloge/SchulEintrag';
 import { SchulenKatalogEintrag } from '../core/data/schule/SchulenKatalogEintrag';
 import { SchuleStammdaten } from '../asd/data/schule/SchuleStammdaten';
@@ -16043,6 +16048,345 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der POST-Methode fetchSchuldatei für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/abruf/{force : [0-1]}
+	 *
+	 * Ruft die Schuldatei beim Webservice des Landes NRW ab, prüft sie auf Kompatibilität und speichert sie als Stand der Schule. Zwischen zwei Abrufen muss eine Mindestwartezeit von 24 Stunden liegen, welche mit dem Parameter force (1) bewusst umgangen werden kann. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Der neue Datenstand der Schuldatei
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiInfo
+	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
+	 *   Code 429: Die Mindestwartezeit seit dem letzten Abruf ist noch nicht abgelaufen.
+	 *   Code 502: Der Webservice ist nicht erreichbar oder liefert Daten, die nicht zum Format der Schuldatei passen.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} force - der Pfad-Parameter force
+	 *
+	 * @returns Der neue Datenstand der Schuldatei
+	 */
+	public async fetchSchuldatei(schema: string, force: number): Promise<SchuldateiInfo> {
+		const path = "/db/{schema}/schuldatei/abruf/{force : [0-1]}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{force\s*(:[^{}]+({[^{}]+})*)?}/g, force.toString());
+		const result: string = await super.postJSON(path, null);
+		const text = result;
+		return SchuldateiInfo.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiInfo für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/info
+	 *
+	 * Gibt den Datenstand der Schuldatei zurück, welcher für die Schule gilt. Dies ist entweder die mit dem Server ausgelieferte Schuldatei oder ein von der Schule abgerufener bzw. hochgeladener Stand. Ein veralteter Stand der Schule, z.B. nach einem neuen Release mit jüngerer ausgelieferter Schuldatei, wird dabei aus der Datenbank entfernt. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Der Datenstand der Schuldatei
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiInfo
+	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Der Datenstand der Schuldatei
+	 */
+	public async getSchuldateiInfo(schema: string): Promise<SchuldateiInfo> {
+		const path = "/db/{schema}/schuldatei/info"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiInfo.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiKataloge für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/kataloge
+	 *
+	 * Gibt die Kataloge der Schuldatei zurück, welche für die Schule gelten. Der Hashwert des Textes ist der Wert hashSchuldateiKataloge des Datenstandes. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Kataloge der Schuldatei
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiKataloge
+	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Kataloge der Schuldatei
+	 */
+	public async getSchuldateiKataloge(schema: string): Promise<SchuldateiKataloge> {
+		const path = "/db/{schema}/schuldatei/kataloge"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiKataloge.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiKonten für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/konten
+	 *
+	 * Gibt die Konten (Organisationseinheiten) der Schuldatei zurück, welche für die Schule gelten. Der Text wird aus den einzelnen Organisationseinheiten zusammengesetzt und ist daher nicht Zeichen für Zeichen die abgerufene Datei, der Hashwert hashSchuldatei des Datenstandes gilt für die abgerufene Datei. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Konten der Schuldatei
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Schuldatei
+	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Konten der Schuldatei
+	 */
+	public async getSchuldateiKonten(schema: string): Promise<Schuldatei> {
+		const path = "/db/{schema}/schuldatei/konten"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return Schuldatei.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiMinisterium für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/ministerium
+	 *
+	 * Gibt die Organisationseinheit des Ministeriums für Schule und Bildung als oberste Schulaufsichtsbehörde aus der Schuldatei zurück, welche für die Schule gilt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Organisationseinheit
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 404: Das Ministerium ist in der Schuldatei nicht vorhanden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Organisationseinheit
+	 */
+	public async getSchuldateiMinisterium(schema: string): Promise<SchuldateiOrganisationseinheit> {
+		const path = "/db/{schema}/schuldatei/ministerium"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiOrganisationseinheit.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiOrganisationseinheit für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/organisationseinheit/{schulnummer : \d+}
+	 *
+	 * Gibt die Organisationseinheit (z.B. Schule, Schulträger oder Schulaufsichtsbehörde) zu der angegebenen Schulnummer aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Organisationseinheit
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 404: Die Schulnummer ist in der Schuldatei nicht vorhanden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} schulnummer - der Pfad-Parameter schulnummer
+	 *
+	 * @returns Die Organisationseinheit
+	 */
+	public async getSchuldateiOrganisationseinheit(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
+		const path = "/db/{schema}/schuldatei/organisationseinheit/{schulnummer : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiOrganisationseinheit.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiSchule für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}
+	 *
+	 * Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Organisationseinheit
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 404: Die Schule ist in der Schuldatei nicht vorhanden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} schulnummer - der Pfad-Parameter schulnummer
+	 *
+	 * @returns Die Organisationseinheit
+	 */
+	public async getSchuldateiSchule(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiOrganisationseinheit.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiBezirksregierung für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}/bezirksregierung
+	 *
+	 * Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Organisationseinheit
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 404: Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} schulnummer - der Pfad-Parameter schulnummer
+	 *
+	 * @returns Die Organisationseinheit
+	 */
+	public async getSchuldateiBezirksregierung(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}/bezirksregierung"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiOrganisationseinheit.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiSchulaufsicht für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}/schulaufsicht
+	 *
+	 * Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Organisationseinheit
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 404: Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} schulnummer - der Pfad-Parameter schulnummer
+	 *
+	 * @returns Die Organisationseinheit
+	 */
+	public async getSchuldateiSchulaufsicht(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}/schulaufsicht"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiOrganisationseinheit.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiSchultraeger für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}/schultraeger
+	 *
+	 * Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Organisationseinheit
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 404: Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} schulnummer - der Pfad-Parameter schulnummer
+	 *
+	 * @returns Die Organisationseinheit
+	 */
+	public async getSchuldateiSchultraeger(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}/schultraeger"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuldateiOrganisationseinheit.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode resetSchuldatei für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/stand
+	 *
+	 * Entfernt den von der Schule abgerufenen oder hochgeladenen Stand der Schuldatei, sodass wieder die mit dem Server ausgelieferte Schuldatei gilt. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Der dann geltende Datenstand der Schuldatei
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiInfo
+	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Der dann geltende Datenstand der Schuldatei
+	 */
+	public async resetSchuldatei(schema: string): Promise<SchuldateiInfo> {
+		const path = "/db/{schema}/schuldatei/stand"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.deleteJSON(path, null);
+		const text = result;
+		return SchuldateiInfo.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuldateiTeilstandorte für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/teilstandorte/{schulnummer : \d+}/{idSchuljahresabschnitt : \d+}
+	 *
+	 * Gibt die Teilstandorte der Schule mit der angegebenen Schulnummer aus der Schuldatei zurück, welche für die Schule gilt. Teilstandorte sind die gültigen Adressen der Schule, auch der Hauptstandort ist ein Teilstandort und mit istHauptstandort gekennzeichnet. Ist die Kennzeichnung des Hauptstandortes in der Schuldatei fehlerhaft, ist kein Teilstandort gekennzeichnet. Die Gültigkeit wird für das Schuljahr des Schuljahresabschnitts bestimmt, der Halbjahresabschnitt spielt keine Rolle. Die Datumsangaben haben das Format yyyy-MM-dd (ISO 8601).
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Liste der Teilstandorte
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuldateiTeilstandort>
+	 *   Code 404: Der Schuljahresabschnitt oder die Schulnummer wurde nicht gefunden bzw. die Schule hat in dem Schuljahr keine Adressen.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} schulnummer - der Pfad-Parameter schulnummer
+	 * @param {number} idSchuljahresabschnitt - der Pfad-Parameter idSchuljahresabschnitt
+	 *
+	 * @returns Die Liste der Teilstandorte
+	 */
+	public async getSchuldateiTeilstandorte(schema: string, schulnummer: string, idSchuljahresabschnitt: number): Promise<List<SchuldateiTeilstandort>> {
+		const path = "/db/{schema}/schuldatei/teilstandorte/{schulnummer : \\d+}/{idSchuljahresabschnitt : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer)
+			.replace(/{idSchuljahresabschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, idSchuljahresabschnitt.toString());
+		const result: string = await super.getJSON(path);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuldateiTeilstandort>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuldateiTeilstandort.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode uploadSchuldatei für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/upload
+	 *
+	 * Prüft die hochgeladenen Dateien der Schuldatei auf Kompatibilität und speichert sie als Stand der Schule. Der Abrufzeitpunkt der Dateien muss angegeben werden und jünger sein als der Stand der Schuldatei, die für die Schule gilt (die mit dem Server ausgelieferte Schuldatei oder der Stand der Schule). Es wird ein Framed Octet-Stream verwendet: Er besteht aus einem 4 Byte Längenpräfix (BigEndian), einem JSON-String dieser Länge mit den Metadaten (Abrufzeitpunkt und Länge der Konten in Bytes) und den Binärdaten, dem JSON-Text der Konten gefolgt vom JSON-Text der Kataloge. Der Request kann mit gzip komprimiert werden (Header Content-Encoding: gzip), er wird vom Server transparent entpackt. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Der neue Datenstand der Schuldatei
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuldateiInfo
+	 *   Code 400: Der Abrufzeitpunkt fehlt oder ist ungültig bzw. die Dateien passen nicht zum Format der Schuldatei.
+	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
+	 *   Code 409: Der Abrufzeitpunkt ist nicht jünger als der Stand der Schuldatei, die für die Schule gilt.
+	 *   Code 413: Die hochgeladenen Daten sind zu groß und überschreiten das Limit.
+	 *
+	 * @param {ApiFile} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Der neue Datenstand der Schuldatei
+	 */
+	public async uploadSchuldatei(data: ApiFile, schema: string): Promise<SchuldateiInfo> {
+		const path = "/db/{schema}/schuldatei/upload"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.postOctetStreamToJSON(path, data);
+		const text = result;
+		return SchuldateiInfo.transpilerFromJSON(text);
+	}
+
+
+	/**
 	 * Implementierung der PATCH-Methode patchAbteilung für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/abteilungen/{id : \d+}
 	 *
 	 * Passt die Abteilung mit der angegebenen ID an. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abteilungen besitzt.
@@ -16667,7 +17011,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der GET-Methode getKatalogSchulen für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/allgemein/schulen
 	 *
-	 * Erstellt eine Liste aller in dem Katalog vorhandenen Schulen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.
+	 * Erstellt eine Liste aller in dem Katalog vorhandenen Schulen. Die Liste wird aus der Schuldatei erstellt, die für die Schule gilt, und enthält die im aktuellen Schuljahr nicht aufgelösten Schulen. Kann die Schuldatei nicht gelesen werden, wird der Katalog der Schulen aus der CSV-Datei (Schulverzeichnis) geliefert. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Eine Liste von Schulen-Katalog-Einträgen

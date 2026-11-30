@@ -11,6 +11,8 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * Diese Klasse dient der Handhabung von Katalogen zur Schuldatei.
+ * Die Zugriffe, welche intern Caches befüllen, sind synchronisiert, sodass der Manager
+ * auf dem Server von mehreren Threads parallel gelesen werden kann.
  */
 public class SchuldateiKatalogManager {
 
@@ -50,7 +52,7 @@ public class SchuldateiKatalogManager {
 	 * Fügt diesem Katalog einen neuen Eintrag hinzu.
 	 * Einträge eines Kataloges werden in der Schuldatei über die Eigenschaft "wert" referenziert.
 	 * Es können mehrere Einträge eines Kataloges mit demselben Wert vorkommen, wobei sich der Zeitraum unterscheiden muss.
-	 * Die entsprechende Überprüfung führt die Methode validate aus, die auch die Liste der Einträge in _mapEintraegeByWert sortiert.
+	 * Die entsprechende Überprüfung führt die Methode validate aus.
 
 	 * Wenn die Gültigkeit von Katalogeinträgen innerhalb eines Schuljahres wechseln, so ist der alte Eintrag
 	 * bis zum Ende des Schuljahres gültig und der neue Eintrag erst ab kommenden Schuljahr.
@@ -64,8 +66,8 @@ public class SchuldateiKatalogManager {
 	 */
 	void addEintrag(final @NotNull SchuldateiKatalogeintrag eintrag) {
 		// prüfe ob Eintrag nur temporär innerhalb eines Schuljahres gilt. Wird dann nicht übernommen.
-		final int schuljahrBis = eintrag.gueltigbis == null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis);
-		final int schuljahrAb  = eintrag.gueltigab  == null ? SchuldateiUtils._immerGueltigAb  : SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab);
+		final int schuljahrBis = SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis);
+		final int schuljahrAb  = SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab);
 		if (schuljahrAb > schuljahrBis) {
 			return;
 		}
@@ -77,7 +79,16 @@ public class SchuldateiKatalogManager {
 		final List<SchuldateiKatalogeintrag> eintraegeByWert =
 				_mapKatalogeintraegeByWert.computeIfAbsent(eintrag.wert, (final @NotNull String k) -> new ArrayList<SchuldateiKatalogeintrag>());
 		if (eintraegeByWert != null) {
-			eintraegeByWert.add(eintrag);
+			// Die Liste wird beim Einfügen sortiert gehalten (absteigend nach Zeitraum, bei gleichem Zeitraum bleibt die Reihenfolge erhalten),
+			// damit lesende Zugriffe die Liste nicht verändern müssen.
+			int index = eintraegeByWert.size();
+			for (int i = 0; i < eintraegeByWert.size(); i++) {
+				if (SchuldateiUtils._comparatorSchuldateieintragZeitraumDescending.compare(eintrag, eintraegeByWert.get(i)) < 0) {
+					index = i;
+					break;
+				}
+			}
+			eintraegeByWert.add(index, eintrag);
 		}
 
 		// ... in der Map der Einträge anhand des Schlüssels
@@ -118,7 +129,7 @@ public class SchuldateiKatalogManager {
 	 *
 	 * @return die Liste der Katalog-Einträge, die in dem Schuljahr gültig sind
 	 */
-	public @NotNull List<SchuldateiKatalogeintrag> getEintraegeBySchuljahr(final int schuljahr) {
+	public synchronized @NotNull List<SchuldateiKatalogeintrag> getEintraegeBySchuljahr(final int schuljahr) {
 		final List<SchuldateiKatalogeintrag> list = this._mapKatalogeintraegeBySchuljahr.get(schuljahr);
 		if (list != null) {
 			return list;
@@ -206,7 +217,7 @@ public class SchuldateiKatalogManager {
 	 *
 	 * @return die Liste der Katalog-Eintrag für den Schlüssel existiert der Schlüssel nicht, so wird null zurückgegeben
 	 */
-	public List<SchuldateiKatalogeintrag> getEintraegeBySchuljahrAndSchluessel(final int schuljahr, final String schluessel) {
+	public synchronized List<SchuldateiKatalogeintrag> getEintraegeBySchuljahrAndSchluessel(final int schuljahr, final String schluessel) {
 		if ((schluessel == null) || (!_mapKatalogeintraegeBySchluessel.containsKey(schluessel))) {
 			return null;
 		}
@@ -296,8 +307,8 @@ public class SchuldateiKatalogManager {
 		if (wert == null) {
 			return false;
 		}
-		final int ab = abBis.gueltigab == null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrAusDatum(abBis.gueltigab);
-		final int bis = abBis.gueltigbis == null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrAusDatum(abBis.gueltigbis);
+		final int ab = SchuldateiUtils.schuljahrAusGueltigAb(abBis.gueltigab);
+		final int bis = SchuldateiUtils.schuljahrAusGueltigBis(abBis.gueltigbis);
 		return hasEintragInZeitraum(ab, bis, wert, false);
 	}
 
@@ -312,6 +323,21 @@ public class SchuldateiKatalogManager {
 	 */
 	public boolean hasEintragInZeitraum(final SchuldateiEintrag abBis, final int wert) {
 		return hasEintragInZeitraum(abBis, "" + wert);
+	}
+
+
+	/**
+	 * Gibt zurück, ob ein Katalog-Eintrag für den numerischen Wert zumindest in Teilen des Zeitraums existiert.
+	 *
+	 * @param abBis  Der Schuldateieintrag, der den Zeitraum definiert, für den der Eintrag zumindest teilweise vorliegen muss.
+	 * @param wert   der zu prüfende Wert
+	 *
+	 * @return true, falls ein Katalog-Eintrag zumindest in Teilen des Zeitraums existiert und ansonsten false.
+	 */
+	public boolean hasEintragInTeilzeitraum(final @NotNull SchuldateiEintrag abBis, final int wert) {
+		final int ab = SchuldateiUtils.schuljahrAusGueltigAb(abBis.gueltigab);
+		final int bis = SchuldateiUtils.schuljahrAusGueltigBis(abBis.gueltigbis);
+		return hasEintragInZeitraum(ab, bis, "" + wert, true);
 	}
 
 
@@ -332,14 +358,14 @@ public class SchuldateiKatalogManager {
 		if (list == null) {
 			return false;
 		}
-		list.sort(SchuldateiUtils._comparatorSchuldateieintragZeitraumDescending);
 		final int ab = schuljahrAb < SchuldateiUtils._immerGueltigAb ? SchuldateiUtils._immerGueltigAb : schuljahrAb;
 		int bis = schuljahrBis > SchuldateiUtils._immerGueltigBis ? SchuldateiUtils._immerGueltigBis : schuljahrBis;
 		for (final SchuldateiKatalogeintrag eintrag : list) {
-			if ((eintrag.gueltigbis != null) && SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigbis) < bis) {
-				return (mitTeilgueltigkeit && (SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigbis) >= ab));
+			final int bisSchuljahr = SchuldateiUtils.schuljahrAusGueltigBis(eintrag.gueltigbis);
+			if (bisSchuljahr < bis) {
+				return (mitTeilgueltigkeit && (bisSchuljahr >= ab));
 			}
-			final int vonSchuljahr = (eintrag.gueltigab == null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigab));
+			final int vonSchuljahr = SchuldateiUtils.schuljahrAusGueltigAb(eintrag.gueltigab);
 			if (vonSchuljahr <= bis) {
 				if (mitTeilgueltigkeit || (vonSchuljahr <= ab)) {
 					return true;
@@ -376,7 +402,7 @@ public class SchuldateiKatalogManager {
 	 *
 	 * @return Der gefüllte Cache für das übergebene Schuljahr
 	 */
-	private @NotNull Map<String, SchuldateiKatalogeintrag> getCacheBySchuljahrAndWert(final int schuljahr) {
+	private synchronized @NotNull Map<String, SchuldateiKatalogeintrag> getCacheBySchuljahrAndWert(final int schuljahr) {
 		final Map<String, SchuldateiKatalogeintrag> map = this._mapKatalogEintraegeBySchuljahrAndWert.get(schuljahr);
 		if (map != null) {
 			return map;
@@ -395,8 +421,8 @@ public class SchuldateiKatalogManager {
 
 
 	/**
-	 * sortiert die Listen in _mapKatalogeintraegeByWert und prüft, dass die Werte nicht überlappend sind.
-	 * (Die Liste wird absteigend sortiert!)
+	 * prüft, dass die Werte in _mapKatalogeintraegeByWert nicht überlappend sind.
+	 * (Die Listen sind absteigend sortiert, dies erfolgt beim Einfügen der Einträge!)
 	 *
 	 * @throws IllegalArgumentException   falls eine Überlappung festgestellt wird.
 	 */
@@ -405,10 +431,9 @@ public class SchuldateiKatalogManager {
 			//Laufe durch die Liste und prüfe, dass die Zeiträume gültig und disjunkt sind.
 			@NotNull SchuldateiKatalogeintrag eintrag;
 			if (list.size() > 1) {
-				list.sort(SchuldateiUtils._comparatorSchuldateieintragZeitraumDescending);
 				eintrag = list.getFirst();
-				int schuljahrBis = eintrag.gueltigbis == null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis);
-				int schuljahrAb  = eintrag.gueltigab  == null ? SchuldateiUtils._immerGueltigAb  : SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab);
+				int schuljahrBis = SchuldateiUtils.schuljahrGueltigBis(eintrag.gueltigbis);
+				int schuljahrAb  = SchuldateiUtils.schuljahrGueltigAb(eintrag.gueltigab);
 				for (int i = 1; i < list.size(); i++) {
 					// Wirf Exception, wenn der Zeitraum eines Katalog-Eintrags nicht valide ist
 					if (schuljahrBis < schuljahrAb) {
@@ -416,13 +441,13 @@ public class SchuldateiKatalogManager {
 					}
 					// hole nächsten Katalog-Eintrag und bestimme schuljahrBis (Iterationsschritt Teil1)
 					eintrag = list.get(i);
-					schuljahrBis = eintrag.gueltigbis == null ? SchuldateiUtils._immerGueltigBis : SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigbis);
+					schuljahrBis = SchuldateiUtils.schuljahrAusGueltigBis(eintrag.gueltigbis);
 					// Wirf Exception, wenn der nächste Katalog-Eintrag nicht früher liegt also falls schuljahrBis(n+1) >= schuljahrAb(n)
 					if (schuljahrBis >= schuljahrAb) {
 						throw new IllegalArgumentException("Dieser Katalogeintrag Katalog='" + eintrag.katalog + "', Wert='" + eintrag.wert	+ "' hat überlappende Gültigkeitszeiträume.");
 					}
 					// Iterationsschritt Teil2
-					schuljahrAb = eintrag.gueltigab == null ? SchuldateiUtils._immerGueltigAb : SchuldateiUtils.schuljahrAusDatum(eintrag.gueltigab);
+					schuljahrAb = SchuldateiUtils.schuljahrAusGueltigAb(eintrag.gueltigab);
 				}
 				// Wirf Exception, wenn der Zeitraum eines Katalog-Eintrags nicht valide ist (letzten Eintrag prüfen)
 				if (schuljahrBis < schuljahrAb) {
@@ -430,7 +455,7 @@ public class SchuldateiKatalogManager {
 				}
 			} else {
 				eintrag = list.getFirst();
-				if (SchuldateiUtils.istFrueher(eintrag.gueltigbis, eintrag.gueltigab)) {
+				if (SchuldateiUtils.istEndeVorBeginn(eintrag.gueltigbis, eintrag.gueltigab)) {
 					throw new IllegalArgumentException("Dieser Katalogeintrag Katalog='" + eintrag.katalog + "', Wert='" + eintrag.wert	+ "' hat einen ungültigen Gültigkeitszeitraum.");
 				}
  			}

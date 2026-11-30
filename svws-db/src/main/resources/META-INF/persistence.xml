@@ -428,6 +428,9 @@
         <class>de.svws_nrw.db.dto.current.schild.stundenplan.DTOStundenplanZeitraster</class>
         <class>de.svws_nrw.db.dto.current.schueler.DTOSchuelerStatus</class>
         <class>de.svws_nrw.db.dto.current.schulbewerbung.DTOSchulbewerbungImporte</class>
+        <class>de.svws_nrw.db.dto.current.schuldatei.DTOSchuldateiOrganisationseinheit</class>
+        <class>de.svws_nrw.db.dto.current.schuldatei.DTOSchuldateiOrganisationseinheitArt</class>
+        <class>de.svws_nrw.db.dto.current.schuldatei.DTOSchuldateiState</class>
         <class>de.svws_nrw.db.dto.current.schule.DTOHerkunftKeys</class>
         <class>de.svws_nrw.db.dto.current.schule.DTOHerkunftsartKeys</class>
         <class>de.svws_nrw.db.dto.current.schule.DTOKAoAAnschlussoptionKeys</class>
