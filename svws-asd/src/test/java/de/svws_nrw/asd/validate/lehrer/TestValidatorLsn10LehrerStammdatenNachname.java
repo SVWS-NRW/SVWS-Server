@@ -26,12 +26,12 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
  *
  * CoreType: LehrerStammdaten
  */
-@DisplayName("Test ValidatorLsn00LehrerStammdatenNachname")
+@DisplayName("Test ValidatorLsn10LehrerStammdatenNachname")
 class TestValidatorLsn10LehrerStammdatenNachname {
 
 	private static final String TESTDATEN_NACHNAME = """
-			null        , false
 			''          , false
+			'  '        , false
 			'Müller'    , true
 		""";
 
@@ -50,22 +50,22 @@ class TestValidatorLsn10LehrerStammdatenNachname {
 	}
 
 	/**
-	 * Test von ValidatorLsn00LehrerStammdatenNachname
+	 * Test von ValidatorLsn10LehrerStammdatenNachname
 	 *
 	 * CoreType: LehrerStammdaten
 	 *
 	 * @param nachname   der Nachname, welcher bei den eingelesenen Testdaten ersetzt wird
 	 * @param result     gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
-	@DisplayName("Tests ValidatorLsn00LehrerStammdatenNachname")
+	@DisplayName("Tests ValidatorLsn10LehrerStammdatenNachname")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN_NACHNAME, nullValues = { "null" })
-	void testValidatorLsn00LehrerStammdatenNachname(final String nachname, final boolean result) {
+	void testValidatorLsn10LehrerStammdatenNachname(final String nachname, final boolean result) {
 
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext = new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 				testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
-		final ValidatorLsn00LehrerStammdatenNachname validator = new ValidatorLsn00LehrerStammdatenNachname(() -> nachname, kontext);
+		final ValidatorLsn10LehrerStammdatenNachname validator = new ValidatorLsn10LehrerStammdatenNachname(() -> nachname, kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

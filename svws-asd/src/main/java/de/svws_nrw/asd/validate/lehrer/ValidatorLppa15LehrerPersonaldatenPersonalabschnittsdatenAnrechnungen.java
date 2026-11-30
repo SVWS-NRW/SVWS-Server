@@ -67,6 +67,7 @@ public final class ValidatorLppa15LehrerPersonaldatenPersonalabschnittsdatenAnre
 		}
 
 		final LehrerMinderleistungsarten grund290 = LehrerMinderleistungsarten.data().getWertByBezeichner("ID_290");
+
 		for (final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag : listeMinderleistung) {
 			if (eintrag.idGrund == null) {
 				continue;

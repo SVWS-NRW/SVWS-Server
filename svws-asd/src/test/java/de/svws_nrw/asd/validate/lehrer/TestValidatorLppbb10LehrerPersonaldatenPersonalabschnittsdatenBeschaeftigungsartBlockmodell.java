@@ -30,9 +30,15 @@ class TestValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigu
 	 * Testdaten
 	 */
 	private static final String LPPPBB_TESTDATEN = """
+		null, 'TS', 'DEFAULT', 100, true
+		18.5, null, 'DEFAULT', 100, true
+		18.5, 'TS', null     , 100, true
+	   -18.5, 'TS', 'DEFAULT', 100, true
 		18.5, 'TS', 'DEFAULT', 100, true
 		20.0, 'TS', 'A'      , 290, true
+		20.0, 'TS', 'A'      , 240, true
 		12.0, 'TS', 'DEFAULT', 240, true
+		12.0, 'TS', 'DEFAULT', 290, true
 		15.0, 'TS', 'A'      , 999, false
 		0.0 , 'TS', 'DEFAULT', 999, true
 		18.0, 'TS', 'B'      , 999, true
@@ -48,8 +54,8 @@ class TestValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigu
 
 	@DisplayName("Tests für ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsartBlockmodell: pflichtstundensoll, beschaeftigungsart, einsatzstatus, idGrund, erwartet")
 	@ParameterizedTest
-	@CsvSource(textBlock = LPPPBB_TESTDATEN)
-	void testLabb(final double pflichtstundensoll, final LehrerBeschaeftigungsart beschaeftigungsart, final LehrerEinsatzstatus einsatzstatus, final Long grund,
+	@CsvSource(textBlock = LPPPBB_TESTDATEN, nullValues = { "null" })
+	void testLabb(final Double pflichtstundensoll, final LehrerBeschaeftigungsart beschaeftigungsart, final LehrerEinsatzstatus einsatzstatus, final Long grund,
 			final boolean result) {
 
 		// Erzeuge den Kontext für die Validierung

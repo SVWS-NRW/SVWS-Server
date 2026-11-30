@@ -33,10 +33,10 @@ public final class ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPfli
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param pflichtstundensoll     das Pflichtstundensoll
+	 * @param pflichtstundensoll   das Pflichtstundensoll
 	 * @param einsatzstatus        der Einsatzstatus
 	 * @param beschaeftigungsart   die Beschäftigungsart
-	 * @param kontext                der Kontext des Validators
+	 * @param kontext              der Kontext des Validators
 	 */
 	public ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll(
 			final @NotNull Supplier<@NotNull Double> pflichtstundensoll,
@@ -56,13 +56,20 @@ public final class ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPfli
 		final LehrerEinsatzstatus einsatzstatus = _einsatzstatus.get();
 		final LehrerBeschaeftigungsart beschaeftigungsart = _beschaeftigungsart.get();
 
-		if (pflichtstundensoll == 0.0 && !LehrerEinsatzstatus.A.equals(einsatzstatus)
-				&& (beschaeftigungsart == null || !setBeschaeftigungsart.contains(beschaeftigungsart))) {
+		if (pflichtstundensoll == 0.0) {
+			if (einsatzstatus != null
+					&& LehrerEinsatzstatus.A.equals(einsatzstatus)) {
+				return true;
+			}
+			if (beschaeftigungsart != null
+					&& setBeschaeftigungsart.contains(beschaeftigungsart)) {
+				return true;
+			}
 			addFehler(3, FEHLERTEXT);
 			return false;
 		}
-
 		return true;
+
 	}
 
 }

@@ -22,6 +22,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLplf11LehrerPersonaldatenLehramtFachrichtung {
 
 	private static final String TESTDATEN_FACHRICHTUNG = """
+			91 , 25 ,   true
 			86 , 25 ,   true
 			86 , null , false
 			null, 25  , true
@@ -42,8 +43,8 @@ class TestValidatorLplf11LehrerPersonaldatenLehramtFachrichtung {
 	/**
 	 * Test von ValidatorLplf11LehrerPersonaldatenLehramtFachrichtung.
 	 *
-	 * @param idFachrichtung   die Katalog-ID der Fachrichtung
 	 * @param idLehramt        die Katalog-ID des Lehramtes
+	 * @param idFachrichtung   die Katalog-ID der Fachrichtung
 	 * @param result           gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorLplf11LehrerPersonaldatenLehramtFachrichtung")

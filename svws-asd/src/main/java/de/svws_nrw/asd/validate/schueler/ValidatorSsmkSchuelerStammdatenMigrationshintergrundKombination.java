@@ -69,8 +69,6 @@ public final class ValidatorSsmkSchuelerStammdatenMigrationshintergrundKombinati
 		}
 
 		_validatoren.add(new ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination(() -> geburtsland, () -> geburtslandMutter, () -> geburtslandVater, () -> verkehrsspracheFamilie, hatMigrationshintergrund, kontext));
-		_validatoren.add(new ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination(() -> geburtsland, () -> geburtslandMutter, () -> geburtslandVater, () -> verkehrsspracheFamilie, hatMigrationshintergrund, kontext));
-
 	}
 
 	@Override

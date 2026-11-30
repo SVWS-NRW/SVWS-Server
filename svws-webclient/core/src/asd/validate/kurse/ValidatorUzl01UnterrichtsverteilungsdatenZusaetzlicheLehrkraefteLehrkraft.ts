@@ -7,41 +7,40 @@ import { Validator } from '../../../asd/validate/Validator';
 export class ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft extends Validator {
 
 	/**
-	 * Die Liste der IDs weiterer Lehrer.
+	 * Die Liste weiterer Lehrer.
 	 */
-	private readonly _idsWeitereLehrer: Supplier<List<number> | null>;
+	private readonly _listWeitereLehrer: Supplier<List<number | null> | null>;
 
 	/**
-	 * Die Liste der IDs aller Lehrer.
+	 * Die Liste der Lehrer.
 	 */
-	private readonly _idsAlleLehrer: Supplier<List<number> | null>;
+	private readonly _listLehrer: Supplier<List<number | null> | null>;
 
 
 	/**
 	 * Erstellt einen neuen Validator für die Prüfung zusätzlicher Lehrkräfte
 	 *
-	 * @param idsWeitereLehrer    die Liste der IDs der weiteren LehrerKursleherer
-	 * @param idsAlleLehrer       die Liste der IDs aller Lehrer dieser Schule
+	 * @param listWeitereLehrer   die Liste der Kurslehrer
+	 * @param listLehrer          die Liste der Lehrer
 	 * @param kontext             der Kontext des Validators
 	 */
-	public constructor(idsWeitereLehrer: Supplier<List<number> | null>, idsAlleLehrer: Supplier<List<number> | null>, kontext: ValidatorKontext) {
+	public constructor(listWeitereLehrer: Supplier<List<number | null> | null>, listLehrer: Supplier<List<number | null> | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._idsWeitereLehrer = idsWeitereLehrer;
-		this._idsAlleLehrer = idsAlleLehrer;
+		this._listWeitereLehrer = listWeitereLehrer;
+		this._listLehrer = listLehrer;
 	}
 
 	protected pruefe(): boolean {
-		const idsWeitereLehrer: List<number> | null = this._idsWeitereLehrer.get();
-		const idsAlleLehrer: List<number> | null = this._idsAlleLehrer.get();
-		if (idsWeitereLehrer === null || idsAlleLehrer === null) {
+		const listWeitereLehrer: List<number | null> | null = this._listWeitereLehrer.get();
+		const listLehrer: List<number | null> | null = this._listLehrer.get();
+		if (listWeitereLehrer === null || listLehrer === null) {
 			return true;
 		}
-		for (const idKurslehrer of idsWeitereLehrer) {
+		for (const idKurslehrer of listWeitereLehrer) {
 			let gefunden: boolean = false;
-			for (const idLehrer of idsAlleLehrer) {
+			for (const idLehrer of listLehrer) {
 				if (idKurslehrer as unknown === idLehrer as unknown) {
 					gefunden = true;
-					break;
 				}
 			}
 			if (!gefunden) {

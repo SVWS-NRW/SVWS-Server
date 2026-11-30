@@ -26,10 +26,15 @@ class TestValidatorLsr10LehrerStammdatenRelevantFuerStatistik {
 
 	private static final String LSR10_TESTDATEN = """
 			true, '2001-05-31', false
+			true, '2001-08-30', false
+			true, '2001-09-30', false
+			true, '2019-09-01', true
+			true, '2018-09-01', true
 			true, '2018-08-01', true
 			true, '2018-07-31', false
 			false, '2001-05-31', true
 			true, null, true
+			null, null, true
 			""";
 
 	/**

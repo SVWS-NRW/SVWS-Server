@@ -27,6 +27,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorKa00KlassenAbkuerzung {
 	private static final String TESTDATEN_KUERZEL = """
 			null        , false
+			''          , false
 			10KL01      , true
 			10K         , true
 		""";
@@ -63,7 +64,7 @@ class TestValidatorKa00KlassenAbkuerzung {
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 		final ValidatorKa00KlassenAbkuerzung validator =
 				new ValidatorKa00KlassenAbkuerzung(
-						() -> kuerzel, () -> listKuerzel, kontext);
+						() -> kuerzel, () -> null, kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

@@ -33,6 +33,9 @@ class TestValidatorSss00SchuleStammdatenSchulform {
 
 	private static final String TESTDATEN_SSS00 = """
 			'GY'  , true
+			null  , false
+			'  '  , false
+			''    , false
 	        """;
 
 	/**
@@ -53,7 +56,7 @@ class TestValidatorSss00SchuleStammdatenSchulform {
 	 */
 	@DisplayName("TestValidatorSss00SchuleStammdatenSchulform: Test mit gültigen Daten auf TRUE")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN_SSS00)
+	@CsvSource(textBlock = TESTDATEN_SSS00, nullValues = { "null" })
 
 	void testValidatorSchuleStammdaten_ValideDaten(final String schulform, final boolean result) {
 

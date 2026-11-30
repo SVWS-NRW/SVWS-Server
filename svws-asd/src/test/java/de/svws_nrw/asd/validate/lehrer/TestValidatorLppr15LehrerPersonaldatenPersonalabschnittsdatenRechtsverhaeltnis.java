@@ -32,15 +32,19 @@ class TestValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhael
 	// idRechtsverhaeltnis: 9 = 'W' (Beamte auf Widerruf / LAA), 1 = anderes Rechtsverhältnis
 	// bezeichnerLehramt:   'ID_98' = Lehramtsanwärter/-in / Studienreferendar/-in, 'ID_00' = anderes Lehramt
 	private static final String TESTDATEN = """
-			1    , 'ID_98' , true
-			1    , 'ID_00' , true
-			1    , null    , true
-			null , 'ID_00' , true
-			-123 , 'ID_00' , true
-			9    , 'ID_98' , true
-			9    , 'ID_00' , false
-			9    , null    , false
+			9    , 'ID_00' , null , false
+			1    , 'ID_98' , 1    , true
+			1    , 'ID_00' , 1    , true
+			1    , null    , 1    , true
+			null , 'ID_00' , 1    , true
+			-123 , 'ID_00' , 1    , true
+			9    , 'ID_98' , 1    , true
+			9    , 'ID_00' , 1    , false
+			9    , null    , 1    , false
 		""";
+
+	/** Liste der Lehrämter */
+	List<Long> lehraemter = new ArrayList<>();
 
 	/** Stammdaten der Schule */
 	static final StatistikGesamt testdaten_001 =
@@ -59,6 +63,7 @@ class TestValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhael
 	 *
 	 * @param idRechtsverhaeltnis   die Katalog-ID des Rechtsverhältnisses
 	 * @param bezeichnerLehramt     der Bezeichner des Lehramts (z. B. 'ID_98')
+	 * @param listeVorhanden        ist die Liste vorhanden
 	 * @param result                gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis")
@@ -67,15 +72,21 @@ class TestValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhael
 	void testValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(
 			final Long idRechtsverhaeltnis,
 			final String bezeichnerLehramt,
+			final Integer listeVorhanden,
 			final boolean result) {
 
 		final @NotNull Supplier<@AllowNull LehrerRechtsverhaeltnis> rechtsverhaeltnis =
 				() -> LehrerRechtsverhaeltnis.data().getWertByIDOrNull(idRechtsverhaeltnis);
 
-		final List<Long> lehraemter = new ArrayList<>();
 		if (bezeichnerLehramt != null) {
 			final LehrerLehramt lehramt = LehrerLehramt.data().getWertByBezeichner(bezeichnerLehramt);
 			lehraemter.add(LehrerLehramt.data().getHistorieByWert(lehramt).get(0).id);
+		} else {
+			lehraemter.add(null);
+		}
+
+		if (listeVorhanden == null) {
+			lehraemter = null;
 		}
 
 		final ValidatorKontext kontext =

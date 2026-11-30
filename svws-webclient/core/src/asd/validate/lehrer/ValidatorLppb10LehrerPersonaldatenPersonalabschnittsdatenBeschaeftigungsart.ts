@@ -29,7 +29,7 @@ export class ValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBeschaefti
 	 *
 	 * @param beschaeftigungsart   die Beschäftigungsart
 	 * @param einsatzstatus        der Einsatzstatus
-	 * @param kontext                der Kontext des Validators
+	 * @param kontext              der Kontext des Validators
 	 */
 	public constructor(beschaeftigungsart: Supplier<LehrerBeschaeftigungsart>, einsatzstatus: Supplier<LehrerEinsatzstatus | null>, kontext: ValidatorKontext) {
 		super(kontext);

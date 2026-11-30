@@ -42,10 +42,8 @@ public final class ValidatorSszs00SchuelerStammdatenZweiteStaatsangehoerigkeit e
 		final Long idStaatsangehoerigkeit2 = _idStaatsangehoerigkeit2.get();
 		final Long idStaatsangehoerigkeit = _idStaatsangehoerigkeit.get();
 
-		if (idStaatsangehoerigkeit2 == null) {
-			return false;
-		}
-		if (idStaatsangehoerigkeit == null && idStaatsangehoerigkeit2 != null) {
+		if (idStaatsangehoerigkeit == null
+				&& idStaatsangehoerigkeit2 != null) {
 			addFehler(0, "2. Staatsangehörigkeit des Schülers: Das Feld '2. Staatsangehörigkeit' darf nur ausgefüllt sein, wenn das Feld '1. Staatsangehörigkeit' ausgefüllt ist");
 			return false;
 		}

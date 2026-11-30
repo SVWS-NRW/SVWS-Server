@@ -63,8 +63,6 @@ public final class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsj
 			geburtsdatum = DateManager.from(_geburtsdatum.get());
 		} catch (final InvalidDateException e) {
 			errorMsg = e.getMessage();
-		}
-		if (geburtsdatum == null) {
 			return true;
 		}
 		final DateManager finalGeburtsdatum = geburtsdatum; //wegen Lambda hier nochmal als final.

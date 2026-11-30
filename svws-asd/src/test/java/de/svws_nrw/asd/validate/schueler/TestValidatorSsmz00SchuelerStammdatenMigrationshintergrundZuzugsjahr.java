@@ -29,6 +29,7 @@ class TestValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr {
 
 	private static final String TESTDATEN_ZUZUGSJAHR = """
 			null        , false , true
+			null        , null  , true
 			null        , true  , false
 			-1          , true  , true
 			500         , true  , true
@@ -58,7 +59,7 @@ class TestValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr {
 	@DisplayName("Tests für ValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN_ZUZUGSJAHR, nullValues = { "null" })
-	void testValidatorSsml00SchuelerStammdatenMigrationshintergrundGeburtsland(final Integer zuzugsjahr, final boolean hatMigrationshintergrund,
+	void testValidatorSsml00SchuelerStammdatenMigrationshintergrundGeburtsland(final Integer zuzugsjahr, final Boolean hatMigrationshintergrund,
 			final boolean result) {
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =

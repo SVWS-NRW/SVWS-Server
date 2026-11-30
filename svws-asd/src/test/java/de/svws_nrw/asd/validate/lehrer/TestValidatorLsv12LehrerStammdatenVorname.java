@@ -29,8 +29,9 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLsv12LehrerStammdatenVorname {
 
 	private static final String TESTDATEN_VORNAME = """
-			'Frank'         , true
-			' Linksbündig'  , false
+			'Frank'          , true
+			'\tLinksbündig'  , false
+			' Linksbündig'   , false
 		""";
 
 	/** Stammdaten der Schule */

@@ -39,6 +39,7 @@ class TestValidatorLsd10LehrerStammdatenGeburtsdatum {
 	        '1929-01-01'     , false
 	        '2026-01-01'     , false
 	        '2000-01-01'     , true
+	        null             , false
 	        """;
 
 	/** Stammdaten der Schule */

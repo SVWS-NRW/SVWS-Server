@@ -33,10 +33,10 @@ export class ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstu
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param pflichtstundensoll     das Pflichtstundensoll
+	 * @param pflichtstundensoll   das Pflichtstundensoll
 	 * @param einsatzstatus        der Einsatzstatus
 	 * @param beschaeftigungsart   die Beschäftigungsart
-	 * @param kontext                der Kontext des Validators
+	 * @param kontext              der Kontext des Validators
 	 */
 	public constructor(pflichtstundensoll: Supplier<number>, einsatzstatus: Supplier<LehrerEinsatzstatus | null>, beschaeftigungsart: Supplier<LehrerBeschaeftigungsart | null>, kontext: ValidatorKontext) {
 		super(kontext);
@@ -49,7 +49,13 @@ export class ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstu
 		const pflichtstundensoll: number | null = this._pflichtstundensoll.get();
 		const einsatzstatus: LehrerEinsatzstatus | null = this._einsatzstatus.get();
 		const beschaeftigungsart: LehrerBeschaeftigungsart | null = this._beschaeftigungsart.get();
-		if (pflichtstundensoll === 0.0 && !JavaObject.equalsTranspiler(LehrerEinsatzstatus.A, (einsatzstatus)) && (beschaeftigungsart === null || !ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll.setBeschaeftigungsart.contains(beschaeftigungsart))) {
+		if (pflichtstundensoll === 0.0) {
+			if (einsatzstatus !== null && JavaObject.equalsTranspiler(LehrerEinsatzstatus.A, (einsatzstatus))) {
+				return true;
+			}
+			if (beschaeftigungsart !== null && ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll.setBeschaeftigungsart.contains(beschaeftigungsart)) {
+				return true;
+			}
 			this.addFehler(3, ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll.FEHLERTEXT);
 			return false;
 		}

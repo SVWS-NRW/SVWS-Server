@@ -33,12 +33,14 @@ public final class ValidatorLsd10LehrerStammdatenGeburtsdatum extends Validator 
 	protected boolean pruefe() {
 		// Bestimme das Geburtsdatum
 		DateManager geburtsdatum = null;
+		if (daten.get() != null) {
 			try {
 				geburtsdatum = DateManager.from(daten.get());
 			} catch (final InvalidDateException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
+		}
 		final DateManager finalGeburtsdatum = geburtsdatum; // wegen Lambda hier nochmal als final.
 
 		final int schuljahr = kontext().getSchuljahr();

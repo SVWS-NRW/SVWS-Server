@@ -32,7 +32,8 @@ public final class ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPfli
 	protected boolean pruefe() {
 		final Double pflichtstundensollTemp = pflichtstundensoll.get();
 
-		if (pflichtstundensollTemp != null && (pflichtstundensollTemp < 0.0 || pflichtstundensollTemp > 41.0)) {
+		if (pflichtstundensollTemp != null
+				&& (pflichtstundensollTemp < 0.0 || pflichtstundensollTemp > 41.0)) {
 			addFehler(1,
 					"Unzulässiger Wert im Feld 'pflichtstundensoll'. Zulässig sind im Stundenmodell Werte im Bereich von 0,00 bis 41,00 Wochenstunden. "
 							+ "Im Minutenmodell zwischen 0,00 und 1845,00 Minuten.");

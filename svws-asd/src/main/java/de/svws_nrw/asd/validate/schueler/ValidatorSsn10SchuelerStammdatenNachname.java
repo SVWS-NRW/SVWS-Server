@@ -29,7 +29,8 @@ public final class ValidatorSsn10SchuelerStammdatenNachname extends Validator {
 	protected boolean pruefe() {
 		final String nachname = _nachname.get();
 
-		if (!nachname.isEmpty() && nachname.trim().isEmpty()) {
+		if (!nachname.isEmpty()
+				&& nachname.trim().isEmpty()) {
 			this.addFehler(0, "Nachname des Schülers: Der Nachname darf nicht nur aus Leerzeichen bestehen.");
 			return false;
 		}

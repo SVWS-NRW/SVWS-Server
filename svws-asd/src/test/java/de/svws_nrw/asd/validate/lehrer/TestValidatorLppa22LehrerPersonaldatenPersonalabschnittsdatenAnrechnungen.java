@@ -30,12 +30,17 @@ class TestValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	// Katalog-IDs (historie.id):
 	// LehrerAnrechnungsgrund: 500000 = 'ID_500', 510000 = 'ID_510'
 	private static final String TESTDATEN = """
-			idGrund1 , idGrund2 , result
-			null     , null     , true
-			500000   , null     , true
-			500000   , 510000   , true
-			500000   , 500000   , false
+			idGrund1 , idGrund2 , liste, result
+			null     , null     , ja   , true
+			null     , 500000   , ja   , true
+			500000   , null     , ja   , true
+			500000   , 510000   , ja   , true
+			500000   , 510000   , null , true
+			500000   , 500000   , ja   , false
 		""";
+
+	/** Liste der Anrechnungsstunden */
+	List<LehrerPersonalabschnittsdatenAnrechnungsstunden> anrechnungen = new ArrayList<>();
 
 	/** Stammdaten der Schule */
 	static final StatistikGesamt testdaten_001 =
@@ -52,9 +57,10 @@ class TestValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	/**
 	 * Test von ValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen
 	 *
-	 * @param idGrund1   die erste Anrechnungsgrund-ID
-	 * @param idGrund2   die zweite Anrechnungsgrund-ID
-	 * @param result     gibt an, welches Ergebnis bei den Testdaten erwartet wird
+	 * @param idGrund1            die erste Anrechnungsgrund-ID
+	 * @param idGrund2            die zweite Anrechnungsgrund-ID
+	 * @param listeAnrechnungen   wird eine Liste übergeben
+	 * @param result              gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen")
 	@ParameterizedTest
@@ -62,21 +68,21 @@ class TestValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	void testValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
 			final Long idGrund1,
 			final Long idGrund2,
+			final String listeAnrechnungen,
 			final boolean result) {
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 
-		final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> anrechnungen = new ArrayList<>();
-		if (idGrund1 != null) {
-			final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag1 = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
-			eintrag1.idGrund = idGrund1;
-			anrechnungen.add(eintrag1);
-		}
-		if (idGrund2 != null) {
-			final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag2 = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
-			eintrag2.idGrund = idGrund2;
-			anrechnungen.add(eintrag2);
+		if (listeAnrechnungen != null) {
+				final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag1 = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
+				eintrag1.idGrund = idGrund1;
+				anrechnungen.add(eintrag1);
+				final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag2 = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
+				eintrag2.idGrund = idGrund2;
+				anrechnungen.add(eintrag2);
+		} else {
+			anrechnungen = null;
 		}
 
 		final ValidatorLppa22LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen validator =

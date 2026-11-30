@@ -52,7 +52,7 @@ public final class ValidatorLpl00LehrerPersonaldatenLehramt extends Validator {
 		final int anzahlLehraemter = this.lehraemter.get().size();
 
 		// Alle Schulformen außer FW: MINDESTENS ein Lehramt erforderlich
-		if (!istFW && anzahlLehraemter == 0) {
+		if (anzahlLehraemter == 0) {
 			this.addFehler(0, "Zu jeder Lehrkraft muss mindestens ein Lehramt vorliegen. Lehrer ID: " + this.lehrerId.get());
 			return false;
 		}

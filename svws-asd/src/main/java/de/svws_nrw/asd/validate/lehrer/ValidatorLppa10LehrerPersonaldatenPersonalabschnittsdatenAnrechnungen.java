@@ -51,9 +51,15 @@ public final class ValidatorLppa10LehrerPersonaldatenPersonalabschnittsdatenAnre
 		final LehrerAnrechnungsgrund grund935 = LehrerAnrechnungsgrund.data().getWertByBezeichner("ID_935");
 
 		for (final LehrerLehramtEintrag lehramtEintrag : listeLehraemter) {
+			if (lehramtEintrag == null) {
+				return true;
+			}
 			// Falls das Lehramt 'Schulverwaltungsassistent/-in' (ID 70) vorliegt...
 			if (LehrerLehramt.ID_70 == LehrerLehramt.data().getWertByIDOrNull(lehramtEintrag.idKatalogLehramt)) {
 				for (final LehrerPersonalabschnittsdatenAnrechnungsstunden anrechnung : listeAnrechnungen) {
+					if (anrechnung == null) {
+						return true;
+					}
 					if (anrechnung.idGrund == null) {
 						continue;
 					}

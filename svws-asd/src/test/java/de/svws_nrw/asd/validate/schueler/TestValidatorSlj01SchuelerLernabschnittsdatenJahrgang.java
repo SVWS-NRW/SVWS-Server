@@ -23,12 +23,16 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorSlj01SchuelerLernabschnittsdatenJahrgang {
 
 	private static final String TESTDATEN = """
-			jahrgangID , result
-			null       , true
-			-1         , false
-			999999     , false
-			1          , true
+			jahrgangID , listeVorh, result
+			null       , 1        , true
+			1          , null     , true
+			-1         , 1        , false
+			999999     , 1        , false
+			1          , 1        , true
 		""";
+
+	/** Liste der Jahrgänge */
+	List<Long> idListe = new ArrayList<Long>();
 
 	/** Stammdaten der Schule */
 	static final StatistikGesamt testdaten_001 =
@@ -46,15 +50,24 @@ class TestValidatorSlj01SchuelerLernabschnittsdatenJahrgang {
 	 * Test von ValidatorSlj01SchuelerLernabschnittsdatenJahrgang
 	 *
 	 * @param jahrgangID   die ID des Jahrgangs des Schülers
+	 * @param listeVorh    ist eine Liste vorhanden
 	 * @param result       gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorSlj01SchuelerLernabschnittsdatenJahrgang")
 	@ParameterizedTest
 	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorSlj01SchuelerLernabschnittsdatenJahrgang(final Long jahrgangID, final boolean result) {
-		final List<Long> idListe = new ArrayList<Long>();
-		idListe.add(1L);
-		idListe.add(2L);
+	void testValidatorSlj01SchuelerLernabschnittsdatenJahrgang(
+			final Long jahrgangID,
+			final Integer listeVorh,
+			final boolean result) {
+
+		if (listeVorh != null) {
+			idListe.add(1L);
+			idListe.add(2L);
+		} else {
+			idListe = null;
+		}
+
 
 		final ValidatorKontext kontext = new ValidatorKontext(
 				testdaten_001.schule.schulNr,

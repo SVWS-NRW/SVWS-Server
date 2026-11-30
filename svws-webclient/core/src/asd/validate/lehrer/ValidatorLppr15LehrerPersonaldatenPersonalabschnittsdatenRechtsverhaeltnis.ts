@@ -17,7 +17,7 @@ export class ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverh
 	/**
 	 * Die Liste der Lehramts-Katalog-IDs des Lehrers
 	 */
-	private readonly _lehraemter: Supplier<List<number>>;
+	private readonly _lehraemter: Supplier<List<number> | null>;
 
 
 	/**
@@ -27,7 +27,7 @@ export class ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverh
 	 * @param lehraemter          die Liste der Lehramts-Katalog-IDs des Lehrers
 	 * @param kontext             der Kontext des Validators
 	 */
-	public constructor(rechtsverhaeltnis: Supplier<LehrerRechtsverhaeltnis | null>, lehraemter: Supplier<List<number>>, kontext: ValidatorKontext) {
+	public constructor(rechtsverhaeltnis: Supplier<LehrerRechtsverhaeltnis | null>, lehraemter: Supplier<List<number> | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this._rechtsverhaeltnis = rechtsverhaeltnis;
 		this._lehraemter = lehraemter;

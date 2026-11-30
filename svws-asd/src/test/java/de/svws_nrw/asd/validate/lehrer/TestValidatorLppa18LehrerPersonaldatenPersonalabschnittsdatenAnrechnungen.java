@@ -27,15 +27,19 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 @DisplayName("Tests ValidatorLppa18LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen")
 class TestValidatorLppa18LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen {
 
+	/** Liste der Minderleistungen */
+	List<LehrerPersonalabschnittsdatenAnrechnungsstunden> minderleistung = new ArrayList<>();
+
 	// Katalog-IDs (historie.id):
 	// LehrerMinderleistungsarten: 37 = 'ID_200', 40 = 'ID_230'
 	private static final String TESTDATEN = """
-			idGrund , anzahl , pflichtstundensoll , result
-			null    , 10.0   , 25.5               , true
-			40      , 10.0   , null               , true
-			37      , 10.0   , 25.5               , true
-			40      , 25.5   , 25.5               , true
-			40      , 10.0   , 25.5               , false
+			idGrund , anzahl , pflichtstundensoll , liste, result
+			null    , 10.0   , 25.5               , ja   , true
+			40      , 10.0   , null               , ja   , true
+			37      , 10.0   , 25.5               , null , true
+			37      , 10.0   , 25.5               , ja   , true
+			40      , 25.5   , 25.5               , ja   , true
+			40      , 10.0   , 25.5               , ja   , false
 		""";
 
 	/** Stammdaten der Schule */
@@ -56,6 +60,7 @@ class TestValidatorLppa18LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	 * @param idGrund              die Katalog-ID der Minderleistungsart
 	 * @param anzahl               die Stundenanzahl der Minderleistung
 	 * @param pflichtstundensoll   das Pflichtstundensoll der Lehrkraft
+	 * @param liste                Minderleistungenliste vorhanden
 	 * @param result               gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorLppa18LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen")
@@ -65,17 +70,19 @@ class TestValidatorLppa18LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 			final Long idGrund,
 			final double anzahl,
 			final Double pflichtstundensoll,
+			final String liste,
 			final boolean result) {
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 
-		final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> minderleistung = new ArrayList<>();
-		if (idGrund != null) {
+		if (liste != null) {
 			final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
 			eintrag.idGrund = idGrund;
 			eintrag.anzahl = anzahl;
 			minderleistung.add(eintrag);
+		} else {
+			minderleistung = null;
 		}
 
 		final ValidatorLppa18LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen validator =

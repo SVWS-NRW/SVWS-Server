@@ -35,9 +35,6 @@ export class ValidatorSszs00SchuelerStammdatenZweiteStaatsangehoerigkeit extends
 	protected pruefe(): boolean {
 		const idStaatsangehoerigkeit2: number | null = this._idStaatsangehoerigkeit2.get();
 		const idStaatsangehoerigkeit: number | null = this._idStaatsangehoerigkeit.get();
-		if (idStaatsangehoerigkeit2 === null) {
-			return false;
-		}
 		if (idStaatsangehoerigkeit === null && idStaatsangehoerigkeit2 !== null) {
 			this.addFehler(0, "2. Staatsangehörigkeit des Schülers: Das Feld '2. Staatsangehörigkeit' darf nur ausgefüllt sein, wenn das Feld '1. Staatsangehörigkeit' ausgefüllt ist");
 			return false;

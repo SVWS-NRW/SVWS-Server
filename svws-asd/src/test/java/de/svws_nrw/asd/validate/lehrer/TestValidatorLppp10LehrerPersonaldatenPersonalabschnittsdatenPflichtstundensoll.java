@@ -42,8 +42,10 @@ class TestValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstunde
 	 * Testdaten
 	 */
 	private static final String LPPP10_TESTDATEN = """
-		25.5, true
-		80.5, false
+		null , true
+		25.5 , true
+		80.5 , false
+		-80.5, false
 	""";
 
 	/**
@@ -59,8 +61,8 @@ class TestValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstunde
 
 	@DisplayName("ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichstundensoll: Test für Pflichtstundensoll")
 	@ParameterizedTest
-	@CsvSource(textBlock = LPPP10_TESTDATEN)
-	void testValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichstundensoll(final double pflichtstundensoll, final boolean result) {
+	@CsvSource(textBlock = LPPP10_TESTDATEN, nullValues = { "null" })
+	void testValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichstundensoll(final Double pflichtstundensoll, final boolean result) {
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),

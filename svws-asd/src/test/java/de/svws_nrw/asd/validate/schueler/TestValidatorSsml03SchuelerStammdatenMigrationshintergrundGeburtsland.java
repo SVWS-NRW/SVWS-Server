@@ -31,6 +31,7 @@ class TestValidatorSsml03SchuelerStammdatenMigrationshintergrundGeburtsland {
 			-1,       false, true
 			-1,       true,  true
 			68069085, false, true
+			68069085, null,  true
 			70082065, false, false
 		""";
 
@@ -58,7 +59,9 @@ class TestValidatorSsml03SchuelerStammdatenMigrationshintergrundGeburtsland {
 	@DisplayName("Tests für ValidatorSsml03SchuelerStammdatenMigrationshintergrundGeburtsland")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN_GEBURTSLAND, nullValues = { "null" })
-	void testValidatorSsml03SchuelerStammdatenMigrationshintergrundGeburtsland(final Long idGeburtsland, final boolean hatMigrationshintergrund,
+	void testValidatorSsml03SchuelerStammdatenMigrationshintergrundGeburtsland(
+			final Long idGeburtsland,
+			final Boolean hatMigrationshintergrund,
 			final boolean result) {
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =

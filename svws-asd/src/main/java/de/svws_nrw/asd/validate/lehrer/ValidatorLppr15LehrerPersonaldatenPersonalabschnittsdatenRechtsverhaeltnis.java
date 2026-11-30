@@ -20,7 +20,7 @@ public final class ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRech
 	private final @NotNull Supplier<@AllowNull LehrerRechtsverhaeltnis> _rechtsverhaeltnis;
 
 	/** Die Liste der Lehramts-Katalog-IDs des Lehrers */
-	private final @NotNull Supplier<List<Long>> _lehraemter;
+	private final @NotNull Supplier<@AllowNull List<Long>> _lehraemter;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
@@ -31,7 +31,7 @@ public final class ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRech
 	 */
 	public ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(
 			final @NotNull Supplier<@AllowNull LehrerRechtsverhaeltnis> rechtsverhaeltnis,
-			final @NotNull Supplier<List<Long>> lehraemter,
+			final @NotNull Supplier<@AllowNull List<Long>> lehraemter,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 		_rechtsverhaeltnis = rechtsverhaeltnis;
@@ -43,11 +43,12 @@ public final class ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRech
 		if (!LehrerRechtsverhaeltnis.W.equals(_rechtsverhaeltnis.get())) {
 			return true;
 		}
+		final @AllowNull List<Long> lehraemter = _lehraemter.get();
 
-		final List<Long> lehraemter = _lehraemter.get();
 		if (lehraemter != null) {
 			for (final Long idKatalogLehramt : lehraemter) {
-				if ((idKatalogLehramt != null) && LehrerLehramt.ID_98.equals(LehrerLehramt.data().getWertByIDOrNull(idKatalogLehramt))) {
+				if ((idKatalogLehramt != null)
+						&& LehrerLehramt.ID_98.equals(LehrerLehramt.data().getWertByIDOrNull(idKatalogLehramt))) {
 					return true;
 				}
 			}

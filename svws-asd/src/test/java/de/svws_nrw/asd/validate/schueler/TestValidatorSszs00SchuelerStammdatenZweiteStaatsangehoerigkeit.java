@@ -33,8 +33,8 @@ class TestValidatorSszs00SchuelerStammdatenZweiteStaatsangehoerigkeit {
 	private static final String TESTDATEN_STAATSANGEOERIGKEITID = """
 			-1    , -1    , true
 			123   , 123   , true
-			null  , 123   , false
-			null  , null  , false
+			null  , 123   , true
+			null  , null  , true
 			123   , null  , false
 		""";
 

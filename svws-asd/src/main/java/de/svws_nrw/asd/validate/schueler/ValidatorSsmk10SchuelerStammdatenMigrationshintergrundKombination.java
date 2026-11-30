@@ -55,7 +55,10 @@ public final class ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombina
 		final @NotNull Boolean hatMigrationshintergrund = hatMigrationshintergrundZwisch == null ? false : hatMigrationshintergrundZwisch;
 
 		if (hatMigrationshintergrund) {
-			if ("DEU".equalsIgnoreCase(_geburtsland.get()) && "DEU".equalsIgnoreCase(_geburtslandMutter.get()) && "DEU".equalsIgnoreCase(_geburtslandVater.get()) && "de".equalsIgnoreCase(_verkehrsspracheFamilie.get())) {
+			if ("DEU".equalsIgnoreCase(_geburtsland.get())
+					&& "DEU".equalsIgnoreCase(_geburtslandMutter.get())
+					&& "DEU".equalsIgnoreCase(_geburtslandVater.get())
+					&& "de".equalsIgnoreCase(_verkehrsspracheFamilie.get())) {
 				addFehler(0, "Migrationshintergrund des Schülers: Wenn ein Migrationshintergrund vorhanden ist, dürfen die Felder 'Geburtsland', 'Geburtsland Mutter', 'Geburtsland Vater' und 'Verkehrssprache' nicht allesamt mit Deutschland bzw. Deutsch belegt sein.");
 				return false;
 			}

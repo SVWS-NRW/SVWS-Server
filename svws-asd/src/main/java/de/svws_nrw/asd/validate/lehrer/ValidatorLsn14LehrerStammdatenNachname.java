@@ -33,7 +33,8 @@ public final class ValidatorLsn14LehrerStammdatenNachname extends Validator {
 	protected boolean pruefe() {
 		final @NotNull String nachnameOhneZusatz = NamensManager.getOhneZusatz(daten.get());
 
-		if (nachnameOhneZusatz.length() > 1 && Character.isUpperCase(nachnameOhneZusatz.charAt(1))) {
+		if (nachnameOhneZusatz.length() > 1
+				&& Character.isUpperCase(nachnameOhneZusatz.charAt(1))) {
 			addFehler(5, FEHLERTEXT);
 			return false;
 		}

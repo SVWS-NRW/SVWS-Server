@@ -38,6 +38,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart {
 
 	private static final String TESTDATEN_LPPB10 = """
+		'X' , null     , false
 		'X' , 'DEFAULT', true
 		'tr', 'A'      , true
 		'tr', 'DEFAULT', true
@@ -70,7 +71,7 @@ class TestValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigun
 	 */
 	@DisplayName("Tests für ValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN_LPPB10)
+	@CsvSource(textBlock = TESTDATEN_LPPB10, nullValues = { "null" })
 	void testValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(final String beschaeftigungsart, final String einsatzstatus,
 			final boolean result) {
 

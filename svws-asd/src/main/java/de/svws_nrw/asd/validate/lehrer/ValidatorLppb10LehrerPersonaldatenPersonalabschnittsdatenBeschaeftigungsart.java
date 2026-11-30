@@ -32,7 +32,7 @@ public final class ValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBesc
 	 *
 	 * @param beschaeftigungsart   die Beschäftigungsart
 	 * @param einsatzstatus        der Einsatzstatus
-	 * @param kontext                der Kontext des Validators
+	 * @param kontext              der Kontext des Validators
 	 */
 	public ValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(
 			final @NotNull Supplier<@NotNull LehrerBeschaeftigungsart> beschaeftigungsart,
@@ -49,7 +49,8 @@ public final class ValidatorLppb10LehrerPersonaldatenPersonalabschnittsdatenBesc
 		final LehrerBeschaeftigungsart beschaeftigungsart = _beschaeftigungsart.get();
 		final LehrerEinsatzstatus einsatzstatus = _einsatzstatus.get();
 
-		if ((einsatzstatus == null || setEinsatzstatus2.contains(einsatzstatus))
+		if ((einsatzstatus == null
+				|| setEinsatzstatus2.contains(einsatzstatus))
 				&& LehrerBeschaeftigungsart.X == beschaeftigungsart) {
 			addFehler(2, FEHLERTEXT);
 			return false;

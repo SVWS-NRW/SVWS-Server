@@ -24,7 +24,8 @@ class TestValidatorSsmv03SchuelerStammdatenMigrationshintergrundGeburtslandVater
 	// 66080985 ist eine valide Länder-ID.
 	// ID = 999 steht für null-Wert
 	private static final String TESTDATEN = """
-			ID          , hatMH , RESULT
+			ID ,      hatMH, RESULT
+			999,      null , true
 			999,      false, true
 			999,      true,  true
 			-1,       false, true
@@ -59,7 +60,7 @@ class TestValidatorSsmv03SchuelerStammdatenMigrationshintergrundGeburtslandVater
 	@DisplayName("Tests für ValidatorSsmv03SchuelerStammdatenMigrationshintergrundGeburtslandVater")
 	@ParameterizedTest
 	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorSsmm03(final Long idGeburtslandVater, final boolean hatMigrationshintergrund, final boolean result) {
+	void testValidatorSsmm03(final Long idGeburtslandVater, final Boolean hatMigrationshintergrund, final boolean result) {
 		final ValidatorKontext kontext = new ValidatorKontext(
 				testdaten_001.schule.schulNr,
 				Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),

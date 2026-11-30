@@ -42,8 +42,14 @@ export class ValidatorLppa10LehrerPersonaldatenPersonalabschnittsdatenAnrechnung
 		}
 		const grund935: LehrerAnrechnungsgrund | null = LehrerAnrechnungsgrund.data().getWertByBezeichner("ID_935");
 		for (const lehramtEintrag of listeLehraemter) {
+			if (lehramtEintrag === null) {
+				return true;
+			}
 			if (LehrerLehramt.ID_70 as unknown === LehrerLehramt.data().getWertByIDOrNull(lehramtEintrag.idKatalogLehramt) as unknown) {
 				for (const anrechnung of listeAnrechnungen) {
+					if (anrechnung === null) {
+						return true;
+					}
 					if (anrechnung.idGrund === null) {
 						continue;
 					}

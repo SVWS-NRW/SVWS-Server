@@ -30,6 +30,7 @@ class TestValidatorLsn12LehrerStammdatenNachname {
 
 	private static final String TESTDATEN_NACHNAME = """
 			'Müller'    , true
+			'\tMüller'  , false
 			' Müller'   , false
 		""";
 

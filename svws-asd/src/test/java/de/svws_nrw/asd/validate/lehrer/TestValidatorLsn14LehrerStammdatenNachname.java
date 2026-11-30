@@ -30,6 +30,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLsn14LehrerStammdatenNachname {
 
 	private static final String TESTDATEN_NACHNAME = """
+			'M'         , true
 			'Müller'    , true
 			'MÜller'    , false
 		""";

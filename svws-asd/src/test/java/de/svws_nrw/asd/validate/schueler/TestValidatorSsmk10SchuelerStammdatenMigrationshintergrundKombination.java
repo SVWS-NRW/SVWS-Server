@@ -33,6 +33,7 @@ class TestValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination {
 			'DEU', 'DEU', 'DEU', 'de', true  , false
 			'BEL', 'DEU', 'DEU', 'de', false , true
 			'DEU', 'MAR', 'DEU', 'de', false , true
+			'DEU', 'MAR', 'DEU', 'de', true  , true
 			'DEU', 'DEU', 'NED', 'de', true  , true
 			'DEU', 'DEU', 'DEU', 'fr', true  , true
 			'BEL', 'MAR', 'NED', 'fr', true  , true

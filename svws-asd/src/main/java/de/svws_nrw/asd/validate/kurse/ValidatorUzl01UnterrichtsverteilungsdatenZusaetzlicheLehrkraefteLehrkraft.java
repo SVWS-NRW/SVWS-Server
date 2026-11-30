@@ -9,53 +9,52 @@ import de.svws_nrw.transpiler.annotations.AllowNull;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Prüft, ob jeder Eintrag in dem Array weitereLehrer einer gültigen Lehrer ID zuordnenbar ist.
- */
+* Prüft, ob jeder Eintrag in dem Array weitereLehrer einer gültigen Lehrer ID zuordnenbar ist.
+*/
 public final class ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft extends Validator {
 
-	/** Die Liste der IDs weiterer Lehrer. */
-	private final @NotNull Supplier<@AllowNull List<Long>> _idsWeitereLehrer;
-	/** Die Liste der IDs aller Lehrer. */
-	private final @NotNull Supplier<@AllowNull List<Long>> _idsAlleLehrer;
+	/** Die Liste weiterer Lehrer. */
+	private final @NotNull Supplier<@AllowNull List<@AllowNull Long>> _listWeitereLehrer;
+	/** Die Liste der Lehrer. */
+	private final @NotNull Supplier<@AllowNull List<@AllowNull Long>> _listLehrer;
 
 	/**
-	 * Erstellt einen neuen Validator für die Prüfung zusätzlicher Lehrkräfte
-	 *
-	 * @param idsWeitereLehrer    die Liste der IDs der weiteren LehrerKursleherer
-	 * @param idsAlleLehrer       die Liste der IDs aller Lehrer dieser Schule
-	 * @param kontext             der Kontext des Validators
-	 */
+	* Erstellt einen neuen Validator für die Prüfung zusätzlicher Lehrkräfte
+	*
+	* @param listWeitereLehrer   die Liste der Kurslehrer
+	* @param listLehrer          die Liste der Lehrer
+	* @param kontext             der Kontext des Validators
+	*/
 
-	public ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft(@NotNull final Supplier<@AllowNull List<Long>> idsWeitereLehrer,
-			@NotNull final Supplier<@AllowNull List<Long>> idsAlleLehrer, @NotNull final ValidatorKontext kontext) {
-		super(kontext);
-		_idsWeitereLehrer = idsWeitereLehrer;
-		_idsAlleLehrer = idsAlleLehrer;
+	public ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft(@NotNull final Supplier<@AllowNull List<@AllowNull Long>> listWeitereLehrer,
+	                               @NotNull final Supplier<@AllowNull List<@AllowNull Long>> listLehrer, @NotNull final ValidatorKontext kontext) {
+       super(kontext);
+       _listWeitereLehrer = listWeitereLehrer;
+       _listLehrer = listLehrer;
 	}
 
 	@Override
 	protected boolean pruefe() {
-		final List<Long> idsWeitereLehrer = _idsWeitereLehrer.get();
-		final List<Long> idsAlleLehrer = _idsAlleLehrer.get();
+       final @AllowNull List<@AllowNull Long> listWeitereLehrer = _listWeitereLehrer.get();
+       final @AllowNull List<@AllowNull Long> listLehrer = _listLehrer.get();
 
-		if (idsWeitereLehrer == null || idsAlleLehrer == null) {
-			return true;
-		}
+       if (listWeitereLehrer == null || listLehrer == null) {
+           return true;
+       }
 
-		for (final Long idKurslehrer : idsWeitereLehrer) {
-			boolean gefunden = false;
-			for (final Long idLehrer : idsAlleLehrer) {
-				if (idKurslehrer == idLehrer) {
-					gefunden = true;
-					break;
-				}
-			}
-			if (!gefunden) {
-				addFehler(0,
-						"Zusätzliche Lehrkraft: Ungültige ausgewählte Lehrkraft.");
-				return false;
-			}
-		}
-		return true;
+       for (final Long idKurslehrer : listWeitereLehrer) {
+           boolean gefunden = false;
+           for (final Long idLehrer : listLehrer) {
+               if (idKurslehrer == idLehrer) {
+                   gefunden = true;
+               }
+           }
+           if (!gefunden) {
+               addFehler(0, "Zusätzliche Lehrkraft: Ungültige ausgewählte Lehrkraft.");
+               return false;
+           }
+       }
+       return true;
 	}
 }
+

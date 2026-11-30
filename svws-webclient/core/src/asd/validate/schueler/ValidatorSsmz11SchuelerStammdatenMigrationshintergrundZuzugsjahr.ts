@@ -53,8 +53,6 @@ export class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr ex
 			geburtsdatum = DateManager.from(this._geburtsdatum.get());
 		} catch (e: any) {
 			errorMsg = e.getMessage();
-		}
-		if (geburtsdatum === null) {
 			return true;
 		}
 		const finalGeburtsdatum: DateManager | null = geburtsdatum;

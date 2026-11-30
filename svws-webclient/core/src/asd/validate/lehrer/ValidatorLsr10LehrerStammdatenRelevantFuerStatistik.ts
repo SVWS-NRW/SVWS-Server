@@ -46,7 +46,7 @@ export class ValidatorLsr10LehrerStammdatenRelevantFuerStatistik extends Validat
 			return true;
 		}
 		if (istRelevantFuerStatistik) {
-			if ((abgangsdatum.getJahr() < this.kontext().getSchuljahr()) || (((abgangsdatum.getJahr() === this.kontext().getSchuljahr())) && ((abgangsdatum.getMonat() < 8)))) {
+			if (abgangsdatum.getJahr() < this.kontext().getSchuljahr() || abgangsdatum.getJahr() === this.kontext().getSchuljahr() && abgangsdatum.getMonat() < 8) {
 				this.addFehler(1, "Statistikrelevanz des Lehrers: Das Feld 'Ist relevant für Statistik' darf nicht ausgewählt sein, wenn die Lehrkraft im vorherigen Schuljahr abgegangen ist." + errorMsg);
 				return false;
 			}

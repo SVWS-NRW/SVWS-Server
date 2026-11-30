@@ -35,7 +35,8 @@ public final class ValidatorLsn15LehrerStammdatenNachname extends Validator {
 		final String fehlertext6 =
 				"Nachname der Lehrkraft: Die dritte Stelle des Nachnamens ist mit einem Großbuchstaben besetzt. Bitte stellen sie sicher, dass nur der erste Buchstabe des Nachnamens ein Großbuchstabe ist. Bitte schreiben Sie auf ihn folgende Buchstaben klein.";
 
-		if (nachnameOhneZusatz.length() > 2 && Character.isUpperCase(nachnameOhneZusatz.charAt(2))
+		if (nachnameOhneZusatz.length() > 2
+				&& Character.isUpperCase(nachnameOhneZusatz.charAt(2))
 				&& !Set.of("A'", "D'", "M'", "O'", "Mc").contains(nachnameOhneZusatz.substring(0, 2))) {
 			addFehler(6, fehlertext6);
 			return false;

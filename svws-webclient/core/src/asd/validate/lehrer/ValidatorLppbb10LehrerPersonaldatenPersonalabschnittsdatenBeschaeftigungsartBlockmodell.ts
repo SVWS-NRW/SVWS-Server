@@ -26,11 +26,11 @@ export class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeft
 	/**
 	 * Erstellt einen neuen Validator.
 	 *
-	 * @param pflichtstundensoll     der Pflichtstundensoll
+	 * @param pflichtstundensoll   der Pflichtstundensoll
 	 * @param beschaeftigungsart   die Beschäftigungsart
 	 * @param einsatzstatus        der Einsatz-Status
-	 * @param mehrleistungen         die Liste mit den Einträgen zu Mehrleistungen
-	 * @param minderleistungen       die Liste mit den Einträgen zu Minderleistungen
+	 * @param mehrleistungen       die Liste mit den Einträgen zu Mehrleistungen
+	 * @param minderleistungen     die Liste mit den Einträgen zu Minderleistungen
 	 *
 	 * @param kontext  der Kontext der Validierung
 	 */

@@ -56,7 +56,9 @@ public final class ValidatorLplf11LehrerPersonaldatenLehramtFachrichtung extends
 
 		    // Prüft auf Lehramt und Fachrichtung
 		    //Null Prüfung aufs Lehramt ist nötig, da es für diesen Fehler keinen 00er Prüfer gibt
-			if (lehrerLehramt != null && listeLehraemter.contains(lehrerLehramt) && idFachrichtung == null) {
+			if (lehrerLehramt != null
+					&& listeLehraemter.contains(lehrerLehramt)
+					&& idFachrichtung == null) {
 				addFehler(0,
 						"Fachrichtung des Lehrers: Bei Lehrkräften, die über das angegebene Lehramt verfügen, muss das Feld 'Fachrichtung' besetzt sein.");
 				return false;

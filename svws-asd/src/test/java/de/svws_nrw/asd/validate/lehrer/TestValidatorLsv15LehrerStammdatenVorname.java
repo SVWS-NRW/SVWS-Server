@@ -29,6 +29,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLsv15LehrerStammdatenVorname {
 
 	private static final String TESTDATEN_VORNAME = """
+			'F'             , true
 			'Frank'         , true
 			'GrOßbuchstaben', false
 		""";

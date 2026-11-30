@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
-import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.validate.Validator;
 import de.svws_nrw.asd.validate.ValidatorKontext;
 import jakarta.validation.constraints.NotNull;
@@ -38,14 +37,12 @@ public final class ValidatorLpl12LehrerPersonaldatenLehramt extends Validator {
 
 	@Override
 	protected boolean pruefe() {
-		final @NotNull Schulform schulform = kontext().getSchulform();
-		final boolean istFW = Schulform.FW.equals(schulform);
-		final int anzahlLehraemter = this.lehraemter.get().size();
 
-		// Fehlerkürzel: LPL12 Bei Freien Waldorfschulen darf kein Lehramt erfasst sein
-		// FW: KEIN Lehramt erlaubt
-		if (istFW && anzahlLehraemter > 0) {
-			this.addFehler(1, "Bei Freien Waldorfschulen darf kein Lehramt erfasst sein. Lehrer ID: " + this.lehrerId.get());
+		if (lehraemter.get() == null) {
+			return true;
+		}
+		if (!lehraemter.get().isEmpty()) {
+			this.addFehler(1, "Bei Freien Waldorfschulen darf kein Lehramt erfasst sein. Lehrer ID: " + lehrerId.get());
 			return false;
 		}
 

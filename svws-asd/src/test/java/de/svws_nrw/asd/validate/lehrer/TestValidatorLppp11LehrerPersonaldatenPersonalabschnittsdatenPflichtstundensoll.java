@@ -30,14 +30,23 @@ class TestValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstunde
 	static final StatistikGesamt testdaten_001 =
 			JsonReader.fromResource("de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json", StatistikGesamt.class);
 
-	private static final String TESTDATEN_LPP03 = """
-		0, 'A', 'WV'  , true
-		0, 'A', 'WT'  , true
-		1.5, 'A', 'WT'  , true
-		0, 'X', 'WT'  , true
-		0, 'A', 'XX'  , true
-		0, 'X', 'XX'  , false
-		0, 'X', 'wr'  , false
+	private static final String TESTDATEN = """
+			0.0,   'X', 'wr'  , false
+			0.0,   'X', 'XX'  , false
+			0.0,   'A', 'WV'  , true
+			0.0,   'X', 'WT'  , true
+			0.0,   'A', 'WV'  , true
+			0.0,   'A', 'WT'  , true
+			1.5,   'A', 'WT'  , true
+			0.0,   'A', 'XX'  , true
+			0.0,  null, 'WT'  , true
+			0.0,   'A', null  , true
+			0.0,   'X', null  , false
+			0.0,  null, 'XX'  , false
+			0.0,  null, null  , false
+			2.0,   'X', 'XX'  , true
+			2.0,   'X', 'wr'  , true
+			1,     'X', null  , true
 		""";
 
 
@@ -63,7 +72,7 @@ class TestValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstunde
 	 */
 	@DisplayName("Tests für ValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN_LPP03)
+	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
 	void testValidatorLppp11LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll(final double pflichtstundensoll, final String einsatzstatus, final String beschaeftigungsart,
 			final boolean result) {
 

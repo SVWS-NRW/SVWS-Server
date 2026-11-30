@@ -14,12 +14,12 @@ export class ValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnung
 	/**
 	 * Die Liste der Anrechnungsstunden.
 	 */
-	private readonly anrechnungen: Supplier<List<LehrerPersonalabschnittsdatenAnrechnungsstunden>>;
+	private readonly anrechnungen: Supplier<List<LehrerPersonalabschnittsdatenAnrechnungsstunden | null> | null>;
 
 	/**
 	 * Die Liste der Lehrämter der Lehrkraft.
 	 */
-	private readonly lehraemter: Supplier<List<LehrerLehramtEintrag>>;
+	private readonly lehraemter: Supplier<List<LehrerLehramtEintrag | null> | null>;
 
 	/**
 	 * Das Pflichtstundensoll der Lehrkraft.
@@ -35,7 +35,7 @@ export class ValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnung
 	 * @param pflichtstundensoll das Pflichtstundensoll
 	 * @param kontext            der Kontext des Validators
 	 */
-	public constructor(anrechnungen: Supplier<List<LehrerPersonalabschnittsdatenAnrechnungsstunden>>, lehraemter: Supplier<List<LehrerLehramtEintrag>>, pflichtstundensoll: Supplier<number | null>, kontext: ValidatorKontext) {
+	public constructor(anrechnungen: Supplier<List<LehrerPersonalabschnittsdatenAnrechnungsstunden | null> | null>, lehraemter: Supplier<List<LehrerLehramtEintrag | null> | null>, pflichtstundensoll: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this.anrechnungen = anrechnungen;
 		this.lehraemter = lehraemter;
@@ -43,14 +43,17 @@ export class ValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnung
 	}
 
 	protected pruefe(): boolean {
-		const listeLehraemter: List<LehrerLehramtEintrag> | null = this.lehraemter.get();
-		const listeAnrechnungen: List<LehrerPersonalabschnittsdatenAnrechnungsstunden> | null = this.anrechnungen.get();
+		const listeLehraemter: List<LehrerLehramtEintrag | null> | null = this.lehraemter.get();
+		const listeAnrechnungen: List<LehrerPersonalabschnittsdatenAnrechnungsstunden | null> | null = this.anrechnungen.get();
 		const soll: number | null = this.pflichtstundensoll.get();
 		if (listeLehraemter === null || listeAnrechnungen === null || soll === null) {
 			return true;
 		}
 		let hatLehramt70: boolean = false;
 		for (const lehramtEintrag of listeLehraemter) {
+			if (lehramtEintrag === null) {
+				return true;
+			}
 			const idKatalog: number = lehramtEintrag.idKatalogLehramt;
 			if (LehrerLehramt.ID_70 as unknown === LehrerLehramt.data().getWertByIDOrNull(idKatalog) as unknown) {
 				hatLehramt70 = true;
@@ -64,6 +67,9 @@ export class ValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnung
 		let summe935: number = 0;
 		let hatAnrechnung935: boolean = false;
 		for (const anrechnung of listeAnrechnungen) {
+			if (anrechnung === null) {
+				return true;
+			}
 			if (anrechnung.idGrund !== null) {
 				const grund: LehrerAnrechnungsgrund | null = LehrerAnrechnungsgrund.data().getWertByIDOrNull(anrechnung.idGrund);
 				if (grund as unknown === grund935 as unknown) {

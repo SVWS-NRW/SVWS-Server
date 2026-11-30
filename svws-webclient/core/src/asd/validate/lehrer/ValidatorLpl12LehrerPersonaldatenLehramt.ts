@@ -1,6 +1,4 @@
-import { JavaObject } from '../../../java/lang/JavaObject';
 import { LehrerLehramtEintrag } from '../../../asd/data/lehrer/LehrerLehramtEintrag';
-import { Schulform } from '../../../asd/types/schule/Schulform';
 import type { Supplier } from '../../../java/util/function/Supplier';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
@@ -34,10 +32,10 @@ export class ValidatorLpl12LehrerPersonaldatenLehramt extends Validator {
 	}
 
 	protected pruefe(): boolean {
-		const schulform: Schulform = this.kontext().getSchulform();
-		const istFW: boolean = JavaObject.equalsTranspiler(Schulform.FW, (schulform));
-		const anzahlLehraemter: number = this.lehraemter.get().size();
-		if (istFW && anzahlLehraemter > 0) {
+		if (this.lehraemter.get() === null) {
+			return true;
+		}
+		if (!this.lehraemter.get().isEmpty()) {
 			this.addFehler(1, "Bei Freien Waldorfschulen darf kein Lehramt erfasst sein. Lehrer ID: " + this.lehrerId.get());
 			return false;
 		}

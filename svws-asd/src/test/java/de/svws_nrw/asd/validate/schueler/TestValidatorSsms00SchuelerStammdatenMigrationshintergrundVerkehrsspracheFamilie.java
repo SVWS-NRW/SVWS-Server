@@ -32,6 +32,7 @@ class TestValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrsspracheF
             null , false , true
             null , true  , false
             1    , true  , true
+            1000 , null  , true
             1000 , true  , true
         """;
 
@@ -59,8 +60,9 @@ class TestValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrsspracheF
 	@DisplayName("Tests für ValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrsspracheFamilie")
 	@ParameterizedTest
 	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN_VERKEHRSSPRACHE, nullValues = { "null" })
-	void testValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrsspracheFamilie(final Long idVerkehrsspracheFamilie,
-			final boolean hatMigrationshintergrund,
+	void testValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrsspracheFamilie(
+			final Long idVerkehrsspracheFamilie,
+			final Boolean hatMigrationshintergrund,
 			final boolean result) {
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),

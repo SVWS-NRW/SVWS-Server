@@ -33,10 +33,18 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft {
 
 	private static final String TESTDATEN = """
-			0, true
-			1, true
-			2, false
+			0,    0,    true
+			null, 0,    true
+			0,    null, true
+			null, null, true
+			1,    1,    true
+			2,    2,    false
 		""";
+
+	/** Liste der Lehrer */
+	List<Long> listLehrer = null;
+	/** StamListe der weiteren Lehrer */
+	List<Long> listWeitereLehrer = null;
 
 	/** Stammdaten der Schule */
 	static final StatistikGesamt testdaten_001 =
@@ -56,41 +64,45 @@ class TestValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkr
 	 * Test von ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft
 	 *
 	 * CoreType: KursDaten
-	 * @param anzahl   Steuerung
-	 * @param result   gibt an, welches Ergebnis bei den Testdaten erwartet wird
+	 * @param anzahlLehrer          Steuerung
+	 * @param anzahlWeitereLehrer   Steuerung
+	 * @param result                gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorUf01UnterrichtsverteilungsdatenFach(final Integer anzahl, final boolean result) {
+	void testValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft(final Integer anzahlLehrer, final Integer anzahlWeitereLehrer, final boolean result) {
 
-		final List<Long> idsWeitereLehrer = new ArrayList<>();
-		final List<Long> idsAlleLehrer = new ArrayList<>();
 
-		if (anzahl > 0) {
-
-			idsWeitereLehrer.add(1L);
-			idsWeitereLehrer.add(2L);
-			idsWeitereLehrer.add(3L);
-
-			idsAlleLehrer.add(1L);
-			idsAlleLehrer.add(2L);
-			idsAlleLehrer.add(3L);
-
-			if (anzahl >= 2) {
-				idsWeitereLehrer.add(4L);
+		if (anzahlLehrer != null) {
+			listWeitereLehrer = new ArrayList<Long>();
+			if (anzahlLehrer > 0) {
+				listWeitereLehrer.add(1L);
+				listWeitereLehrer.add(2L);
+				listWeitereLehrer.add(3L);
+			    if (anzahlLehrer >= 2) {
+					listWeitereLehrer.add(4L);
+			    }
 			}
 		}
 
+
+		if (anzahlWeitereLehrer != null) {
+			if (anzahlWeitereLehrer > 0) {
+				listLehrer = new ArrayList<Long>();
+				listLehrer.add(1L);
+				listLehrer.add(2L);
+				listLehrer.add(3L);
+			}
+		}
 
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 		final ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft validator =
-				new ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft(() -> idsWeitereLehrer, () -> idsAlleLehrer, kontext);
+				new ValidatorUzl01UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft(() -> listWeitereLehrer, () -> listLehrer, kontext);
 		assertEquals(result, validator.pruefe());
 	}
-
 
 }

@@ -45,7 +45,7 @@ export class ValidatorLpl00LehrerPersonaldatenLehramt extends Validator {
 		const schulform: Schulform = this.kontext().getSchulform();
 		const istFW: boolean = JavaObject.equalsTranspiler(Schulform.FW, (schulform));
 		const anzahlLehraemter: number = this.lehraemter.get().size();
-		if (!istFW && anzahlLehraemter === 0) {
+		if (anzahlLehraemter === 0) {
 			this.addFehler(0, "Zu jeder Lehrkraft muss mindestens ein Lehramt vorliegen. Lehrer ID: " + this.lehrerId.get());
 			return false;
 		}

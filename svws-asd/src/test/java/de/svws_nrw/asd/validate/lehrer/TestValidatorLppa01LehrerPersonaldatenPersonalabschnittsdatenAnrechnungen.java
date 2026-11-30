@@ -10,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.types.schule.Schulform;
@@ -28,15 +27,21 @@ class TestValidatorLppa01LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	private static final StatistikGesamt testdaten_001 =
 			JsonReader.fromResource("de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json", StatistikGesamt.class);
 
+	/** Liste der Anrechnungen. */
+	List<LehrerPersonalabschnittsdatenAnrechnungsstunden> anrechnungenListe = new ArrayList<>();
+
 	/**
 	 * Testdaten für die Existenzprüfung im Katalog:
-	 * Spalte 1: idGrund (ID aus dem Katalog der Anrechnungsgründe)
+	 * Spalte 0: idGrund (ID aus dem Katalog der Anrechnungsgründe)
+	 * Spalte 1: Liste vorhanden?
 	 * Spalte 2: Erwartetes Ergebnis (true = ID existiert, false = ID unbekannt)
 	 */
 	private static final String LPPA01_TESTDATEN = """
-			310000, true
-			500000, true
-			999999, false
+			310000, ja   , true
+			500000, ja   , true
+			null  , ja   , false
+			500000, null , true
+			999999, ja   , false
 			""";
 
 	/**
@@ -48,9 +53,12 @@ class TestValidatorLppa01LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	}
 
 	@DisplayName("LPPA01: Test der Existenzprüfung gegen LehrerAnrechnungsgrund.json")
-	@ParameterizedTest(name = "idGrund={0} -> erwartet {1}")
+	@ParameterizedTest(name = "idGrund={0} mit ListeVorhanden {1} -> erwartet {2}")
 	@CsvSource(textBlock = LPPA01_TESTDATEN, nullValues = { "null" })
-	void testValidatorLppa01AnrechnungsstundenGueltigkeit(final Long idGrund, final boolean expectedResult) {
+	void testValidatorLppa01AnrechnungsstundenGueltigkeit(
+			final Long idGrund,
+			final String listeVorh,
+			final boolean expectedResult) {
 		final ValidatorKontext kontext = new ValidatorKontext(
 				testdaten_001.schule.schulNr,
 				Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
@@ -58,33 +66,27 @@ class TestValidatorLppa01LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 				testdaten_001.schule.idSchuljahresabschnitt,
 				true);
 
-		final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> anrechnungenListe = new ArrayList<>();
-		final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
-		eintrag.id = 1;
-		eintrag.idGrund = idGrund;
-		eintrag.anzahl = 1.0;
-		anrechnungenListe.add(eintrag);
-
-		// Leere Einträge, da die Signatur des Validators die Parameter erwartet, aber nicht testet
-		final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> mehrleistung = new ArrayList<>();
-		final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> minderleistung = new ArrayList<>();
-		final List<LehrerLehramtEintrag> lehraemter = new ArrayList<>();
-		final Double soll = null;
-		final Long idBeschaeftigungsart = null;
-		final Long idEinsatzstatus = null;
-		final Integer geschlecht = null;
+		if (listeVorh != null) {
+			final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
+			eintrag.id = 1;
+			eintrag.idGrund = idGrund;
+			eintrag.anzahl = 1.0;
+			anrechnungenListe.add(eintrag);
+		} else {
+			anrechnungenListe = null;
+		}
 
 		final ValidatorLppa01LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen validator =
 				new ValidatorLppa01LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
 						() -> 0,
 						() -> anrechnungenListe,
-						() -> mehrleistung,
-						() -> minderleistung,
-						() -> lehraemter,
-						() -> soll,
-						() -> idBeschaeftigungsart,
-						() -> idEinsatzstatus,
-						() -> geschlecht,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
 						kontext);
 
 		assertEquals(expectedResult, validator.pruefe(), "Fehler bei Validierung der idGrund: " + idGrund);

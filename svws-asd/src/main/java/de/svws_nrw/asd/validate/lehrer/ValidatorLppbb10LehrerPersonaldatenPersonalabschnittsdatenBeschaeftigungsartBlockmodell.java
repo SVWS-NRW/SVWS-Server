@@ -34,11 +34,11 @@ public final class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBes
 	/**
 	 * Erstellt einen neuen Validator.
 	 *
-	 * @param pflichtstundensoll     der Pflichtstundensoll
+	 * @param pflichtstundensoll   der Pflichtstundensoll
 	 * @param beschaeftigungsart   die Beschäftigungsart
 	 * @param einsatzstatus        der Einsatz-Status
-	 * @param mehrleistungen         die Liste mit den Einträgen zu Mehrleistungen
-	 * @param minderleistungen       die Liste mit den Einträgen zu Minderleistungen
+	 * @param mehrleistungen       die Liste mit den Einträgen zu Mehrleistungen
+	 * @param minderleistungen     die Liste mit den Einträgen zu Minderleistungen
 	 *
 	 * @param kontext  der Kontext der Validierung
 	 */
@@ -68,11 +68,13 @@ public final class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBes
 	 * @return {@code true}, wenn ein Eintrag mit {@code idGrund} enthalten ist; sonst {@code false}
 	 */
 	private static boolean hatGrund(final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> liste, final long idGrund) {
-		if (liste == null || liste.isEmpty()) {
+		if (liste == null
+				|| liste.isEmpty()) {
 			return false;
 		}
 		for (final LehrerPersonalabschnittsdatenAnrechnungsstunden lpa : liste) {
-			if (lpa != null && lpa.idGrund == idGrund) {
+			if (lpa != null
+					&& lpa.idGrund == idGrund) {
 				return true;
 			}
 		}
@@ -95,7 +97,8 @@ public final class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBes
 	@Override
 	protected boolean pruefe() {
 		final Double pss = pflichtstundensoll.get();
-		if (pss == null || pss <= 0.0) {
+		if (pss == null
+				|| pss <= 0.0) {
 			return true;
 		}
 
@@ -105,7 +108,8 @@ public final class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBes
 		}
 
 		final LehrerEinsatzstatus es = einsatzstatus.get();
-		if (es != null && es != LehrerEinsatzstatus.A) {
+		if (es != null
+				&& es != LehrerEinsatzstatus.A) {
 			return true;
 		}
 

@@ -35,20 +35,28 @@ class TestValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet {
 			JG_TEXT,  PARALL,  PARALL2,  EXPECTED
 			05     ,  a,       b,        true
 			05     ,  a,       a,        false
+			null   ,  a,       a,        true
+			null   ,  a,       null,     true
 		""")
 	void testValidatorKckp10KlassenKlassenart(final Long jg, final String parallelitaet, final String parallelitaet2, final boolean expected) {
 		final List<KlassenStatistikGesamt> listKlassenStatistikGesamt = new ArrayList<>();
 
-		final KlassenStatistikGesamt klasse1 = new KlassenStatistikGesamt();
-		klasse1.idJahrgang = jg;
-		klasse1.parallelitaet = parallelitaet;
-		listKlassenStatistikGesamt.add(klasse1);
-
-		final KlassenStatistikGesamt klasse2 = new KlassenStatistikGesamt();
-		klasse2.idJahrgang = jg;
-		klasse2.parallelitaet = parallelitaet2;
-		listKlassenStatistikGesamt.add(klasse2);
-
+		if (jg != null) {
+			final KlassenStatistikGesamt klasse1 = new KlassenStatistikGesamt();
+			klasse1.idJahrgang = jg;
+			klasse1.parallelitaet = parallelitaet;
+			listKlassenStatistikGesamt.add(klasse1);
+			final KlassenStatistikGesamt klasse2 = new KlassenStatistikGesamt();
+			klasse2.idJahrgang = jg;
+			klasse2.parallelitaet = parallelitaet2;
+			listKlassenStatistikGesamt.add(klasse2);
+		}
+		if (jg == null & parallelitaet2 == null) {
+			final KlassenStatistikGesamt klasse1 = new KlassenStatistikGesamt();
+			klasse1.idJahrgang = jg;
+			klasse1.parallelitaet = parallelitaet;
+			listKlassenStatistikGesamt.add(klasse1);
+		}
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);

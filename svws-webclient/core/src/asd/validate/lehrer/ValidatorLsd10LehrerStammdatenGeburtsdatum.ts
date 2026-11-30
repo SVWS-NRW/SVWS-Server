@@ -25,10 +25,12 @@ export class ValidatorLsd10LehrerStammdatenGeburtsdatum extends Validator {
 
 	protected pruefe(): boolean {
 		let geburtsdatum: DateManager | null = null;
-		try {
-			geburtsdatum = DateManager.from(this.daten.get());
-		} catch (e: any) {
-			e.printStackTrace();
+		if (this.daten.get() !== null) {
+			try {
+				geburtsdatum = DateManager.from(this.daten.get());
+			} catch (e: any) {
+				e.printStackTrace();
+			}
 		}
 		const finalGeburtsdatum: DateManager | null = geburtsdatum;
 		const schuljahr: number = this.kontext().getSchuljahr();

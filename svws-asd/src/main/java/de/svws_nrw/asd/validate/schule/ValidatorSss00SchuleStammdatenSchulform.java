@@ -31,7 +31,8 @@ public final class ValidatorSss00SchuleStammdatenSchulform extends Validator {
 		// Prüfe, ob die Schulform überhaupt gesetzt ist oder nicht
 		final String schulformKrz = daten.get();
 
-		if ((schulformKrz == null) || schulformKrz.isBlank()) {
+		if ((schulformKrz == null)
+				|| schulformKrz.isBlank()) {
 			addFehler(0, "Die Schulform muss gesetzt sein.");
 			return false;
 		}

@@ -27,14 +27,18 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 @DisplayName("Tests ValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen")
 class TestValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen {
 
+	/** Liste der Mehrleistungen */
+	List<LehrerPersonalabschnittsdatenAnrechnungsstunden> mehrleistung = new ArrayList<>();
+
 	// Katalog-IDs (historie.id):
 	// LehrerMehrleistungsarten: 1 = 'ID_100', 2 = 'ID_110'
 	private static final String TESTDATEN = """
-			idGrund1 , idGrund2 , result
-			null     , null     , true
-			1        , null     , true
-			1        , 2        , true
-			1        , 1        , false
+			idGrund1 , idGrund2 , liste, result
+			null     , null     , ja   , true
+			1        , null     , ja   , true
+			1        , 2        , null , true
+			1        , 2        , ja   , true
+			1        , 1        , ja   , false
 		""";
 
 	/** Stammdaten der Schule */
@@ -54,6 +58,7 @@ class TestValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	 *
 	 * @param idGrund1   die erste Mehrleistungs-ID
 	 * @param idGrund2   die zweite Mehrleistungs-ID
+	 * @param liste      wird eine Liste übergeben?
 	 * @param result     gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen")
@@ -62,21 +67,21 @@ class TestValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	void testValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
 			final Long idGrund1,
 			final Long idGrund2,
+			final String liste,
 			final boolean result) {
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 
-		final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> mehrleistung = new ArrayList<>();
-		if (idGrund1 != null) {
+		if (liste != null) {
 			final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag1 = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
 			eintrag1.idGrund = idGrund1;
 			mehrleistung.add(eintrag1);
-		}
-		if (idGrund2 != null) {
 			final LehrerPersonalabschnittsdatenAnrechnungsstunden eintrag2 = new LehrerPersonalabschnittsdatenAnrechnungsstunden();
 			eintrag2.idGrund = idGrund2;
 			mehrleistung.add(eintrag2);
+		} else {
+			mehrleistung = null;
 		}
 
 		final ValidatorLppa13LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen validator =

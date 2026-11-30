@@ -20,7 +20,9 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorSsn10SchuelerStammdatenNachname {
 
 	private static final String TESTDATEN_NACHNAME_LEERZEICHEN = """
+            ''           , true
             '   '        , false
+            '\t '        , false
             ' \t '       , false
             'Mustermann' , true
             """;
