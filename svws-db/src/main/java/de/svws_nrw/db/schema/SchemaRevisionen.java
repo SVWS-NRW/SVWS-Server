@@ -394,7 +394,7 @@ public enum SchemaRevisionen {
 	/** Tabellen Gost_Schueler und Gost_Schueler_Wiederholung um die Spalte ZulassungSimulation für die Simulation der Abiturzulassung ergänzt */
 	REV_83(83, "2026-11-06"),
 
-	/** Tabellen OAuth_Resource_Server_Config und OAuth_Token_Server_Config für die Konfiguration externer OAuth-Systeme hinzugefügt, Spalten AuthServer und RequestedScope in SchuleOAuthSecrets entfernt. Die Konfigurationstabellen werden mit den Werten der Demo-Systeme von schulbewerbung.de und des Signierdienstes von IT.NRW befüllt. */
+	/** Tabellen OAuth_Resource_Server_Config und OAuth_Token_Server_Config für die Konfiguration externer OAuth-Systeme hinzugefügt. Die Konfigurationstabellen werden mit den Werten der Demo-Systeme von schulbewerbung.de und des Signierdienstes von IT.NRW befüllt. */
 	REV_84(84, "2026-11-10"),
 
 	/** Tabelle Statistik_Zusatzerhebungen für die Zusatzerhebungen zur amtlichen Schulstatistik je Schuljahresabschnitt hinzugefügt und die Angabe zu internationalen Kontakten aus EigeneSchule dorthin verschoben */
@@ -429,21 +429,24 @@ public enum SchemaRevisionen {
 	 * und je Schulnummer der JSON-Text der Organisationseinheit mit Art und Verweisen auf Schulaufsicht und Träger) und ersetzen für die Schule
 	 * die mit dem Server ausgelieferten Dateien.
 	 */
-	REV_90(90, "2026-11-27");
+	REV_90(90, "2026-11-27"),
+
+	/** Entfernt die nicht mehr benötigten Spalten AuthServer und RequestedScope aus der Tabelle SchuleOAuthSecrets */
+	REV_91(91, "2026-11-30");
 
 	/**
 	 * Gibt die größte Revisionsnummer an, die in dieser Enumeration definiert wurde und
 	 * bis zu welcher alle Schema-Revision als stabil gelten und ab Version 1.0 des SVWS-Servers
 	 * nicht mehr verändert werden.
 	 */
-	public static final SchemaRevisionen maxRevision = REV_90;
+	public static final SchemaRevisionen maxRevision = REV_91;
 
 	/**
 	 * Gibt die größte Revisions-Nummer an, welche in diese Enumeration definiert wurde.
 	 * Dies dient dazu Revisionen als Entwickler-Revisionen zu kennzeichnen, die noch nicht
 	 * stabil sind. Dieser Wert ist also größer oder gleich {@link SchemaRevisionen#maxRevision}.
 	 */
-	public static final SchemaRevisionen maxDeveloperRevision = REV_90;
+	public static final SchemaRevisionen maxDeveloperRevision = REV_91;
 
 
 	/** Eine Map, welche von der Revisionsnummer auf das Objekt der Aufzählung abbildet. */

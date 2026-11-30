@@ -22,6 +22,7 @@ public class Tabelle_SchuleOAuthSecrets extends SchemaTabelle {
 	public final SchemaTabelleSpalte col_AuthServer = add("AuthServer", SchemaDatentypen.VARCHAR, false).setDatenlaenge(255)
 			.setJavaName("authServerUrl")
 			.setNotNull()
+			.setVeraltet(SchemaRevisionen.REV_91)
 			.setJavaComment("Der Authorization Server");
 
 	/** Die Definition der Tabellenspalte ClientID */
@@ -100,6 +101,7 @@ public class Tabelle_SchuleOAuthSecrets extends SchemaTabelle {
 	public final SchemaTabelleSpalte col_Scope = add("RequestedScope", SchemaDatentypen.VARCHAR, false).setDatenlaenge(255)
 			.setJavaName("requestedScope")
 			.setRevision(SchemaRevisionen.REV_73)
+			.setVeraltet(SchemaRevisionen.REV_91)
 			.setJavaComment("Das angeforderte Scope");
 
 

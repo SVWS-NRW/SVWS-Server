@@ -7,15 +7,6 @@ import { StateManager } from "@ui/ui/StateManager";
 
 import { api } from "~/router/Api";
 
-/**
- * Platzhalter für die Token-URL. Der Server verlangt sie beim Anlegen noch, sie wird aber bald nicht mehr benötigt.
- * Die URL muss für die Validierung des Servers mit https beginnen und einen Host haben.
- */
-const PLACEHOLDER_TOKEN_URL = "https://platzhalter.invalid/token";
-
-/** Platzhalter für den angefragten Scope, der bald nicht mehr benötigt wird. */
-const PLACEHOLDER_REQUESTED_SCOPE = "platzhalter";
-
 interface SerververbindungenReactiveState {
 	credentials: List<OAuthCredentials>;
 }
@@ -60,8 +51,6 @@ export class SerververbindungenStateImpl extends StateManager<Serververbindungen
 			clientId,
 			clientSecret,
 			domain: domain.name(),
-			tokenUrl: PLACEHOLDER_TOKEN_URL,
-			requestedScope: PLACEHOLDER_REQUESTED_SCOPE,
 		};
 		await api.server.addClientCredential(data, api.schema);
 		await this.loadCredentials();

@@ -31,7 +31,7 @@ import de.svws_nrw.csv.converter.current.OAuthServiceDomainConverterDeserializer
 @Entity
 @Cacheable(DBEntityManager.use_db_caching)
 @Table(name = "SchuleOAuthSecrets")
-@JsonPropertyOrder({"id", "authServerUrl", "clientId", "clientSecret", "tokenType", "tokenTimestamp", "tokenExpiresIn", "tokenScope", "token", "tlsCert", "tlsCertIsKnown", "tlsCertIsTrusted", "serviceDomain", "requestedScope"})
+@JsonPropertyOrder({"id", "clientId", "clientSecret", "tokenType", "tokenTimestamp", "tokenExpiresIn", "tokenScope", "token", "tlsCert", "tlsCertIsKnown", "tlsCertIsTrusted", "serviceDomain"})
 public final class DTOSchuleOAuthSecrets {
 
 	/** Die Datenbankabfrage für alle DTOs */
@@ -51,12 +51,6 @@ public final class DTOSchuleOAuthSecrets {
 
 	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes id */
 	public static final String QUERY_LIST_BY_ID = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.id IN ?1";
-
-	/** Die Datenbankabfrage für DTOs anhand des Attributes authServerUrl */
-	public static final String QUERY_BY_AUTHSERVERURL = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.authServerUrl = ?1";
-
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes authServerUrl */
-	public static final String QUERY_LIST_BY_AUTHSERVERURL = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.authServerUrl IN ?1";
 
 	/** Die Datenbankabfrage für DTOs anhand des Attributes clientId */
 	public static final String QUERY_BY_CLIENTID = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.clientId = ?1";
@@ -124,22 +118,11 @@ public final class DTOSchuleOAuthSecrets {
 	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes serviceDomain */
 	public static final String QUERY_LIST_BY_SERVICEDOMAIN = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.serviceDomain IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes requestedScope */
-	public static final String QUERY_BY_REQUESTEDSCOPE = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.requestedScope = ?1";
-
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes requestedScope */
-	public static final String QUERY_LIST_BY_REQUESTEDSCOPE = "SELECT e FROM DTOSchuleOAuthSecrets e WHERE e.requestedScope IN ?1";
-
 	/** ID des OAuth-Datensatzes */
 	@Id
 	@Column(name = "ID")
 	@JsonProperty
 	public long id;
-
-	/** Der Authorization Server */
-	@Column(name = "AuthServer")
-	@JsonProperty
-	public String authServerUrl;
 
 	/** Die ID des Clients */
 	@Column(name = "ClientID")
@@ -205,11 +188,6 @@ public final class DTOSchuleOAuthSecrets {
 	@JsonDeserialize(using = OAuthServiceDomainConverterDeserializer.class)
 	public OAuthServiceDomain serviceDomain;
 
-	/** Das angeforderte Scope */
-	@Column(name = "RequestedScope")
-	@JsonProperty
-	public String requestedScope;
-
 	/**
 	 * Erstellt ein neues Objekt der Klasse DTOSchuleOAuthSecrets ohne eine Initialisierung der Attribute.
 	 */
@@ -220,16 +198,11 @@ public final class DTOSchuleOAuthSecrets {
 	/**
 	 * Erstellt ein neues Objekt der Klasse DTOSchuleOAuthSecrets ohne eine Initialisierung der Attribute.
 	 * @param id   der Wert für das Attribut id
-	 * @param authServerUrl   der Wert für das Attribut authServerUrl
 	 * @param clientId   der Wert für das Attribut clientId
 	 * @param clientSecret   der Wert für das Attribut clientSecret
 	 */
-	public DTOSchuleOAuthSecrets(final long id, final String authServerUrl, final String clientId, final String clientSecret) {
+	public DTOSchuleOAuthSecrets(final long id, final String clientId, final String clientSecret) {
 		this.id = id;
-		if (authServerUrl == null) {
-			throw new NullPointerException("authServerUrl must not be null");
-		}
-		this.authServerUrl = authServerUrl;
 		if (clientId == null) {
 			throw new NullPointerException("clientId must not be null");
 		}
@@ -272,7 +245,7 @@ public final class DTOSchuleOAuthSecrets {
 	 */
 	@Override
 	public String toString() {
-		return "DTOSchuleOAuthSecrets(id=" + this.id + ", authServerUrl=" + this.authServerUrl + ", clientId=" + this.clientId + ", clientSecret=" + this.clientSecret + ", tokenType=" + this.tokenType + ", tokenTimestamp=" + this.tokenTimestamp + ", tokenExpiresIn=" + this.tokenExpiresIn + ", tokenScope=" + this.tokenScope + ", token=" + this.token + ", tlsCert=" + this.tlsCert + ", tlsCertIsKnown=" + this.tlsCertIsKnown + ", tlsCertIsTrusted=" + this.tlsCertIsTrusted + ", serviceDomain=" + this.serviceDomain + ", requestedScope=" + this.requestedScope + ")";
+		return "DTOSchuleOAuthSecrets(id=" + this.id + ", clientId=" + this.clientId + ", clientSecret=" + this.clientSecret + ", tokenType=" + this.tokenType + ", tokenTimestamp=" + this.tokenTimestamp + ", tokenExpiresIn=" + this.tokenExpiresIn + ", tokenScope=" + this.tokenScope + ", token=" + this.token + ", tlsCert=" + this.tlsCert + ", tlsCertIsKnown=" + this.tlsCertIsKnown + ", tlsCertIsTrusted=" + this.tlsCertIsTrusted + ", serviceDomain=" + this.serviceDomain + ")";
 	}
 
 }

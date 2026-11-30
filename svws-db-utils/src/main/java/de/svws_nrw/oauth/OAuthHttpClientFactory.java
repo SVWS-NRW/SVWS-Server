@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
+import de.svws_nrw.oauth.config.OAuthServerConfigResolver;
 import de.svws_nrw.oauth.internal.AccessToken;
 import de.svws_nrw.oauth.internal.CachingTokenProvider;
 import de.svws_nrw.oauth.internal.ClientCredentialsFlow;
@@ -50,7 +51,7 @@ public final class OAuthHttpClientFactory {
 		final OAuthFlow flow = new ClientCredentialsFlow();
 		final CredentialStore credentialStore = CredentialStoreFactory.getNewInstance()
 				.getCredentialStore();
-		final TokenProvider tokenProvider = new CachingTokenProvider(credentialStore, flow, TOKEN_CACHE);
+		final TokenProvider tokenProvider = new CachingTokenProvider(credentialStore, flow, OAuthServerConfigResolver.getNewInstance(), TOKEN_CACHE);
 		final SchemaService schemaService = schemaServiceFactory.getService();
 
 		return new OAuthHttpClientImpl(HttpClient.newHttpClient(), tokenProvider, schemaService, domain);

@@ -8,8 +8,8 @@ import java.util.Optional;
 
 import javax.net.ssl.SSLSession;
 
+import de.svws_nrw.oauth.config.OAuthResourceType;
 import de.svws_nrw.oauth.OAuthHttpClient;
-import de.svws_nrw.oauth.OAuthScope;
 
 /**
  * Mock-OAuthHttpClient, der eine externe-API für API Tests simuliert.
@@ -21,13 +21,13 @@ public final class OAuthHttpClientImplMock implements OAuthHttpClient {
 
 	@Override
 	@SuppressWarnings("unchecked")
-	public <R> HttpResponse<R> send(final HttpRequest baseRequest, final OAuthScope scope, final HttpResponse.BodyHandler<R> bodyHandler) {
+	public <R> HttpResponse<R> send(final HttpRequest baseRequest, final OAuthResourceType resourceType, final HttpResponse.BodyHandler<R> bodyHandler) {
 		return new MockHttpResponse<>(statusCode, (R) responseBody, baseRequest);
 	}
 
 	@Override
 	@SuppressWarnings("unchecked")
-	public <R> HttpResponse<R> send(final HttpRequest baseRequest, final OAuthScope scope, final Class<R> type) {
+	public <R> HttpResponse<R> send(final HttpRequest baseRequest, final OAuthResourceType resourceType, final Class<R> type) {
 		return new MockHttpResponse<>(statusCode, (R) responseBody, baseRequest);
 	}
 

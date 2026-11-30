@@ -10,6 +10,7 @@ import java.util.Objects;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.oauth.config.OAuthResourceType;
 import de.svws_nrw.oauth.internal.AccessToken;
 import de.svws_nrw.oauth.internal.OAuthDomain;
 import jakarta.ws.rs.core.Response;
@@ -34,7 +35,7 @@ public final class OAuthHttpClientImpl implements OAuthHttpClient {
 	 * Konstruktor.
 	 *
 	 * @param delegate      der zugrundeliegende {@link HttpClient} fuer die eigentliche HTTP-Kommunikation
-	 * @param tokenProvider liefert gueltige Bearer-Tokens pro Schema, Domaene und Scope
+	 * @param tokenProvider liefert gueltige Bearer-Tokens pro Schema, Domaene und Ressourcentyp
 	 * @param schemaService liefert das aktive DB-Schema des aktuellen Requests
 	 * @param domain        die OAuth-Domaene, an die diese Instanz gebunden ist
 	 */
@@ -46,22 +47,22 @@ public final class OAuthHttpClientImpl implements OAuthHttpClient {
 	}
 
 	@Override
-	public <T> HttpResponse<T> send(final HttpRequest baseRequest, final OAuthScope scope, final HttpResponse.BodyHandler<T> bodyHandler) {
-		return sendInternal(baseRequest, scope, bodyHandler);
+	public <T> HttpResponse<T> send(final HttpRequest baseRequest, final OAuthResourceType resourceType, final HttpResponse.BodyHandler<T> bodyHandler) {
+		return sendInternal(baseRequest, resourceType, bodyHandler);
 	}
 
 	@Override
-	public <T> HttpResponse<T> send(final HttpRequest baseRequest, final OAuthScope scope, final Class<T> type) {
-		return sendInternal(baseRequest, scope, jsonBodyHandler(type));
+	public <T> HttpResponse<T> send(final HttpRequest baseRequest, final OAuthResourceType resourceType, final Class<T> type) {
+		return sendInternal(baseRequest, resourceType, jsonBodyHandler(type));
 	}
 
-	private <T> HttpResponse<T> sendInternal(final HttpRequest baseRequest, final OAuthScope scope, final HttpResponse.BodyHandler<T> bodyHandler) {
+	private <T> HttpResponse<T> sendInternal(final HttpRequest baseRequest, final OAuthResourceType resourceType, final HttpResponse.BodyHandler<T> bodyHandler) {
 		final var schema = new Schema(schemaService.getActiveSchema());
-		HttpResponse<T> response = sendWithToken(baseRequest, schema, scope, bodyHandler);
+		HttpResponse<T> response = sendWithToken(baseRequest, schema, resourceType, bodyHandler);
 
 		if (response.statusCode() == 401) {
-			tokenProvider.invalidate(schema, domain, scope);
-			response = sendWithToken(baseRequest, schema, scope, bodyHandler);
+			tokenProvider.invalidate(schema, domain, resourceType);
+			response = sendWithToken(baseRequest, schema, resourceType, bodyHandler);
 		}
 		return response;
 	}
@@ -84,16 +85,18 @@ public final class OAuthHttpClientImpl implements OAuthHttpClient {
 				});
 	}
 
-	private <T> HttpResponse<T> sendWithToken(final HttpRequest baseRequest, final Schema schema, final OAuthScope scope,
+	private <T> HttpResponse<T> sendWithToken(final HttpRequest baseRequest, final Schema schema, final OAuthResourceType resourceType,
 			final HttpResponse.BodyHandler<T> bodyHandler) {
-		final AccessToken token = tokenProvider.getToken(schema, domain, scope);
+		final AccessToken token = tokenProvider.getToken(schema, domain, resourceType);
 		final HttpRequest authedRequest = HttpRequest.newBuilder(baseRequest, (k, v) -> true)
 				.setHeader(HttpHeader.AUTHORIZATION.name(), token.asAuthorizationHeader())
 				.build();
 		try {
 			return delegate.send(authedRequest, bodyHandler);
-		} catch (final InterruptedException | IOException e) {
+		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt();
+			throw new ApiOperationException(Response.Status.INTERNAL_SERVER_ERROR, e.getMessage());
+		} catch (final IOException e) {
 			throw new ApiOperationException(Response.Status.INTERNAL_SERVER_ERROR, e.getMessage());
 		}
 	}

@@ -26,14 +26,6 @@ public final class OAuthCredentials {
 	@Schema(description = "Das secret der Credentials", example = "test-secret")
 	public String clientSecret;
 
-	/** Die URL des Auth Servers */
-	@Schema(description = "Die URL des authorization servers", example = "https://xyz.de")
-	public String tokenUrl;
-
-	/** Das Scope das Requested wird */
-	@Schema(description = "Der requested scope der Credentials", example = "xzy")
-	public String requestedScope;
-
 	/**
 	 * Die Domäne der Credentials
 	 * @see OAuthServiceDomain

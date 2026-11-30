@@ -49,7 +49,7 @@ describe("SerververbindungenStateImpl", () => {
 		expect(state.getCredentials(OAuthServiceDomain.SCHULBEWERBUNG)).toBeNull();
 	});
 
-	test("Legt Credentials mit Domäne und Platzhaltern für Token-URL und Scope an und lädt danach neu", async () => {
+	test("Legt Credentials mit Client-ID, Secret und Domäne an und lädt danach neu", async () => {
 		const state = await createLoadedState();
 
 		await state.addCredentials(OAuthServiceDomain.SCHULBEWERBUNG, "meine-id", "geheim");
@@ -58,8 +58,6 @@ describe("SerververbindungenStateImpl", () => {
 			clientId: "meine-id",
 			clientSecret: "geheim",
 			domain: "SCHULBEWERBUNG",
-			tokenUrl: "https://platzhalter.invalid/token",
-			requestedScope: "platzhalter",
 		}, "test");
 		expect(server.getOAuthClientCredentials).toHaveBeenCalledTimes(2);
 	});

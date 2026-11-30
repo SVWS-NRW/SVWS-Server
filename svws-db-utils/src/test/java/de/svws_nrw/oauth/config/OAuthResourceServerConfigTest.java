@@ -20,7 +20,7 @@ class OAuthResourceServerConfigTest {
 
 	@Test
 	@DisplayName("IT.NRW TEST: URL und Scope des Signierdienstes")
-	void itNrwSignierdienstDev() {
+	void itNrwSignierdienstTest() {
 		final var config = OAuthResourceServerConfig
 				.find(OAuthDomain.IT_NRW, OAuthEnvironment.TEST, OAuthResourceType.IT_NRW_SIGNIERDIENST).orElseThrow();
 		assertEquals(OAuthResourceServerConfig.IT_NRW_SIGNIERDIENST_TEST, config);
@@ -30,7 +30,7 @@ class OAuthResourceServerConfigTest {
 
 	@Test
 	@DisplayName("schulbewerbung.de TEST: URL und Scope für erfolgreiche Bewerbungen")
-	void schulbewerbungErfolgreicheBewerbungenDev() {
+	void schulbewerbungErfolgreicheBewerbungenTest() {
 		final var config = OAuthResourceServerConfig
 				.find(OAuthDomain.SCHULBEWERBUNG, OAuthEnvironment.TEST, OAuthResourceType.SCHULBEWERBUNG_ERFOLGREICHE_BEWERBUNGEN).orElseThrow();
 		assertEquals(OAuthResourceServerConfig.SCHULBEWERBUNG_ERFOLGREICHE_BEWERBUNGEN_TEST, config);

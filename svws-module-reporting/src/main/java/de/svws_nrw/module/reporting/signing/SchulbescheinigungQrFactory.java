@@ -19,6 +19,7 @@ import de.svws_nrw.module.reporting.types.schule.ReportingSchule;
 import de.svws_nrw.module.reporting.utils.ReportingBarcodeUtils;
 import de.svws_nrw.module.reporting.utils.ReportingUhr;
 import de.svws_nrw.oauth.OAuthHttpClientFactory;
+import de.svws_nrw.oauth.config.OAuthServerConfigResolver;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.service.benutzer.BenutzerServiceFactory;
@@ -346,7 +347,7 @@ public final class SchulbescheinigungQrFactory {
 
 	/**
 	 * Erzeugt eine {@link SignatureService}-Instanz für das Signieren der Schulbescheinigungen. Die benötigte Datenbankverbindung
-	 * wird von den Repository-Factories request-scoped bezogen; die URI des Signierdienstes liefert die {@link SignatureServiceFactory}.
+	 * wird von den Repository-Factories request-scoped bezogen; die URI des Signierdienstes liefert die {@link SignatureServiceFactory} aus der Java-Konfiguration der externen OAuth-Systeme.
 	 *
 	 * @return Der Service zum Signieren der XSchule-Dokumente.
 	 */
@@ -354,7 +355,8 @@ public final class SchulbescheinigungQrFactory {
 		return SignatureServiceFactory.getNewInstance(
 				OAuthHttpClientFactory.getNewInstance(),
 				EigeneSchuleServiceFactory.getNewInstance(EigeneSchuleRepositoryFactory.getNewInstance()),
-				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()))
+				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()),
+				OAuthServerConfigResolver.getNewInstance())
 				.getSignatureService();
 	}
 

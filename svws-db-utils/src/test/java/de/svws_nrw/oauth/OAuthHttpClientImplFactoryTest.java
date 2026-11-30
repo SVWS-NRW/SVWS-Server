@@ -1,16 +1,41 @@
 package de.svws_nrw.oauth;
 
-import de.svws_nrw.oauth.internal.OAuthDomain;
-import de.svws_nrw.utils.DbConnectionProviderStaticMockTest;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import de.svws_nrw.config.SVWSKonfiguration;
+import de.svws_nrw.core.types.ServerMode;
+import de.svws_nrw.oauth.internal.OAuthDomain;
+import de.svws_nrw.utils.DbConnectionProviderStaticMockTest;
 
 /**
  * Unit-Tests fuer {@link OAuthHttpClientFactory}.
  */
 class OAuthHttpClientImplFactoryTest extends DbConnectionProviderStaticMockTest {
+
+	private MockedStatic<SVWSKonfiguration> konfigurationMock;
+
+	@BeforeEach
+	void setUpKonfiguration() {
+		// Spy auf die echte Konfiguration: nur der Server-Modus wird fixiert, alle anderen Werte (z. B. Keystore-Pfad) bleiben echt.
+		final SVWSKonfiguration konfiguration = spy(SVWSKonfiguration.get());
+		lenient().doReturn(ServerMode.DEV).when(konfiguration).getServerMode();
+		konfigurationMock = mockStatic(SVWSKonfiguration.class);
+		konfigurationMock.when(SVWSKonfiguration::get).thenReturn(konfiguration);
+	}
+
+	@AfterEach
+	void tearDownKonfiguration() {
+		konfigurationMock.close();
+	}
 
 	@Test
 	@DisplayName("getNewInstance | returns non-null factory")

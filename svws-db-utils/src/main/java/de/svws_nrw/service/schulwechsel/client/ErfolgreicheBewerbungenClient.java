@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.oauth.OAuthHttpClient;
-import de.svws_nrw.oauth.OAuthScope;
+import de.svws_nrw.oauth.config.OAuthResourceType;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -61,7 +61,7 @@ public final class ErfolgreicheBewerbungenClient {
 				.build();
 
 		final HttpResponse<ErfolgreicheBewerbungResponse[]> response =
-				httpClient.send(request, OAuthScope.SCHULBEWERBUNG, ErfolgreicheBewerbungResponse[].class);
+				httpClient.send(request, OAuthResourceType.SCHULBEWERBUNG_ERFOLGREICHE_BEWERBUNGEN, ErfolgreicheBewerbungResponse[].class);
 
 		final List<ErfolgreicheBewerbungResponse> bewerbungen = handleResponseBewerbungen(response);
 		bewerbungen.forEach(b -> validateSchulkindId((b == null) ? null : b.schulkindId()));
@@ -85,7 +85,7 @@ public final class ErfolgreicheBewerbungenClient {
 				.build();
 
 		final HttpResponse<String> response =
-				httpClient.send(request, OAuthScope.SCHULBEWERBUNG, HttpResponse.BodyHandlers.ofString());
+				httpClient.send(request, OAuthResourceType.SCHULBEWERBUNG_ERFOLGREICHE_BEWERBUNGEN, HttpResponse.BodyHandlers.ofString());
 
 		return handleResponseXSchule(response);
 	}

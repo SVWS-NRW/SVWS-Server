@@ -144,7 +144,6 @@ public class OAuthCredentialService implements CredentialStore {
 	}
 
 	private static Credentials withSecret(final Credentials credentials, final String clientSecret) {
-		return new Credentials(credentials.id(), credentials.clientId(), clientSecret, credentials.authServerUrl(),
-				credentials.requestedScope(), credentials.serviceDomain());
+		return new Credentials(credentials.id(), credentials.clientId(), clientSecret, credentials.serviceDomain());
 	}
 }

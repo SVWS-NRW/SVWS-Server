@@ -19,16 +19,6 @@ export class OAuthCredentials extends JavaObject {
 	public clientSecret: string | null = null;
 
 	/**
-	 * Die URL des Auth Servers
-	 */
-	public tokenUrl: string | null = null;
-
-	/**
-	 * Das Scope das Requested wird
-	 */
-	public requestedScope: string | null = null;
-
-	/**
 	 *  Die Domäne der Credentials
 	 *  @see OAuthServiceDomain
 	 */
@@ -57,8 +47,6 @@ export class OAuthCredentials extends JavaObject {
 		result.id = obj.id;
 		result.clientId = (obj.clientId === undefined) ? null : obj.clientId === null ? null : obj.clientId;
 		result.clientSecret = (obj.clientSecret === undefined) ? null : obj.clientSecret === null ? null : obj.clientSecret;
-		result.tokenUrl = (obj.tokenUrl === undefined) ? null : obj.tokenUrl === null ? null : obj.tokenUrl;
-		result.requestedScope = (obj.requestedScope === undefined) ? null : obj.requestedScope === null ? null : obj.requestedScope;
 		result.domain = (obj.domain === undefined) ? null : obj.domain === null ? null : obj.domain;
 		return result;
 	}
@@ -68,8 +56,6 @@ export class OAuthCredentials extends JavaObject {
 		result += '"id" : ' + obj.id.toString() + ',';
 		result += '"clientId" : ' + ((obj.clientId === null) ? 'null' : JSON.stringify(obj.clientId)) + ',';
 		result += '"clientSecret" : ' + ((obj.clientSecret === null) ? 'null' : JSON.stringify(obj.clientSecret)) + ',';
-		result += '"tokenUrl" : ' + ((obj.tokenUrl === null) ? 'null' : JSON.stringify(obj.tokenUrl)) + ',';
-		result += '"requestedScope" : ' + ((obj.requestedScope === null) ? 'null' : JSON.stringify(obj.requestedScope)) + ',';
 		result += '"domain" : ' + ((obj.domain === null) ? 'null' : JSON.stringify(obj.domain)) + ',';
 		result = result.slice(0, -1);
 		result += '}';
@@ -86,12 +72,6 @@ export class OAuthCredentials extends JavaObject {
 		}
 		if (obj.clientSecret !== undefined) {
 			result += '"clientSecret" : ' + ((obj.clientSecret === null) ? 'null' : JSON.stringify(obj.clientSecret)) + ',';
-		}
-		if (obj.tokenUrl !== undefined) {
-			result += '"tokenUrl" : ' + ((obj.tokenUrl === null) ? 'null' : JSON.stringify(obj.tokenUrl)) + ',';
-		}
-		if (obj.requestedScope !== undefined) {
-			result += '"requestedScope" : ' + ((obj.requestedScope === null) ? 'null' : JSON.stringify(obj.requestedScope)) + ',';
 		}
 		if (obj.domain !== undefined) {
 			result += '"domain" : ' + ((obj.domain === null) ? 'null' : JSON.stringify(obj.domain)) + ',';

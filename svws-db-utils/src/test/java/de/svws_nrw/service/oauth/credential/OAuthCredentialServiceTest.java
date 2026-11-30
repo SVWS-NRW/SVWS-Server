@@ -1,6 +1,5 @@
 package de.svws_nrw.service.oauth.credential;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -145,7 +144,6 @@ class OAuthCredentialServiceTest {
 
 		assertThat(result).hasFieldOrPropertyWithValue("clientId", credentials.clientId())
 				.hasFieldOrPropertyWithValue("clientSecret", MASKED_SECRET)
-				.hasFieldOrPropertyWithValue("authServerUrl", credentials.authServerUrl())
 				.hasFieldOrPropertyWithValue("serviceDomain", credentials.serviceDomain());
 
 		final var captor = ArgumentCaptor.forClass(DTOSchuleOAuthSecrets.class);
@@ -153,9 +151,7 @@ class OAuthCredentialServiceTest {
 		assertThat(captor.getValue())
 				.hasFieldOrPropertyWithValue("clientId", "client-id")
 				.hasFieldOrPropertyWithValue("clientSecret", "CHIFFRAT")
-				.hasFieldOrPropertyWithValue("authServerUrl", "https://auth.example.com/token")
-				.hasFieldOrPropertyWithValue("serviceDomain", OAuthServiceDomain.IT_NRW)
-				.hasFieldOrPropertyWithValue("requestedScope", "scope");
+				.hasFieldOrPropertyWithValue("serviceDomain", OAuthServiceDomain.IT_NRW);
 		verify(secretCipher, times(1)).encrypt("client-secret");
 	}
 
@@ -230,17 +226,16 @@ class OAuthCredentialServiceTest {
 
 
 	private static DTOSchuleOAuthSecrets buildEntity(final long id, final OAuthServiceDomain domain) {
-		final var dto = new DTOSchuleOAuthSecrets(id, "https://auth.example.com/token", "client-id", "client-secret");
+		final var dto = new DTOSchuleOAuthSecrets(id, "client-id", "client-secret");
 		dto.serviceDomain = domain;
-		dto.requestedScope = "scope";
 		return dto;
 	}
 
 	private static Credentials buildCredentials(final OAuthDomain domain) {
-		return new Credentials("client-id", "client-secret", URI.create("https://auth.example.com/token"), "scope", domain);
+		return new Credentials("client-id", "client-secret", domain);
 	}
 
 	private static Credentials withSecret(final Credentials c, final String secret) {
-		return new Credentials(c.id(), c.clientId(), secret, c.authServerUrl(), c.requestedScope(), c.serviceDomain());
+		return new Credentials(c.id(), c.clientId(), secret, c.serviceDomain());
 	}
 }

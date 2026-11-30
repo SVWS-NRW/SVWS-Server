@@ -1,7 +1,6 @@
 package de.svws_nrw.mapper.oauth;
 
 import de.svws_nrw.db.dto.current.svws.auth.DTOSchuleOAuthSecrets;
-import de.svws_nrw.mapper.UriMapper;
 import de.svws_nrw.oauth.internal.Credentials;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -10,7 +9,7 @@ import org.mapstruct.factory.Mappers;
 /**
  * Mapper für OAuth-Zugangsdaten.
  */
-@Mapper(uses = UriMapper.class)
+@Mapper
 public interface OAuthCredentialMapper {
 
 	/**
@@ -25,7 +24,6 @@ public interface OAuthCredentialMapper {
 	 *
 	 * @return zugehörige Datenbankentität
 	 */
-	@Mapping(target = "authServerUrl", source = "authServerUrl", qualifiedByName = "fromUri")
 	@Mapping(target = "id", ignore = true)
 	@Mapping(target = "tokenScope", ignore = true)
 	@Mapping(target = "tokenTimestamp", ignore = true)
@@ -44,6 +42,5 @@ public interface OAuthCredentialMapper {
 	 *
 	 * @return zugehörige OAuth-Zugangsdaten
 	 */
-	@Mapping(target = "authServerUrl", source = "authServerUrl", qualifiedByName = "toUri")
 	Credentials fromDomain(DTOSchuleOAuthSecrets credentials);
 }

@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 
+import de.svws_nrw.oauth.config.OAuthResourceType;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.oauth.internal.AccessToken;
 import de.svws_nrw.oauth.internal.OAuthDomain;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -60,14 +62,14 @@ class OAuthHttpClientImplTest {
 		when(schemaService.getActiveSchema()).thenReturn("tenant_schema_a");
 		final AccessToken token = mock(AccessToken.class);
 		when(token.asAuthorizationHeader()).thenReturn("Bearer test-token");
-		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthScope.DEFAULT))).thenReturn(token);
+		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthResourceType.IT_NRW_SIGNIERDIENST))).thenReturn(token);
 
 		final HttpResponse<String> response = mock(HttpResponse.class);
 		when(response.statusCode()).thenReturn(200);
 		when(delegate.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
 
 		final HttpRequest baseRequest = HttpRequest.newBuilder(URI.create("https://api.example/resource")).GET().build();
-		cut.send(baseRequest, OAuthScope.DEFAULT, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+		cut.send(baseRequest, OAuthResourceType.IT_NRW_SIGNIERDIENST, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
 		final ArgumentCaptor<HttpRequest> requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
 		verify(delegate).send(requestCaptor.capture(), any(HttpResponse.BodyHandler.class));
@@ -82,7 +84,7 @@ class OAuthHttpClientImplTest {
 		when(schemaService.getActiveSchema()).thenReturn("tenant_schema_a");
 		final AccessToken token = mock(AccessToken.class);
 		when(token.asAuthorizationHeader()).thenReturn("Bearer test-token");
-		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthScope.DEFAULT))).thenReturn(token);
+		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthResourceType.IT_NRW_SIGNIERDIENST))).thenReturn(token);
 
 		final HttpResponse<String> response401 = mock(HttpResponse.class);
 		when(response401.statusCode()).thenReturn(401);
@@ -93,13 +95,13 @@ class OAuthHttpClientImplTest {
 				.thenReturn(response200);
 
 		final HttpRequest baseRequest = HttpRequest.newBuilder(URI.create("https://api.example/resource")).GET().build();
-		final HttpResponse<String> actual = cut.send(baseRequest, OAuthScope.DEFAULT, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+		final HttpResponse<String> actual = cut.send(baseRequest, OAuthResourceType.IT_NRW_SIGNIERDIENST, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
 		assertSame(response200, actual);
 		verify(delegate, times(2)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
 
 		final ArgumentCaptor<Schema> schemaCaptor = ArgumentCaptor.forClass(Schema.class);
-		verify(tokenProvider, times(1)).invalidate(schemaCaptor.capture(), eq(OAuthDomain.IT_NRW), eq(OAuthScope.DEFAULT));
+		verify(tokenProvider, times(1)).invalidate(schemaCaptor.capture(), eq(OAuthDomain.IT_NRW), eq(OAuthResourceType.IT_NRW_SIGNIERDIENST));
 		assertEquals("tenant_schema_a", schemaCaptor.getValue().name());
 	}
 
@@ -151,25 +153,47 @@ class OAuthHttpClientImplTest {
 	}
 
 	@Test
-	@DisplayName("send | throws api operation exception and preserves interrupt on io or interrupt")
-	void sendThrowsApiOperationExceptionAndPreservesInterruptOnIoOrInterrupt() throws Exception {
+	@DisplayName("send | throws api operation exception and preserves interrupt on interrupted exception")
+	void sendThrowsApiOperationExceptionAndPreservesInterruptOnInterruptedException() throws Exception {
+		stubTokenAndDelegateFailure(new InterruptedException("interrupt boom"));
+
+		try {
+			final ApiOperationException ex = assertThrows(ApiOperationException.class, this::sendDefaultRequest);
+			assertNotNull(ex);
+			assertTrue(Thread.currentThread().isInterrupted());
+		} finally {
+			// cleanup interrupt for other tests
+			Thread.interrupted();
+		}
+	}
+
+	@Test
+	@DisplayName("send | throws api operation exception and does not set interrupt on io exception")
+	void sendThrowsApiOperationExceptionAndDoesNotSetInterruptOnIoException() throws Exception {
+		stubTokenAndDelegateFailure(new IOException("io boom"));
+
+		try {
+			final ApiOperationException ex = assertThrows(ApiOperationException.class, this::sendDefaultRequest);
+			assertNotNull(ex);
+			assertFalse(Thread.currentThread().isInterrupted());
+		} finally {
+			// cleanup, falls der Test fehlschlaegt und das Flag gesetzt wurde
+			Thread.interrupted();
+		}
+	}
+
+	private void stubTokenAndDelegateFailure(final Exception failure) throws Exception {
 		when(schemaService.getActiveSchema()).thenReturn("tenant_schema_a");
 		final AccessToken token = mock(AccessToken.class);
 		when(token.asAuthorizationHeader()).thenReturn("Bearer test-token");
-		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthScope.DEFAULT))).thenReturn(token);
+		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthResourceType.IT_NRW_SIGNIERDIENST))).thenReturn(token);
+		when(delegate.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenThrow(failure);
+	}
 
-		when(delegate.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-				.thenThrow(new IOException("io boom"));
-
+	private HttpResponse<String> sendDefaultRequest() {
 		final HttpRequest baseRequest = HttpRequest.newBuilder(URI.create("https://api.example/resource")).GET().build();
 		final HttpResponse.BodyHandler<String> bodyHandler = HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8);
-		final ApiOperationException ex = assertThrows(ApiOperationException.class,
-				() -> cut.send(baseRequest, OAuthScope.DEFAULT, bodyHandler));
-		assertNotNull(ex);
-		assertTrue(Thread.currentThread().isInterrupted());
-
-		// cleanup interrupt for other tests
-		Thread.interrupted();
+		return cut.send(baseRequest, OAuthResourceType.IT_NRW_SIGNIERDIENST, bodyHandler);
 	}
 
 	private record TestDto(

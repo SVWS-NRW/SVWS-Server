@@ -20,7 +20,7 @@ class OAuthTokenServerConfigTest {
 
 	@Test
 	@DisplayName("IT.NRW TEST: Token-URL der Test-Umgebung")
-	void itNrwDev() {
+	void itNrwTest() {
 		final var config = OAuthTokenServerConfig.find(OAuthDomain.IT_NRW, OAuthEnvironment.TEST).orElseThrow();
 		assertEquals(OAuthTokenServerConfig.IT_NRW_TEST, config);
 		assertEquals(URI.create("https://authservice-bipo.reengineering-ref-neu.nrw.de/oauth2/token"), config.getUrl());
@@ -28,7 +28,7 @@ class OAuthTokenServerConfigTest {
 
 	@Test
 	@DisplayName("schulbewerbung.de TEST: Token-URL der Test-Umgebung")
-	void schulbewerbungDev() {
+	void schulbewerbungTest() {
 		final var config = OAuthTokenServerConfig.find(OAuthDomain.SCHULBEWERBUNG, OAuthEnvironment.TEST).orElseThrow();
 		assertEquals(OAuthTokenServerConfig.SCHULBEWERBUNG_TEST, config);
 		assertEquals(URI.create("https://schulen-anbindungen.demo.schulbewerbung.de/v1/oauth/token"), config.getUrl());

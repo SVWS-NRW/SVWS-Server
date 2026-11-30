@@ -8,9 +8,7 @@ import de.svws_nrw.db.schema.SchemaRevisionen;
  * Diese Klasse enthält die SQL-Befehle für Revisions-Updates
  * auf Revision 84. Sie befüllt die neuen Konfigurationstabellen für externe
  * OAuth-Systeme mit den Test-Werten (Modus DEV) für IT.NRW (Signierdienst) und
- * schulbewerbung.de (Abruf erfolgreicher Bewerbungen). Die Spalten
- * AuthServer und RequestedScope in SchuleOAuthSecrets werden ohne Datenübernahme
- * vom DBUpdater entfernt.
+ * schulbewerbung.de (Abruf erfolgreicher Bewerbungen).
  */
 public final class Revision84Updates extends SchemaRevisionUpdateSQL {
 

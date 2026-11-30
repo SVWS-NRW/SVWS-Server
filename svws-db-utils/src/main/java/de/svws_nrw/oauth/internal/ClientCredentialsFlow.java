@@ -1,6 +1,7 @@
 package de.svws_nrw.oauth.internal;
 
 import java.io.IOException;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -9,14 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.Optional;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.svws_nrw.oauth.OAuthScope;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import org.apache.commons.lang3.StringUtils;
@@ -54,22 +53,24 @@ public final class ClientCredentialsFlow implements OAuthFlow {
 	}
 
 	@Override
-	public AccessToken acquire(final Credentials creds, final OAuthScope scope) {
+	public AccessToken acquire(final Credentials creds, final URI tokenUrl, final String scope) {
 		final HttpRequest request = HttpRequest.newBuilder()
-				.uri(creds.authServerUrl())
+				.uri(tokenUrl)
 				.timeout(REQUEST_TIMEOUT_SEC)
 				.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED)
 				.header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON)
 				.header(HttpHeaders.AUTHORIZATION, buildBasicAuthHeader(creds))
-				.POST(buildRequestBody(resolveScope(creds, scope)))
+				.POST(buildRequestBody(scope))
 				.build();
 
 		try {
 			final HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 			return handleResponse(response);
-		} catch (final IOException | InterruptedException e) {
+		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new TokenRequestException("token request failed: " + creds.authServerUrl(), e);
+			throw new TokenRequestException("token request failed: " + tokenUrl, e);
+		} catch (final IOException e) {
+			throw new TokenRequestException("token request failed: " + tokenUrl, e);
 		}
 	}
 
@@ -79,12 +80,6 @@ public final class ClientCredentialsFlow implements OAuthFlow {
 		}
 
 		return extractAccessToken(response.body());
-	}
-
-	private static String resolveScope(final Credentials creds, final OAuthScope scope) {
-		return Optional.ofNullable(scope)
-				.map(OAuthScope::text)
-				.orElse(creds.requestedScope());
 	}
 
 	private static String buildBasicAuthHeader(final Credentials creds) {

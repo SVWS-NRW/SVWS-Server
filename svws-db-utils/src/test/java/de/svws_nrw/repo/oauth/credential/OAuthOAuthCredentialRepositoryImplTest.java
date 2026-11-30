@@ -50,7 +50,7 @@ class OAuthOAuthCredentialRepositoryImplTest {
 	}
 
 	private static DTOSchuleOAuthSecrets buildEntity() {
-		final var dto = new DTOSchuleOAuthSecrets(3L, "https://auth.example.com/token", "client-id", "client-secret");
+		final var dto = new DTOSchuleOAuthSecrets(3L, "client-id", "client-secret");
 		dto.serviceDomain = OAuthServiceDomain.IT_NRW;
 		return dto;
 	}

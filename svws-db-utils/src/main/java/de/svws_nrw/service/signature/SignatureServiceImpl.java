@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.oauth.OAuthHttpClient;
-import de.svws_nrw.oauth.OAuthScope;
+import de.svws_nrw.oauth.config.OAuthResourceType;
 import de.svws_nrw.service.benutzer.BenutzerKompetenzService;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import de.svws_nrw.service.utils.HashUtils;
@@ -93,7 +93,7 @@ public final class SignatureServiceImpl implements SignatureService {
 	}
 
 	private HttpResponse<SignBatchResponse> sendBatchRequest(final HttpRequest request) {
-		return httpClient.send(request, OAuthScope.IT_NRW_SIGNIER_DIENST, SignBatchResponse.class);
+		return httpClient.send(request, OAuthResourceType.IT_NRW_SIGNIERDIENST, SignBatchResponse.class);
 	}
 
 	private static Map<Long, Signature> handleResponse(final HttpResponse<SignBatchResponse> response) {

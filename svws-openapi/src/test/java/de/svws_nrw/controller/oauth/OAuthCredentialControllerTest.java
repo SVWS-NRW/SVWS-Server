@@ -1,6 +1,5 @@
 package de.svws_nrw.controller.oauth;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -155,32 +154,17 @@ class OAuthCredentialControllerTest {
 		}
 
 		@Test
-		@DisplayName("BeanValidation | BAD_REQUEST wenn authServerUrl leer ist")
-		void createValidationTokenUrlBlank() {
+		@DisplayName("create | Credentials ohne Token-URL und Scope sind gültig und werden an den Service gereicht")
+		void createWithoutTokenUrlAndScope() {
 			final var input = validCreateCredential();
-			input.tokenUrl = "";
+			final var credentials = buildCredentials(OAuthDomain.IT_NRW);
+			when(mapper.toInternal(input)).thenReturn(credentials);
+			when(service.create(credentials)).thenReturn(credentials);
+			when(mapper.fromInternal(credentials)).thenReturn(buildApiCredentials());
 
-			assertThatThrownBy(() -> cut.create(input))
-					.isInstanceOf(ApiOperationException.class)
-					.extracting("status")
-					.isEqualTo(BAD_REQUEST);
+			final var response = cut.create(input);
 
-			verifyNoInteractions(service, mapper);
-		}
-
-		@ParameterizedTest(name = "authServerUrl = ''{0}''")
-		@ValueSource(strings = {"nicht eine URI", "https://ungueltig .de"})
-		@DisplayName("BeanValidation | BAD_REQUEST wenn authServerUrl keine gueltige URI ist")
-		void createValidationTokenUrlUngueltig(final String ungueltigeUrl) {
-			final var input = validCreateCredential();
-			input.tokenUrl = ungueltigeUrl;
-
-			assertThatThrownBy(() -> cut.create(input))
-					.isInstanceOf(ApiOperationException.class)
-					.extracting("status")
-					.isEqualTo(BAD_REQUEST);
-
-			verifyNoInteractions(service, mapper);
+			assertThat(response.getStatus()).isEqualTo(CREATED.getStatusCode());
 		}
 	}
 
@@ -283,8 +267,6 @@ class OAuthCredentialControllerTest {
 		final var input = new OAuthCreateCredential();
 		input.clientId = "client-id";
 		input.clientSecret = "client-secret";
-		input.tokenUrl = "https://auth.example.com/token";
-		input.requestedScope = "scope";
 		input.domain = "IT_NRW";
 		return input;
 	}
@@ -297,15 +279,13 @@ class OAuthCredentialControllerTest {
 	}
 
 	private static Credentials buildCredentials(final OAuthDomain domain) {
-		return new Credentials("client-id", "client-secret", URI.create("https://auth.example.com/token"), "scope", domain);
+		return new Credentials("client-id", "client-secret", domain);
 	}
 
 	private static OAuthCredentials buildApiCredentials() {
 		final var credentials = new OAuthCredentials();
 		credentials.clientId = "client-id";
 		credentials.clientSecret = "*******";
-		credentials.tokenUrl = "https://auth.example.com/token";
-		credentials.requestedScope = "scope";
 		credentials.domain = "IT_NRW";
 		return credentials;
 	}
