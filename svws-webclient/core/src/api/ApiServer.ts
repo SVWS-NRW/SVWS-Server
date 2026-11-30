@@ -3715,7 +3715,9 @@ export class ApiServer extends BaseApi {
 	 * Patched die Fachklasse mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Fachklasse
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: FachklasseEintrag
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -3725,13 +3727,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<FachklasseEintrag>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Fachklasse
 	 */
-	public async patchFachklasse(data: Partial<FachklasseEintrag>, schema: string, id: number): Promise<void> {
+	public async patchFachklasse(data: Partial<FachklasseEintrag>, schema: string, id: number): Promise<FachklasseEintrag> {
 		const path = "/db/{schema}/fachklassen/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = FachklasseEintrag.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return FachklasseEintrag.transpilerFromJSON(text);
 	}
 
 
@@ -8961,7 +8967,9 @@ export class ApiServer extends BaseApi {
 	 * Patched die Haltestelle mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Haltestelle
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Haltestelle
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -8971,13 +8979,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Haltestelle>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Haltestelle
 	 */
-	public async patchHaltestelle(data: Partial<Haltestelle>, schema: string, id: number): Promise<void> {
+	public async patchHaltestelle(data: Partial<Haltestelle>, schema: string, id: number): Promise<Haltestelle> {
 		const path = "/db/{schema}/haltestellen/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Haltestelle.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Haltestelle.transpilerFromJSON(text);
 	}
 
 
@@ -9105,7 +9117,9 @@ export class ApiServer extends BaseApi {
 	 * Passt den Jahrgang mit der angebenen ID an. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Jahrgangsdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierten Jahrgangsdaten
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: JahrgangsDaten
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -9114,13 +9128,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<JahrgangsDaten>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierten Jahrgangsdaten
 	 */
-	public async patchJahrgang(data: Partial<JahrgangsDaten>, schema: string, id: number): Promise<void> {
+	public async patchJahrgang(data: Partial<JahrgangsDaten>, schema: string, id: number): Promise<JahrgangsDaten> {
 		const path = "/db/{schema}/jahrgaenge/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = JahrgangsDaten.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return JahrgangsDaten.transpilerFromJSON(text);
 	}
 
 
@@ -12571,7 +12589,9 @@ export class ApiServer extends BaseApi {
 	 * Patched das Merkmal mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Das aktualisierte Merkmal
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Merkmal
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -12581,13 +12601,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Merkmal>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Das aktualisierte Merkmal
 	 */
-	public async patchMerkmal(data: Partial<Merkmal>, schema: string, id: number): Promise<void> {
+	public async patchMerkmal(data: Partial<Merkmal>, schema: string, id: number): Promise<Merkmal> {
 		const path = "/db/{schema}/merkmale/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Merkmal.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Merkmal.transpilerFromJSON(text);
 	}
 
 
@@ -12982,7 +13006,9 @@ export class ApiServer extends BaseApi {
 	 * Patched den Ort mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Der aktualisierte Ort
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OrtKatalogEintrag
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -12992,13 +13018,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<OrtKatalogEintrag>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der aktualisierte Ort
 	 */
-	public async patchOrt(data: Partial<OrtKatalogEintrag>, schema: string, id: number): Promise<void> {
+	public async patchOrt(data: Partial<OrtKatalogEintrag>, schema: string, id: number): Promise<OrtKatalogEintrag> {
 		const path = "/db/{schema}/orte/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = OrtKatalogEintrag.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return OrtKatalogEintrag.transpilerFromJSON(text);
 	}
 
 
@@ -13098,7 +13128,9 @@ export class ApiServer extends BaseApi {
 	 * Patched den Ortsteil mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Der aktualisierte Ortsteil
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OrtsteilKatalogEintrag
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -13108,13 +13140,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<OrtsteilKatalogEintrag>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der aktualisierte Ortsteil
 	 */
-	public async patchOrtsteil(data: Partial<OrtsteilKatalogEintrag>, schema: string, id: number): Promise<void> {
+	public async patchOrtsteil(data: Partial<OrtsteilKatalogEintrag>, schema: string, id: number): Promise<OrtsteilKatalogEintrag> {
 		const path = "/db/{schema}/ortsteile/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = OrtsteilKatalogEintrag.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return OrtsteilKatalogEintrag.transpilerFromJSON(text);
 	}
 
 
@@ -13646,7 +13682,9 @@ export class ApiServer extends BaseApi {
 	 * Passt die Fahrschülerart zu der angegebenen ID an und speichert das Ergebnis in der Datenbank. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Fahrschülerarten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Fahrschülerart
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Fahrschuelerart
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Fahrschülerarten zu ändern.
 	 *   Code 404: Keine Fahrschülerart mit der angegebenen ID gefunden
@@ -13656,13 +13694,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Fahrschuelerart>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Fahrschülerart
 	 */
-	public async patchFahrschuelerart(data: Partial<Fahrschuelerart>, schema: string, id: number): Promise<void> {
+	public async patchFahrschuelerart(data: Partial<Fahrschuelerart>, schema: string, id: number): Promise<Fahrschuelerart> {
 		const path = "/db/{schema}/schueler/{id : \\d+}/fahrschuelerarten"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Fahrschuelerart.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Fahrschuelerart.transpilerFromJSON(text);
 	}
 
 
@@ -16864,7 +16906,9 @@ export class ApiServer extends BaseApi {
 	 * Passt die Konfiguration der Ankreuzkompetenzen an.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Konfiguration besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Konfiguration der Ankreuzkompetenzen
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: AnkreuzkompetenzKonfiguration
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
@@ -16872,12 +16916,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @param {Partial<AnkreuzkompetenzKonfiguration>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die aktualisierte Konfiguration der Ankreuzkompetenzen
 	 */
-	public async patchAnkreuzkompetenzenKonfiguration(data: Partial<AnkreuzkompetenzKonfiguration>, schema: string): Promise<void> {
+	public async patchAnkreuzkompetenzenKonfiguration(data: Partial<AnkreuzkompetenzKonfiguration>, schema: string): Promise<AnkreuzkompetenzKonfiguration> {
 		const path = "/db/{schema}/schule/ankreuzkompetenzen/config"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = AnkreuzkompetenzKonfiguration.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return AnkreuzkompetenzKonfiguration.transpilerFromJSON(text);
 	}
 
 
@@ -17599,7 +17647,9 @@ export class ApiServer extends BaseApi {
 	 * Passt die Einwilligungsart-Stammdaten zu der angegebenen ID an und speichert das Ergebnis in der Datenbank. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Daten der Einwilligungsart besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich in die Einwilligungsart-Daten integriert.
+	 *   Code 200: Die aktualisierte Einwilligungsart
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Einwilligungsart
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Einwilligungsart-Daten zu ändern.
 	 *   Code 404: Keine Einwilligungsart mit der angegebenen ID gefunden
@@ -17609,13 +17659,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Einwilligungsart>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Einwilligungsart
 	 */
-	public async patchEinwilligungsart(data: Partial<Einwilligungsart>, schema: string, id: number): Promise<void> {
+	public async patchEinwilligungsart(data: Partial<Einwilligungsart>, schema: string, id: number): Promise<Einwilligungsart> {
 		const path = "/db/{schema}/schule/einwilligungsarten/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Einwilligungsart.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Einwilligungsart.transpilerFromJSON(text);
 	}
 
 
@@ -18247,7 +18301,9 @@ export class ApiServer extends BaseApi {
 	 * Passt die Lernplattform-Stammdaten zu der angegebenen ID an und speichert das Ergebnis in der Datenbank. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Daten der Lernplattform besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich in die Lernplattform-Daten integriert.
+	 *   Code 200: Die aktualisierte Lernplattform
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Lernplattform
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lernplattform-Daten zu ändern.
 	 *   Code 404: Keine Lernplattform mit der angegebenen ID gefunden
@@ -18257,13 +18313,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Lernplattform>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Lernplattform
 	 */
-	public async patchLernplattform(data: Partial<Lernplattform>, schema: string, id: number): Promise<void> {
+	public async patchLernplattform(data: Partial<Lernplattform>, schema: string, id: number): Promise<Lernplattform> {
 		const path = "/db/{schema}/schule/lernplattformen/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Lernplattform.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Lernplattform.transpilerFromJSON(text);
 	}
 
 
@@ -18497,8 +18557,9 @@ export class ApiServer extends BaseApi {
 	 * Aktualisiert das Base64-kodierte Bild sowie die zugehörigen Daten des Logos mit der angegebenen ID. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schuldaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Das aktualisierte Logo
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Logo
 	 *   Code 400: Die Anfrage enthält ungültige oder fehlende Daten.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schuldaten zu ändern.
 	 *   Code 404: Kein Logo mit der angegebenen ID gefunden.
@@ -18506,13 +18567,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Logo>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Das aktualisierte Logo
 	 */
-	public async patchLogo(data: Partial<Logo>, schema: string, id: number): Promise<void> {
+	public async patchLogo(data: Partial<Logo>, schema: string, id: number): Promise<Logo> {
 		const path = "/db/{schema}/schule/logoverwaltung/logos/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Logo.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Logo.transpilerFromJSON(text);
 	}
 
 
@@ -22752,20 +22817,26 @@ export class ApiServer extends BaseApi {
 	 * Patched eine vorhandene TeilLeistungsart anhand der übergebenen ID.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Teilleistungsart
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Teilleistungsart
 	 *   Code 403: Der SVWS-Benutzer besitzt nicht die benötigten Berechtigungen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff).
 	 *
 	 * @param {Partial<Teilleistungsart>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Teilleistungsart
 	 */
-	public async patchTeilleistungsart(data: Partial<Teilleistungsart>, schema: string, id: number): Promise<void> {
+	public async patchTeilleistungsart(data: Partial<Teilleistungsart>, schema: string, id: number): Promise<Teilleistungsart> {
 		const path = "/db/{schema}/teilleistungsarten/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Teilleistungsart.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Teilleistungsart.transpilerFromJSON(text);
 	}
 
 

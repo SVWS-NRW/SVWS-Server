@@ -87,7 +87,8 @@ public class APIAnkreuzkompetenzen {
 	@Operation(summary = "Passt die Konfiguration der Ankreuzkompetenzen an.",
 			description = "Passt die Konfiguration der Ankreuzkompetenzen an."
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Konfiguration besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte Konfiguration der Ankreuzkompetenzen",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AnkreuzkompetenzKonfiguration.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"

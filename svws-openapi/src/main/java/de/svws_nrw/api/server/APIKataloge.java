@@ -141,7 +141,8 @@ public class APIKataloge {
 	@Path("/orte/{id : \\d+}")
 	@Operation(summary = "Patched den Ort mit der angegebenen ID",
 			description = "Patched den Ort mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "204", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Der aktualisierte Ort",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrtKatalogEintrag.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
@@ -251,7 +252,8 @@ public class APIKataloge {
 	@Path("/ortsteile/{id : \\d+}")
 	@Operation(summary = "Patched den Ortsteil mit der angegebenen ID.",
 			description = "Patched den Ortsteil mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Der aktualisierte Ortsteil",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrtsteilKatalogEintrag.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
@@ -466,7 +468,8 @@ public class APIKataloge {
 	@Path("/merkmale/{id : \\d+}")
 	@Operation(summary = "Patched das Merkmal mit der angegebenen ID.",
 			description = "Patched das Merkmal mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Das aktualisierte Merkmal",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Merkmal.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
@@ -810,7 +813,8 @@ public class APIKataloge {
 	@Path("/haltestellen/{id : \\d+}")
 	@Operation(summary = "Patched die Haltestelle mit der angegebenen ID.",
 			description = "Patched die Haltestelle mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte Haltestelle",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Haltestelle.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
@@ -1186,7 +1190,8 @@ public class APIKataloge {
 	@Path("/teilleistungsarten/{id : \\d+}")
 	@Operation(summary = "Patched eine TeilLeistungsart.",
 			description = "Patched eine vorhandene TeilLeistungsart anhand der übergebenen ID.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte Teilleistungsart",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Teilleistungsart.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer besitzt nicht die benötigten Berechtigungen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff).")
 	public Response patchTeilleistungsart(@PathParam("schema") final String schema, @PathParam("id") final long id,
@@ -1267,7 +1272,8 @@ public class APIKataloge {
 	@Path("/fachklassen/{id : \\d+}")
 	@Operation(summary = "Patched die Fachklasse mit der angegebenen ID.",
 			description = "Patched die Fachklasse mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte Fachklasse",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = FachklasseEintrag.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")

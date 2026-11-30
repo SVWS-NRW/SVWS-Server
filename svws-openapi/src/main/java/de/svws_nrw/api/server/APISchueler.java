@@ -2010,7 +2010,8 @@ public class APISchueler {
 	@Operation(summary = "Patched Fahrschülerart.",
 			description = "Passt die Fahrschülerart zu der angegebenen ID an und speichert das Ergebnis in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Fahrschülerarten besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte Fahrschülerart",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Fahrschuelerart.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Fahrschülerarten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine Fahrschülerart mit der angegebenen ID gefunden")
