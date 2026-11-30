@@ -551,49 +551,21 @@ class UvDatensatzGymnasium2 {
 		// Manager erzeugen und alle Objekte hinzufügen
 		final UvManager man = UvDatensatz.erzeugeUvManager(listJahrgaenge, listFachDaten);
 		man.planungsabschnittAdd(UvDatensatz.erzeugePlanungsabschnitt(pl, GUELTIG_VON, null));
-		for (final UvFach fach : listUvFach) {
-			man.fachAdd(fach);
-		}
-		for (final UvKlasse klasse : listKlassen) {
-			man.klasseAdd(klasse);
-		}
-		for (final UvLehrer lehrer : listLehrer) {
-			man.lehrerAdd(lehrer);
-		}
-		for (final UvLehrerPflichtstundensoll soll : listSoll) {
-			man.lehrerPflichtstundensollAdd(soll);
-		}
-		for (final UvPlanungsabschnittLehrer pal : listPlanungsabschnittLehrer) {
-			man.planungsabschnittLehrerAdd(pal);
-		}
-		for (final LehrerUnterrichtsfach uf : listUnterrichtsfach) {
-			man.lehrerUnterrichtsfachAdd(uf);
-		}
-		for (final UvSchuelergruppe gruppe : listSchuelergruppen) {
-			man.schuelergruppeAdd(gruppe);
-		}
-		for (final UvPlanungsabschnittSchueler schueler : listSchueler) {
-			man.planungsabschnittSchuelerAdd(schueler);
-		}
-		for (final UvSchuelergruppeSchueler zuordnung : listGruppeSchueler) {
-			man.schuelergruppeSchuelerAdd(zuordnung);
-		}
-		for (final UvKurs kurs : listKurse) {
-			man.kursAdd(kurs);
-		}
-		for (final UvLerngruppe lg : listLerngruppen) {
-			man.lerngruppeAdd(lg);
-		}
-		for (final UvSchiene schiene : listSchienen) {
-			man.schieneAdd(schiene);
-		}
-		for (final UvLerngruppenSchiene zuordnung : listLerngruppenSchienen) {
-			man.lerngruppenSchieneAdd(zuordnung);
-		}
+		man.fachAddAll(listUvFach);
+		man.klasseAddAll(listKlassen);
+		man.lehrerAddAll(listLehrer);
+		man.lehrerPflichtstundensollAddAll(listSoll);
+		man.planungsabschnittLehrerAddAll(listPlanungsabschnittLehrer);
+		man.lehrerUnterrichtsfachAddAll(listUnterrichtsfach);
+		man.schuelergruppeAddAll(listSchuelergruppen);
+		man.planungsabschnittSchuelerAddAll(listSchueler);
+		man.schuelergruppeSchuelerAddAll(listGruppeSchueler);
+		man.kursAddAll(listKurse);
+		man.lerngruppeAddAll(listLerngruppen);
+		man.schieneAddAll(listSchienen);
+		man.lerngruppenSchieneAddAll(listLerngruppenSchienen);
 		man.zeitrasterAdd(zeitraster);
-		for (final UvZeitrasterEintrag eintrag : listZeitrasterEintraege) {
-			man.zeitrasterEintragAdd(eintrag);
-		}
+		man.zeitrasterEintragAddAll(listZeitrasterEintraege);
 		man.planungsabschnittZeitrasterAdd(planungsabschnittZeitraster);
 		return man;
 	}
