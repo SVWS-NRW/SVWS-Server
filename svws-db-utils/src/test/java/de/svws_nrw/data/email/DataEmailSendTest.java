@@ -125,9 +125,36 @@ class DataEmailSendTest {
 		assertBadRequest(() -> data.send(null), "Für den E-Mail-Versand wurden keine Daten übergeben.");
 		request.subject = " ";
 		assertBadRequest(() -> data.send(request), "Für die E-Mail fehlt der Betreff oder der Text. Beide sind anzugeben.");
-		assertBadRequest(() -> data.send("Betreff", "Text", List.of(recipient("x@smail.de")), new ArrayList<>(), true),
-				"Für den E-Mail-Versand wurde keine gültige Empfängeradresse übergeben.");
+		assertBadRequest(() -> data.send("Betreff", " ", List.of(recipient("a@schule.de")), new ArrayList<>(), true),
+				"Für die E-Mail fehlt der Betreff oder der Text. Beide sind anzugeben.");
 		verifyNoInteractions(conn);
+	}
+
+	@Test
+	@DisplayName("send: ohne gültigen Empfänger reiht der Versand mit eigenen Anhängen je Empfänger einen Job ohne Versand ein, dessen Log die übersprungenen Empfänger nennt")
+	void sendOhneGueltigenEmpfaengerReihtJobEin() throws Exception {
+		when(conn.getDBSchema()).thenReturn(SCHEMA);
+		when(conn.getUser()).thenReturn(user);
+		when(user.getId()).thenReturn(1L);
+		when(conn.queryByKey(DTOBenutzerMail.class, 1L)).thenReturn(new DTOBenutzerMail(1L, "absender@schule.de", "Absender"));
+		final MailSmtpSession session = mock(MailSmtpSession.class);
+		final Response response;
+		try (MockedStatic<DataEmailJobs> jobs = mockStatic(DataEmailJobs.class)) {
+			jobs.when(() -> DataEmailJobs.createDefaultJobContext(conn)).thenReturn(new EmailJobContext(session));
+			response = data.send("Betreff", "Text", List.of(recipient("x@smail.de", jobAttachment("a1.pdf"))), new ArrayList<>(), true);
+		}
+
+		assertThat(response.getStatus()).isEqualTo(Response.Status.ACCEPTED.getStatusCode());
+		final SimpleOperationResponse entity = (SimpleOperationResponse) response.getEntity();
+		assertThat(entity.log).contains("- Die E-Mail an x@smail.de wird nicht versendet, da die Domain als unzulässig markiert ist.");
+		final EmailJob job = EmailJobManagerFactory.getInstance().getManager(SCHEMA, 1L).getJob(entity.id);
+		assertThat(job.getRecipients()).isEmpty();
+		final long ende = System.currentTimeMillis() + 5000;
+		while (((job.getStatus() == EmailJobStatus.QUEUED) || (job.getStatus() == EmailJobStatus.SENDING)) && (System.currentTimeMillis() < ende)) {
+			Thread.sleep(20);
+		}
+		assertThat(job.getStatus()).isEqualTo(EmailJobStatus.FAILED);
+		verifyNoInteractions(session);
 	}
 
 	@Test
@@ -190,7 +217,7 @@ class DataEmailSendTest {
 
 	@Test
 	@DisplayName("mergeRecipients: gültige Empfänger bleiben in Reihenfolge, gleiche Adressen werden zusammengefasst, die übrigen vermerkt")
-	void mergeRecipients() throws ApiOperationException {
+	void mergeRecipients() {
 		final EmailJobAttachment a1 = jobAttachment("a1.pdf");
 		final EmailJobAttachment a2 = jobAttachment("a2.pdf");
 		final EmailJobAttachment a3 = jobAttachment("a3.pdf");
@@ -210,13 +237,12 @@ class DataEmailSendTest {
 	}
 
 	@Test
-	@DisplayName("mergeRecipients: ohne gültigen Empfänger scheitert der Versand")
+	@DisplayName("mergeRecipients: ohne gültigen Empfänger ist das Ergebnis leer, die übersprungenen Adressen sind vermerkt")
 	void mergeRecipientsOhneGueltigeAdresse() {
 		final List<String> skipped = new ArrayList<>();
-		assertBadRequest(() -> DataEmailSend.mergeRecipients(List.of(recipient("x@lmail.de")), skipped),
-				"Für den E-Mail-Versand wurde keine gültige Empfängeradresse übergeben.");
-		assertBadRequest(() -> DataEmailSend.mergeRecipients(List.of(), skipped),
-				"Für den E-Mail-Versand wurde keine gültige Empfängeradresse übergeben.");
+		assertThat(DataEmailSend.mergeRecipients(List.of(recipient("x@lmail.de")), skipped)).isEmpty();
+		assertThat(skipped).containsExactly("- Die E-Mail an x@lmail.de wird nicht versendet, da die Domain als unzulässig markiert ist.");
+		assertThat(DataEmailSend.mergeRecipients(List.of(), skipped)).isEmpty();
 	}
 
 	@Test
@@ -270,6 +296,39 @@ class DataEmailSendTest {
 			assertThat(DataEmailSend.decodedLength(kodiert.replaceAll("\\s", ""))).as("Länge %d ohne Leerraum", laenge).isEqualTo(laenge);
 		}
 		assertThat(DataEmailSend.decodedLength("AAAA" + "=".repeat(100))).isEqualTo(76);
+	}
+
+	@Test
+	@DisplayName("cleanFilename: kürzt Namen über 255 Bytes in UTF-8 zwischen ganzen Zeichen und erhält die Endung")
+	void cleanFilenameKuerzt() {
+		final String kurz = "Zeugnis Müller.pdf";
+		assertThat(DataEmailSend.cleanFilename(kurz)).isEqualTo(kurz);
+		final String genau = "a" + "ä".repeat(125) + ".pdf";
+		assertThat(DataEmailSend.cleanFilename(genau)).isEqualTo(genau);
+		for (final String lang : List.of("ä".repeat(200) + ".pdf", "€".repeat(100) + ".pdf", "a" + "\uD83D\uDE00".repeat(100) + ".pdf", "ab ".repeat(100) + ".pdf")) {
+			final String gekuerzt = DataEmailSend.cleanFilename(lang);
+			assertThat(gekuerzt.getBytes(StandardCharsets.UTF_8).length).as(lang).isBetween(250, DataEmailSend.MAX_FILENAME_LENGTH);
+			assertThat(gekuerzt).as(lang).endsWith(".pdf").doesNotContain(" .pdf");
+			assertThat(lang).startsWith(gekuerzt.substring(0, gekuerzt.length() - 4));
+		}
+		assertThat(DataEmailSend.cleanFilename("x".repeat(300)).getBytes(StandardCharsets.UTF_8)).hasSize(DataEmailSend.MAX_FILENAME_LENGTH);
+	}
+
+	@Test
+	@DisplayName("cleanFilename: ersetzt Pfadangaben, Steuer- und Formatzeichen durch einen Unterstrich, sodass die Prüfung der Anhänge den Namen annimmt")
+	void cleanFilenameErsetzt() throws ApiOperationException {
+		final String pdf = base64("%PDF-1.7\n%Inhalt\n");
+		final Map<String, String> erwartet = Map.of(
+				"Q1/Mathematik.pdf", "Q1_Mathematik.pdf",
+				"Kurs D-GK\\2.pdf", "Kurs D-GK_2.pdf",
+				"Rechnung\u202Efdp.pdf", "Rechnung_fdp.pdf",
+				"a\u0000b\r\nc.pdf", "a_b__c.pdf",
+				"../../etc/a.pdf", ".._.._etc_a.pdf");
+		for (final Map.Entry<String, String> e : erwartet.entrySet()) {
+			final String bereinigt = DataEmailSend.cleanFilename(e.getKey());
+			assertThat(bereinigt).isEqualTo(e.getValue());
+			assertThat(DataEmailSend.createAttachments(List.of(attachment(bereinigt, pdf)))).extracting(a -> a.filename).containsExactly(bereinigt);
+		}
 	}
 
 	@Test

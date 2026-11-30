@@ -193,8 +193,9 @@ public final class ReportingFactory {
 				}
 				case ReportingAusgabeformat.EMAIL -> {
 					this.logger.logLn(LogLevel.DEBUG, 4, "EMAIL als Ausgabeformat für die Report-Generierung gewählt.");
-					final PdfFactory pdfFactory = erzeugePdfFactory();
 					final EmailFactory emailFactory = new EmailFactory(reportingContext);
+					emailFactory.pruefeVersandMoeglich();
+					final PdfFactory pdfFactory = erzeugePdfFactory();
 					reportResponse = erzeugeResponse(() -> emailFactory.sendEmails(pdfFactory));
 				}
 				// getByID liefert für unbekannte IDs UNDEFINED; dieser Wert und alle aktuellen Ausgabeformate sind bereits behandelt. Der Zweig sichert

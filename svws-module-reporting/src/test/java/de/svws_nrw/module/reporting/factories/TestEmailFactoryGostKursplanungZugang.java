@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,14 +16,11 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
-import de.svws_nrw.base.email.EmailJobContext;
-import de.svws_nrw.base.email.EmailJobManager;
-import de.svws_nrw.base.email.EmailJobManagerFactory;
 import de.svws_nrw.core.data.reporting.ReportingParameter;
 import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.core.types.reporting.ReportingEMailEmpfaengerTyp;
+import de.svws_nrw.data.email.DataEmailSend;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.module.reporting.builders.ReportBuilderPdf;
 import de.svws_nrw.module.reporting.parameter.ReportingParameterTypisiert;
@@ -54,8 +49,8 @@ class TestEmailFactoryGostKursplanungZugang {
 	/** Die Factory, deren Versand geprüft wird. */
 	private EmailFactory emailFactory;
 
-	/** Der gemockte Job-Manager, der den Versand einreihen würde. */
-	private EmailJobManager jobManager;
+	/** Der gemockte E-Mail-Versand des Cores, der den Job einreihen würde. */
+	private DataEmailSend emailVersand;
 
 
 	@BeforeEach
@@ -73,16 +68,15 @@ class TestEmailFactoryGostKursplanungZugang {
 
 		final ProxyReportingBenutzer benutzer = mock(ProxyReportingBenutzer.class);
 		when(benutzer.id()).thenReturn(1L);
-		when(benutzer.emailSmtpAdresse()).thenReturn("absender@beispiel-schule.de");
 		when(reportingContext.benutzer()).thenReturn(benutzer);
 
+		emailVersand = mock(DataEmailSend.class);
 		final ReportingRepositorySchule repositorySchule = mock(ReportingRepositorySchule.class);
-		when(repositorySchule.defaultEmailJobContext()).thenReturn(mock(EmailJobContext.class));
+		when(repositorySchule.emailVersand()).thenReturn(emailVersand);
 		when(reportingContext.repositorySchule()).thenReturn(repositorySchule);
 
 		when(reportingContext.repositoryGostKursplanung()).thenReturn(new ReportingRepositoryGostKursplanung(reportingContext));
 
-		jobManager = mock(EmailJobManager.class);
 		emailFactory = new EmailFactory(reportingContext);
 	}
 
@@ -102,23 +96,18 @@ class TestEmailFactoryGostKursplanungZugang {
 	}
 
 	/**
-	 * Führt den Versand mit ersetztem Job-Manager aus.
+	 * Führt den Versand mit ersetztem E-Mail-Versand des Cores aus.
 	 *
 	 * @throws ApiOperationException Wenn der Versand abbricht.
 	 */
-	private void versendeMitErsetztemJobManager() throws ApiOperationException {
-		final EmailJobManagerFactory managerFactory = mock(EmailJobManagerFactory.class);
-		when(managerFactory.getManager(anyString(), anyLong())).thenReturn(jobManager);
-		try (MockedStatic<EmailJobManagerFactory> statisch = mockStatic(EmailJobManagerFactory.class)) {
-			statisch.when(EmailJobManagerFactory::getInstance).thenReturn(managerFactory);
-			emailFactory.sendEmails(pdfFactoryMitEmpfaengergruppe());
-		}
+	private void versendeMitErsetztemVersand() throws ApiOperationException {
+		emailFactory.sendEmails(pdfFactoryMitEmpfaengergruppe());
 	}
 
 
 	@Test
 	void testDerVersandAnKurslehrerOhneAusgewaehltesBlockungsergebnisBrichtMitBadRequestAb() {
-		final ApiOperationException aoe = assertThrows(ApiOperationException.class, this::versendeMitErsetztemJobManager);
+		final ApiOperationException aoe = assertThrows(ApiOperationException.class, this::versendeMitErsetztemVersand);
 
 		assertEquals(Status.BAD_REQUEST, aoe.getStatus(), "Eine fehlende Auswahl ist eine fehlerhafte Anfrage und kein Serverfehler.");
 		assertTrue(aoe.getMessage().contains("Blockungsergebnis"),
@@ -129,9 +118,9 @@ class TestEmailFactoryGostKursplanungZugang {
 	@Test
 	void testDerAbbruchGeschiehtVorDemEinreihenDesJobs() {
 		// Ein eingereihter Auftrag versendete an die Empfänger, die vor dem Abbruch zusammengekommen sind.
-		assertThrows(ApiOperationException.class, this::versendeMitErsetztemJobManager);
+		assertThrows(ApiOperationException.class, this::versendeMitErsetztemVersand);
 
-		verify(jobManager, never()).enqueue(any());
+		verify(emailVersand, never()).send(any(), any(), any(), any(), anyBoolean());
 	}
 
 }

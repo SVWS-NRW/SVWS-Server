@@ -155,6 +155,10 @@ export class ReportingStateImpl extends StateManager<ReportingReactiveState> imp
 			&& this.istServerModeZulaessig(vorlage);
 	}
 
+	public istEmailVersandErlaubt(): boolean {
+		return benutzerStateImpl.benutzerHatKompetenz(BenutzerKompetenz.EMAIL_VERSAND_REPORTING);
+	}
+
 	public istParameterSichtbar(gruppe: ReportingReportvorlageParameterGruppe, vp: ReportingReportvorlageParameter): boolean {
 		return this.istSichtbar(gruppe) && this.istSichtbar(vp);
 	}

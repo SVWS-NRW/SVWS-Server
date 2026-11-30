@@ -147,13 +147,18 @@ public class APIReporting {
 	@Operation(summary = "Erstellt einen Report als PDF-Datei gemäß den übergebenen Daten und versendet ihn per E-Mail.",
 			description = "Erstellt den angeforderten Report gemäß den in den Reporting-Parametern angegebenen Daten und Einstellungen und versendet ihn als PDF-Datei per E-Mail. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen eines Reports besitzt. "
+					+ "Für den Versand braucht er zusätzlich die Berechtigung zum Versand von E-Mails im Rahmen des Druckens. "
 					+ "Weitergehende Berechtigungen werden im Vorfeld der Reporterstellung überprüft.")
-	@ApiResponse(responseCode = "200", description = "Der Report mit den übergebenen Daten wurde erfolgreich erstellt und als E-Mail versendet.",
+	@ApiResponse(responseCode = "200", description = "Die Auswahl enthält keinen Datensatz. Es wurde kein Versand-Job gestartet.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+	@ApiResponse(responseCode = "202", description = "Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Die übergebenen Parameter sind fehlerhaft.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen oder per E-Mail zu versenden.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu den übergebenen Daten gefunden.")
+	@ApiResponse(responseCode = "429", description = "Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unbekannter Fehler aufgetreten.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
 	public Response emailReport(@PathParam("schema") final String schema,

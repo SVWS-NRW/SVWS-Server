@@ -13254,17 +13254,23 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode emailReport für den Zugriff auf die URL https://{hostname}/db/{schema}/reporting/email
 	 *
-	 * Erstellt den angeforderten Report gemäß den in den Reporting-Parametern angegebenen Daten und Einstellungen und versendet ihn als PDF-Datei per E-Mail. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen eines Reports besitzt. Weitergehende Berechtigungen werden im Vorfeld der Reporterstellung überprüft.
+	 * Erstellt den angeforderten Report gemäß den in den Reporting-Parametern angegebenen Daten und Einstellungen und versendet ihn als PDF-Datei per E-Mail. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen eines Reports besitzt. Für den Versand braucht er zusätzlich die Berechtigung zum Versand von E-Mails im Rahmen des Druckens. Weitergehende Berechtigungen werden im Vorfeld der Reporterstellung überprüft.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Report mit den übergebenen Daten wurde erfolgreich erstellt und als E-Mail versendet.
+	 *   Code 200: Die Auswahl enthält keinen Datensatz. Es wurde kein Versand-Job gestartet.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *   Code 202: Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *   Code 400: Die übergebenen Parameter sind fehlerhaft.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SimpleOperationResponse
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen oder per E-Mail zu versenden.
 	 *   Code 404: Kein Eintrag zu den übergebenen Daten gefunden.
+	 *   Code 429: Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *   Code 500: Es ist ein unbekannter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SimpleOperationResponse
@@ -13272,7 +13278,7 @@ export class ApiServer extends BaseApi {
 	 * @param {ReportingParameter} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
-	 * @returns Der Report mit den übergebenen Daten wurde erfolgreich erstellt und als E-Mail versendet.
+	 * @returns Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.
 	 */
 	public async emailReport(data: ReportingParameter, schema: string): Promise<SimpleOperationResponse> {
 		const path = "/db/{schema}/reporting/email"

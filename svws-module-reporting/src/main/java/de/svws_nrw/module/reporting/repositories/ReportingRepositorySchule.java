@@ -9,10 +9,9 @@ import java.util.Map;
 import de.svws_nrw.asd.data.schule.SchuleStammdaten;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.types.schule.Schulform;
-import de.svws_nrw.base.email.EmailJobContext;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.core.types.reporting.ReportingBildDefinition;
-import de.svws_nrw.data.email.DataEmailJobs;
+import de.svws_nrw.data.email.DataEmailSend;
 import de.svws_nrw.data.schule.DataSchuleStammdaten;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schule.logoverwaltung.LogoverwaltungMapper;
@@ -306,20 +305,16 @@ public class ReportingRepositorySchule {
 		return istSchuleMitGost;
 	}
 
-	// ##### Schul-/Schema-weite E-Mail-Konfiguration #####
+	// ##### E-Mail-Versand #####
 
 	/**
-	 * Gibt einen neuen, schemaweit gültigen Default-{@link EmailJobContext} der Schule zurück (SMTP-Konfiguration
-	 * etc.), welcher als Snapshot beim Erzeugen eines {@link de.svws_nrw.base.email.EmailJob} verwendet wird.
-	 * Die Daten werden bei jedem Aufruf frisch aus der Datenbank gelesen, sodass jeder E-Mail-Job seinen eigenen,
-	 * unabhängigen Kontext erhält.
+	 * Gibt den E-Mail-Versand des Cores für die Datenbankverbindung dieses Reports zurück. Er prüft Absender und SMTP-Zugang und reiht den
+	 * Versand als Job ein. Der Zugriff läuft über das Repository, weil die Datenbankverbindung außerhalb der Repositories nicht sichtbar ist.
 	 *
-	 * @return Der Default-Kontext für einen E-Mail-Job.
-	 *
-	 * @throws ApiOperationException Falls die Default-Konfiguration nicht ermittelt werden kann.
+	 * @return Der E-Mail-Versand für den angemeldeten Benutzer.
 	 */
-	public EmailJobContext defaultEmailJobContext() throws ApiOperationException {
-		return DataEmailJobs.createDefaultJobContext(this.reportingContext.conn());
+	public DataEmailSend emailVersand() {
+		return new DataEmailSend(this.reportingContext.conn());
 	}
 
 

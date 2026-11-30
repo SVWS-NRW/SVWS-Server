@@ -89,13 +89,14 @@ public final class DataEmailSend {
 
 
 	/**
-	 * Versendet einen Auftrag der API. Jede Adresse der Empfängerliste erhält dieselben Anhänge.
+	 * Versendet einen Auftrag der API. Jede Adresse der Empfängerliste erhält dieselben Anhänge. Ohne gültige Adresse scheitert der Auftrag,
+	 * weil der Aufrufer die Adressen selbst übergibt.
 	 *
 	 * @param request   der Auftrag mit Betreff, Text, Empfängern und Anhängen
 	 *
 	 * @return die Response mit der Job-ID (HTTP 202 Accepted)
 	 *
-	 * @throws ApiOperationException   bei einem fehlerhaften Auftrag, fehlender Absenderadresse oder fehlender SMTP-Konfiguration und mit
+	 * @throws ApiOperationException   bei einem fehlerhaften Auftrag, ohne gültige Adresse, ohne Absenderadresse oder SMTP-Konfiguration und mit
 	 *                                 TOO_MANY_REQUESTS, wenn bereits zu viele Jobs des Benutzers warten oder versendet werden
 	 */
 	public @NotNull Response send(final EmailSendRequest request) throws ApiOperationException {
@@ -117,25 +118,25 @@ public final class DataEmailSend {
 				}
 			}
 		}
-		// Empfänger und freie Job-Plätze werden vor den Anhängen geprüft, damit der Server die Anhänge nicht umsonst dekodiert. Verbindlich prüft
-		// erst das Einreihen die Grenze der aktiven Jobs.
+		// Empfänger und freie Job-Plätze werden vor den Anhängen geprüft, damit der Server die Anhänge nicht umsonst dekodiert.
 		final List<EmailJobRecipient> validRecipients = mergeRecipients(recipients, skipped);
-		final EmailJobManager manager = EmailJobManagerFactory.getInstance().getManagerByUser(conn.getDBSchema(), conn.getUser().getId());
-		if ((manager != null) && (manager.countActiveJobs() >= MAX_ACTIVE_JOBS)) {
-			throw tooManyActiveJobs();
+		if (validRecipients.isEmpty()) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Für den E-Mail-Versand wurde keine gültige Empfängeradresse übergeben.");
 		}
+		checkFreeJobSlot();
 		final List<EmailJobAttachment> attachments = createAttachments(request.attachments);
 		for (final EmailJobRecipient recipient : validRecipients) {
 			recipient.attachments.addAll(attachments);
 		}
-		return send(request.subject, request.text, validRecipients, skipped, false);
+		return enqueue(request.subject, request.text, validRecipients, skipped, false);
 	}
 
 
 	/**
-	 * Prüft die Empfänger und reiht den Versand als Job beim Job-Manager des Benutzers ein. Die Prüfungen laufen vor dem ersten Zugriff auf
-	 * Datenbank und Job-Manager, sodass ein fehlerhafter Auftrag ohne Nebenwirkung scheitert. Die Methode dient Aufrufern, bei denen jeder
-	 * Empfänger eigene Anhänge erhält. Die Grenze der aktiven Jobs zählt alle Jobs des Benutzers, weil sie den Speicher des Servers schützt.
+	 * Prüft die Empfänger und reiht den Versand als Job beim Job-Manager des Benutzers ein. Die Methode dient Aufrufern, bei denen jeder Empfänger
+	 * eigene Anhänge erhält. Ohne gültigen Empfänger entsteht ein Job ohne Versand, dessen Log die übersprungenen Empfänger nennt. Die Prüfungen
+	 * laufen vor dem ersten Zugriff auf Datenbank und Job-Manager, sodass ein fehlerhafter Auftrag ohne Nebenwirkung scheitert. Die Grenze der
+	 * aktiven Jobs gilt für alle Versandwege gemeinsam, weil sie den Speicher des Servers schützt.
 	 *
 	 * @param subject                            der Betreff der E-Mail
 	 * @param text                               der Text der E-Mail als reiner Text
@@ -145,13 +146,32 @@ public final class DataEmailSend {
 	 *
 	 * @return die Response mit der Job-ID (HTTP 202 Accepted)
 	 *
-	 * @throws ApiOperationException   bei fehlendem Betreff oder Text, ohne gültigen Empfänger, ohne Absenderadresse oder SMTP-Konfiguration und
-	 *                                 mit TOO_MANY_REQUESTS, wenn bereits zu viele Jobs des Benutzers warten oder versendet werden
+	 * @throws ApiOperationException   bei fehlendem Betreff oder Text, ohne Absenderadresse oder SMTP-Konfiguration und mit TOO_MANY_REQUESTS,
+	 *                                 wenn bereits zu viele Jobs des Benutzers warten oder versendet werden
 	 */
 	public @NotNull Response send(final String subject, final String text, final @NotNull Collection<EmailJobRecipient> recipients,
 			final @NotNull List<String> skipped, final boolean skipRecipientsWithoutAttachments) throws ApiOperationException {
 		checkSubjectAndText(subject, text);
-		final List<EmailJobRecipient> validRecipients = mergeRecipients(recipients, skipped);
+		return enqueue(subject, text, mergeRecipients(recipients, skipped), skipped, skipRecipientsWithoutAttachments);
+	}
+
+
+	/**
+	 * Reiht den Versand an die bereits bereinigten Empfänger als Job beim Job-Manager des Benutzers ein.
+	 *
+	 * @param subject                            der Betreff der E-Mail
+	 * @param text                               der Text der E-Mail als reiner Text
+	 * @param validRecipients                    die bereinigten Empfänger mit ihren Anhängen
+	 * @param skipped                            die Hinweise auf übersprungene Empfänger
+	 * @param skipRecipientsWithoutAttachments   gibt an, ob Empfänger ohne Anhang keine E-Mail erhalten
+	 *
+	 * @return die Response mit der Job-ID (HTTP 202 Accepted)
+	 *
+	 * @throws ApiOperationException   ohne Absenderadresse oder SMTP-Konfiguration und mit TOO_MANY_REQUESTS, wenn bereits zu viele Jobs des
+	 *                                 Benutzers warten oder versendet werden
+	 */
+	private @NotNull Response enqueue(final @NotNull String subject, final @NotNull String text, final @NotNull List<EmailJobRecipient> validRecipients,
+			final @NotNull List<String> skipped, final boolean skipRecipientsWithoutAttachments) throws ApiOperationException {
 		final String from = getSender();
 		final EmailJobContext context = DataEmailJobs.createDefaultJobContext(conn).withFilterMailsWithoutAttachments(skipRecipientsWithoutAttachments);
 
@@ -188,6 +208,20 @@ public final class DataEmailSend {
 
 
 	/**
+	 * Prüft vorab, ob der Benutzer noch einen freien Platz für einen Versand-Job hat. Wer einen Auftrag aufwendig vorbereitet, ruft die Methode
+	 * vorher auf. Verbindlich prüft erst das Einreihen, weil parallele Aufträge den Platz zwischendurch belegen können.
+	 *
+	 * @throws ApiOperationException   mit TOO_MANY_REQUESTS, wenn bereits zu viele Jobs des Benutzers warten oder versendet werden
+	 */
+	public void checkFreeJobSlot() throws ApiOperationException {
+		final EmailJobManager manager = EmailJobManagerFactory.getInstance().getManagerByUser(conn.getDBSchema(), conn.getUser().getId());
+		if ((manager != null) && (manager.countActiveJobs() >= MAX_ACTIVE_JOBS)) {
+			throw tooManyActiveJobs();
+		}
+	}
+
+
+	/**
 	 * Erzeugt die Meldung, dass bereits zu viele Jobs des Benutzers warten oder versendet werden.
 	 *
 	 * @return die Exception mit TOO_MANY_REQUESTS
@@ -199,14 +233,14 @@ public final class DataEmailSend {
 
 
 	/**
-	 * Prüft, ob Betreff und Text vorliegen und ihre Höchstlänge einhalten.
+	 * Prüft, ob Betreff und Text vorliegen und ihre Höchstlänge einhalten. Wer die Anhänge aufwendig erzeugt, ruft diese Methode vorher auf.
 	 *
 	 * @param subject   der Betreff
 	 * @param text      der Text
 	 *
 	 * @throws ApiOperationException   wenn Betreff oder Text leer oder zu lang sind
 	 */
-	static void checkSubjectAndText(final String subject, final String text) throws ApiOperationException {
+	public static void checkSubjectAndText(final String subject, final String text) throws ApiOperationException {
 		if ((subject == null) || cleanSubject(subject).isEmpty() || (text == null) || text.isBlank()) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Für die E-Mail fehlt der Betreff oder der Text. Beide sind anzugeben.");
 		}
@@ -327,6 +361,55 @@ public final class DataEmailSend {
 
 
 	/**
+	 * Macht aus einem Dateinamen einen zulässigen Namen für einen Anhang. Steuer- und Formatzeichen sowie Pfadangaben werden durch einen Unterstrich
+	 * ersetzt, ein zu langer Name wird unter Erhalt der Endung gekürzt. Wer Dateinamen aus Daten bildet und einen Anhang deshalb nicht ablehnen kann,
+	 * ruft diese Methode statt der Prüfung auf.
+	 *
+	 * @param name   der Dateiname
+	 *
+	 * @return der Dateiname ohne unzulässige Zeichen und mit höchstens 255 Bytes in UTF-8
+	 */
+	public static @NotNull String cleanFilename(final @NotNull String name) {
+		final StringBuilder cleaned = new StringBuilder(name.length());
+		name.codePoints().forEach(c -> cleaned.appendCodePoint((isControlOrFormat(c) || (c == '/') || (c == '\\')) ? '_' : c));
+		final String filename = cleaned.toString();
+		if (filename.getBytes(StandardCharsets.UTF_8).length <= MAX_FILENAME_LENGTH) {
+			return filename;
+		}
+		final int dot = filename.lastIndexOf('.');
+		final String extension = (dot > 0) ? filename.substring(dot) : "";
+		final int extensionLength = extension.getBytes(StandardCharsets.UTF_8).length;
+		if (extensionLength >= MAX_FILENAME_LENGTH) {
+			return shortenToBytes(filename, MAX_FILENAME_LENGTH);
+		}
+		return shortenToBytes(filename.substring(0, filename.length() - extension.length()), MAX_FILENAME_LENGTH - extensionLength).strip() + extension;
+	}
+
+
+	/**
+	 * Kürzt einen Text auf eine Länge in Bytes. Gekürzt wird nur zwischen ganzen Zeichen, damit kein Zeichen aus UTF-8 zerfällt.
+	 *
+	 * @param text       der Text
+	 * @param maxBytes   die höchste Länge in Bytes nach UTF-8
+	 *
+	 * @return der gekürzte Text
+	 */
+	private static @NotNull String shortenToBytes(final @NotNull String text, final int maxBytes) {
+		final StringBuilder result = new StringBuilder();
+		int bytes = 0;
+		for (final int c : text.codePoints().toArray()) {
+			final int length = new String(Character.toChars(c)).getBytes(StandardCharsets.UTF_8).length;
+			if ((bytes + length) > maxBytes) {
+				break;
+			}
+			result.appendCodePoint(c);
+			bytes += length;
+		}
+		return result.toString();
+	}
+
+
+	/**
 	 * Ermittelt die Größe der dekodierten Daten aus der Base64-Kodierung, ohne sie zu dekodieren. Bei gültigen Daten ist das Ergebnis genau.
 	 *
 	 * @param data   die Base64-kodierten Daten, eventuell mit Leerraum
@@ -384,12 +467,9 @@ public final class DataEmailSend {
 	 * @param recipients   die Empfänger mit ihren Anhängen
 	 * @param skipped      die Liste, in die die Hinweise auf übersprungene Adressen geschrieben werden
 	 *
-	 * @return die gültigen Empfänger mit Adressen in Kleinbuchstaben und in der übergebenen Reihenfolge
-	 *
-	 * @throws ApiOperationException   wenn kein gültiger Empfänger übrig bleibt
+	 * @return die gültigen Empfänger mit Adressen in Kleinbuchstaben und in der übergebenen Reihenfolge, eventuell leer
 	 */
-	static @NotNull List<EmailJobRecipient> mergeRecipients(final @NotNull Collection<EmailJobRecipient> recipients, final @NotNull List<String> skipped)
-			throws ApiOperationException {
+	static @NotNull List<EmailJobRecipient> mergeRecipients(final @NotNull Collection<EmailJobRecipient> recipients, final @NotNull List<String> skipped) {
 		final Map<String, EmailJobRecipient> result = new LinkedHashMap<>();
 		for (final EmailJobRecipient recipient : recipients) {
 			if (recipient == null) {
@@ -410,9 +490,6 @@ public final class DataEmailSend {
 					}
 				}
 			}
-		}
-		if (result.isEmpty()) {
-			throw new ApiOperationException(Status.BAD_REQUEST, "Für den E-Mail-Versand wurde keine gültige Empfängeradresse übergeben.");
 		}
 		return new ArrayList<>(result.values());
 	}

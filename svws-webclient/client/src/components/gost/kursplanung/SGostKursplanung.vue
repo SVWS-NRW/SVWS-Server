@@ -141,7 +141,6 @@
 	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useReportingState } from "@ui/states/ReportingState";
-	import { useServerState } from "@ui/states/ServerState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 
 	import type { DownloadPDFTypen } from "./DownloadPDFTypen";
@@ -149,7 +148,6 @@
 
 	const props = defineProps<GostKursplanungProps>();
 	const benutzerState = useBenutzerState();
-	const serverState = useServerState();
 	const abschnittState = useAbschnittState();
 	const reportingState = useReportingState();
 
@@ -186,7 +184,7 @@
 
 	const dropdownList = computed(() => {
 		const actions = [{ text: "Schülerliste markierte Kurse", action: () => createReport("Schülerliste markierte Kurse", 'pdf'), default: true }];
-		if (serverState.hasAlpha) {
+		if (reportingState.istEmailVersandErlaubt()) {
 			actions.push({ text: "E-Mail mit Schülerliste markierte Kurse", action: () => createReport("Schülerliste markierte Kurse", 'email'), default: false });
 		}
 		actions.push(

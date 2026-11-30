@@ -126,7 +126,7 @@
 						</div>
 					</template>
 					<!-- E-Mail-Eingabefelder -->
-					<template v-if="(parameter.ausgabeformatOptionen.contains(ReportingAusgabeformat.EMAIL.getId())) && (parameter.eMailDaten !== null)">
+					<template v-if="(parameter.ausgabeformatOptionen.contains(ReportingAusgabeformat.EMAIL.getId())) && (parameter.eMailDaten !== null) && reportingState.istEmailVersandErlaubt()">
 						<div class="border-2 border-ui-25 rounded-md p-2 my-2">
 							<div class="flex flex-col mb-2">
 								<div class="font-bold">E-Mail-Versand</div>
@@ -169,7 +169,7 @@
 						<span v-else class="icon i-ri-eye-line" />
 						Vorschau
 					</svws-ui-button>
-					<svws-ui-button @click="sendPdfByEmail" :is-loading>
+					<svws-ui-button v-if="reportingState.istEmailVersandErlaubt()" @click="sendPdfByEmail" :is-loading>
 						<svws-ui-spinner v-if="isLoading" spinning />
 						<span v-else class="icon i-ri-mail-send-line" />
 						E-Mails senden

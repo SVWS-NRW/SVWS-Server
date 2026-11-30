@@ -126,7 +126,6 @@
 	import { useAbschnittState } from '@ui/states/AbschnittState';
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 	import { useReportingState } from '@ui/states/ReportingState';
-	import { useServerState } from '@ui/states/ServerState';
 	import type { DataTableColumn, SortByAndOrder } from '@ui/types';
 	import { useRegionSwitch } from '@ui/ui/composables/useRegionSwitch';
 
@@ -134,7 +133,6 @@
 
 	const props = defineProps<GostLaufbahnfehlerProps>();
 	const benutzerState = useBenutzerState();
-	const serverState = useServerState();
 	const reportingState = useReportingState();
 
 	const abschnittState = useAbschnittState();
@@ -285,7 +283,7 @@
 			{ text: `Laufbahnwahlbogen (gesamt, nur Belegung)`, action: () => downloadPDF("Laufbahnwahlbogen", true, false, false, false, 'pdf') },
 			{ text: `Laufbahnwahlbogen (einzeln, nur Belegung)`, action: () => downloadPDF("Laufbahnwahlbogen", true, false, false, true, 'pdf') },
 		];
-		if (serverState.hasAlpha) {
+		if (reportingState.istEmailVersandErlaubt()) {
 			actions.push({ text: `E-Mail mit Laufbahnwahlbogen`, action: () => downloadPDF("Laufbahnwahlbogen", false, false, false, false, 'email') },
 				{ text: `E-Mail mit Laufbahnwahlbogen (nur Belegung)`, action: () => downloadPDF("Laufbahnwahlbogen", true, false, false, false, 'email') });
 		}

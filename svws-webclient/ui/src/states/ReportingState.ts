@@ -146,6 +146,14 @@ export interface ReportingState {
 	istVorlageZulaessig(vorlage: ReportingReportvorlage): boolean;
 
 	/**
+	 * Der Versand per E-Mail wird nur angeboten, wenn der Benutzer das Recht zum Versand im Rahmen des Druckens besitzt. Ohne dieses Recht lehnt der
+	 * Server den Versand ab.
+	 *
+	 * @returns true, wenn der Versand per E-Mail angeboten wird
+	 */
+	istEmailVersandErlaubt(): boolean;
+
+	/**
 	 * Erzeuge die Parameter für die übergebene Vorlage, zusammengestellt aus neuen und gespeicherten Daten
 	 *
 	 * @param vorlage   die Vorlage, für die die Parameter erzeugt werden sollen

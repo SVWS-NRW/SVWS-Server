@@ -33,7 +33,7 @@ Ausgabeformat und der Datenaufbau.
 ```mermaid
 flowchart TD
     API["APIReporting<br/>nimmt die Anfrage entgegen"]
-    API --> FAC["ReportingFactory<br/>prüft die Eingaben,<br/>wählt das Ausgabeformat"]
+    API --> FAC["ReportingFactory<br/>prüft die Eingaben,<br/>beim Versand auch Recht und SMTP,<br/>wählt das Ausgabeformat"]
     FAC --> CTX["ReportingContext<br/>Infrastruktur, Repositories,<br/>Diagnose"]
     CTX --> HTML["HtmlFactory<br/>baut die Daten-Contexts<br/>und rendert das HTML"]
 
@@ -48,7 +48,7 @@ flowchart TD
     ANZAHL -- nein --> DOK
     ANZAHL -- ja --> ZIP["ZIP-Archiv"]
     ZIP --> DOK
-    ZWECK -- ja --> MAIL["EmailFactory<br/>Job mit den PDF-Anhängen"]
+    ZWECK -- ja --> MAIL["EmailFactory<br/>übergibt Empfänger und PDFs<br/>an den Versand des Cores"]
     MAIL --> START["Startantwort<br/>kein Dokument, kein Header"]
 
     CTX -. "Hinweis-Header<br/>derzeit nur im Modus DEV" .-> DOK
@@ -127,7 +127,7 @@ Ihre Methode `createReportResponse()` dispatcht auf das Ausgabeformat:
 |---------------|--------|
 | `HTML`        | `HtmlFactory.createHtmlResponse()` |
 | `PDF`         | `HtmlFactory.createHtmlBuilders()` → `PdfFactory.createPdfResponse()` |
-| `EMAIL`       | `HtmlFactory.createHtmlBuilders()` → `PdfFactory` → `EmailFactory.sendEmails(pdfFactory)` |
+| `EMAIL`       | `EmailFactory.pruefeVersandMoeglich()` → `HtmlFactory.createHtmlBuilders()` → `PdfFactory` → `EmailFactory.sendEmails(pdfFactory)` |
 
 ---
 
@@ -171,7 +171,7 @@ Der `ReportingContext` ist der zentrale Kontext-Container, der durch die gesamte
 - `repositorySchule()`, `repositoryKataloge()`, `repositoryLehrer()`, `repositorySchueler()`, `repositoryLerngruppen()`, `repositoryStundenplan()`, `repositoryGost()`, `repositoryGostKlausurplanung()`, `repositoryGostKursplanung()`
 
 **Aktuell angemeldeter Benutzer**
-- `benutzer()` liefert einen `ProxyReportingBenutzer`, der den angemeldeten Benutzer der DB-Verbindung bündelt (Benutzerdaten, E-Mail-Daten, benutzerbezogener `EmailJobManager`). Der Proxy wird im Konstruktor des Contexts initialisiert und steht damit allen nachgelagerten Schichten zur Verfügung — z. B. für E-Mail-Versand im Namen des Benutzers und für Berechtigungs-/Identitäts-Anzeigen in Reports.
+- `benutzer()` liefert einen `ProxyReportingBenutzer`, der den angemeldeten Benutzer der DB-Verbindung bündelt (Benutzerdaten, E-Mail-Daten, benutzerbezogener `EmailJobManager`). Der Proxy wird im Konstruktor des Contexts initialisiert und steht damit allen nachgelagerten Schichten zur Verfügung — z. B. für die Prüfung von Rechten und für Identitäts-Anzeigen in Reports.
 
 Der `ReportingContext` selbst hält keine fachlichen Daten und keinen eigenen Cache — er delegiert vollständig an die Domänen-Repositories. Sein Konstruktor instanziiert in fester Reihenfolge die Domänen-Repositories und reicht jedem davon `this` weiter, sodass jedes Sub-Repository im Bedarfsfall auf die Infrastruktur und auf die anderen Domänen zugreifen kann.
 
@@ -491,14 +491,14 @@ Pfad: `module.reporting.factories.EmailFactory`
 
 Aufgaben:
 
-1. Liest aus dem `ReportingParameter` den E-Mail-Empfängertyp (`ReportingEMailEmpfaengerTyp`) und die Liste der Empfänger-IDs aus.
-2. Ermittelt über die Domänen-Repositories (`repositorySchueler()`, `repositoryLehrer()`, …) die zugeordneten Personen und deren E-Mail-Adressen — ggf. inkl. Erzieher-Adressen.
-3. Filtert Adressen aus geblockten Domains heraus (Blacklist `BLOCKED_EMAIL_DOMAINS`, z. B. die Anonymisierungs-Domains `smail.de` und `lmail.de`).
-4. Erzeugt einen `EmailJob` mit den PDF-Builds als `EmailJobAttachment` und reiht ihn über den `EmailJobManager` als asynchronen Hintergrundjob ein. Die Response enthält die Job-ID (HTTP 202 Accepted), über die Status und Log später abgefragt werden können.
+1. `pruefeVersandMoeglich()` läuft vor dem Laden der Daten und der PDF-Erzeugung. Sie prüft das Recht `EMAIL_VERSAND_REPORTING` (sonst 403), Betreff und Text über `DataEmailSend.checkSubjectAndText` (sonst 400), Absender und SMTP-Zugang sowie einen freien Platz für einen Versand-Job (sonst 429). Ohne passende Angaben lohnt der Aufwand nicht. Das gilt auch für eine leere Auswahl, denn ob sie leer ist, steht erst nach dem Laden der Daten fest.
+2. `sendEmails()` liest den E-Mail-Empfängertyp (`ReportingEMailEmpfaengerTyp`) aus und ermittelt über die Domänen-Repositories (`repositorySchueler()`, `repositoryLehrer()`, …) die zugeordneten Personen und deren E-Mail-Adressen. Lässt die Vorlage es zu, ersetzt die private Adresse eine fehlende oder ungültige schulische.
+3. Jeder Empfänger erhält seine PDFs als `EmailJobAttachment`. `DataEmailSend.cleanFilename` ersetzt im Dateinamen Steuer- und Formatzeichen sowie Pfadangaben durch einen Unterstrich und kürzt einen zu langen Namen auf 255 Bytes, die Endung bleibt erhalten.
+4. Betreff, Text und Empfänger gehen an `DataEmailSend.send(...)`. Der Core überspringt ungültige Adressen und gesperrte Domains samt Subdomains, fasst gleiche Adressen zusammen, setzt den Text als HTML und reiht den Job ein. Dabei gilt die Grenze von drei wartenden oder laufenden Jobs je Benutzer (sonst 429). Die Response enthält die Job-ID (HTTP 202 Accepted).
 
 Der eigentliche Versand findet in einem Hintergrund-Worker statt — die API-Antwort kommt zurück, sobald der Job eingereiht ist.
 
-**Bei einer zulässig leeren Ausgabe wird kein Job eingereiht.** Ist `pdfFactory.leereAusgabeZulaessig()` gesetzt, endet der Versand direkt nach der Parameterprüfung mit einer Startantwort ohne Job-ID (HTTP 200, `success = true`), deren Log beschreibt, dass nichts zu versenden war. Ein eingereihter Job ohne Anhänge sähe erfolgreich aus, ohne etwas zu versenden: Der Anwender erhielte eine Job-ID, verfolgte deren Status und erfährt nie, dass nichts unterwegs war. Ein Fehlerstatus wäre dort ebenso falsch — eine leere Auswahl ist eine gewollte Auswahlentscheidung. Die Prüfung steht **nach** der Parameterprüfung, damit eine fehlerhafte Anfrage weiterhin ihren `BAD_REQUEST` erhält, und **vor** dem Aufbau von SMTP-Sitzung und Absenderadresse, die für einen ausbleibenden Versand nicht benötigt werden.
+**Bei einer zulässig leeren Ausgabe wird kein Job eingereiht.** Ist `pdfFactory.leereAusgabeZulaessig()` gesetzt, endet der Versand direkt nach der Parameterprüfung mit einer Startantwort ohne Job-ID (HTTP 200, `success = true`), deren Log beschreibt, dass nichts zu versenden war. Ein eingereihter Job ohne Anhänge sähe erfolgreich aus, ohne etwas zu versenden: Der Anwender erhielte eine Job-ID, verfolgte deren Status und erfährt nie, dass nichts unterwegs war. Ein Fehlerstatus wäre dort ebenso falsch — eine leere Auswahl ist eine gewollte Auswahlentscheidung. Die Prüfung steht **nach** der Parameterprüfung, damit eine fehlerhafte Anfrage ihren `BAD_REQUEST` erhält.
 
 ---
 
