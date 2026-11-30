@@ -109,11 +109,12 @@ public enum BenutzerKompetenzGruppe {
 	/**
 	 * Gibt eine Map von den IDs der Benutzerkompetenz-Gruppen auf die zugehörigen Benutzerkompetenz-Gruppen
 	 * zurück. Sollte diese noch nicht initialisiert sein, so wird sie initialisiert.
+	 * Die Initialisierung ist synchronisiert, damit parallele Erstzugriffe keine unvollständige Map sehen.
 	 *
 	 * @return die Map von den IDs der Benutzerkompetenz-Gruppen auf die zugehörigen Benutzerkompetenz-Gruppen
 	 */
-	private static @NotNull HashMap<Long, BenutzerKompetenzGruppe> getMapID() {
-		if (_mapID.size() == 0) {
+	private static synchronized @NotNull HashMap<Long, BenutzerKompetenzGruppe> getMapID() {
+		if (_mapID.isEmpty()) {
 			for (final BenutzerKompetenzGruppe p : BenutzerKompetenzGruppe.values()) {
 				_mapID.put(p.daten.id, p);
 			}

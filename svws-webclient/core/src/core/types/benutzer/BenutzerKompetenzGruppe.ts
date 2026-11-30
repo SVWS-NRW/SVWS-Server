@@ -161,11 +161,12 @@ export class BenutzerKompetenzGruppe extends JavaEnum<BenutzerKompetenzGruppe> {
 	/**
 	 * Gibt eine Map von den IDs der Benutzerkompetenz-Gruppen auf die zugehörigen Benutzerkompetenz-Gruppen
 	 * zurück. Sollte diese noch nicht initialisiert sein, so wird sie initialisiert.
+	 * Die Initialisierung ist synchronisiert, damit parallele Erstzugriffe keine unvollständige Map sehen.
 	 *
 	 * @return die Map von den IDs der Benutzerkompetenz-Gruppen auf die zugehörigen Benutzerkompetenz-Gruppen
 	 */
 	private static getMapID(): HashMap<number, BenutzerKompetenzGruppe> {
-		if (BenutzerKompetenzGruppe._mapID.size() === 0) {
+		if (BenutzerKompetenzGruppe._mapID.isEmpty()) {
 			for (const p of BenutzerKompetenzGruppe.values()) {
 				BenutzerKompetenzGruppe._mapID.put(p.daten.id, p);
 			}

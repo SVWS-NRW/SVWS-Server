@@ -558,11 +558,12 @@ export class BenutzerKompetenz extends JavaEnum<BenutzerKompetenz> {
 	/**
 	 * Gibt eine Map von den IDs der Benutzerkompetenzen auf die zugehörigen Benutzerkompetenzen
 	 * zurück. Sollte diese noch nicht initialisiert sein, so wird sie initialisiert.
+	 * Die Initialisierung ist synchronisiert, damit parallele Erstzugriffe keine unvollständige Map sehen.
 	 *
 	 * @return die Map von den IDs der Benutzerkompetenzen auf die zugehörigen Benutzerkompetenzen
 	 */
 	private static getMapID(): HashMap<number, BenutzerKompetenz> {
-		if (BenutzerKompetenz._mapID.size() === 0) {
+		if (BenutzerKompetenz._mapID.isEmpty()) {
 			for (const p of BenutzerKompetenz.values()) {
 				BenutzerKompetenz._mapID.put(p.daten.id, p);
 			}
@@ -573,11 +574,12 @@ export class BenutzerKompetenz extends JavaEnum<BenutzerKompetenz> {
 	/**
 	 * Gibt eine Map von den Benutzerkompetenzen-Gruppen auf die zugehörigen Benutzerkompetenzen
 	 * zurück. Sollte diese noch nicht initialisiert sein, so wird sie initialisiert.
+	 * Die Initialisierung ist synchronisiert, damit parallele Erstzugriffe keine unvollständige Map sehen.
 	 *
 	 * @return die Map von den Benutzerkompetenzen-Gruppen auf die zugehörigen Benutzerkompetenzen
 	 */
 	private static getMapGruppenZuordnung(): JavaMap<BenutzerKompetenzGruppe, List<BenutzerKompetenz>> {
-		if (BenutzerKompetenz._mapGruppenZuordnung.size() === 0) {
+		if (BenutzerKompetenz._mapGruppenZuordnung.isEmpty()) {
 			for (const g of BenutzerKompetenzGruppe.values()) {
 				BenutzerKompetenz._mapGruppenZuordnung.put(g, new ArrayList<BenutzerKompetenz>());
 			}
