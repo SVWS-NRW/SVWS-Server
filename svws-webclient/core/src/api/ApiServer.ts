@@ -12897,7 +12897,7 @@ export class ApiServer extends BaseApi {
 	 *   Code 201: Der Eintrag wurde erfolgreich hinzugefügt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OAuthCredentials
-	 *   Code 400: Der Eintrag enthält Fehler, bspw. eine invalide URL.
+	 *   Code 400: Der Eintrag enthält Fehler, bspw. eine ungültige Domäne oder eine fehlende Client-ID.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um ein OAuth2-Client-Secret für die Schule anzulegen.
 	 *   Code 409: Es existiert bereits ein Eintrag für den gegebenen OAuth2-Server.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
