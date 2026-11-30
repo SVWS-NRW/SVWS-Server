@@ -11,6 +11,7 @@
 			'text-input--statistics': statistics,
 			'text-input--search': type === 'search',
 			'text-input--date': (type === 'date') || (type === 'datetime-local'),
+			'text-input--reveal': isRevealAvailable,
 			'text-input-component--headless': headless,
 			'col-span-full': span === 'full',
 			'col-span-2': span === '2',
@@ -30,7 +31,7 @@
 			v-focus
 			:class="{ 'text-input--control': !headless, 'text-input--headless': headless, 'text-input--rounded': rounded, 'text-input--prefix': url }"
 			v-bind="{ ...$attrs }"
-			:type
+			:type="inputType"
 			:min="minDate"
 			:max="maxDate"
 			:value="data"
@@ -77,6 +78,15 @@
 		<span v-if="(type === 'date') && !isFirefox" class="svws-icon icon i-ri-calendar-2-line" />
 		<span v-if="type === 'email'" class="svws-icon icon i-ri-at-line" />
 		<span v-if="type === 'tel'" class="svws-icon icon i-ri-phone-line" />
+		<span v-if="isRevealAvailable" role="button" tabindex="0"
+			class="svws-icon svws-icon--reveal icon"
+			:class="isRevealed ? 'i-ri-eye-off-line' : 'i-ri-eye-line'"
+			:aria-label="isRevealed ? 'Eingabe verbergen' : 'Eingabe im Klartext anzeigen'"
+			:title="isRevealed ? 'Eingabe verbergen' : 'Eingabe im Klartext anzeigen'"
+			@mousedown.prevent
+			@click.prevent="toggleReveal"
+			@keydown.enter.prevent="toggleReveal"
+			@keydown.space.prevent="toggleReveal" />
 	</label>
 </template>
 
@@ -120,6 +130,8 @@
 		maxLen?: number;
 		minLen?: number;
 		span?: 'full' | '2';
+		/** Zeigt bei type="password" ein Augen-Symbol, mit dem die Eingabe im Klartext angezeigt werden kann. */
+		reveal?: boolean;
 	}>(), {
 		type: "text",
 		minDate: undefined,
@@ -140,6 +152,7 @@
 		maxLen: undefined,
 		minLen: undefined,
 		span: undefined,
+		reveal: false,
 	});
 
 	const emit = defineEmits<{
@@ -172,6 +185,14 @@
 	const methods = { focus: () => doFocus() };
 
 	const isFirefox = globalThis.navigator.userAgent.includes('Firefox/');
+
+	const isRevealed = ref<boolean>(false);
+	const isRevealAvailable = computed<boolean>(() => props.reveal && (props.type === "password") && !props.readonly && !props.disabled);
+	const inputType = computed<InputTypeHTMLAttribute>(() => (isRevealAvailable.value && isRevealed.value) ? "text" : props.type);
+
+	function toggleReveal() {
+		isRevealed.value = !isRevealed.value;
+	}
 
 	const readonlyData = computed(() => {
 		if (props.readonly && data.value !== null) {

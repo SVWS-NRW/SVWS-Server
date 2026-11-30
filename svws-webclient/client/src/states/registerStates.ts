@@ -33,6 +33,7 @@ import { ReportingStateKey } from "@ui/states/ReportingState";
 import { SchuleStateKey } from "@ui/states/SchuleState";
 import { SchulwechselErfolgreicheBewerbungenStateKey } from "@ui/states/schulwechsel/SchulwechselErfolgreicheBewerbungenState";
 import { ServerStateKey } from "@ui/states/ServerState";
+import { SerververbindungenStateKey } from "@ui/states/SerververbindungenState";
 import { StateRegistry } from "@ui/states/StateRegistry";
 import { StatistikStateKey } from "@ui/states/statistik/StatistikState";
 import { UvStateKey } from "@ui/states/UvState";
@@ -82,6 +83,7 @@ import { schuelerAuswahlStateImpl } from "./schueler/SchuelerAuswahlStateImpl";
 import { schuleStateImpl } from "./SchuleStateImpl";
 import { schulwechselErfolgreicheBewerbungenStateImpl } from "./schulwechsel/SchulwechselErfolgreicheBewerbungenStateImpl";
 import { serverStateImpl } from "./ServerStateImpl";
+import { serververbindungenStateImpl } from "./serververbindungen/SerververbindungenStateImpl";
 import { statistikStateImpl } from "./statistik/StatistikStateImpl";
 import { uvStateImpl } from "./UvStateImpl";
 import { wiedervorlageStateImpl } from "./wiedervorlage/WiedervorlageStateImpl";
@@ -130,4 +132,5 @@ export function registerStates(): void {
 	registry.addSessionState(FloskelnStateKey, floskelnStateImpl);
 	registry.addSessionState(FaecherStateKey, faecherStateImpl);
 	registry.addSessionState(SchulwechselErfolgreicheBewerbungenStateKey, schulwechselErfolgreicheBewerbungenStateImpl);
+	registry.addSessionState(SerververbindungenStateKey, serververbindungenStateImpl);
 }

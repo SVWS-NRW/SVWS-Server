@@ -544,3 +544,47 @@ class CustomValidatorRequired extends BasicValidator {
 		return false;
 	}
 }
+
+describe("Augen-Symbol zum Anzeigen der Eingabe im Klartext (Prop reveal)", () => {
+	test("Ohne Prop reveal wird bei type=password kein Augen-Symbol angezeigt", () => {
+		const wrapper = mount(SvwsUiTextInput, { props: { type: "password" } });
+		expect(wrapper.find(".svws-icon--reveal").exists()).toBe(false);
+	});
+
+	test("Mit Prop reveal wird bei type=text kein Augen-Symbol angezeigt", () => {
+		const wrapper = mount(SvwsUiTextInput, { props: { type: "text", reveal: true } });
+		expect(wrapper.find(".svws-icon--reveal").exists()).toBe(false);
+	});
+
+	test.each([
+		["disabled", { disabled: true }],
+		["readonly", { readonly: true }],
+	])("Mit Prop %s wird kein Augen-Symbol angezeigt", (_, additionalProps) => {
+		const wrapper = mount(SvwsUiTextInput, { props: { type: "password", reveal: true, ...additionalProps } });
+		expect(wrapper.find(".svws-icon--reveal").exists()).toBe(false);
+	});
+
+	test("Ein Klick auf das Augen-Symbol schaltet zwischen verborgener und Klartext-Anzeige um", async () => {
+		const wrapper = mount(SvwsUiTextInput, { props: { type: "password", reveal: true } });
+		const eyeIcon = wrapper.find(".svws-icon--reveal");
+
+		expect(wrapper.find("input").attributes("type")).toBe("password");
+		expect(eyeIcon.classes()).toContain("i-ri-eye-line");
+
+		await eyeIcon.trigger("click");
+		expect(wrapper.find("input").attributes("type")).toBe("text");
+		expect(eyeIcon.classes()).toContain("i-ri-eye-off-line");
+
+		await eyeIcon.trigger("click");
+		expect(wrapper.find("input").attributes("type")).toBe("password");
+		expect(eyeIcon.classes()).toContain("i-ri-eye-line");
+	});
+
+	test("Das Augen-Symbol lässt sich per Tastatur bedienen", async () => {
+		const wrapper = mount(SvwsUiTextInput, { props: { type: "password", reveal: true } });
+
+		await wrapper.find(".svws-icon--reveal").trigger("keydown", { key: "Enter" });
+
+		expect(wrapper.find("input").attributes("type")).toBe("text");
+	});
+});

@@ -18,6 +18,7 @@ import { routeBenutzerprofilWiedervorlagen } from "~/router/apps/benutzerprofil/
 import { routeEinstellungenBenutzer } from "~/router/apps/einstellungen/benutzer/RouteEinstellungenBenutzer";
 import { routeEinstellungenBenutzergruppe } from "~/router/apps/einstellungen/benutzergruppen/RouteEinstellungenBenutzergruppe";
 import { routeEmailServer } from "~/router/apps/einstellungen/emailserver/RouteEmailServer";
+import { routeEinstellungenSerververbindungen } from "~/router/apps/einstellungen/serververbindungen/RouteEinstellungenSerververbindungen";
 import { routeGost } from "~/router/apps/gost/RouteGost";
 import { routeKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { routeKurse } from "~/router/apps/kurse/RouteKurse";
@@ -188,6 +189,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		];
 		this._menuEinstellungen = [
 			routeEmailServer,
+			routeEinstellungenSerververbindungen,
 			routeEinstellungenBenutzer,
 			routeEinstellungenBenutzergruppe,
 		];

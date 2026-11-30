@@ -47,6 +47,19 @@
 	}
 }
 
+.text-input-component .icon.svws-icon--reveal {
+	@apply pointer-events-auto cursor-pointer;
+
+	&:hover,
+	&:focus-visible {
+		@apply opacity-100 outline-hidden;
+	}
+}
+
+.text-input--reveal .text-input--control {
+	@apply pr-8;
+}
+
 .text-input--date {
 	.svws-ui-table & {
 		input {
