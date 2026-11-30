@@ -26,6 +26,7 @@ import de.svws_nrw.base.CsvReader;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.config.SVWSKonfigurationException;
 import de.svws_nrw.core.adt.map.HashMap2D;
+import de.svws_nrw.core.adt.map.HashMap3D;
 import de.svws_nrw.core.data.schule.SchulenKatalogEintrag;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.core.logger.Logger;
@@ -161,6 +162,9 @@ public final class DBMigrationManager {
 
 	// Eine Map von Lernabschnitts-ID auf Schuljahr und Halbjahr
 	private final HashMap<Long, SchuljahrHalbjahr> mapLernabschnittHalbjahr = new HashMap<>();
+
+	// Eine Map von Schüler-ID, Schuljahr und Abschnitt auf die ID des aktuellen Lernabschnitts (in SchILD 2 mit der WechselNr 999)
+	private final HashMap3D<Long, Integer, Integer, Long> mapAktuellerLernabschnitt = new HashMap3D<>();
 
 	// Eine Liste zum Zwischenspeichern der Fächer-IDs, um Datensätze direkt entfernen zu können, wenn sie nicht in der Datenbank vorhanden sind.
 	private final HashSet<Long> faecherIDs = new HashSet<>();
@@ -1334,6 +1338,10 @@ public final class DBMigrationManager {
 
 			// Merke die IDs für Überprüfung von Foreign-Key-Constraints in anderen Tabellen
 			schuelerLernabschnittsIDs.add(daten.ID);
+			// Merke den aktuellen Lernabschnitt je Schuljahresabschnitt für Tabellen, die nur Schuljahr und Abschnitt angeben
+			if ((daten.WechselNr != null) && (daten.WechselNr == 999)) {
+				mapAktuellerLernabschnitt.put(daten.Schueler_ID, daten.Jahr, daten.Abschnitt, daten.ID);
+			}
 		}
 		return true;
 	}
@@ -2148,7 +2156,8 @@ public final class DBMigrationManager {
 
 	/**
 	 * Prüft die Entitäten der Tabelle "SchuelerKAoADaten".
-	 * Hierbei wird geprüft, ob der Schüler in der DB existiert.
+	 * Hierbei wird geprüft, ob der Schüler in der DB existiert. In SchILD 2 sind die Einträge nur über Schuljahr und Abschnitt
+	 * zugeordnet. Fehlt die Lernabschnitts-ID, so wird der aktuelle Lernabschnitt des Schülers in diesem Schuljahresabschnitt verwendet.
 	 *
 	 * @param entities   die Entitäten
 	 *
@@ -2164,7 +2173,18 @@ public final class DBMigrationManager {
 				entities.remove(i);
 				continue;
 			}
-			if ((daten.idLernabschnitt == null) || (!schuelerLernabschnittsIDs.contains(daten.idLernabschnitt))) {
+			if (daten.idLernabschnitt == null) {
+				daten.idLernabschnitt = ((daten.Jahr == null) || (daten.Abschnitt == null)) ? null
+						: mapAktuellerLernabschnitt.getOrNull(daten.Schueler_ID, daten.Jahr, daten.Abschnitt);
+				if (daten.idLernabschnitt == null) {
+					logger.logLn(LogLevel.ERROR,
+							"Entferne ungültigen Datensatz in SchuelerKAoADaten (ID %d): Es gibt keinen Lernabschnitt des Schülers mit der ID %d im Schuljahresabschnitt %s.%s in der Datenbank."
+									.formatted(daten.id, daten.Schueler_ID, daten.Jahr, daten.Abschnitt));
+					entities.remove(i);
+					continue;
+				}
+			}
+			if (!schuelerLernabschnittsIDs.contains(daten.idLernabschnitt)) {
 				logger.logLn(LogLevel.ERROR,
 						"Entferne ungültigen Datensatz in SchuelerKAoADaten (ID %d): Es gibt keinen Lernabschnitt mit der ID %d in der Datenbank."
 								.formatted(daten.id, daten.idLernabschnitt));
