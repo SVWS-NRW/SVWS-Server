@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import java.time.Duration;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -60,6 +61,15 @@ class TestSchuldateiResourceUpdater {
 	/** Der Name der Datei mit dem Datenstand */
 	private static final String FILE_STATE = "SchuldateiState.json";
 
+	/** Die Anzahl der Organisationseinheiten im verkleinerten Testdatensatz (knapp über der Mindestanzahl des Consistency-Checkers) */
+	private static final int ANZAHL_OE_KLEIN = SchuldateiConsistencyChecker.MIN_ORGANISATIONSEINHEITEN + 50;
+
+	/** Der verkleinerte Testdatensatz der Konten, einmal für alle Tests geladen */
+	private static String konten;
+
+	/** Die Kataloge, einmal für alle Tests geladen */
+	private static String katalog;
+
 	/** Das temporäre Verzeichnis mit den zu aktualisierenden Dateien */
 	@TempDir
 	Path dir;
@@ -73,6 +83,22 @@ class TestSchuldateiResourceUpdater {
 
 	/** Die Ausgabe der Meldungen des Updaters */
 	private final java.io.ByteArrayOutputStream log = new java.io.ByteArrayOutputStream();
+
+	/**
+	 * Lädt die Testdaten einmal: Die Konten werden auf die ersten Organisationseinheiten des Verweis-Index beschränkt, da die Tests das
+	 * Ersetzen und die Fehlerbehandlung prüfen und nicht die Datenmenge.
+	 *
+	 * @throws IOException   falls die Ressourcen nicht gelesen werden können
+	 */
+	@BeforeAll
+	static void loadTestData() throws IOException {
+		final var kleinerAusschnitt = SchuldateiResources.readVerweise().stream()
+				.limit(ANZAHL_OE_KLEIN)
+				.map(v -> SchuldateiResources.readOrganisationseinheit(v.schulnummer()))
+				.collect(Collectors.joining(","));
+		konten = "{\"organisationseinheit\":[" + kleinerAusschnitt + "]}";
+		katalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
+	}
 
 	@AfterEach
 	void stopServer() {
@@ -92,10 +118,10 @@ class TestSchuldateiResourceUpdater {
 		};
 	}
 
-	private SchuldateiWebservice startServer(final String konten, final String katalog) throws IOException {
+	private SchuldateiWebservice startServer(final String kontenJson, final String katalogJson) throws IOException {
 		server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-		server.createContext("/konten", serves(konten));
-		server.createContext("/katalog", serves(katalog));
+		server.createContext("/konten", serves(kontenJson));
+		server.createContext("/katalog", serves(katalogJson));
 		server.start();
 		final String basis = "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort();
 		return new SchuldateiWebservice(URI.create(basis + "/konten"), URI.create(basis + "/katalog"), Duration.ofSeconds(5), Duration.ofSeconds(60));
@@ -146,9 +172,7 @@ class TestSchuldateiResourceUpdater {
 	@Test
 	@DisplayName("Korrekte Daten ersetzen alle Dateien: Kataloge unverändert, je Organisationseinheit eine Datei mit Verweis-Index und der Datenstand mit Abrufzeitpunkt und Hashwerten")
 	void testUpdate() throws IOException {
-		final String konten = SchuldateiResources.readKonten();
-		final String katalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
-		final int anzahl = SchuldateiResources.readVerweise().size();
+		final int anzahl = ANZAHL_OE_KLEIN;
 		writeOldFiles();
 
 		assertEquals(Result.UPDATED, update(startServer(konten, katalog)));
@@ -172,8 +196,6 @@ class TestSchuldateiResourceUpdater {
 	@Test
 	@DisplayName("Sind die abgerufenen Daten identisch zu den vorhandenen, bleiben die Dateien unverändert")
 	void testUnchanged() throws IOException {
-		final String konten = SchuldateiResources.readKonten();
-		final String katalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
 		writeOldFiles();
 		final String state = "{\"timestamp\":\"2020-01-01 00:00:00.000\",\"hashSchuldatei\":\"" + SchuldateiHash.sha256(konten)
 				+ "\",\"hashSchuldateiKataloge\":\"" + SchuldateiHash.sha256(katalog) + "\"}";
@@ -222,7 +244,7 @@ class TestSchuldateiResourceUpdater {
 	@DisplayName("Passen die Daten strukturell nicht zu den Datentypen, schlägt das Aktualisieren fehl und die Dateien bleiben unverändert")
 	void testStructuralProblem() throws IOException {
 		writeOldFiles();
-		final SchuldateiWebservice webservice = startServer("{\"organisationseinheit\": 5}", ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer("{\"organisationseinheit\": 5}", katalog);
 
 		assertThrows(SchuldateiFormatException.class, () -> update(webservice));
 
@@ -233,7 +255,7 @@ class TestSchuldateiResourceUpdater {
 	@DisplayName("Liefert der Webservice statt der Liste der Organisationseinheiten null, schlägt das Aktualisieren fehl und die Dateien bleiben unverändert")
 	void testNullInsteadOfList() throws IOException {
 		writeOldFiles();
-		final SchuldateiWebservice webservice = startServer("{\"organisationseinheit\":null}", ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer("{\"organisationseinheit\":null}", katalog);
 
 		assertThrows(SchuldateiFormatException.class, () -> update(webservice));
 
@@ -244,9 +266,9 @@ class TestSchuldateiResourceUpdater {
 	@DisplayName("Enthalten die Daten eine ungültige Schulnummer, schlägt das Aktualisieren fehl und nennt sie, die Dateien bleiben unverändert")
 	void testInvalidSchulnummer() throws IOException {
 		writeOldFiles();
-		final ObjectNode root = (ObjectNode) new ObjectMapper().readTree(SchuldateiResources.readKonten());
+		final ObjectNode root = (ObjectNode) new ObjectMapper().readTree(konten);
 		((ObjectNode) root.get("organisationseinheit").get(5)).put("schulnummer", "12345678");
-		final SchuldateiWebservice webservice = startServer(root.toString(), ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer(root.toString(), katalog);
 
 		final IOException e = assertThrows(IOException.class, () -> update(webservice));
 
@@ -257,8 +279,6 @@ class TestSchuldateiResourceUpdater {
 	@Test
 	@DisplayName("Scheitert ein einzelner Schritt beim Ersetzen (Sichern oder Einsetzen einer der vier Ziele), werden alle vorhandenen Dateien wiederhergestellt")
 	void testFailureWhileReplacingRestoresAllFiles() throws IOException {
-		final String konten = SchuldateiResources.readKonten();
-		final String katalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
 		for (int fehlerBeiSchritt = 1; fehlerBeiSchritt <= 8; fehlerBeiSchritt++) {
 			writeOldFiles();
 			final int schritt = fehlerBeiSchritt;
@@ -292,7 +312,7 @@ class TestSchuldateiResourceUpdater {
 			}
 			Files.move(from, to);
 		};
-		final SchuldateiWebservice webservice = startServer(SchuldateiResources.readKonten(), ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer(konten, katalog);
 
 		final IOException e = assertThrows(IOException.class, () -> update(webservice, mover));
 
@@ -318,7 +338,7 @@ class TestSchuldateiResourceUpdater {
 				throw new IOException("simulierter Fehler");
 			}
 		};
-		final SchuldateiWebservice webservice = startServer(SchuldateiResources.readKonten(), ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer(konten, katalog);
 
 		final IOException e = assertThrows(IOException.class, () -> update(webservice, mover));
 
@@ -337,7 +357,7 @@ class TestSchuldateiResourceUpdater {
 			}
 			Files.move(from, to);
 		};
-		final SchuldateiWebservice webservice = startServer(SchuldateiResources.readKonten(), ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer(konten, katalog);
 
 		assertThrows(StackOverflowError.class, () -> update(webservice, mover));
 
@@ -352,7 +372,7 @@ class TestSchuldateiResourceUpdater {
 		final Path sicherung = work.resolve(SchuldateiResourceUpdater.DIR_OLD);
 		Files.createDirectories(sicherung);
 		Files.writeString(sicherung.resolve(FILE_KATALOGE), "Sicherung", StandardCharsets.UTF_8);
-		final SchuldateiWebservice webservice = startServer(SchuldateiResources.readKonten(), ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiWebservice webservice = startServer(konten, katalog);
 
 		final IOException e = assertThrows(IOException.class, () -> update(webservice));
 
@@ -365,7 +385,7 @@ class TestSchuldateiResourceUpdater {
 	@DisplayName("Sind die Katalog-Daten kein gültiges JSON, schlägt das Aktualisieren fehl und die Dateien bleiben unverändert")
 	void testInvalidKatalog() throws IOException {
 		writeOldFiles();
-		final SchuldateiWebservice webservice = startServer(SchuldateiResources.readKonten(), "{ kein json");
+		final SchuldateiWebservice webservice = startServer(konten, "{ kein json");
 
 		assertThrows(SchuldateiFormatException.class, () -> update(webservice));
 
@@ -376,10 +396,9 @@ class TestSchuldateiResourceUpdater {
 	@DisplayName("Enthalten die Daten Felder, die es in den Datentypen nicht gibt, schlägt das Aktualisieren fehl, da das Datenformat erweitert wurde")
 	void testAdditionalFields() throws IOException {
 		writeOldFiles();
-		final String katalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
 		final String extended = katalog.replaceFirst("\"katalog\":\\s*\\[\\s*\\{", "\"katalog\":[{\"neuesFeld\":\"x\",");
 		assertFalse(extended.equals(katalog), "Die Testdaten wurden nicht erweitert.");
-		final SchuldateiWebservice webservice = startServer(SchuldateiResources.readKonten(), extended);
+		final SchuldateiWebservice webservice = startServer(konten, extended);
 
 		final IOException e = assertThrows(IOException.class, () -> update(webservice));
 
@@ -391,8 +410,8 @@ class TestSchuldateiResourceUpdater {
 	@DisplayName("Liefert der Webservice offensichtlich zu wenige Daten, schlägt das Aktualisieren fehl und die Dateien bleiben unverändert")
 	void testTooFewEntries() throws IOException {
 		writeOldFiles();
-		final String konten = "{\"organisationseinheit\":[" + String.join(",", SchuldateiResources.readOrganisationseinheiten(1L).subList(0, 3)) + "]}";
-		final SchuldateiWebservice webservice = startServer(konten, ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final String wenigeKonten = "{\"organisationseinheit\":[" + String.join(",", SchuldateiResources.readOrganisationseinheiten(1L).subList(0, 3)) + "]}";
+		final SchuldateiWebservice webservice = startServer(wenigeKonten, katalog);
 
 		final IOException e = assertThrows(IOException.class, () -> update(webservice));
 
