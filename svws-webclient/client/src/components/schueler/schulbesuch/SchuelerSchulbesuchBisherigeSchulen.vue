@@ -124,8 +124,8 @@
 	const herkunftschulenState = useHerkunftschulenState();
 
 	const selectedEntries = ref<SchuelerSchulbesuchSchule[]>([]);
-	let model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.manager);
-	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.manager.daten.bisherBesuchteSchulen]);
+	let model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.schuljahr);
+	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.datenOrException().bisherBesuchteSchulen]);
 
 	const bezeichnungSchulformModal = computed<string>(() => Schulform.data().getEintragByID(model.schule.value?.idSchulform ?? -1)?.text ?? '');
 	const schuljahrDatumVon = computed<number>(() => (model.proxy.datumVon === null) ? -1 : Number(model.proxy.datumVon.substring(0, 4)));
@@ -185,7 +185,7 @@
 
 	function addEntry() {
 		resetData();
-		model.proxy.idSchueler = schuelerAuswahlState.schulbesuchsdaten.manager.idSchueler;
+		model.proxy.idSchueler = schuelerAuswahlState.schulbesuchsdaten.datenOrException().id;
 		setMode(Mode.ADD);
 		openModal();
 	}
@@ -242,7 +242,7 @@
 	}
 
 	function bezeichnungSchulgliederung(schule: SchuelerSchulbesuchSchule): string {
-		return Schulgliederung.data().getWertBySchluessel(schule.schluesselSchulgliederung ?? '')?.daten(schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr)?.text ?? '-';
+		return Schulgliederung.data().getWertBySchluessel(schule.schluesselSchulgliederung ?? '')?.daten(schuelerAuswahlState.schulbesuchsdaten.schuljahr)?.text ?? '-';
 	}
 
 	function bezeichnungEntlassgrund(schule: SchuelerSchulbesuchSchule): string {
@@ -279,7 +279,7 @@
 	// --- util ---
 
 	function resetData() {
-		model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.manager);
+		model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.schuljahr);
 	}
 
 </script>

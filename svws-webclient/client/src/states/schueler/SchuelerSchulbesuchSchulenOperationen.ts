@@ -34,7 +34,7 @@ export class SchuelerSchulbesuchSchulenOperationen {
 			throw new DeveloperNotificationException("Schulen können nur hinzugefügt werden, wenn gültige Schulbesuchsdaten geladen sind.");
 		}
 		const result = await api.server.addBisherigeSchule(eintrag, api.schema);
-		this._schulbesuch.manager.addBisherigeSchule(result);
+		this._schulbesuch.datenOrException().bisherBesuchteSchulen.add(result);
 		this._schulbesuch.commit();
 	}
 
@@ -52,8 +52,11 @@ export class SchuelerSchulbesuchSchulenOperationen {
 			ids.add(eintrag.id);
 		}
 		await api.server.deleteBisherigeSchulen(ids, api.schema);
-		for (const id of ids) {
-			this._schulbesuch.manager.deleteBisherigeSchuleById(id);
+		const liste = this._schulbesuch.datenOrException().bisherBesuchteSchulen;
+		for (let i = liste.size() - 1; i >= 0; i--) {
+			if (ids.contains(liste.get(i).id)) {
+				liste.removeElementAt(i);
+			}
 		}
 		this._schulbesuch.commit();
 	}
@@ -71,7 +74,11 @@ export class SchuelerSchulbesuchSchulenOperationen {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
 		await api.server.patchBisherigeSchule(patch, api.schema, id);
-		this._schulbesuch.manager.patchBisherigeSchuleById(id, patch);
+		for (const eintrag of this._schulbesuch.datenOrException().bisherBesuchteSchulen) {
+			if (eintrag.id === id) {
+				Object.assign(eintrag, patch);
+			}
+		}
 		this._schulbesuch.commit();
 		return true;
 	}

@@ -10,18 +10,17 @@ import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import { AdressenUtils } from "@core/core/utils/AdressenUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
-import type { SchuelerSchulbesuchManager } from "@ui/ui/manager/schueler/SchuelerSchulbesuchManager";
 
 export class SchuelerSchulbesuchSchuleModelProxy extends ModelProxy<SchuelerSchulbesuchSchule> {
 
-	private readonly manager: () => SchuelerSchulbesuchManager;
+	private readonly schuljahr: () => number;
 	private readonly herkunftschulenState = useHerkunftschulenState();
 
 	constructor(
 		data: () => SchuelerSchulbesuchSchule,
-		manager: () => SchuelerSchulbesuchManager) {
+		schuljahr: () => number) {
 		super({ data });
-		this.manager = manager;
+		this.schuljahr = schuljahr;
 	}
 
 	schule = computed<SchulEintrag | null>({
@@ -44,17 +43,17 @@ export class SchuelerSchulbesuchSchuleModelProxy extends ModelProxy<SchuelerSchu
 	schulform = computed<Schulform | null>(() => Schulform.data().getWertByIDOrNull(this.schule.value?.idSchulform ?? -1));
 
 	jahrgangVon = computed<JahrgaengeKatalogEintrag | null>({
-		get: () => Jahrgaenge.data().getEintragBySchuljahrUndSchluessel(this.manager().schuljahr, this.proxy.jahrgangVon ?? '') ?? null,
+		get: () => Jahrgaenge.data().getEintragBySchuljahrUndSchluessel(this.schuljahr(), this.proxy.jahrgangVon ?? '') ?? null,
 		set: (v: JahrgaengeKatalogEintrag | null) => this.proxy.jahrgangVon = v?.schluessel ?? null,
 	});
 
 	jahrgangBis = computed<JahrgaengeKatalogEintrag | null>({
-		get: () => Jahrgaenge.data().getEintragBySchuljahrUndSchluessel(this.manager().schuljahr, this.proxy.jahrgangBis ?? '') ?? null,
+		get: () => Jahrgaenge.data().getEintragBySchuljahrUndSchluessel(this.schuljahr(), this.proxy.jahrgangBis ?? '') ?? null,
 		set: (v: JahrgaengeKatalogEintrag | null) => this.proxy.jahrgangBis = v?.schluessel ?? null,
 	});
 
 	schulgliederung = computed<SchulgliederungKatalogEintrag | null>({
-		get: () => Schulgliederung.data().getEintragBySchuljahrUndSchluessel(this.manager().schuljahr, this.proxy.schluesselSchulgliederung ?? '') ?? null,
+		get: () => Schulgliederung.data().getEintragBySchuljahrUndSchluessel(this.schuljahr(), this.proxy.schluesselSchulgliederung ?? '') ?? null,
 		set: (v: SchulgliederungKatalogEintrag | null) => this.proxy.schluesselSchulgliederung = v?.schluessel ?? null,
 	});
 

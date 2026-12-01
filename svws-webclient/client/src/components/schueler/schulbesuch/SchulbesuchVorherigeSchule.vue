@@ -26,8 +26,8 @@
 				v-model="model.vorherigeSchule.value"
 				:readonly />
 			<svws-ui-button type="transparent" class="min-w-fit"
-				@click="schuelerAuswahlState.schulbesuchsdaten.goToSchule(schuelerAuswahlState.schulbesuchsdaten.manager.daten.idVorherigeSchule ?? -1)"
-				:disabled="schuelerAuswahlState.schulbesuchsdaten.manager.daten.idVorherigeSchule === null">
+				@click="schuelerAuswahlState.schulbesuchsdaten.goToSchule(schuelerAuswahlState.schulbesuchsdaten.datenOrException().idVorherigeSchule ?? -1)"
+				:disabled="schuelerAuswahlState.schulbesuchsdaten.datenOrException().idVorherigeSchule === null">
 				<span class="icon i-ri-link" />Zur Schule
 			</svws-ui-button>
 		</div>
@@ -133,7 +133,7 @@
 
 	const updateKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
 	const disabled = computed(() => !updateKompetenz.value);
-	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr);
+	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.schuljahr);
 	const PRAEFIX_SCHULNUMMER_NRW = "1";
 	const PRAEFIX_SCHULNUMMER_SONSTIGE = "9";
 
@@ -174,7 +174,7 @@
 	);
 	const keineSchuleAusgewaehlt = computed(() => props.model.proxy.idVorherigeSchule === null);
 
-	watch(() => schuelerAuswahlState.schulbesuchsdaten.manager.daten.id, () => {
+	watch(() => schuelerAuswahlState.schulbesuchsdaten.datenOrException().id, () => {
 		schulauswahlMode.value = null;
 	});
 

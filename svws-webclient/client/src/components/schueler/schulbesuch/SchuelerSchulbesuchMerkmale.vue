@@ -79,7 +79,7 @@
 
 	const selectedEntries = ref<SchuelerSchulbesuchMerkmal[]>([]);
 	let model = new SchuelerSchulbesuchMerkmaleModelProxy(() => new SchuelerSchulbesuchMerkmal());
-	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.manager.daten.merkmale]);
+	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.datenOrException().merkmale]);
 
 	const merkmalManager = new SelectManager<Merkmal>({
 		options: computed(() => merkmaleState.merkmale.list),
@@ -91,7 +91,7 @@
 
 	function addEntry() {
 		resetData();
-		model.proxy.idSchueler = schuelerAuswahlState.schulbesuchsdaten.manager.idSchueler;
+		model.proxy.idSchueler = schuelerAuswahlState.schulbesuchsdaten.datenOrException().id;
 		setMode(Mode.ADD);
 		openModal();
 	}

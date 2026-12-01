@@ -1,13 +1,8 @@
-import { shallowRef, triggerRef } from "vue";
-
 import type { SchuelerSchulbesuchsdaten } from "@core/asd/data/schueler/SchuelerSchulbesuchsdaten";
-import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
-import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useBenutzerState } from "@ui/states/BenutzerState";
-import { SchuelerSchulbesuchManager } from "@ui/ui/manager/schueler/SchuelerSchulbesuchManager";
 
 import type { GenericAuswahlHost } from "../GenericAuswahlState";
 import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
@@ -25,9 +20,6 @@ import { SchuelerSchulbesuchSchulenOperationen } from "./SchuelerSchulbesuchSchu
  */
 export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerListeEintrag, SchuelerSchulbesuchsdaten> {
 
-	/** Der Manager für die Schulbesuchsdaten, er wird zusammen mit den Daten gesetzt */
-	private readonly _manager = shallowRef<SchuelerSchulbesuchManager | undefined>();
-
 	/** Die Operationen für die Merkmale */
 	public readonly merkmale = new SchuelerSchulbesuchMerkmaleOperationen(this);
 
@@ -43,26 +35,16 @@ export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerList
 		super(daten => daten.id, auswahl, true);
 	}
 
-	private mapSchuljahresabschnitte(): Map<number, Schuljahresabschnitt> {
-		const abschnitteById = new Map<number, Schuljahresabschnitt>();
-		for (const abschnitt of useAbschnittState().alle) {
-			abschnitteById.set(abschnitt.id, abschnitt);
-		}
-		return abschnitteById;
-	}
-
 	/**
-	 * Gibt den Manager für die Schulbesuchsdaten zurück.
+	 * Gibt das Schuljahr des Schuljahresabschnittes zurück, dem der Schüler mit den geladenen Schulbesuchsdaten zugeordnet ist.
 	 *
-	 * @returns der Manager
+	 * @returns das Schuljahr oder -1, falls der Schuljahresabschnitt nicht bekannt ist
 	 *
 	 * @throws DeveloperNotificationException   wenn keine Schulbesuchsdaten geladen sind
 	 */
-	public get manager(): SchuelerSchulbesuchManager {
-		if (this._manager.value === undefined) {
-			throw new DeveloperNotificationException("SchuelerSchulbesuchManager nicht initialisiert.");
-		}
-		return this._manager.value;
+	public get schuljahr(): number {
+		const idSchuljahresabschnitt = this.getEintragOrException(this.datenOrException().id).idSchuljahresabschnitt;
+		return useAbschnittState().getOrNull(idSchuljahresabschnitt)?.schuljahr ?? -1;
 	}
 
 	/**
@@ -74,28 +56,6 @@ export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerList
 	 */
 	public async ladeDaten(id: number): Promise<SchuelerSchulbesuchsdaten> {
 		return await api.server.getSchuelerSchulbesuch(api.schema, id);
-	}
-
-	/**
-	 * Setzt die Schulbesuchsdaten und erzeugt dazu den Manager, sofern es sich um andere Daten handelt.
-	 *
-	 * @param daten   die Schulbesuchsdaten oder null
-	 */
-	public override setDaten(daten: SchuelerSchulbesuchsdaten | null): void {
-		if (daten === null) {
-			this._manager.value = undefined;
-		} else if (daten === this._manager.value?.daten) {
-			triggerRef(this._manager);
-		} else {
-			this._manager.value = new SchuelerSchulbesuchManager(daten, daten.id, this.getEintragOrException(daten.id).idSchuljahresabschnitt,
-				{ abschnitteById: this.mapSchuljahresabschnitte() });
-		}
-		super.setDaten(daten);
-	}
-
-	public override reset(): void {
-		this._manager.value = undefined;
-		super.reset();
 	}
 
 	protected override hasPermission(): boolean {
@@ -112,7 +72,6 @@ export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerList
 	 */
 	public override commit(): void {
 		super.commit();
-		triggerRef(this._manager);
 	}
 
 	/**

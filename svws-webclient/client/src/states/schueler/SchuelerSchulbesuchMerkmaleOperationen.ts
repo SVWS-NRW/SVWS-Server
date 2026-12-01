@@ -33,7 +33,7 @@ export class SchuelerSchulbesuchMerkmaleOperationen {
 			throw new DeveloperNotificationException("Merkmale können nur hinzugefügt werden, wenn gültige Schulbesuchsdaten geladen sind.");
 		}
 		const result = await api.server.addSchuelerMerkmal(eintrag, api.schema);
-		this._schulbesuch.manager.addMerkmal(result);
+		this._schulbesuch.datenOrException().merkmale.add(result);
 		this._schulbesuch.commit();
 	}
 
@@ -51,8 +51,11 @@ export class SchuelerSchulbesuchMerkmaleOperationen {
 			ids.add(eintrag.id);
 		}
 		await api.server.deleteSchuelerMerkmale(ids, api.schema);
-		for (const id of ids) {
-			this._schulbesuch.manager.deleteMerkmal(id);
+		const liste = this._schulbesuch.datenOrException().merkmale;
+		for (let i = liste.size() - 1; i >= 0; i--) {
+			if (ids.contains(liste.get(i).id)) {
+				liste.removeElementAt(i);
+			}
 		}
 		this._schulbesuch.commit();
 	}
@@ -70,7 +73,11 @@ export class SchuelerSchulbesuchMerkmaleOperationen {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
 		await api.server.patchSchuelerMerkmal(patch, api.schema, id);
-		this._schulbesuch.manager.patchMerkmalById(id, patch);
+		for (const eintrag of this._schulbesuch.datenOrException().merkmale) {
+			if (eintrag.id === id) {
+				Object.assign(eintrag, patch);
+			}
+		}
 		this._schulbesuch.commit();
 		return true;
 	}

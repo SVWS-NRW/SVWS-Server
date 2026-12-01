@@ -48,13 +48,13 @@
 			<template #actions>
 				<svws-ui-checkbox v-if="serverState.hasDev"
 					v-model="wechselBevorstehend"
-					:indeterminate="schuelerAuswahlState.schulbesuchsdaten.manager.daten.wechselBestaetigtAufnehmendeSchule === null"
+					:indeterminate="schuelerAuswahlState.schulbesuchsdaten.datenOrException().wechselBestaetigtAufnehmendeSchule === null"
 					disabled :readonly>
 					<!-- Disabled, solange keine Backend-Funktionalität für den Schulwechsel implementiert ist. -->
 					Wechsel bevorstehend
 				</svws-ui-checkbox>
 				<svws-ui-checkbox v-model="model.proxy.wechselBestaetigtAufnehmendeSchule"
-					:indeterminate="schuelerAuswahlState.schulbesuchsdaten.manager.daten.wechselBestaetigtAufnehmendeSchule === null"
+					:indeterminate="schuelerAuswahlState.schulbesuchsdaten.datenOrException().wechselBestaetigtAufnehmendeSchule === null"
 					focus-class-content :readonly>
 					Aufnahme bestätigt
 				</svws-ui-checkbox>
@@ -65,8 +65,8 @@
 					v-model="model.idAufnehmendeSchule.value"
 					:readonly />
 				<svws-ui-button type="transparent"
-					@click="schuelerAuswahlState.schulbesuchsdaten.goToSchule(schuelerAuswahlState.schulbesuchsdaten.manager.daten.idAufnehmendeSchule ?? -1)"
-					:disabled="schuelerAuswahlState.schulbesuchsdaten.manager.daten.idAufnehmendeSchule === null"
+					@click="schuelerAuswahlState.schulbesuchsdaten.goToSchule(schuelerAuswahlState.schulbesuchsdaten.datenOrException().idAufnehmendeSchule ?? -1)"
+					:disabled="schuelerAuswahlState.schulbesuchsdaten.datenOrException().idAufnehmendeSchule === null"
 					class="self-end"
 					:readonly>
 					<span class="icon i-ri-link" /> Zur Schule
@@ -170,11 +170,11 @@
 	const updateKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
 	const readonly = computed(() => !updateKompetenz.value);
 	const model = new SchuelerSchulbesuchModelProxy(
-		() => schuelerAuswahlState.schulbesuchsdaten.manager.daten,
-		() => schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr,
+		() => schuelerAuswahlState.schulbesuchsdaten.datenOrException(),
+		() => schuelerAuswahlState.schulbesuchsdaten.schuljahr,
 		(data) => schuelerAuswahlState.schulbesuchsdaten.patch(data)
 	);
-	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.manager.schuljahr);
+	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.schuljahr);
 
 	const schuleHatPrimarstufe = computed(
 		() => [Schulform.G, Schulform.FW, Schulform.WF, Schulform.GM, Schulform.KS, Schulform.S, Schulform.GE, Schulform.V].includes(schuleState.schulform));
