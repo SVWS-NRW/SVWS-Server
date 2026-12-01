@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAsb00SchuleStammdatenBilingualerUnterricht",
+    "historie" : [ {
+        "praefix" : "ASB00",
+        "altes_kuerzel" : "",
+        "zweig" : "Schule-Stammdaten-BilingualerUnterricht",
+        "dtos" : "SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+        "anzeigebereich_ui" : "Feld 'Form bilingualer Unterricht'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : [ ],
+        "muss" : ["G", "R", "PS", "SK", "GE", "WF", "GY", "SR", "SG", "BK"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+      "text" : "Bilingualer Unterricht: Kein Wert vorhanden.",
+      "erlaeuterung" : "",
+      "bedingung" : "SchuleStammdaten.idBilingualerUnterricht = @",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
