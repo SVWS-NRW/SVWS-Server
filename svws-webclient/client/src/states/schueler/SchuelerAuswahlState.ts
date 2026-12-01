@@ -133,14 +133,27 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	deleteCheck(): [boolean, List<string>];
 
 	/**
-	 * Lädt die Schulbesuchsdaten des ausgewählten Schuelers.
+	 * Lädt die Schulbesuchsdaten des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadSchulbesuchsdaten} aufgerufen wird.
 	 *
 	 * @returns eine leere Promise
 	 */
 	loadSchulbesuchsdaten(): Promise<void>;
 
+	/**
+	 * Verwirft die Schulbesuchsdaten, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
 	unloadSchulbesuchsdaten(): Promise<void>;
 
+	/**
+	 * Triggert das Routing zu den Daten des übergebenen Schülers
+	 *
+	 * @param eintrag   der Schüler, zu dem geroutet werden soll
+	 *
+	 * @returns eine leere Promise
+	 */
 	gotoSchueler(eintrag: SchuelerListeEintrag | Schueler): Promise<void>;
 }
 

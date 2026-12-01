@@ -40,7 +40,7 @@
 			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="schuelerAuswahlState.gotoSchueler(schuelerAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<schueler-individualdaten v-if="tabManager.tab.name === 'SS'" :zeige-alles="false" />
-				<schueler-schulbesuch v-if="tabManager.tab.name === 'SB'" />
+				<schueler-schulbesuch v-if="(tabManager.tab.name === 'SB') && schuelerAuswahlState.schulbesuchsdaten.hasDaten" />
 			</svws-ui-tab-bar>
 		</div>
 	</div>
@@ -154,6 +154,16 @@
 		{ name: "SB", text: "Schulbesuch" },
 	];
 
-	const tabManager = new TabManager(tabs, tabs[0], async () => void 0);
+	// Die Schulbesuchsdaten werden nur geladen, solange der Reiter Schulbesuch ausgewählt ist (siehe auch RouteStatistikSchueler.leaveBefore)
+	const tabManager = new TabManager(tabs, tabs[0], async (tab) => {
+		if (tab.name === tabManager.tab.name) {
+			return;
+		}
+		if (tab.name === "SB") {
+			await schuelerAuswahlState.loadSchulbesuchsdaten();
+		} else if (tabManager.tab.name === "SB") {
+			await schuelerAuswahlState.unloadSchulbesuchsdaten();
+		}
+	});
 
 </script>

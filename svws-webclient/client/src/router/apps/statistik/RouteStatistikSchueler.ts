@@ -1,8 +1,11 @@
+import type { RouteLocationRaw, RouteParams } from "vue-router";
+
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 
 import { RouteNode } from "~/router/RouteNode";
+import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 import { type RouteStatistik } from "./RouteStatistik";
 
@@ -14,6 +17,12 @@ export class RouteStatistikSchueler extends RouteNode<any, RouteStatistik> {
 		super(Schulform.values(), [BenutzerKompetenz.ADMIN], "statistik.schueler", "schueler", StatistikSchueler);
 		super.mode = ServerMode.DEV;
 		super.text = "Schüler";
+	}
+
+	protected async leaveBefore(from: RouteNode<any, any>, from_params: RouteParams, to: RouteNode<any, any>, to_params: RouteParams): Promise<void | Error | RouteLocationRaw> {
+		// Die Schulbesuchsdaten werden in der Statistik nur für den Reiter Schulbesuch geladen. Sie werden verworfen, bevor die
+		// Zielroute aktualisiert wird, damit diese sie bei Bedarf selbst lädt und sie nicht beim Wechsel der Auswahl mitgeladen werden.
+		await useSchuelerAuswahlState().unloadSchulbesuchsdaten();
 	}
 
 }

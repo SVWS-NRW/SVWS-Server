@@ -8,7 +8,7 @@ import { api } from "~/router/Api";
 import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 
 /**
- * Die Operationen für die Merkmale in den Schulbesuchsdaten eines Lehrers
+ * Die Operationen für die Merkmale in den Schulbesuchsdaten eines Schülers
  */
 export class SchuelerSchulbesuchMerkmaleOperationen {
 
@@ -60,17 +60,17 @@ export class SchuelerSchulbesuchMerkmaleOperationen {
 	/**
 	 * Passt ein Merkmal an.
 	 *
-	 * @param eintrag   das Merkmal
-	 * @param patch     die Änderungen
+	 * @param id      die ID des Merkmals
+	 * @param patch   die Änderungen
 	 *
 	 * @returns true
 	 */
-	public async patch(eintrag: SchuelerSchulbesuchMerkmal, patch: Partial<SchuelerSchulbesuchMerkmal>): Promise<boolean> {
+	public async patch(id: number, patch: Partial<SchuelerSchulbesuchMerkmal>): Promise<boolean> {
 		if (!this._schulbesuch.hasDaten) {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
-		await api.server.patchSchuelerMerkmal(eintrag, api.schema, eintrag.id);
-		this._schulbesuch.manager.patchMerkmalById(eintrag.id, eintrag);
+		await api.server.patchSchuelerMerkmal(patch, api.schema, id);
+		this._schulbesuch.manager.patchMerkmalById(id, patch);
 		this._schulbesuch.commit();
 		return true;
 	}

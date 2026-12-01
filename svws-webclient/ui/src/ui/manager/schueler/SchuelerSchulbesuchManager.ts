@@ -94,15 +94,6 @@ export class SchuelerSchulbesuchManager {
 		return undefined;
 	}
 
-	/**
-	 * Patcht die Daten des Managers mit den neuen Daten
-	 *
-	 * @param data   die zu patchenden Daten
-	 */
-	public patchData(data: Partial<SchuelerSchulbesuchsdaten>) {
-		Object.assign(this.daten, data);
-	}
-
 	get daten(): SchuelerSchulbesuchsdaten {
 		return this._daten;
 	}

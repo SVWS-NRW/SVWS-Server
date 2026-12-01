@@ -40,7 +40,7 @@
 			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="lehrerAuswahlState.gotoLehrer(lehrerAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ lehrerAuswahlState.selected.nachname }}, {{ lehrerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<lehrer-individualdaten v-if="tabManager.tab.name === 'LS'" :zeige-alles="false" />
-				<lehrer-personaldaten v-if="tabManager.tab.name === 'LP'" />
+				<lehrer-personaldaten v-if="(tabManager.tab.name === 'LP') && lehrerAuswahlState.personaldaten.hasDaten" />
 			</svws-ui-tab-bar>
 		</div>
 	</div>
@@ -143,6 +143,16 @@
 		{ name: "LP", text: "Personaldaten" },
 	];
 
-	const tabManager = new TabManager(tabs, tabs[0], async () => void 0);
+	// Die Personaldaten werden nur geladen, solange der Reiter Personaldaten ausgewählt ist (siehe auch RouteStatistikLehrer.leaveBefore)
+	const tabManager = new TabManager(tabs, tabs[0], async (tab) => {
+		if (tab.name === tabManager.tab.name) {
+			return;
+		}
+		if (tab.name === "LP") {
+			await lehrerAuswahlState.loadPersonaldaten();
+		} else if (tabManager.tab.name === "LP") {
+			await lehrerAuswahlState.unloadPersonaldaten();
+		}
+	});
 
 </script>

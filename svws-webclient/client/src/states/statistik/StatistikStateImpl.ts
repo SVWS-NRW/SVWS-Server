@@ -104,13 +104,11 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 	public setLehrer = async (id: number) => {
 		const eintrag = lehrerAuswahlStateImpl.getEntry(id);
 		await lehrerAuswahlStateImpl.setDaten(eintrag);
-		await lehrerAuswahlStateImpl.loadPersonaldaten();
 	};
 
 	public setSchueler = async (id: number) => {
 		const eintrag = schuelerAuswahlStateImpl.getEntry(id);
 		await schuelerAuswahlStateImpl.setDaten(eintrag);
-		await schuelerAuswahlStateImpl.loadSchulbesuchsdaten();
 	};
 
 	public setKurs = async (id: number) => {

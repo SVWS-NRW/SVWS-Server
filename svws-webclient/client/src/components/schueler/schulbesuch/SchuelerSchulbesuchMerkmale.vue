@@ -117,7 +117,7 @@
 			await schuelerAuswahlState.schulbesuchsdaten.merkmale.add(model.proxy);
 		}
 		if (currentMode.value === Mode.PATCH) {
-			await schuelerAuswahlState.schulbesuchsdaten.merkmale.patch(model.data, model.proxy);
+			await schuelerAuswahlState.schulbesuchsdaten.merkmale.patch(model.proxy.id, model.proxy);
 		}
 		enterDefaultMode();
 	}

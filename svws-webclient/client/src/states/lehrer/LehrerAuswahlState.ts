@@ -64,6 +64,13 @@ export interface LehrerAuswahlState extends GenericAuswahlState<LehrerListeEintr
 
 	unloadPersonaldaten(): Promise<void>;
 
+	/**
+	 * Triggert das Routing zu den Daten des übergebenen Lehrers
+	 *
+	 * @param eintrag   der Lehrer, zu dem geroutet werden soll
+	 *
+	 * @returns eine leere Promise
+	 */
 	gotoLehrer(eintrag: LehrerListeEintrag): Promise<void>;
 }
 

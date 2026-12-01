@@ -202,10 +202,6 @@
 		if (selectedEntries.value.length === 0) {
 			return;
 		}
-		const ids = new ArrayList<number>();
-		for (const s of selectedEntries.value) {
-			ids.add(s.id);
-		}
 		await schuelerAuswahlState.schulbesuchsdaten.schulen.remove(selectedEntries.value);
 		selectedEntries.value = [];
 	}
@@ -215,7 +211,7 @@
 			await schuelerAuswahlState.schulbesuchsdaten.schulen.add(model.proxy);
 		}
 		if (currentMode.value === Mode.PATCH) {
-			await schuelerAuswahlState.schulbesuchsdaten.schulen.patch(model.data, model.proxy);
+			await schuelerAuswahlState.schulbesuchsdaten.schulen.patch(model.proxy.id, model.proxy);
 		}
 		enterDefaultMode();
 	}

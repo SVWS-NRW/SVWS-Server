@@ -1,6 +1,7 @@
 import { shallowRef, triggerRef } from "vue";
 
 import type { SchuelerSchulbesuchsdaten } from "@core/asd/data/schueler/SchuelerSchulbesuchsdaten";
+import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
@@ -14,7 +15,6 @@ import { api } from "~/router/Api";
 import { routeSchulen } from "~/router/apps/schule/kataloge/schulen/RouteSchulen";
 import { RouteManager } from "~/router/RouteManager";
 
-import { useSchuelerAuswahlState } from "./SchuelerAuswahlState";
 import { SchuelerSchulbesuchMerkmaleOperationen } from "./SchuelerSchulbesuchMerkmaleOperationen";
 import { SchuelerSchulbesuchSchulenOperationen } from "./SchuelerSchulbesuchSchulenOperationen";
 
@@ -25,7 +25,7 @@ import { SchuelerSchulbesuchSchulenOperationen } from "./SchuelerSchulbesuchSchu
  */
 export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerListeEintrag, SchuelerSchulbesuchsdaten> {
 
-	/** Der Manager für die Schulbesuchsdaten */
+	/** Der Manager für die Schulbesuchsdaten, er wird zusammen mit den Daten gesetzt */
 	private readonly _manager = shallowRef<SchuelerSchulbesuchManager | undefined>();
 
 	/** Die Operationen für die Merkmale */
@@ -37,23 +37,28 @@ export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerList
 	/**
 	 * Erzeugt einen neuen State für die Schulbesuchsdaten.
 	 *
-	 * @param auswahl                  der Auswahl-State, an den sich der State nach der Aktivierung anhängt
-	 * @param idSchuljahresabschnitt   die Funktion, welche die ID des aktuellen Schuljahresabschnittes liefert
+	 * @param auswahl   der Auswahl-State, an den sich der State nach der Aktivierung anhängt
 	 */
 	public constructor(auswahl: GenericAuswahlHost<SchuelerListeEintrag>) {
 		super(daten => daten.id, auswahl, true);
 	}
 
-	private mapSchuljahresabschnitte() {
-		const abschnitteById = new Map();
+	private mapSchuljahresabschnitte(): Map<number, Schuljahresabschnitt> {
+		const abschnitteById = new Map<number, Schuljahresabschnitt>();
 		for (const abschnitt of useAbschnittState().alle) {
 			abschnitteById.set(abschnitt.id, abschnitt);
 		}
 		return abschnitteById;
 	}
 
-
-	get manager(): SchuelerSchulbesuchManager {
+	/**
+	 * Gibt den Manager für die Schulbesuchsdaten zurück.
+	 *
+	 * @returns der Manager
+	 *
+	 * @throws DeveloperNotificationException   wenn keine Schulbesuchsdaten geladen sind
+	 */
+	public get manager(): SchuelerSchulbesuchManager {
 		if (this._manager.value === undefined) {
 			throw new DeveloperNotificationException("SchuelerSchulbesuchManager nicht initialisiert.");
 		}
@@ -61,42 +66,61 @@ export class SchuelerSchulbesuchState extends GenericDatenStateImpl<SchuelerList
 	}
 
 	/**
-	 * Lädt die SchuelerSchulbesuchsdaten des Schülers. Ist die Liste der
-	 * Abschnittsdaten leer, so werden Abschnittsdaten für den aktuellen Schuljahresabschnitt angelegt.
+	 * Lädt die Schulbesuchsdaten des Schülers.
 	 *
-	 * @param id   die ID des Lehrers
+	 * @param id   die ID des Schülers
 	 *
-	 * @returns die SchuelerSchulbesuchsdaten
+	 * @returns die Schulbesuchsdaten
 	 */
-	public async ladeDaten(): Promise<SchuelerSchulbesuchsdaten> {
-		const schuelerAuswahlState = useSchuelerAuswahlState();
-		const idSchueler = schuelerAuswahlState.idSelected ?? -1;
-		const idSchuljahresabschnitt = schuelerAuswahlState.selected.idSchuljahresabschnitt;
-		const data: SchuelerSchulbesuchsdaten = await api.server.getSchuelerSchulbesuch(api.schema, idSchueler);
-		this._manager.value = new SchuelerSchulbesuchManager(data, idSchueler, idSchuljahresabschnitt, { abschnitteById: this.mapSchuljahresabschnitte() });
-		return data;
+	public async ladeDaten(id: number): Promise<SchuelerSchulbesuchsdaten> {
+		return await api.server.getSchuelerSchulbesuch(api.schema, id);
+	}
+
+	/**
+	 * Setzt die Schulbesuchsdaten und erzeugt dazu den Manager, sofern es sich um andere Daten handelt.
+	 *
+	 * @param daten   die Schulbesuchsdaten oder null
+	 */
+	public override setDaten(daten: SchuelerSchulbesuchsdaten | null): void {
+		if (daten === null) {
+			this._manager.value = undefined;
+		} else if (daten === this._manager.value?.daten) {
+			triggerRef(this._manager);
+		} else {
+			this._manager.value = new SchuelerSchulbesuchManager(daten, daten.id, this.getEintragOrException(daten.id).idSchuljahresabschnitt,
+				{ abschnitteById: this.mapSchuljahresabschnitte() });
+		}
+		super.setDaten(daten);
+	}
+
+	public override reset(): void {
+		this._manager.value = undefined;
+		super.reset();
 	}
 
 	protected override hasPermission(): boolean {
-		return useBenutzerState().benutzerHatKompetenz(BenutzerKompetenz.LEHRER_PERSONALDATEN_ANSEHEN);
+		return useBenutzerState().benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN);
 	}
 
 	protected async doPatch(data: Partial<SchuelerSchulbesuchsdaten>, id: number): Promise<boolean> {
 		await api.server.patchSchuelerSchulbesuch(data, api.schema, id);
-		this.manager.patchData(data);
-		this.commit();
 		return true;
 	}
 
 	/**
 	 * Löst die Reaktivität nach einer Änderung an den Schulbesuchsdaten aus.
 	 */
-	public commit(): void {
+	public override commit(): void {
 		super.commit();
 		triggerRef(this._manager);
 	}
 
-	public goToSchule = async (id: number) => {
+	/**
+	 * Wechselt zu der Schule im Schulen-Katalog.
+	 *
+	 * @param id   die ID der Schule
+	 */
+	public goToSchule = async (id: number): Promise<void> => {
 		await RouteManager.doRoute(routeSchulen.getRoute({ id }));
 	};
 

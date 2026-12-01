@@ -9,7 +9,7 @@ import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 
 
 /**
- * Die Operationen für die Schulen in den Schulbesuchsdaten eines Lehrers
+ * Die Operationen für die Schulen in den Schulbesuchsdaten eines Schülers
  */
 export class SchuelerSchulbesuchSchulenOperationen {
 
@@ -18,7 +18,7 @@ export class SchuelerSchulbesuchSchulenOperationen {
 	/**
 	 * Erzeugt die Operationen für die Schulen.
 	 *
-	 * @param personaldaten   der State mit den Schulbesuchsdaten
+	 * @param schulbesuch   der State mit den Schulbesuchsdaten
 	 */
 	public constructor(schulbesuch: SchuelerSchulbesuchState) {
 		this._schulbesuch = schulbesuch;
@@ -61,17 +61,17 @@ export class SchuelerSchulbesuchSchulenOperationen {
 	/**
 	 * Passt eine Schule an.
 	 *
-	 * @param eintrag   die Schule
-	 * @param patch     die Änderungen
+	 * @param id      die ID der Schule
+	 * @param patch   die Änderungen
 	 *
 	 * @returns true
 	 */
-	public async patch(eintrag: SchuelerSchulbesuchSchule, patch: Partial<SchuelerSchulbesuchSchule>): Promise<boolean> {
+	public async patch(id: number, patch: Partial<SchuelerSchulbesuchSchule>): Promise<boolean> {
 		if (!this._schulbesuch.hasDaten) {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
-		await api.server.patchBisherigeSchule(patch, api.schema, eintrag.id);
-		this._schulbesuch.manager.patchBisherigeSchuleById(eintrag.id, patch);
+		await api.server.patchBisherigeSchule(patch, api.schema, id);
+		this._schulbesuch.manager.patchBisherigeSchuleById(id, patch);
 		this._schulbesuch.commit();
 		return true;
 	}
