@@ -33,7 +33,7 @@
 				{{ ok === true ? "Das Passwort wurde geändert, bitte melden Sie sich neu an" : ok === false ? 'Es gab einen Fehler bei der Passwortänderung' : '' }}
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
-		<svws-ui-content-card title="E-Mail-Benutzerdaten">
+		<svws-ui-content-card v-if="hatEmailRecht" title="E-Mail-Benutzerdaten">
 			<svws-ui-input-wrapper :grid="2">
 				<svws-ui-text-input placeholder="Name"
 					v-model="modelProxy.proxy.name"
@@ -127,6 +127,7 @@
 
 	import type { BasicValidator } from "@core/asd/validate/BasicValidator";
 	import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
+	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { BenutzerTyp } from "@core/core/types/benutzer/BenutzerTyp";
 	import type { List } from "@core/java/util/List";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -159,6 +160,8 @@
 	const smtpPasswortAnzeigen = ref(false);
 	const meldungSMTP = ref('');
 
+	// Die SMTP-Zugangsdaten braucht nur, wer E-Mails versenden darf.
+	const hatEmailRecht = computed<boolean>(() => benutzerState.benutzerHatEineKompetenz([BenutzerKompetenz.EMAIL_VERSAND_REPORTING, BenutzerKompetenz.EMAIL_VERSAND_API]));
 	const hasPasswordSMTP = computed<boolean>(() => benutzerState.benutzerEMailDaten.passwordSMTP !== '');
 	const validatorPasswordsMatch = new ValidatorPasswordsMatch(() => erstesPasswort.value, () => zweitesPasswort.value);
 	const validatorSMTPPasswordsMatch = new ValidatorPasswordsMatch(() => erstesSMTPPasswort.value, () => zweitesSMTPPasswort.value);

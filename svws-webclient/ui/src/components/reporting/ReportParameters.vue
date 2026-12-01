@@ -151,6 +151,12 @@
 							JSON
 						</svws-ui-button>
 					</template>
+					<div v-else-if="(parameter.ausgabeformatOptionen.contains(ReportingAusgabeformat.EMAIL.getId())) && (parameter.eMailDaten !== null)" class="border-2 border-ui-25 rounded-md p-2 my-2">
+						<div class="font-bold">E-Mail-Versand</div>
+						<div class="text-sm mt-1">
+							<span class="icon icon-ui-caution i-ri-alert-line align-[-0.15em]" /> Sie besitzen nicht die erforderlichen Berechtigungen, um die Ausgabe als E-Mail zu versenden.
+						</div>
+					</div>
 				<!-- Ende: E-Mail-Eingabefelder -->
 				</div>
 			</div>
