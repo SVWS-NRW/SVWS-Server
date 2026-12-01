@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.religion;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.ReligionEintrag;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.katalog.religion.ReligionCreateRequest;
@@ -54,7 +54,7 @@ public final class ReligionControllerImpl implements ReligionController {
 
 	@Override
 	public Response delete(final List<Long> ids) {
-		final List<SimpleOperationResponse> deleted = religionService.delete(ids);
+		final List<LongIdOperationResponse> deleted = religionService.delete(ids);
 
 		return Responses.ok(deleted);
 	}

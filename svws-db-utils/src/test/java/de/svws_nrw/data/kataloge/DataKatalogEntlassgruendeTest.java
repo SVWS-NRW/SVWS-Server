@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.KatalogEntlassgrund;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOEntlassarten;
@@ -415,20 +415,20 @@ class DataKatalogEntlassgruendeTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponse")
-	void checkBeforeDeletionWithSimpleOperationResponse() {
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponse")
+	void checkBeforeDeletionWithLongIdOperationResponse() {
 		@SuppressWarnings("unchecked")
 		final TypedQuery<String> queryMock = mock(TypedQuery.class);
 		when(queryMock.setParameter(eq("bezeichnungen"), any())).thenReturn(queryMock);
 		when(queryMock.getResultList()).thenReturn(List.of("abc"));
 		when(conn.query(anyString(), eq(String.class))).thenReturn(queryMock);
-		final var response = new SimpleOperationResponse();
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = new DTOEntlassarten(1L, "abc");
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(responses.get(1L))
 				.hasFieldOrPropertyWithValue("success", false)
@@ -437,20 +437,20 @@ class DataKatalogEntlassgruendeTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponseTest | entlassgrund not referenced")
-	void checkBeforeDeletionWithSimpleOperationResponseEntlassgrundNotReferenced() {
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponseTest | entlassgrund not referenced")
+	void checkBeforeDeletionWithLongIdOperationResponseEntlassgrundNotReferenced() {
 		@SuppressWarnings("unchecked")
 		final TypedQuery<String> queryMock = mock(TypedQuery.class);
 		when(queryMock.setParameter(eq("bezeichnungen"), any())).thenReturn(queryMock);
 		when(queryMock.getResultList()).thenReturn(List.of("cde"));
 		when(conn.query(anyString(), eq(String.class))).thenReturn(queryMock);
-		final var response = new SimpleOperationResponse();
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = new DTOEntlassarten(1L, "abc");
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(response)
 				.hasFieldOrPropertyWithValue("success", true)

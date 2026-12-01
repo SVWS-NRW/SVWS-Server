@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.kurse.KursLehrer;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursLehrer;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursLehrerPK;
@@ -112,7 +112,7 @@ public final class KurslehrerService {
 	 *
 	 * @return je Lehrer-ID das Ergebnis der Löschoperation, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final long idKurs, final List<Long> idsLehrer) {
+	public List<LongIdOperationResponse> delete(final long idKurs, final List<Long> idsLehrer) {
 		assertIdsLehrerValid(idsLehrer);
 		final var idsLehrerDistinct = idsLehrer.stream()
 				.distinct()
@@ -153,11 +153,11 @@ public final class KurslehrerService {
 				.anyMatch(Objects::isNull);
 	}
 
-	private static List<SimpleOperationResponse> buildDeleteResponses(final long idKurs, final List<Long> idsLehrer, final Set<Long> idsDeleted) {
+	private static List<LongIdOperationResponse> buildDeleteResponses(final long idKurs, final List<Long> idsLehrer, final Set<Long> idsDeleted) {
 		return idsLehrer.stream()
 				.map(idLehrer -> idsDeleted.contains(idLehrer)
-						? SimpleOperationResponse.ofSuccess(idLehrer)
-						: SimpleOperationResponse.ofError(idLehrer, KURSLEHRER_NICHT_GELOESCHT.formatted(idKurs, idLehrer)))
+						? LongIdOperationResponse.ofSuccess(idLehrer)
+						: LongIdOperationResponse.ofError(idLehrer, KURSLEHRER_NICHT_GELOESCHT.formatted(idKurs, idLehrer)))
 				.sorted(Comparator.comparingLong(r -> r.id))
 				.toList();
 	}

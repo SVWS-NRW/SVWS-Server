@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import de.svws_nrw.asd.types.schule.Schulgliederung;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Ankreuzkompetenz;
 import de.svws_nrw.core.data.schule.AnkreuzkompetenzJahrgangszuordnung;
 import de.svws_nrw.data.TransactionSupport;
@@ -131,7 +131,7 @@ public class AnkreuzkompetenzService {
 	 *
 	 * @return die Liste der Ergebnisse je ID, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(idsToDelete, repository, e -> e.id, "Ankreuzkompetenz"));
 	}

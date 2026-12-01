@@ -1,7 +1,7 @@
 import { OpenApiError } from "@core/api/OpenApiError";
 import type { GostBlockungListeneintrag } from "@core/core/data/gost/GostBlockungListeneintrag";
 import { LongAndStringLists } from "@core/core/data/LongAndStringLists";
-import { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import { OperationResponse } from "@core/core/data/OperationResponse";
 import { GostHalbjahr } from "@core/core/types/gost/GostHalbjahr";
 import type { List } from "@core/java/util/List";
 
@@ -25,15 +25,15 @@ export class RouteDataSchuleDatenaustauschUntis extends RouteData<RouteStateDate
 		super(defaultState);
 	}
 
-	public async importUntisGPU(apimethod: () => Promise<SimpleOperationResponse>): Promise<SimpleOperationResponse> {
+	public async importUntisGPU(apimethod: () => Promise<OperationResponse>): Promise<OperationResponse> {
 		try {
 			return await apimethod();
 		} catch (e) {
 			if ((e instanceof OpenApiError) && (e.response !== null) && ((e.response.status === 400) || (e.response.status === 404) || (e.response.status === 409) || (e.response.status === 500))) {
 				const json: string = await e.response.text();
-				return SimpleOperationResponse.transpilerFromJSON(json);
+				return OperationResponse.transpilerFromJSON(json);
 			}
-			const result = new SimpleOperationResponse();
+			const result = new OperationResponse();
 			result.log.add("Fehler bei der Server-Anfrage. ");
 			if (e instanceof Error) {
 				result.log.add("  " + e.message);
@@ -42,11 +42,11 @@ export class RouteDataSchuleDatenaustauschUntis extends RouteData<RouteStateDate
 		}
 	}
 
-	importUntisStundenplanGPU001 = async (formData: FormData, ignoreMissing: boolean): Promise<SimpleOperationResponse> => {
+	importUntisStundenplanGPU001 = async (formData: FormData, ignoreMissing: boolean): Promise<OperationResponse> => {
 		return await this.importUntisGPU(() => api.server.importStundenplanUntisGPU001(formData, api.schema, ignoreMissing ? 1 : 0));
 	};
 
-	importUntisRaeumeGPU005 = async (formData: FormData): Promise<SimpleOperationResponse> => {
+	importUntisRaeumeGPU005 = async (formData: FormData): Promise<OperationResponse> => {
 		return await this.importUntisGPU(() => api.server.importUntisRaeumeGPU005(formData, api.schema));
 	};
 

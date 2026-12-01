@@ -3,7 +3,7 @@ package de.svws_nrw.controller.lehrer.lehramt;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.lehrer.lehramt.LehrerLehramtCreateRequest;
 import de.svws_nrw.service.lehrer.lehramt.LehrerLehramtPatchRequest;
 import de.svws_nrw.service.lehrer.lehramt.LehrerLehramtService;
@@ -99,7 +99,7 @@ class LehrerLehramtControllerImplTest {
 	@Test
 	@DisplayName("delete")
 	void delete() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 
 		when(service.delete(List.of(1L))).thenReturn(List.of(operationResponse));
 

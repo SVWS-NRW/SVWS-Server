@@ -8,8 +8,8 @@ import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenSta
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { LehrerUtils } from "@core/core/utils/lehrer/LehrerUtils";
@@ -249,7 +249,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	 *
 	 * @returns eine Promise mit dem Ergebis der Lösch-Operation
 	 */
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.deleteKlassen(ids, api.schema);
 	}
 

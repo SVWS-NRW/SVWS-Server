@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Betrieb;
 import de.svws_nrw.core.data.schule.BetriebeAnsprechpartner;
 import de.svws_nrw.data.DataManagerRevised;
@@ -141,8 +141,8 @@ public final class DataBetriebe extends DataManagerRevised<Long, DTOBetrieb, Bet
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOBetrieb> betriebe,
-			final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOBetrieb> betriebe,
+			final Map<Long, LongIdOperationResponse> responses) {
 		final Set<Long> idsOfReferencedBetriebe = getIdsOfReferencedBetriebe(mapToIds(betriebe));
 		betriebe.stream()
 				.filter(f -> idsOfReferencedBetriebe.contains(f.ID))
@@ -235,7 +235,7 @@ public final class DataBetriebe extends DataManagerRevised<Long, DTOBetrieb, Bet
 		return betrieb;
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String name) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String name) {
 		response.success = false;
 		response.log.add(
 				("Der Betrieb mit dem Name %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden.").formatted(name));

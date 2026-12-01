@@ -1,11 +1,12 @@
 import type { ApiFile } from "@core/api/BaseApi";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
+import type { OperationResponse } from "@core/core/data/OperationResponse";
 import { ReportingEinstellungenBenutzerVorlage } from "@core/core/data/reporting/ReportingEinstellungenBenutzerVorlage";
 import { ReportingEinstellungenBenutzerVorlageGruppe } from "@core/core/data/reporting/ReportingEinstellungenBenutzerVorlageGruppe";
 import { ReportingEinstellungenBenutzerVorlagenParameterWert } from "@core/core/data/reporting/ReportingEinstellungenBenutzerVorlagenParameterWert";
 import { ReportingParameter } from "@core/core/data/reporting/ReportingParameter";
 import type { ReportingReportvorlageParameter } from "@core/core/data/reporting/ReportingReportvorlageParameter";
 import type { ReportingReportvorlageParameterGruppe } from "@core/core/data/reporting/ReportingReportvorlageParameterGruppe";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ReportingAusgabeformat } from "@core/core/types/reporting/ReportingAusgabeformat";
 import { ReportingReportvorlage } from "@core/core/types/reporting/ReportingReportvorlage";
@@ -35,11 +36,11 @@ export class ReportingStateImpl extends StateManager<ReportingReactiveState> imp
 		super({});
 	}
 
-	public async fetchEMailJobStatus(jobId: number): Promise<SimpleOperationResponse> {
+	public async fetchEMailJobStatus(jobId: number): Promise<OperationResponse> {
 		return await api.server.getEmailJobStatus(api.schema, jobId);
 	}
 
-	public async fetchEMailJobLog(jobId: number): Promise<SimpleOperationResponse> {
+	public async fetchEMailJobLog(jobId: number): Promise<OperationResponse> {
 		return await api.server.getEmailJobLog(api.schema, jobId);
 	}
 
@@ -56,7 +57,7 @@ export class ReportingStateImpl extends StateManager<ReportingReactiveState> imp
 		}
 	};
 
-	public createEMailReport = async (reportingParameter: ReportingParameter): Promise<SimpleOperationResponse> => {
+	public createEMailReport = async (reportingParameter: ReportingParameter): Promise<LongIdOperationResponse> => {
 		await this.speichereVorlagenEinstellungen(reportingParameter);
 		reportingParameter.ausgabeformat = ReportingAusgabeformat.EMAIL.getId();
 		reportingParameter.idSchuljahresabschnitt = abschnittStateImpl.auswahl.id;

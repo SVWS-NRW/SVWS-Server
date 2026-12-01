@@ -4,7 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.UvPlanungsabschnittServiceFactory;
 import de.svws_nrw.service.uv.planungsabschnitte.UvPlanungsabschnittCreateRequest;
@@ -67,12 +67,12 @@ public final class UvPlanungsabschnittControllerImpl implements UvPlanungsabschn
 	}
 
 	@Override
-	public Response deleteMultipleAsListSimpleOperationResponse(final Collection<Long> ids) {
-		final Map<Long, SimpleOperationResponse> mapResponses = new HashMap<>();
+	public Response deleteMultipleAsListLongIdOperationResponse(final Collection<Long> ids) {
+		final Map<Long, LongIdOperationResponse> mapResponses = new HashMap<>();
 		service.deleteMultiple(ids);
-		// Erstelle die SimpleOperationResponse-Objekte und füge sie in die Map ein.
+		// Erstelle die LongIdOperationResponse-Objekte und füge sie in die Map ein.
 		for (final Long id : ids) {
-			final SimpleOperationResponse operationResponse = new SimpleOperationResponse();
+			final LongIdOperationResponse operationResponse = new LongIdOperationResponse();
 			operationResponse.id = id;
 			operationResponse.success = true;
 			mapResponses.put(id, operationResponse);

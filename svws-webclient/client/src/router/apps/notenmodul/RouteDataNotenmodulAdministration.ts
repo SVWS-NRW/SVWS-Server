@@ -6,7 +6,8 @@ import { ENMConfigKlasseSpalte } from "@core/core/data/enm/ENMConfigKlasseSpalte
 import { ENMConfigSpalte } from "@core/core/data/enm/ENMConfigSpalte";
 import { ENMServerConfigElement } from "@core/core/data/enm/ENMServerConfigElement";
 import type { ENMServerConnection } from "@core/core/data/enm/ENMServerConnection";
-import { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
+import { OperationResponse } from "@core/core/data/OperationResponse";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
 import { UnsupportedOperationException } from "@core/java/lang/UnsupportedOperationException";
@@ -176,11 +177,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		return true;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
-		const list = new ArrayList<SimpleOperationResponse>();
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
+		const list = new ArrayList<LongIdOperationResponse>();
 		for (const id of ids) {
 			const res = await api.server.deleteENMServerConnection(api.schema, id);
-			const sor = new SimpleOperationResponse();
+			const sor = new LongIdOperationResponse();
 			sor.success = true;
 			sor.log.add(`Verbindung mit der ID ${res.id} und der Bezeichnung '${res.bezeichnung}' für die URL ${res.url} wurde erfolgreich gelöscht.`);
 			list.add(sor);
@@ -296,13 +297,13 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		const manager = this.manager;
 		// Führe einen Verbindungstest für einen WeNoM-Server (externes Notenmodul) durch.
 		// ... zunächst ein Wenom-Setup
-		let result = await this.wenomSetup(id);
+		let result: boolean | OperationResponse = await this.wenomSetup(id);
 		if (typeof result === "boolean") {
 			manager.setSetupResponse(id, result);
 		} else {
 			manager.setSetupResponse(id, null);
 		}
-		if (!(result instanceof SimpleOperationResponse) || (result.id !== null)) {
+		if (!(result instanceof LongIdOperationResponse) || (result.id !== null)) {
 			// ... Führe die eigentlich Überprüfung der Verbindung durch
 			result = await this.wenomCheck(id);
 			const patch = await api.server.getENMServerConnection(api.schema, id);
@@ -411,8 +412,8 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})(data);
 	};
 
-	wenomSetServerConfigElement = async (data: ENMServerConfigElement): Promise <SimpleOperationResponse> => {
-		return await api.call(async (data: ENMServerConfigElement): Promise <SimpleOperationResponse> => {
+	wenomSetServerConfigElement = async (data: ENMServerConfigElement): Promise <OperationResponse> => {
+		return await api.call(async (data: ENMServerConfigElement): Promise <OperationResponse> => {
 			try {
 				const res = await api.server.setENMServerConfigElement(data, api.schema, this.manager.auswahl().id);
 				if (data.type === 'server') {
@@ -425,10 +426,10 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Setzen einer Serverkonfiguration aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -436,18 +437,18 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})(data);
 	};
 
-	wenomCheck = async (id?: number): Promise<SimpleOperationResponse> => {
-		return await api.call(async (id?: number): Promise<SimpleOperationResponse> => {
+	wenomCheck = async (id?: number): Promise<OperationResponse> => {
+		return await api.call(async (id?: number): Promise<OperationResponse> => {
 			try {
 				return await api.server.checkENMServer(api.schema, id ?? this.manager.auswahl().id);
 			} catch (e) {
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Checkmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -455,14 +456,14 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})(id);
 	};
 
-	wenomSetup = async (id?: number): Promise<boolean | SimpleOperationResponse> => {
-		return await api.call(async (id?: number): Promise<boolean | SimpleOperationResponse> => {
+	wenomSetup = async (id?: number): Promise<boolean | LongIdOperationResponse> => {
+		return await api.call(async (id?: number): Promise<boolean | LongIdOperationResponse> => {
 			try {
 				return await api.server.setupENMServer(api.schema, id ?? this.manager.auswahl().id);
 			} catch (e) {
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					if (e.response.status === 409) {
-						const res = new SimpleOperationResponse();
+						const res = new LongIdOperationResponse();
 						res.id = 409;
 						res.success = false;
 						res.log.add('Dem Server-Zertifikat wird aktuell nicht vertraut.');
@@ -470,15 +471,15 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 					}
 					const text = await e.response.text();
 					try {
-						return SimpleOperationResponse.transpilerFromJSON(text);
+						return LongIdOperationResponse.transpilerFromJSON(text);
 					} catch {
-						const sor = new SimpleOperationResponse();
+						const sor = new LongIdOperationResponse();
 						sor.success = false;
 						sor.log.add(text);
 						return sor;
 					}
 				}
-				const res = new SimpleOperationResponse();
+				const res = new LongIdOperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Setupmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -486,8 +487,8 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})(id);
 	};
 
-	wenomSynchronize = async (): Promise<SimpleOperationResponse> => {
-		return await api.call(async (): Promise<SimpleOperationResponse> => {
+	wenomSynchronize = async (): Promise<OperationResponse> => {
+		return await api.call(async (): Promise<OperationResponse> => {
 			try {
 				const res = await api.server.synchronizeENMDaten(api.schema, this.manager.auswahl().id);
 				const notenmodulState = useNotenmodulState();
@@ -497,10 +498,10 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Synchronisationsmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -508,8 +509,8 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})();
 	};
 
-	wenomDownload = async (): Promise<SimpleOperationResponse> => {
-		return await api.call(async (): Promise<SimpleOperationResponse> => {
+	wenomDownload = async (): Promise<OperationResponse> => {
+		return await api.call(async (): Promise<OperationResponse> => {
 			try {
 				const res = await api.server.downloadENMDaten(api.schema, this.manager.auswahl().id);
 				const notenmodulState = useNotenmodulState();
@@ -519,10 +520,10 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Downloadmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -530,18 +531,18 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})();
 	};
 
-	wenomUpload = async (): Promise<SimpleOperationResponse> => {
-		return await api.call(async (): Promise<SimpleOperationResponse> => {
+	wenomUpload = async (): Promise<OperationResponse> => {
+		return await api.call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.uploadENMDaten(api.schema, this.manager.auswahl().id);
 			} catch (e) {
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Uploadmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -549,18 +550,18 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})();
 	};
 
-	wenomTruncate = async (): Promise<SimpleOperationResponse> => {
-		return await api.call(async (): Promise<SimpleOperationResponse> => {
+	wenomTruncate = async (): Promise<OperationResponse> => {
+		return await api.call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.truncateENMServer(api.schema, this.manager.auswahl().id);
 			} catch (e) {
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Truncatemethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
@@ -568,18 +569,18 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		})();
 	};
 
-	wenomReset = async (): Promise<SimpleOperationResponse> => {
-		return await api.call(async (): Promise<SimpleOperationResponse> => {
+	wenomReset = async (): Promise<OperationResponse> => {
+		return await api.call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.resetENMServer(api.schema, this.manager.auswahl().id);
 			} catch (e) {
 				if ((e instanceof OpenApiError) && (e.response instanceof Response)) {
 					try {
 						const json = await e.response.text();
-						return SimpleOperationResponse.transpilerFromJSON(json);
+						return OperationResponse.transpilerFromJSON(json);
 					} catch { /* */ }
 				}
-				const res = new SimpleOperationResponse();
+				const res = new OperationResponse();
 				res.success = false;
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Resetmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;

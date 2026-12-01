@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.fachklasse;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.FachklasseEintrag;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseEintragCreateRequest;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseEintragPatchRequest;
@@ -104,7 +104,7 @@ class FachklasseControllerImplTest {
 	@DisplayName("delete | Erfolg mit mehreren IDs")
 	void delete_success() {
 		final var ids = List.of(1L, 2L, 3L);
-		final var deleteResponses = List.of(mock(SimpleOperationResponse.class));
+		final var deleteResponses = List.of(mock(LongIdOperationResponse.class));
 
 		when(fachklasseService.delete(ids)).thenReturn(deleteResponses);
 

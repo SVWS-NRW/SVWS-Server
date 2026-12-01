@@ -3,7 +3,7 @@ package de.svws_nrw.api.server;
 import java.util.List;
 
 import de.svws_nrw.controller.schulwechsel.SchulwechselControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.SchulwechselAbgang;
 import de.svws_nrw.core.data.schule.SchulwechselDokument;
 import de.svws_nrw.core.data.schule.SchulwechselErfolgreicheBewerbung;
@@ -308,7 +308,7 @@ public class APISchulwechsel {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung hat, um Wechseldokumente zu entfernen.")
 	@ApiResponse(responseCode = "200", description = "Die Wechseldokumente wurden erfolgreich entfernt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat nicht die erforderlichen Rechte, um Wechseldokumente zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Mindestens ein Wechseldokument wurde nicht gefunden.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff).")
@@ -450,7 +450,7 @@ public class APISchulwechsel {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung hat, um Wechselvorgänge zu entfernen.")
 	@ApiResponse(responseCode = "200", description = "Die erfolgreichen Bewerbungen wurden erfolgreich entfernt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat nicht die erforderlichen Rechte, um Wechselvorgänge zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff).")
 	public Response deleteSchulwechselErfolgreicheBewerbungen(@PathParam("schema") final String schema,

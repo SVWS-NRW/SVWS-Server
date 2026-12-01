@@ -1,7 +1,7 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -59,7 +59,7 @@ export class RouteDataFloskelgruppen extends RouteDataAuswahl<FloskelgruppenList
 		await this.gotoDefaultView(result.id);
 	};
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return api.server.deleteFloskelgruppen(ids, api.schema);
 	}
 

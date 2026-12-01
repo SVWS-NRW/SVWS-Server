@@ -22,7 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.klassen.KlassenCreateRequest;
 import de.svws_nrw.service.klassen.KlassenPatchRequest;
@@ -264,7 +264,7 @@ class KlassenControllerImplTest {
 	@DisplayName("delete | Erfolg: Die Ergebnisse des Services werden mit Status 200 geliefert")
 	void delete_success() {
 		final var ids = List.of(1L, 2L);
-		final var responses = List.of(SimpleOperationResponse.ofSuccess(1L), SimpleOperationResponse.ofError(2L, "Klasse hat noch Schüler."));
+		final var responses = List.of(LongIdOperationResponse.ofSuccess(1L), LongIdOperationResponse.ofError(2L, "Klasse hat noch Schüler."));
 		when(klassenService.delete(ids)).thenReturn(responses);
 
 		assertThat(controller.delete(ids))

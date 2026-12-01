@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchMerkmal;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Merkmal;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerMerkmale;
@@ -123,7 +123,7 @@ public class SchuelerMerkmalService {
 	 * @param idsToDelete die Liste der IDs der zu löschenden Einträge
 	 * @return eine Liste von Antworten mit dem Status jeder Löschoperation, sortiert nach ID
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() -> {
 			final var entitiesToDelete = repository.findListByIds(idsToDelete);
 
@@ -135,8 +135,8 @@ public class SchuelerMerkmalService {
 		});
 	}
 
-	private static SimpleOperationResponse createResponseLog(final long id) {
-		final var log = new SimpleOperationResponse();
+	private static LongIdOperationResponse createResponseLog(final long id) {
+		final var log = new LongIdOperationResponse();
 		log.id = id;
 		log.success = true;
 		return log;

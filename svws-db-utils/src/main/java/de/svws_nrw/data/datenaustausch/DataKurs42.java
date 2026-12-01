@@ -25,7 +25,7 @@ import de.svws_nrw.base.CsvReader;
 import de.svws_nrw.base.LogUtils;
 import de.svws_nrw.base.kurs42.Kurs42Import;
 import de.svws_nrw.config.SVWSKonfiguration;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.gost.GostBlockungKurs;
 import de.svws_nrw.core.data.gost.GostBlockungKursLehrer;
 import de.svws_nrw.core.data.gost.GostBlockungRegel;
@@ -192,7 +192,7 @@ public final class DataKurs42 {
 				statusCode = Status.INTERNAL_SERVER_ERROR;
 			}
 		}
-		final SimpleOperationResponse daten = new SimpleOperationResponse();
+		final OperationResponse daten = new OperationResponse();
 		daten.success = success;
 		daten.log = log.getStrings();
 		return Response.status(statusCode).type(MediaType.APPLICATION_JSON).entity(daten).build();
@@ -404,7 +404,7 @@ public final class DataKurs42 {
 				statusCode = Status.INTERNAL_SERVER_ERROR;
 			}
 		}
-		final SimpleOperationResponse daten = new SimpleOperationResponse();
+		final OperationResponse daten = new OperationResponse();
 		daten.success = success;
 		daten.log = log.getStrings();
 		return Response.status(statusCode).type(MediaType.APPLICATION_JSON).entity(daten).build();

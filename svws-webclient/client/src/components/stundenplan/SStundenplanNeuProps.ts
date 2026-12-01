@@ -1,4 +1,4 @@
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { Stundenplan } from "@core/core/data/stundenplan/Stundenplan";
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import type { ArrayList } from "@core/java/util/ArrayList";
@@ -10,7 +10,7 @@ import type { RoutingStatus } from "~/router/RoutingStatus";
 export interface StundenplanNeuProps {
 	manager: () => StundenplanListeManager;
 	add: (partial: Partial<Stundenplan>) => Promise<void>;
-	addAsCopy: (patchObject: Partial<Stundenplan>, idFromStundenplan: number) => Promise<SimpleOperationResponse>;
+	addAsCopy: (patchObject: Partial<Stundenplan>, idFromStundenplan: number) => Promise<LongIdOperationResponse>;
 	loadAfterAdd: (eintragId: number) => Promise<void>;
 	gotoDefaultView: (eintragId?: number | null) => Promise<void>;
 	checkpoint: Checkpoint;

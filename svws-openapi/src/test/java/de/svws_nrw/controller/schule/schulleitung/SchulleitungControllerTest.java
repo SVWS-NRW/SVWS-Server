@@ -3,7 +3,7 @@ package de.svws_nrw.controller.schule.schulleitung;
 import java.util.List;
 
 import de.svws_nrw.asd.data.schule.Schulleitung;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungCreateRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungPatchRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungService;
@@ -201,7 +201,7 @@ class SchulleitungControllerTest {
 	@DisplayName("delete | Erfolg mit mehreren IDs")
 	void delete_success() {
 		final var ids = List.of(1L, 2L, 3L);
-		final var deleteResponses = List.of(mock(SimpleOperationResponse.class));
+		final var deleteResponses = List.of(mock(LongIdOperationResponse.class));
 
 		when(service.delete(ids)).thenReturn(deleteResponses);
 

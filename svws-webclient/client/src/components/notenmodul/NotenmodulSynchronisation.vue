@@ -74,17 +74,17 @@
 
 	import { ref } from 'vue';
 
-	import type { SimpleOperationResponse } from '@core/core/data/SimpleOperationResponse';
+	import type { OperationResponse } from '@core/core/data/OperationResponse';
 
 	import type { NotenmodulSynchronisationProps } from './NotenmodulSynchronisationProps';
 
 	const props = defineProps<NotenmodulSynchronisationProps>();
 
-	const status = ref<SimpleOperationResponse | null>(null);
+	const status = ref<OperationResponse | null>(null);
 	const spinning = ref<boolean>(false);
 	const show = ref(false);
 
-	async function call(func: () => Promise<SimpleOperationResponse>) {
+	async function call(func: () => Promise<OperationResponse>) {
 		status.value = null;
 		spinning.value = true;
 		status.value = await func();

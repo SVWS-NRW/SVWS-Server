@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.oauth2.OAuthCredentials;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.db.Benutzer;
@@ -176,7 +176,7 @@ class OAuthCredentialControllerTest {
 		@Test
 		@DisplayName("gibt 204 zurueck und delegiert an den Service")
 		void deleteSuccess() {
-			SimpleOperationResponse log = SimpleOperationResponse.ofSuccess(1L);
+			LongIdOperationResponse log = LongIdOperationResponse.ofSuccess(1L);
 			when(service.get(1L)).thenReturn(Optional.of(buildCredentials(OAuthDomain.IT_NRW)));
 			when(service.delete(1L)).thenReturn(log);
 

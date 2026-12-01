@@ -10,7 +10,7 @@ import type { GostJahrgang } from "@core/core/data/gost/GostJahrgang";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { LehrerUnterrichtsfach } from "@core/core/data/lehrer/LehrerUnterrichtsfach";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { UvBlockungRegel } from "@core/core/data/uv/regel/UvBlockungRegel";
 import type { UvFach } from "@core/core/data/uv/UvFach";
 import type { UvKlasse } from "@core/core/data/uv/UvKlasse";
@@ -188,7 +188,7 @@ export interface UvState {
 	setSchuljahresabschnitt(idSchuljahresabschnitt: number, forceReload?: boolean): Promise<List<UvPlanungsabschnitt> | null>;
 	ladeDaten(auswahl: UvPlanungsabschnitt | null, planungsabschnitte: Iterable<UvPlanungsabschnitt>): Promise<UvPlanungsabschnitt | null>;
 	patch(id: number, data: Partial<UvPlanungsabschnitt>): Promise<boolean>;
-	deletePlanungsabschnitte(ids: List<number>): Promise<List<SimpleOperationResponse>>;
+	deletePlanungsabschnitte(ids: List<number>): Promise<List<LongIdOperationResponse>>;
 	add(partial: Partial<UvPlanungsabschnitt>): Promise<UvPlanungsabschnitt>;
 	addAsCopy(partial: Partial<UvPlanungsabschnitt>, idFromUvPlanungsabschnitt?: number): Promise<UvPlanungsabschnitt>;
 

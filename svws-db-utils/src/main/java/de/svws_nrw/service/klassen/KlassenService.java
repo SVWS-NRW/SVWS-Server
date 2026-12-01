@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.types.schule.Schulform;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
@@ -192,7 +192,7 @@ public final class KlassenService {
 	 *
 	 * @return die Ergebnisse der Löschoperationen in der Reihenfolge der IDs, bzw. eine leere Liste, wenn keine IDs übergeben wurden
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> ids) {
+	public List<LongIdOperationResponse> delete(final List<Long> ids) {
 		if (ids == null) {
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, IDS_NICHT_NULL);
 		}
@@ -219,7 +219,7 @@ public final class KlassenService {
 	 *
 	 * @return die Ergebnisse der Löschoperationen in der Reihenfolge der IDs, doppelte IDs nur einmal
 	 */
-	private List<SimpleOperationResponse> deleteKlassen(final List<Long> ids) {
+	private List<LongIdOperationResponse> deleteKlassen(final List<Long> ids) {
 		final var idsDistinct = ids.stream()
 				.filter(Objects::nonNull)
 				.distinct()
@@ -236,25 +236,25 @@ public final class KlassenService {
 				.toList();
 	}
 
-	private SimpleOperationResponse deleteKlasse(final long id, final Map<Long, DTOKlassen> klassen, final Map<Long, Long> anzahlSchuelerJeKlasse) {
+	private LongIdOperationResponse deleteKlasse(final long id, final Map<Long, DTOKlassen> klassen, final Map<Long, Long> anzahlSchuelerJeKlasse) {
 		final var klasse = klassen.get(id);
 		if (klasse == null) {
-			return SimpleOperationResponse.ofError(id, KLASSE_NICHT_GEFUNDEN.formatted(id));
+			return LongIdOperationResponse.ofError(id, KLASSE_NICHT_GEFUNDEN.formatted(id));
 		}
 		final var anzahlSchueler = anzahlSchuelerJeKlasse.getOrDefault(id, 0L);
 		if (anzahlSchueler > 0) {
-			return SimpleOperationResponse.ofError(id, KLASSE_HAT_SCHUELER.formatted(klasse.Klasse, id, anzahlSchueler));
+			return LongIdOperationResponse.ofError(id, KLASSE_HAT_SCHUELER.formatted(klasse.Klasse, id, anzahlSchueler));
 		}
 		return deleteDto(klasse);
 	}
 
-	private SimpleOperationResponse deleteDto(final DTOKlassen klasse) {
+	private LongIdOperationResponse deleteDto(final DTOKlassen klasse) {
 		try {
 			klassenRepository.delete(klasse);
 		} catch (final RepositoryException e) {
-			return SimpleOperationResponse.ofError(klasse.ID, e.getMessage());
+			return LongIdOperationResponse.ofError(klasse.ID, e.getMessage());
 		}
-		return SimpleOperationResponse.ofSuccess(klasse.ID);
+		return LongIdOperationResponse.ofSuccess(klasse.ID);
 	}
 
 	// Anlegen und Ändern

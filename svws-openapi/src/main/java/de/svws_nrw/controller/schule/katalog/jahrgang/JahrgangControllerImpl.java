@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.jahrgang;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.jahrgang.JahrgangsDaten;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.katalog.jahrgang.JahrgangCreateRequest;
@@ -54,7 +54,7 @@ public final class JahrgangControllerImpl implements JahrgangController {
 
 	@Override
 	public Response delete(final List<Long> ids) {
-		final List<SimpleOperationResponse> deleted = jahrgangService.delete(ids);
+		final List<LongIdOperationResponse> deleted = jahrgangService.delete(ids);
 
 		return Responses.ok(deleted);
 	}

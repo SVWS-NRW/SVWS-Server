@@ -3,7 +3,7 @@ package de.svws_nrw.controller.schueler.leistungsdaten;
 import java.util.List;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenCreateRequest;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenPatchRequest;
@@ -144,7 +144,7 @@ class SchuelerLeistungsdatenControllerImplTest {
 	@DisplayName("deleteMultiple | Erfolg - OK mit den Ergebnissen der Löschvorgänge")
 	void deleteMultiple_erfolg() {
 		final var ids = List.of(1L, 2L);
-		final var responses = List.of(SimpleOperationResponse.ofSuccess(1L), SimpleOperationResponse.ofError(2L, "nicht gefunden"));
+		final var responses = List.of(LongIdOperationResponse.ofSuccess(1L), LongIdOperationResponse.ofError(2L, "nicht gefunden"));
 		when(service.deleteMultiple(ids)).thenReturn(responses);
 
 		assertThat(controller.deleteMultiple(ids))

@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Haltestelle;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOHaltestellen;
@@ -106,7 +106,7 @@ public final class HaltestelleService {
 	 *
 	 * @return eine Liste mit dem Ergebnis je ID, sortiert nach ID
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

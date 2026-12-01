@@ -8,7 +8,7 @@ import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.schule.Bildungsstufe;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.Schulgliederung;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.jahrgang.JahrgangsDaten;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
@@ -143,7 +143,7 @@ public class JahrgangService {
 	 * @param idsToDelete die Liste der IDs der zu löschenden Jahrgänge
 	 * @return eine Liste von Antworten mit dem Status jeder Löschoperation, sortiert nach ID
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

@@ -8,8 +8,8 @@ import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabsc
 import type { GostJahrgang } from "@core/core/data/gost/GostJahrgang";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
@@ -233,7 +233,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 	 *
 	 * @returns eine Promise mit dem Ergebis der Lösch-Operation
 	 */
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.softDeleteSchuelerStammdatenMultiple(ids, api.schema);
 	}
 

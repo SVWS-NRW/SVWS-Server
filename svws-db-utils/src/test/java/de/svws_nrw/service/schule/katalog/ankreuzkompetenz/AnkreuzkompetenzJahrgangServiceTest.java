@@ -4,7 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.AnkreuzkompetenzJahrgangszuordnung;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.katalog.DTOAnkreuzkompetenzJahrgang;
@@ -277,11 +277,11 @@ class AnkreuzkompetenzJahrgangServiceTest {
 		void delete_delegiert() {
 			final var ids = List.of(2L, 1L);
 
-			final var r1 = new SimpleOperationResponse();
+			final var r1 = new LongIdOperationResponse();
 			r1.id = 1L;
 			r1.success = true;
 
-			final var r2 = new SimpleOperationResponse();
+			final var r2 = new LongIdOperationResponse();
 			r2.id = 2L;
 			r2.success = false;
 

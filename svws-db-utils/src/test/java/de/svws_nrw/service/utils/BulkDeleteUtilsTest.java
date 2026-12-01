@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
 import de.svws_nrw.repo.Repository;
 import org.junit.jupiter.api.Test;
@@ -209,7 +209,7 @@ class BulkDeleteUtilsTest {
 
 	// --- Hilfsmethode ---
 
-	private static SimpleOperationResponse ergebnisFuer(final List<SimpleOperationResponse> result, final long id) {
+	private static LongIdOperationResponse ergebnisFuer(final List<LongIdOperationResponse> result, final long id) {
 		return result.stream()
 				.filter(r -> r.id == id)
 				.findFirst()

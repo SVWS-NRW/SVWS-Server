@@ -5,7 +5,7 @@ import java.io.IOException;
 import de.svws_nrw.config.LogConsumerLogfile;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.config.SVWSKonfigurationException;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.schema.DatenbankVerbindungsdaten;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.LogLevel;
@@ -39,8 +39,8 @@ public final class DataMigration {
 	 *
 	 * @return das Response-Objekt
 	 */
-	private static SimpleOperationResponse simpleResponse(final boolean success, final LogConsumerList log) {
-		final SimpleOperationResponse response = new SimpleOperationResponse();
+	private static OperationResponse simpleResponse(final boolean success, final LogConsumerList log) {
+		final OperationResponse response = new OperationResponse();
 		response.success = success;
 		response.log = log.getStrings();
 		return response;
@@ -107,7 +107,7 @@ public final class DataMigration {
 			}
 		}
 		logger.logLn("Migration abgeschlossen.");
-		final SimpleOperationResponse daten = simpleResponse(true, log);
+		final OperationResponse daten = simpleResponse(true, log);
 		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
 	}
 
@@ -142,7 +142,7 @@ public final class DataMigration {
 
 		if ((srcDBDriver == null) || (srcDBDriver == DBDriver.MDB) || (srcDBDriver == DBDriver.SQLITE)) {
 			logger.logLn("Eine Migration aus dem angegebenen Datenbankformat '" + srcDBDriver + "' wird über diese Schnittstelle nicht unterstützt.");
-			final SimpleOperationResponse daten = simpleResponse(false, log);
+			final OperationResponse daten = simpleResponse(false, log);
 			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		}
 
@@ -172,7 +172,7 @@ public final class DataMigration {
 		if ((srcConfig.getDBDriver() == null) || (srcConfig.getDBDriver() == DBDriver.MDB) || (srcConfig.getDBDriver() == DBDriver.SQLITE)) {
 			logger.logLn("Eine Migration aus dem angegebenen Datenbankformat '" + srcConfig.getDBDriver()
 					+ "' wird über diese Schnittstelle nicht unterstützt.");
-			final SimpleOperationResponse daten = simpleResponse(false, log);
+			final OperationResponse daten = simpleResponse(false, log);
 			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		}
 		logger.logLn("Es wird aus dem Datenbankformat '" + srcConfig.getDBDriver() + "' migriert.");
@@ -194,7 +194,7 @@ public final class DataMigration {
 		if (!DBMigrationManager.migrateInto(srcConfig, tgtConfig, -1, false, schulnummer, logger)) {
 			logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
 					+ "', user='" + tgtConfig.getUsername() + "')");
-			final SimpleOperationResponse daten = simpleResponse(false, log);
+			final OperationResponse daten = simpleResponse(false, log);
 			return Response.status(Status.INTERNAL_SERVER_ERROR).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		}
 
@@ -205,12 +205,12 @@ public final class DataMigration {
 			}
 		} catch (final SVWSKonfigurationException e) {
 			logger.logLn(LogLevel.ERROR, 2, "Fehler bei dem Erstellen bzw. Anpassen der SVWS-Konfiguration (" + e.getMessage() + ")");
-			final SimpleOperationResponse daten = simpleResponse(false, log);
+			final OperationResponse daten = simpleResponse(false, log);
 			return Response.status(Status.INTERNAL_SERVER_ERROR).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		}
 
 		logger.logLn("Migration abgeschlossen.");
-		final SimpleOperationResponse daten = simpleResponse(true, log);
+		final OperationResponse daten = simpleResponse(true, log);
 		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
 	}
 

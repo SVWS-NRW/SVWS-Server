@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import de.svws_nrw.base.compression.Zip;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Logo;
 import de.svws_nrw.core.types.reporting.ReportingBildDefinition;
 import de.svws_nrw.data.Responses;
@@ -90,12 +90,12 @@ class LogoverwaltungControllerImplTest {
 		return new LogoPatchRequest();
 	}
 
-	private static SimpleOperationResponse successResponse(final long id) {
-		return SimpleOperationResponse.ofSuccess(id);
+	private static LongIdOperationResponse successResponse(final long id) {
+		return LongIdOperationResponse.ofSuccess(id);
 	}
 
-	private static SimpleOperationResponse errorResponse(final long id) {
-		return SimpleOperationResponse.ofError(id, "Es wurde kein Logo mit der ID %d gefunden.".formatted(id));
+	private static LongIdOperationResponse errorResponse(final long id) {
+		return LongIdOperationResponse.ofError(id, "Es wurde kein Logo mit der ID %d gefunden.".formatted(id));
 	}
 
 	// -------------------------------------------------------------------------
@@ -519,7 +519,7 @@ class LogoverwaltungControllerImplTest {
 		private static final Long ID = 1L;
 
 		@Test
-		@DisplayName("löscht ein vorhandenes Logo und gibt SimpleOperationResponse mit Erfolg zurück")
+		@DisplayName("löscht ein vorhandenes Logo und gibt LongIdOperationResponse mit Erfolg zurück")
 		void delete_existingId_returnsSuccessResponse() {
 			final var deleteResult = successResponse(ID);
 			when(service.delete(ID)).thenReturn(deleteResult);
@@ -537,7 +537,7 @@ class LogoverwaltungControllerImplTest {
 		}
 
 		@Test
-		@DisplayName("gibt SimpleOperationResponse mit Fehler zurück wenn Logo nicht gefunden")
+		@DisplayName("gibt LongIdOperationResponse mit Fehler zurück wenn Logo nicht gefunden")
 		void delete_nonExistingId_returnsErrorResponse() {
 			final var deleteResult = errorResponse(ID);
 			when(service.delete(ID)).thenReturn(deleteResult);
@@ -570,7 +570,7 @@ class LogoverwaltungControllerImplTest {
 	class DeleteMultiple {
 
 		@Test
-		@DisplayName("löscht vorhandene Logos und gibt Liste mit SimpleOperationResponses zurück")
+		@DisplayName("löscht vorhandene Logos und gibt Liste mit LongIdOperationResponses zurück")
 		void delete_existingIds_returnsSuccessResponses() {
 			final var ids = List.of(1L, 2L, 3L);
 			final var deleteResults = List.of(
@@ -617,7 +617,7 @@ class LogoverwaltungControllerImplTest {
 		@DisplayName("gibt 200 OK mit leerer Liste zurück wenn keine IDs übergeben")
 		void delete_emptyIds_returnsEmptyResponse() {
 			final List<Long> ids = List.of();
-			final List<SimpleOperationResponse> deleteResults = List.of();
+			final List<LongIdOperationResponse> deleteResults = List.of();
 			when(service.delete(ids)).thenReturn(deleteResults);
 
 			try (MockedStatic<Responses> responses = mockStatic(Responses.class)) {

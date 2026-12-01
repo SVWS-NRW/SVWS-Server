@@ -23,11 +23,11 @@
 	import { ref } from "vue";
 
 	import { BenutzerKennwort } from "@core/core/data/BenutzerKennwort";
-	import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import type { List } from "@core/java/util/List";
 
 	const props = defineProps<{
-		addSchema: ((data: BenutzerKennwort, schema: string) => Promise<SimpleOperationResponse>);
+		addSchema: ((data: BenutzerKennwort, schema: string) => Promise<OperationResponse>);
 		setStatus: (loading: boolean, status?: boolean, logs?: List<string | null>) => void;
 		loading: boolean;
 		validatorUsername: (username: string | null) => boolean;

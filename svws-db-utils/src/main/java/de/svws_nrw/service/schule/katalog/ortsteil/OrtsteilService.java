@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.OrtsteilKatalogEintrag;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOOrt;
@@ -112,9 +112,9 @@ public class OrtsteilService {
 	 * Nicht gefundene IDs werden als Fehler zurückgegeben.
 	 *
 	 * @param idsToDelete Liste der zu löschenden Ortsteil-IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import de.svws_nrw.asd.types.fach.Fach;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.core.adt.map.ArrayMap;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.fach.FachDaten;
 import de.svws_nrw.core.types.gost.GostFachbereich;
 import de.svws_nrw.data.DataManagerRevised;
@@ -143,7 +143,7 @@ public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDat
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOFach> faecher, final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOFach> faecher, final Map<Long, LongIdOperationResponse> responses) {
 		final Set<Long> idsOfReferencedFaecher = getIdsOfReferencedFaecher(mapToIds(faecher));
 		faecher.stream()
 				.filter(f -> idsOfReferencedFaecher.contains(f.ID))
@@ -199,7 +199,7 @@ public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDat
 		return fach;
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String name) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String name) {
 		response.success = false;
 		response.log.add(("Das Fach mit dem Name %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden.").formatted(name));
 	}

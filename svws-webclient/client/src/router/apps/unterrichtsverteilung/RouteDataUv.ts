@@ -1,6 +1,6 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { UvPlanungsabschnitt } from "@core/core/data/uv/UvPlanungsabschnitt";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import type { List } from "@core/java/util/List";
@@ -66,7 +66,7 @@ export class RouteDataUv extends RouteDataAuswahl<UvPlanungsabschnitteListeManag
 		return `Planungsabschnitt ${abschnitt.beschreibung} (ID: ${id}) wurde erfolgreich gelöscht.`;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await uvStateImpl.deletePlanungsabschnitte(ids);
 	}
 

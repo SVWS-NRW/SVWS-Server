@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.reporting.ReportingParameter;
 import de.svws_nrw.core.types.reporting.ReportingAusgabeformat;
 import de.svws_nrw.core.types.reporting.ReportingReportvorlage;
@@ -93,8 +93,8 @@ class TestReportingFactoryEingangspruefungen {
 	 * @return Die Meldung der Exception, wie sie im Fehlerblock steht.
 	 */
 	private static String abbruchgrund(final ApiOperationException aoe) {
-		final SimpleOperationResponse antwort = assertInstanceOf(SimpleOperationResponse.class, aoe.getBody(),
-				"Die Fehlerantwort trägt das Log als SimpleOperationResponse.");
+		final OperationResponse antwort = assertInstanceOf(OperationResponse.class, aoe.getBody(),
+				"Die Fehlerantwort trägt das Log als OperationResponse.");
 		final List<String> log = antwort.log.stream().map(String::strip).toList();
 
 		final int fehlertyp = log.indexOf("### FEHLER: Fehler vom Typ ApiOperationException - Code: %d".formatted(aoe.getStatus().getStatusCode()));
@@ -207,7 +207,7 @@ class TestReportingFactoryEingangspruefungen {
 		// Ohne echte Datenbank scheitert der Aufbau später. Der Aufbau muss aber den Schritt nach der Prüfung des Formats erreichen.
 		final ApiOperationException aoe = abbruchBeimEmailVersand(true);
 
-		final List<String> log = ((SimpleOperationResponse) aoe.getBody()).log.stream().map(String::strip).toList();
+		final List<String> log = ((OperationResponse) aoe.getBody()).log.stream().map(String::strip).toList();
 		assertTrue(log.contains("Validiere Hauptdaten."), "Der Aufbau muss die Prüfung des Formats bestehen: " + log);
 	}
 

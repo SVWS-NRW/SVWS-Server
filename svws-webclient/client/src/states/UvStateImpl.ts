@@ -1,4 +1,4 @@
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { UvBlockungRegel } from "@core/core/data/uv/regel/UvBlockungRegel";
 import { UvPlanungsabschnitt } from "@core/core/data/uv/UvPlanungsabschnitt";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
@@ -257,8 +257,8 @@ export class UvStateImpl extends StateManager<UvReactiveState> implements UvStat
 		return true;
 	}
 
-	public async deletePlanungsabschnitte(ids: List<number>): Promise<List<SimpleOperationResponse>> {
-		return await api.server.deleteUvPlanungsabschnitteAsListSimpleOperationResponse(ids, api.schema);
+	public async deletePlanungsabschnitte(ids: List<number>): Promise<List<LongIdOperationResponse>> {
+		return await api.server.deleteUvPlanungsabschnitteAsListLongIdOperationResponse(ids, api.schema);
 	}
 
 	public async add(partial: Partial<UvPlanungsabschnitt>): Promise<UvPlanungsabschnitt> {

@@ -1,7 +1,7 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
 import type { Teilleistungsart } from "@core/core/data/kataloge/Teilleistungsart";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -52,7 +52,7 @@ export class RouteDataTeilleistungsarten extends RouteDataAuswahl<Teilleistungsa
 		return true;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.deleteTeilleistungsarten(ids, api.schema);
 	}
 

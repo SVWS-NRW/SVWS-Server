@@ -10,7 +10,7 @@ import de.svws_nrw.asd.data.lehrer.LehrerMinderleistungsartKatalogEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
 import de.svws_nrw.asd.types.lehrer.LehrerMinderleistungsarten;
 import de.svws_nrw.asd.utils.CoreTypeDataManager;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.lehrer.DTOLehrerEntlastungsstunde;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
@@ -194,9 +194,9 @@ public final class LehrerMinderleistungService {
 	/**
 	 * Löscht vorhandene Minderleistung
 	 * @param id zu löschende ID
-	 * @return {@link SimpleOperationResponse}
+	 * @return {@link LongIdOperationResponse}
 	 */
-	public SimpleOperationResponse delete(final long id) {
+	public LongIdOperationResponse delete(final long id) {
 		return TransactionSupport.transactional(() -> {
 			final var toDelete = lehrerMinderleistungRepository.getById(id);
 			lehrerMinderleistungRepository.delete(toDelete);
@@ -208,9 +208,9 @@ public final class LehrerMinderleistungService {
 	/**
 	 * Löscht vorhandene Minderleistungen
 	 * @param ids zu löschende IDs
-	 * @return Liste von {@link SimpleOperationResponse}
+	 * @return Liste von {@link LongIdOperationResponse}
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<Long> ids) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<Long> ids) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						ids,
@@ -221,8 +221,8 @@ public final class LehrerMinderleistungService {
 		);
 	}
 
-	private static SimpleOperationResponse createResponseLog(final long id) {
-		final var log = new SimpleOperationResponse();
+	private static LongIdOperationResponse createResponseLog(final long id) {
+		final var log = new LongIdOperationResponse();
 		log.id = id;
 		log.success = true;
 		return log;

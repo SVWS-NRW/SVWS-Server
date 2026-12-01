@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.CoreTypeData;
 import de.svws_nrw.asd.types.schueler.HerkunftSchulform;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.SchulEintrag;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.data.DataManagerRevised;
@@ -179,7 +179,7 @@ public final class DataSchulen extends DataManagerRevised<Long, DTOSchuleNRW, Sc
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOSchuleNRW> schulen, final Map<Long, SimpleOperationResponse> mapResponses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOSchuleNRW> schulen, final Map<Long, LongIdOperationResponse> mapResponses) {
 		final Set<Long> referencedIds = getIdsOfReferencedSchulen(schulen);
 		schulen.stream()
 				.filter(s -> referencedIds.contains(s.ID))
@@ -361,7 +361,7 @@ public final class DataSchulen extends DataManagerRevised<Long, DTOSchuleNRW, Sc
 		dto.Sichtbar = JSONMapper.convertToBoolean(value, false, name);
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String kurzbezeichnung) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String kurzbezeichnung) {
 		response.success = false;
 		response.log
 				.add("Die Schule mit der Kurzbezeichnung %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden".formatted(kurzbezeichnung));

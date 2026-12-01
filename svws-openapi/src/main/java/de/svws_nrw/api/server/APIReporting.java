@@ -1,6 +1,7 @@
 package de.svws_nrw.api.server;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.reporting.ReportingParameter;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
@@ -70,11 +71,11 @@ public class APIReporting {
 	//         description = "Begleitet eine erfolgreiche Ausgabe mit Hinweisen auf ihre Vollständigkeit. Dictionary nach RFC 9651, etwa `v=1, angefordert=120, ausgegeben=117, hinweise=3, datensaetze=3`. `v` ist die Vertragsversion, `angefordert` die Anzahl der bestellten Einheiten des Datenaufbaus (etwa die angeforderten IDs einer Liste), `ausgegeben` die Anzahl der Einheiten in der Ausgabe und `hinweise` die Zahl der Hinweise; weitere Einträge nennen Anzahlen je Kategorie und fehlen, wenn sie null wären. Die Differenz aus `angefordert` und `ausgegeben` ist nicht zwingend durch Hinweise erklärbar - auch der Benutzerfilter reduziert die Ausgabe, ohne ein Hinweis zu sein. Der Header enthält keine IDs, Namen oder Freitexte. **Fehlt der Header, ist die Vollständigkeit unbekannt**; das bedeutet nie `nachweislich vollständig`. Unbekannte Einträge und Versionen sind zu ignorieren.",
 	//         schema = @Schema(implementation = String.class))
 	@ApiResponse(responseCode = "400", description = "Die übergebenen Parameter sind fehlerhaft.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu den übergebenen Daten gefunden.")
 	@ApiResponse(responseCode = "500", description = "Es ist ein unbekannter Fehler aufgetreten.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	public Response htmlReport(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten und Einstellungen, mit denen der Report erstellt werden soll.", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -115,11 +116,11 @@ public class APIReporting {
 	//         description = "Begleitet eine erfolgreiche Ausgabe mit Hinweisen auf ihre Vollständigkeit. Dictionary nach RFC 9651, etwa `v=1, angefordert=120, ausgegeben=117, hinweise=3, datensaetze=3`. `v` ist die Vertragsversion, `angefordert` die Anzahl der bestellten Einheiten des Datenaufbaus (etwa die angeforderten IDs einer Liste), `ausgegeben` die Anzahl der Einheiten in der Ausgabe und `hinweise` die Zahl der Hinweise; weitere Einträge nennen Anzahlen je Kategorie und fehlen, wenn sie null wären. Die Differenz aus `angefordert` und `ausgegeben` ist nicht zwingend durch Hinweise erklärbar - auch der Benutzerfilter reduziert die Ausgabe, ohne ein Hinweis zu sein. Der Header enthält keine IDs, Namen oder Freitexte. **Fehlt der Header, ist die Vollständigkeit unbekannt**; das bedeutet nie `nachweislich vollständig`. Unbekannte Einträge und Versionen sind zu ignorieren.",
 	//         schema = @Schema(implementation = String.class))
 	@ApiResponse(responseCode = "400", description = "Die übergebenen Parameter sind fehlerhaft.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu den übergebenen Daten gefunden.")
 	@ApiResponse(responseCode = "500", description = "Es ist ein unbekannter Fehler aufgetreten.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	public Response pdfReport(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten und Einstellungen, mit denen der Report erstellt werden soll.", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -150,17 +151,17 @@ public class APIReporting {
 					+ "Für den Versand braucht er zusätzlich die Berechtigung zum Versand von E-Mails im Rahmen des Druckens. "
 					+ "Weitergehende Berechtigungen werden im Vorfeld der Reporterstellung überprüft.")
 	@ApiResponse(responseCode = "200", description = "Die Auswahl enthält keinen Datensatz. Es wurde kein Versand-Job gestartet.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "202", description = "Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Die übergebenen Parameter sind fehlerhaft.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen oder per E-Mail zu versenden.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu den übergebenen Daten gefunden.")
 	@ApiResponse(responseCode = "429", description = "Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unbekannter Fehler aufgetreten.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	public Response emailReport(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten und Einstellungen, mit denen der Report erstellt und versendet werden soll.", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,

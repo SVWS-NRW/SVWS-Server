@@ -1,7 +1,7 @@
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { Schulform } from "@core/asd/types/schule/Schulform";
 import { ENMServerConnection } from "@core/core/data/enm/ENMServerConnection";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { OperationResponse } from "@core/core/data/OperationResponse";
 import { JavaLong } from "@core/java/lang/JavaLong";
 import type { Comparator } from "@core/java/util/Comparator";
 import type { List } from "@core/java/util/List";
@@ -14,7 +14,7 @@ export class WenomAuswahlListeManager extends AuswahlManager<number, ENMServerCo
 
 
 	private static readonly _eintragToId = (l: ENMServerConnection) => l.id;
-	private _mapAvailability = new Map<number, SimpleOperationResponse | null>();
+	private _mapAvailability = new Map<number, OperationResponse | null>();
 	private readonly _mapSetupResponse = new Map<number, boolean | null>();
 
 	/** Ein Default-Comparator für den Vergleich von Servereinträgen. */
@@ -33,7 +33,7 @@ export class WenomAuswahlListeManager extends AuswahlManager<number, ENMServerCo
 		}
 	}
 
-	public getConnectionResponse(id: number): SimpleOperationResponse | null {
+	public getConnectionResponse(id: number): OperationResponse | null {
 		const res = this._mapAvailability.get(id);
 		if ((res === undefined) || (res === null)) {
 			return null;
@@ -42,17 +42,17 @@ export class WenomAuswahlListeManager extends AuswahlManager<number, ENMServerCo
 		}
 	}
 
-	public getAuswahlConnectionResponse(): SimpleOperationResponse | null {
+	public getAuswahlConnectionResponse(): OperationResponse | null {
 		const id = this.auswahl().id;
 		return this.getConnectionResponse(id);
 	}
 
-	public setConnectionResponse(id: number, res: SimpleOperationResponse) {
+	public setConnectionResponse(id: number, res: OperationResponse) {
 		this._mapAvailability.set(id, res);
 		this._mapAvailability = new Map(this._mapAvailability);
 	}
 
-	public setAuswahlConnectionResponse(res: SimpleOperationResponse) {
+	public setAuswahlConnectionResponse(res: OperationResponse) {
 		const id = this.auswahl().id;
 		if (id >= 0) {
 			this.setConnectionResponse(id, res);

@@ -27,11 +27,11 @@
 	import { validatorSchemaName } from "@admin/utils/helfer";
 	import { ref } from "vue";
 
-	import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import type { List } from "@core/java/util/List";
 
 	const props = defineProps<{
-		importSchema: (formData: FormData, schema: string) => Promise<SimpleOperationResponse>;
+		importSchema: (formData: FormData, schema: string) => Promise<OperationResponse>;
 		setStatus: (loading: boolean, status?: boolean, logs?: List<string | null>) => void;
 		loading: boolean;
 		validatorUsername: (username: string | null) => boolean;

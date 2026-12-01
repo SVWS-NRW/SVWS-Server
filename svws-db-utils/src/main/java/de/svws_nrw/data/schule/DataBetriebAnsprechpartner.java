@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.BetriebeAnsprechpartner;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.JSONMapper;
@@ -101,8 +101,8 @@ public final class DataBetriebAnsprechpartner extends DataManagerRevised<Long, D
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOBetriebeAnsprechpartner> ansprechpartner,
-			final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOBetriebeAnsprechpartner> ansprechpartner,
+			final Map<Long, LongIdOperationResponse> responses) {
 		final Set<Long> idsOfReferencedAnsprechpartner = getIdsOfReferencedAnsprechpartner(mapToIds(ansprechpartner));
 		ansprechpartner.stream()
 				.filter(a -> idsOfReferencedAnsprechpartner.contains(a.ID))
@@ -123,7 +123,7 @@ public final class DataBetriebAnsprechpartner extends DataManagerRevised<Long, D
 		dto.Adresse_ID =  idBetrieb;
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String name) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String name) {
 		response.success = false;
 		response.log.add(
 				("Der Ansprechpartner mit dem Name %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden.").formatted(name));

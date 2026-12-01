@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Logo;
 import de.svws_nrw.core.types.reporting.ReportingBildDefinition;
 import de.svws_nrw.data.TransactionSupport;
@@ -161,15 +161,15 @@ public class LogoverwaltungService {
 	 *
 	 * @param id die ID der Logos das gelöscht werden sollen
 	 *
-	 * @return {@link SimpleOperationResponse}
+	 * @return {@link LongIdOperationResponse}
 	 */
-	public SimpleOperationResponse delete(final Long id) {
+	public LongIdOperationResponse delete(final Long id) {
 		return transactional(() -> repository.findById(id)
 				.map(entity -> {
 					final var deleted = repository.delete(entity);
-					return SimpleOperationResponse.ofSuccess(deleted.id);
+					return LongIdOperationResponse.ofSuccess(deleted.id);
 				})
-				.orElse(SimpleOperationResponse.ofError(id, ID_NOT_FOUND_MESSAGE.formatted(id))));
+				.orElse(LongIdOperationResponse.ofError(id, ID_NOT_FOUND_MESSAGE.formatted(id))));
 	}
 
 	/**
@@ -179,7 +179,7 @@ public class LogoverwaltungService {
 	 *
 	 * @return eine Liste der gelöschten Logos
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> ids) {
+	public List<LongIdOperationResponse> delete(final List<Long> ids) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						ids,

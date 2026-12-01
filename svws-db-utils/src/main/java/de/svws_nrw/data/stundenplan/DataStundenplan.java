@@ -7,7 +7,7 @@ import java.util.Map;
 import de.svws_nrw.asd.data.kurse.KursDaten;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.core.adt.map.HashMap2D;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.stundenplan.Stundenplan;
 import de.svws_nrw.core.data.stundenplan.StundenplanAufsichtsbereich;
 import de.svws_nrw.core.data.stundenplan.StundenplanJahrgang;
@@ -342,7 +342,7 @@ public final class DataStundenplan extends DataManagerRevised<Long, DTOStundenpl
 		// erst hier möglich
 		StundenplanCopyHelper.kopiereUnterrichteLehrer(conn, unterrichteMapping, idSchuljahresabschnittNeu, neu, logger);
 		StundenplanCopyHelper.kopierePausenaufsichtenBereiche(conn, pausenaufsichtMapping, aufsichtsbereichMapping, logger);
-		final SimpleOperationResponse response = new SimpleOperationResponse();
+		final LongIdOperationResponse response = new LongIdOperationResponse();
 		response.success = true;
 		response.log = log.getStrings();
 		response.id = neu.id;

@@ -1,4 +1,4 @@
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -361,7 +361,7 @@ export abstract class GenericAuswahlStateImpl<TAuswahl extends { id: number }, T
 	};
 
 
-	protected abstract doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>>;
+	protected abstract doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>>;
 
 	protected abstract deleteMessage(id: number, eintrag: TAuswahl | null): string;
 

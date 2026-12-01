@@ -1,7 +1,7 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
 import type { ENMv2Lerngruppe } from "@core/core/data/enm/v2/ENMv2Lerngruppe";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import { UnsupportedOperationException } from "@core/java/lang/UnsupportedOperationException";
 import type { List } from "@core/java/util/List";
 import { EnmLerngruppenAuswahlListeManager } from "@ui/components/enm/EnmLerngruppenAuswahlListeManager";
@@ -59,7 +59,7 @@ export class RouteDataNotenmodulAnkreuzkompetenzen extends RouteDataAuswahl<EnmL
 		return true;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		throw new UnsupportedOperationException("Die Methode ist nicht implementiert.");
 	}
 

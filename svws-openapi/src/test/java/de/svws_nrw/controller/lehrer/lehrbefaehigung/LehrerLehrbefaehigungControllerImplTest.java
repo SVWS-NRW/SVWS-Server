@@ -3,7 +3,7 @@ package de.svws_nrw.controller.lehrer.lehrbefaehigung;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerLehrbefaehigungEintrag;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.lehrer.lehrbefaehigung.LehrerLehrbefaehigungCreateRequest;
 import de.svws_nrw.service.lehrer.lehrbefaehigung.LehrerLehrbefaehigungPatchRequest;
 import de.svws_nrw.service.lehrer.lehrbefaehigung.LehrerLehrbefaehigungService;
@@ -114,7 +114,7 @@ class LehrerLehrbefaehigungControllerImplTest {
 	@Test
 	@DisplayName("delete")
 	void delete() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 
 		when(service.delete(List.of(1L))).thenReturn(List.of(operationResponse));
 

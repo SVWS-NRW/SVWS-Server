@@ -7,7 +7,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.Random;
 
 import de.svws_nrw.config.SVWSKonfiguration;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.db.DBConfig;
@@ -48,8 +48,8 @@ public class APITempDBFile implements AutoCloseable {
 	 *
 	 * @return das Response-Objekt
 	 */
-	private static SimpleOperationResponse simpleResponse(final boolean success, final LogConsumerList log) {
-		final SimpleOperationResponse response = new SimpleOperationResponse();
+	private static OperationResponse simpleResponse(final boolean success, final LogConsumerList log) {
+		final OperationResponse response = new OperationResponse();
 		response.success = success;
 		response.log = log.getStrings();
 		return response;

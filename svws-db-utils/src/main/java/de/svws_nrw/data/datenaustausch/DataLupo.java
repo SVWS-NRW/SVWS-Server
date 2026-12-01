@@ -8,7 +8,7 @@ import java.util.Random;
 
 import de.svws_nrw.base.FileUtils;
 import de.svws_nrw.config.SVWSKonfiguration;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.exceptions.UserNotificationException;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.Logger;
@@ -67,7 +67,7 @@ public final class DataLupo {
 			Files.write(Paths.get(tmpDirectory + "/" + tmpFilename), multipart.data, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
 		} catch (@SuppressWarnings("unused") final IOException e) {
 			logger.logLn(2, "Fehler beim Erstellen der temporären LuPO-Datenbank unter dem Namen \"" + tmpDirectory + "/" + tmpFilename + "\"");
-			final SimpleOperationResponse daten = new SimpleOperationResponse();
+			final OperationResponse daten = new OperationResponse();
 			daten.log = log.getStrings();
 			return Response.status(Status.CONFLICT).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		}
@@ -82,11 +82,11 @@ public final class DataLupo {
 			logger.logLn("  Import beendet");
 		} catch (final IOException e1) {
 			logger.logLn("  [FEHLER] beim Zugriff auf die temporäre LuPO-Datenbank: " + e1.getMessage());
-			final SimpleOperationResponse daten = new SimpleOperationResponse();
+			final OperationResponse daten = new OperationResponse();
 			daten.log = log.getStrings();
 			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		} catch (@SuppressWarnings("unused") final UserNotificationException une) {
-			final SimpleOperationResponse daten = new SimpleOperationResponse();
+			final OperationResponse daten = new OperationResponse();
 			daten.log = log.getStrings();
 			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		} finally {
@@ -100,7 +100,7 @@ public final class DataLupo {
 			}
 		}
 		logger.logLn("Fertig!");
-		final SimpleOperationResponse daten = new SimpleOperationResponse();
+		final OperationResponse daten = new OperationResponse();
 		daten.success = true;
 		daten.log = log.getStrings();
 		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();

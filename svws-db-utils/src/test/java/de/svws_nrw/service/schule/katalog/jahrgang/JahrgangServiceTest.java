@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.jahrgang.JahrgangsDaten;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
@@ -215,8 +215,8 @@ class JahrgangServiceTest {
 		void delete_delegiert() {
 			final var ids = List.of(2L, 1L);
 
-			final var antwort1 = SimpleOperationResponse.ofSuccess(1L);
-			final var antwort2 = SimpleOperationResponse.ofError(2L, "referenziert");
+			final var antwort1 = LongIdOperationResponse.ofSuccess(1L);
+			final var antwort2 = LongIdOperationResponse.ofError(2L, "referenziert");
 
 			try (MockedStatic<BulkDeleteUtils> bulkDeleteUtils = mockStatic(BulkDeleteUtils.class)) {
 				bulkDeleteUtils.when(() -> BulkDeleteUtils.deleteWithReferenceCheck(

@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
 import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
@@ -170,9 +170,9 @@ public final class SchuelerLeistungsdatenService {
 	 *
 	 * @param idsToDelete   die IDs der zu löschenden Leistungsdaten
 	 *
-	 * @return die Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return die Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		assertIdsZumLoeschenValid(idsToDelete);
 
 		return TransactionSupport.transactional(() -> {

@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schulwechsel.abgang;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.SchulwechselAbgang;
 import de.svws_nrw.service.schulwechsel.abgang.SchulwechselAbgangCreateRequest;
 import de.svws_nrw.service.schulwechsel.abgang.SchulwechselAbgangPatchRequest;
@@ -160,7 +160,7 @@ class SchulwechselAbgangControllerTest {
 	@DisplayName("delete | Erfolg mit mehreren IDs")
 	void delete_success() {
 		final var ids = List.of(1L, 2L, 3L);
-		final var responses = List.of(mock(SimpleOperationResponse.class), mock(SimpleOperationResponse.class), mock(SimpleOperationResponse.class));
+		final var responses = List.of(mock(LongIdOperationResponse.class), mock(LongIdOperationResponse.class), mock(LongIdOperationResponse.class));
 
 		when(service.delete(ids)).thenReturn(responses);
 

@@ -2,7 +2,7 @@ package de.svws_nrw.service.schulwechsel.abgang;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.SchulwechselAbgang;
 import de.svws_nrw.core.types.schule.StatusSchulwechselAbgang;
 import de.svws_nrw.data.TransactionSupport;
@@ -102,9 +102,9 @@ public class SchulwechselAbgangService {
 	 * Jeder Eintrag in der Rückgabeliste enthält die ID und ob die Löschung erfolgreich war.
 	 *
 	 * @param idsToDelete Liste der zu löschenden SchulwechselAbgang-IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						idsToDelete,

@@ -363,7 +363,7 @@ Ergänzende Regeln:
   Dokuments in einer Sammelausgabe. Sie gibt
   dann **allein diesen Zusammenhang** aus und hängt nicht `e.getMessage()` an: Die Meldung der Quelle
   reist mit der Exception weiter und steht im Fehlerblock. Der Log-Block wird als
-  `SimpleOperationResponse` an den Client ausgeliefert; jede Wiederholung steht dort ebenfalls.
+  `OperationResponse` an den Client ausgeliefert; jede Wiederholung steht dort ebenfalls.
   Für tolerierte Ausgabeprobleme protokolliert der Problemsammler den Block aus Fehlertyp,
   Ursachenkette und Stacktrace **einmal je Fehler-Instanz** — reist dieselbe Instanz mit einem
   weiteren Befund, erhält dessen Meldung nur einen Verweis auf den ersten Eintrag.

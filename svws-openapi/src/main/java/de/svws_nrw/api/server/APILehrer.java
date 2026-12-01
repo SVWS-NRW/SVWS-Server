@@ -29,7 +29,7 @@ import de.svws_nrw.asd.data.lehrer.LehrerZugangsgrundKatalogEintrag;
 import de.svws_nrw.asd.data.schule.Schulleitung;
 import de.svws_nrw.controller.lehrer.LehrerControllerFactory;
 import de.svws_nrw.controller.schule.schulleitung.SchulleitungControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.lehrer.LehrerEinwilligung;
 import de.svws_nrw.core.data.lehrer.LehrerLernplattform;
 import de.svws_nrw.core.data.lehrer.LehrerListeEintrag;
@@ -191,7 +191,7 @@ public class APILehrer {
 	@Operation(summary = "Entfernt mehrere Lehrer.", description = "Entfernt mehrere Lehrer. Dabei wird geprüft, ob alle Vorbedingungen zum Entfernen"
 			+ "der Lehrer erfüllt sind und der SVWS-Benutzer die notwendige Berechtigung hat.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteLehrer(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Lehrer", required = true,
@@ -517,7 +517,7 @@ public class APILehrer {
 			description = "Entfernt den Lehramtseintrag in den Personaldaten des Lehrers aus der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit den angegebenen IDs gefunden")
@@ -640,7 +640,7 @@ public class APILehrer {
 			description = "Entfernt mehrere Lehrbefähigungseinträge, insofern der SVWS-Benutzer die notwendige Berechtigung zum Ändern von "
 					+ "Lehrer-Personaldaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit den angegebenen IDs gefunden")
@@ -760,7 +760,7 @@ public class APILehrer {
 			description = "Entfernt den Fachrichtungseintrag eines Lehramtes eines Lehrers aus der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine LehrerFachrichtungen mit der angegebenen ID gefunden.")
 	public Response deleteLehrerFachrichtungen(@PathParam("schema") final String schema,
@@ -815,8 +815,8 @@ public class APILehrer {
 	@Operation(summary = "Liefert die LehrerPersonalabschnittsdaten zu den angegebenen IDs.",
 			description = "Liest die LehrerPersonalabschnittsdaten zu den angegebenen IDs aus der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Lehrerdaten besitzt.")
-	@ApiResponse(responseCode = "200", description = "Das Ergebnis der Löschoperation", content = @Content(mediaType = "application/json",
-			schema = @Schema(implementation = SimpleOperationResponse.class)))
+	@ApiResponse(responseCode = "200", description = "Die LehrerPersonalabschnittsdaten zu den angegebenen IDs", content = @Content(mediaType = "application/json",
+			array = @ArraySchema(schema = @Schema(implementation = LehrerPersonalabschnittsdaten.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten anzusehen.")
 	public Response getLehrerPersonalabschnittsdatenMultiple(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der LehrerPersonalabschnittsdaten", required = true,
@@ -966,7 +966,7 @@ public class APILehrer {
 			description = "Löscht die LehrerPersonalabschnittsdaten mit der angegebenen ID. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Das Ergebnis der Löschoperation", content = @Content(mediaType = "application/json",
-			schema = @Schema(implementation = SimpleOperationResponse.class)))
+			schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine LehrerPersonalabschnittsdaten mit der angegebenen ID gefunden.")
 	public Response deleteLehrerPersonalabschnittsdaten(@PathParam("schema") final String schema,
@@ -993,7 +993,7 @@ public class APILehrer {
 			description = "Löscht die LehrerPersonalabschnittsdaten mit den angegebenen IDs. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Ergebnisse der Löschoperationen", content = @Content(mediaType = "application/json",
-			array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.")
 	public Response deleteLehrerPersonalabschnittsdatenMultiple(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden LehrerPersonalabschnittsdaten", required = true,
@@ -1080,7 +1080,7 @@ public class APILehrer {
 	@Operation(summary = "Entfernt die Minderleistung zu der angegebenen ID.",
 			description = "Entfernt die Minderleistung zu der angegebenen ID an. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Löschen der Minderleistung hat.")
 	@ApiResponse(responseCode = "200", description = "Die Minderleistung wurde erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um eine Minderleistung zu löschen.")
 	@ApiResponse(responseCode = "404", description = "Keine Minderleistung mit der angegebenen ID gefunden")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
@@ -1227,7 +1227,7 @@ public class APILehrer {
 	@Operation(summary = "Entfernt die Mehrleistung zu der angegebenen ID.",
 			description = "Entfernt die Mehrleistung zu der angegebenen ID an. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Löschen der Mehrleistung hat.")
 	@ApiResponse(responseCode = "200", description = "Die Mehrleistung wurde erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um eine Mehrleistung zu löschen.")
 	@ApiResponse(responseCode = "404", description = "Keine Mehrleistung mit der angegebenen ID gefunden")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
@@ -2204,7 +2204,7 @@ public class APILehrer {
 			description = "Entfernt die angegebenen Schulleitungseinträge, insofern der SVWS-Benutzer die erforderliche Berechtigung besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Schulleitungseinträge wurden erfolgreich entfernt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schulleitungseinträge zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Mindestens ein Schulleitungseintrag ist nicht vorhanden.")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft.")
@@ -2435,7 +2435,7 @@ public class APILehrer {
 			description = "Löscht die Lehrerfunktion mit der angegebenen ID. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Das Ergebnis der Löschoperation", content = @Content(mediaType = "application/json",
-			schema = @Schema(implementation = SimpleOperationResponse.class)))
+			schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.")
 	public Response deleteLehrerFunktion(@PathParam("schema") final String schema,
 			@PathParam("id") final long id,
@@ -2461,7 +2461,7 @@ public class APILehrer {
 			description = "Löscht die Lehrerfunktionen mit den angegebenen IDs. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Ergebnisse der Löschoperationen", content = @Content(mediaType = "application/json",
-			array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.")
 	public Response deleteLehrerFunktionen(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden Lehrerfunktionen", required = true,

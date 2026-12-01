@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
 import de.svws_nrw.asd.types.lehrer.LehrerMehrleistungsarten;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.dto.current.schild.lehrer.DTOLehrerMehrleistung;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.lehrer.mehrleistung.LehrerMehrleistungMapper;
@@ -215,7 +215,7 @@ public final class LehrerMehrleistungService {
 	 *
 	 * @return das entfernte Core-DTO
 	 */
-	public SimpleOperationResponse delete(final long id) {
+	public LongIdOperationResponse delete(final long id) {
 		return deleteMultiple(List.of(id)).getFirst();
 	}
 
@@ -226,7 +226,7 @@ public final class LehrerMehrleistungService {
 	 *
 	 * @return die entfernten Core-DTOs
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final Collection<Long> ids) {
+	public List<LongIdOperationResponse> deleteMultiple(final Collection<Long> ids) {
 		if (ids == null) {
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, "Für das Löschen müssen IDs angegeben werden. Null ist nicht zulässig.");
 		}
@@ -239,8 +239,8 @@ public final class LehrerMehrleistungService {
 		});
 	}
 
-	private static SimpleOperationResponse createResponseLog(final long id) {
-		final var log = new SimpleOperationResponse();
+	private static LongIdOperationResponse createResponseLog(final long id) {
+		final var log = new LongIdOperationResponse();
 		log.id = id;
 		log.success = true;
 		return log;

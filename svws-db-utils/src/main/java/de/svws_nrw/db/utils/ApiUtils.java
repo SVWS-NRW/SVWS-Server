@@ -1,6 +1,6 @@
 package de.svws_nrw.db.utils;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.Logger;
 import jakarta.ws.rs.core.MediaType;
@@ -42,8 +42,8 @@ public final class ApiUtils {
 		final Logger logger = new Logger();
 		final LogConsumerList log = new LogConsumerList();
 		logger.addConsumer(log);
-		final SimpleOperationResponse simpleOperationResponse = new SimpleOperationResponse();
-		simpleOperationResponse.success = false;
+		final OperationResponse operationResponse = new OperationResponse();
+		operationResponse.success = false;
 		Status code = Status.INTERNAL_SERVER_ERROR;
 		logger.logLn(e.getMessage());
 		if (e instanceof final ApiOperationException aoe) {
@@ -53,8 +53,8 @@ public final class ApiUtils {
 		for (final StackTraceElement s : stack) {
 			logger.logLn(2, s.toString());
 		}
-		simpleOperationResponse.log = log.getStrings();
-		return Response.status(code).type(MediaType.APPLICATION_JSON).entity(simpleOperationResponse).build();
+		operationResponse.log = log.getStrings();
+		return Response.status(code).type(MediaType.APPLICATION_JSON).entity(operationResponse).build();
 	}
 
 }

@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.erzieher.Erzieherart;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.JSONMapper;
@@ -116,14 +116,14 @@ public final class DataErzieherarten extends DataManagerRevised<Long, DTOErziehe
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOErzieherart> erzieherarten, final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOErzieherart> erzieherarten, final Map<Long, LongIdOperationResponse> responses) {
 		erzieherarten
 				.stream()
 				.filter(e -> Boolean.FALSE.equals(e.Aenderbar))
 				.forEach(e -> markResponseAsFailed(responses.get(e.ID), e.ID));
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final Long id) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final Long id) {
 		response.success = false;
 		response.log.add(("Die Erzieherart mit der id %d darf aufgrund der Volljährigkeitsberechnung in SchildZentral nicht gelöscht werden.").formatted(id));
 	}

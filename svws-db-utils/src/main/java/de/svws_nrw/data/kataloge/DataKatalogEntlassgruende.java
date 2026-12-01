@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.KatalogEntlassgrund;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.JSONMapper;
@@ -138,7 +138,7 @@ public final class DataKatalogEntlassgruende extends DataManagerRevised<Long, DT
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOEntlassarten> entlassarten, final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOEntlassarten> entlassarten, final Map<Long, LongIdOperationResponse> responses) {
 		final Set<Long> idsOfReferencedEntlassarten = getIdsOfReferencedEntlassgruende(entlassarten);
 		entlassarten.stream()
 				.filter(e -> idsOfReferencedEntlassarten.contains(e.ID))
@@ -146,7 +146,7 @@ public final class DataKatalogEntlassgruende extends DataManagerRevised<Long, DT
 
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String bezeichnung) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String bezeichnung) {
 		response.success = false;
 		response.log.add(
 				"Der Entlassgrund mit der Bezeichnung %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden.".formatted(bezeichnung)

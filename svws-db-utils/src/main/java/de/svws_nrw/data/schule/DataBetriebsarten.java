@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Betriebsart;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.JSONMapper;
@@ -96,8 +96,8 @@ public final class DataBetriebsarten extends DataManagerRevised<Long, DTOBetrieb
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOBetriebsart> betriebsarten,
-			final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOBetriebsart> betriebsarten,
+			final Map<Long, LongIdOperationResponse> responses) {
 		final Set<Long> idsOfReferencedBetriebsarten = getIdsOfReferencedBetriebsarten(mapToIds(betriebsarten));
 		betriebsarten.stream()
 				.filter(f -> idsOfReferencedBetriebsarten.contains(f.ID))
@@ -142,7 +142,7 @@ public final class DataBetriebsarten extends DataManagerRevised<Long, DTOBetrieb
 		return betriebsart;
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String name) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String name) {
 		response.success = false;
 		response.log.add(
 				("Die Betriebsart mit dem Name %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden.").formatted(name));

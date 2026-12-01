@@ -1,9 +1,10 @@
 import type { InjectionKey } from "vue";
 
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
+import type { OperationResponse } from "@core/core/data/OperationResponse";
 import type { ReportingParameter } from "@core/core/data/reporting/ReportingParameter";
 import type { ReportingReportvorlageParameter } from "@core/core/data/reporting/ReportingReportvorlageParameter";
 import type { ReportingReportvorlageParameterGruppe } from "@core/core/data/reporting/ReportingReportvorlageParameterGruppe";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import type { ReportingReportvorlage } from "@core/core/types/reporting/ReportingReportvorlage";
 import type { List } from "@core/java/util/List";
@@ -29,10 +30,10 @@ export interface ReportingState {
 	 *
 	 * @param reportingParameter   die ReportingParameter
 	 *
-	 * @returns eine SimpleOperationResponse
+	 * @returns eine LongIdOperationResponse
 	 */
 
-	createEMailReport(reportingParameter: ReportingParameter): Promise<SimpleOperationResponse>;
+	createEMailReport(reportingParameter: ReportingParameter): Promise<LongIdOperationResponse>;
 
 	/**
 	 * Erzeugt einen HTML-Report aus den übergebenen Parametern
@@ -55,19 +56,19 @@ export interface ReportingState {
 	 *
 	 * @param jobId   die ID des EMail-Auftrags
 	 *
-	 * @returns eine SimpleOperationResponse mit den Angaben zum EMail-Job
+	 * @returns eine OperationResponse mit den Angaben zum EMail-Job
 	 */
-	fetchEMailJobStatus(jobId: number): Promise<SimpleOperationResponse>;
+	fetchEMailJobStatus(jobId: number): Promise<OperationResponse>;
 
 	/**
 	 * Erzeugt ein Log zum abgeschlossenen Email-Versandt
 	 *
 	 * @param jobId   die ID des EMail-Auftrags
 	 *
-	 * @returns eine SimpleOperationResponse mit den Angaben zum EMail-Job
+	 * @returns eine OperationResponse mit den Angaben zum EMail-Job
 	 */
 
-	fetchEMailJobLog(jobId: number): Promise<SimpleOperationResponse>;
+	fetchEMailJobLog(jobId: number): Promise<OperationResponse>;
 	/**
 	 * Ein Element ist sichtbar, wenn es als sichtbar markiert ist und der ServerMode passt (sonst wird es ausgeblendet).
 	 *

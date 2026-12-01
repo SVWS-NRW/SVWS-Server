@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import de.svws_nrw.base.compression.CompressionException;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.gost.Abiturdaten;
 import de.svws_nrw.core.data.gost.GostJahrgangFachwahlen;
 import de.svws_nrw.core.data.gost.GostJahrgangFachwahlenHalbjahr;
@@ -426,7 +426,7 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 				logger.log("Fehlernachricht: " + e.getMessage());
 			}
 			logger.logLn("Import konnte nicht gestartet werden.");
-			final SimpleOperationResponse daten = new SimpleOperationResponse();
+			final OperationResponse daten = new OperationResponse();
 			daten.success = false;
 			daten.log = log.getStrings();
 			return Response.status(daten.success ? Status.OK : Status.CONFLICT).type(MediaType.APPLICATION_JSON).entity(daten).build();
@@ -466,7 +466,7 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 			logger.log("Fehler beim Öffnen der Datei.");
 			logger.log("Fehlernachricht: " + e.getMessage());
 			logger.logLn("Import konnte nicht gestartet werden.");
-			final SimpleOperationResponse daten = new SimpleOperationResponse();
+			final OperationResponse daten = new OperationResponse();
 			daten.success = false;
 			daten.log = log.getStrings();
 			return Response.status(Status.CONFLICT).type(MediaType.APPLICATION_JSON).entity(daten).build();
@@ -492,7 +492,7 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 		logger.copyConsumer(Logger.global());
 		final LogConsumerList log = new LogConsumerList();
 		logger.addConsumer(log);
-		final SimpleOperationResponse daten = new SimpleOperationResponse();
+		final OperationResponse daten = new OperationResponse();
 		daten.success = true;
 
 		// Importiere die Daten...

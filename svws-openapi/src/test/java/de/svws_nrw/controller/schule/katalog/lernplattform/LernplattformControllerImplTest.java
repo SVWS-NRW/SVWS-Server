@@ -23,7 +23,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Lernplattform;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformCreateRequest;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformPatchRequest;
@@ -125,7 +125,7 @@ class LernplattformControllerImplTest {
 	@DisplayName("deleteMultiple | Erfolg")
 	void deleteMultiple_success() {
 		final var ids = List.of(1L, 2L);
-		final var response = mock(SimpleOperationResponse.class);
+		final var response = mock(LongIdOperationResponse.class);
 		when(lernplattformService.deleteMultiple(ids)).thenReturn(List.of(response));
 
 		assertThat(controller.deleteMultiple(ids))

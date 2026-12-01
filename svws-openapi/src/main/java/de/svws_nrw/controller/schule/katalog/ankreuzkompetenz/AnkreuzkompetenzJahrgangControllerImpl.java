@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.ankreuzkompetenz;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.AnkreuzkompetenzJahrgangszuordnung;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJahrgangCreateRequest;
@@ -37,7 +37,7 @@ public final class AnkreuzkompetenzJahrgangControllerImpl implements Ankreuzkomp
 
 	@Override
 	public Response deleteMultiple(final List<Long> ids) {
-		final List<SimpleOperationResponse> deleted = ankreuzkompetenzJahrgangService.delete(ids);
+		final List<LongIdOperationResponse> deleted = ankreuzkompetenzJahrgangService.delete(ids);
 
 		return Responses.ok(deleted);
 	}

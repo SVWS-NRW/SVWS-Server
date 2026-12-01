@@ -2,7 +2,7 @@ package de.svws_nrw.controller.wiedervorlage;
 
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.WiedervorlageEintrag;
 import de.svws_nrw.core.data.schule.WiedervorlageErledigungRequest;
 import de.svws_nrw.data.Responses;
@@ -81,7 +81,7 @@ public final class WiedervorlageController {
 	 *
 	 * @param id die ID des zu löschenden Eintrags
 	 *
-	 * @return {@link Response} mit {@link SimpleOperationResponse} log
+	 * @return {@link Response} mit {@link LongIdOperationResponse} log
 	 */
 	public Response delete(final long id) {
 		final var log = wiedervorlageService.delete(id);
@@ -94,7 +94,7 @@ public final class WiedervorlageController {
 	 *
 	 * @param ids die IDs der zu löschenden Einträge
 	 *
-	 * @return {@link Response} mit Liste von {@link SimpleOperationResponse} logs
+	 * @return {@link Response} mit Liste von {@link LongIdOperationResponse} logs
 	 */
 	public Response delete(final Set<Long> ids) {
 		final var logs = wiedervorlageService.delete(ids);

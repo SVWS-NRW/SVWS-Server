@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Lernplattform;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.svws.auth.DTOLernplattformen;
@@ -111,7 +111,7 @@ public final class LernplattformService {
 	 *
 	 * @return die Antworten mit dem Status jeder Löschoperation, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, "Lernplattform"));
 	}

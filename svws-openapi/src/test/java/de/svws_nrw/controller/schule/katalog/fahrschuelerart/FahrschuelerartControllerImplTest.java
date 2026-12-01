@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.fahrschuelerart;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Fahrschuelerart;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartCreateRequest;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartPatchRequest;
@@ -143,7 +143,7 @@ class FahrschuelerartControllerImplTest {
 	@DisplayName("deleteMultiple | Erfolg mit mehreren IDs")
 	void deleteMultiple_success() {
 		final var ids = List.of(1L, 2L, 3L);
-		final var responses = List.of(mock(SimpleOperationResponse.class));
+		final var responses = List.of(mock(LongIdOperationResponse.class));
 
 		when(service.deleteMultiple(ids)).thenReturn(responses);
 

@@ -2,7 +2,7 @@ package de.svws_nrw.controller.lehrer.liste;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.lehrer.LehrerListeEintrag;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.lehrer.liste.LehrerListeService;
@@ -78,7 +78,7 @@ class LehrerListeControllerImplTest {
 	@DisplayName("delete | liefert die Ergebnisse der Löschvorgänge")
 	void delete_success() {
 		final var ids = List.of(1L, 2L);
-		final var ergebnisse = List.of(SimpleOperationResponse.ofSuccess(1L), SimpleOperationResponse.ofError(2L, "Fehler"));
+		final var ergebnisse = List.of(LongIdOperationResponse.ofSuccess(1L), LongIdOperationResponse.ofError(2L, "Fehler"));
 		when(service.delete(ids)).thenReturn(ergebnisse);
 
 		assertThat(controller.delete(ids))

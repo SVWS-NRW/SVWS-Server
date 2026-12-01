@@ -190,7 +190,7 @@
 	import { onMounted, ref, shallowRef } from 'vue';
 
 	import type { Schuljahresabschnitt } from '@core/asd/data/schule/Schuljahresabschnitt';
-	import type { SimpleOperationResponse } from '@core/core/data/SimpleOperationResponse';
+	import type { OperationResponse } from '@core/core/data/OperationResponse';
 	import { StundenplanListeEintragMinimal } from '@core/core/data/stundenplan/StundenplanListeEintragMinimal';
 	import { useAbschnittState } from '@ui/states/AbschnittState';
 
@@ -203,7 +203,7 @@
 	type GPU = 'rauemeGPU005' | 'stundenplanGPU001' | 'stundenplanGPU001002' | 'stundenplanGPP002GPU014';
 	const aktuell = shallowRef<GPU>('stundenplanGPU001');
 
-	const status = shallowRef<SimpleOperationResponse | null>(null);
+	const status = shallowRef<OperationResponse | null>(null);
 	const loading = ref<boolean>(false);
 
 	const bezeichnung = ref<string>('');

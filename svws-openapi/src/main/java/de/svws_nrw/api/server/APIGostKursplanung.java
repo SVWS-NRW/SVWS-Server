@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.jboss.resteasy.annotations.GZIP;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.gost.GostBlockungKurs;
 import de.svws_nrw.core.data.gost.GostBlockungKursAufteilung;
 import de.svws_nrw.core.data.gost.GostBlockungKursLehrer;
@@ -205,13 +205,13 @@ public class APIGostKursplanung {
 			content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM, schema = @Schema(type = "string", format = "binary",
 					description = "Die GZip-komprimierten Blockungsdaten der gymnasialen Oberstfue für die angegebene ID")))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Blockungsdaten der Gymnasialen Oberstufe auszulesen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Keine Blockung mit der angebenen ID gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Die Daten der Blockung konnten nicht fehlerfrei bestimmt werden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter interner Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response getGostBlockungGZip(@PathParam("schema") final String schema, @PathParam("blockungsid") final long id,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithTransactionOnErrorSimpleResponse(conn -> DataGostBlockungsdaten.getGZip(conn, id),

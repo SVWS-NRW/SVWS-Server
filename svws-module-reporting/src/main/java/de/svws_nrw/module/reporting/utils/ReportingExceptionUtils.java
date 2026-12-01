@@ -8,7 +8,7 @@ import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.core.logger.Logger;
@@ -28,23 +28,23 @@ public final class ReportingExceptionUtils {
 	}
 
 	/**
-	 * Erzeugt eine Fehlerausgabe (als {@link SimpleOperationResponse}) mit den Daten des übergebenen Logs.
+	 * Erzeugt eine Fehlerausgabe (als {@link OperationResponse}) mit den Daten des übergebenen Logs.
 	 *
 	 * @param log 			Liste, die Einträge aus dem Logger gesammelt hat.
 	 *
-	 * @return 				Die SimpleOperationResponse, die das Log enthält.
+	 * @return 				Die OperationResponse, die das Log enthält.
 	 */
-	public static SimpleOperationResponse getLogAsSimpleOperationResponse(final LogConsumerList log) {
-		// Es wird eine SimpleOperationResponse mit dem Log zum Fehler erstellt und zurückgegeben.
-		final SimpleOperationResponse simpleOperationResponse = new SimpleOperationResponse();
-		simpleOperationResponse.success = false;
-		simpleOperationResponse.log = log.getStrings();
+	public static OperationResponse getLogAsOperationResponse(final LogConsumerList log) {
+		// Es wird eine OperationResponse mit dem Log zum Fehler erstellt und zurückgegeben.
+		final OperationResponse operationResponse = new OperationResponse();
+		operationResponse.success = false;
+		operationResponse.log = log.getStrings();
 
-		return simpleOperationResponse;
+		return operationResponse;
 	}
 
 	/**
-	 * Erzeugt eine Fehlerausgabe wie {@link #getLogAsSimpleOperationResponse(LogConsumerList)} und stellt dem Log eine Kopfzeile voran.
+	 * Erzeugt eine Fehlerausgabe wie {@link #getLogAsOperationResponse(LogConsumerList)} und stellt dem Log eine Kopfzeile voran.
 	 * <p>Das Log eines abgebrochenen Reports ist lang, und der Abbruchgrund steht an seinem Ende - unterhalb aller Befunde, die der Lauf zuvor gemeldet hat
 	 * und die mit dem Abbruch nichts zu tun haben. Wer die Antwort liest, sieht deshalb zuerst einen unbeteiligten Fehler. Die Kopfzeile wiederholt den
 	 * Abbruchgrund bewusst an erster Stelle.</p>
@@ -52,16 +52,16 @@ public final class ReportingExceptionUtils {
 	 * @param log       Liste, die Einträge aus dem Logger gesammelt hat.
 	 * @param kopfzeile Die Zeile, die dem Log vorangestellt wird; {@code null} oder leer lässt das Log unverändert.
 	 *
-	 * @return Die SimpleOperationResponse, die die Kopfzeile und das Log enthält.
+	 * @return Die OperationResponse, die die Kopfzeile und das Log enthält.
 	 */
-	public static SimpleOperationResponse getLogAsSimpleOperationResponse(final LogConsumerList log, final String kopfzeile) {
-		final SimpleOperationResponse simpleOperationResponse = getLogAsSimpleOperationResponse(log);
+	public static OperationResponse getLogAsOperationResponse(final LogConsumerList log, final String kopfzeile) {
+		final OperationResponse operationResponse = getLogAsOperationResponse(log);
 		if ((kopfzeile != null) && !kopfzeile.isEmpty()) {
 			// Die Leerzeile hebt die Kopfzeile vom Ablauf darunter ab.
-			simpleOperationResponse.log.add(0, "");
-			simpleOperationResponse.log.add(0, kopfzeile);
+			operationResponse.log.add(0, "");
+			operationResponse.log.add(0, kopfzeile);
 		}
-		return simpleOperationResponse;
+		return operationResponse;
 	}
 
 	/**

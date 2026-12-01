@@ -3,7 +3,7 @@ package de.svws_nrw.controller.lehrer.minderleistung;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.lehrer.minderleistung.LehrerMinderleistungBatchPatchRequest;
 import de.svws_nrw.service.lehrer.minderleistung.LehrerMinderleistungCreateRequest;
@@ -243,8 +243,8 @@ class LehrerMinderleistungControllerImplTest {
 		return result;
 	}
 
-	private SimpleOperationResponse successResponse(final long id) {
-		final var response = new SimpleOperationResponse();
+	private LongIdOperationResponse successResponse(final long id) {
+		final var response = new LongIdOperationResponse();
 		response.id = id;
 		response.success = true;
 		return response;

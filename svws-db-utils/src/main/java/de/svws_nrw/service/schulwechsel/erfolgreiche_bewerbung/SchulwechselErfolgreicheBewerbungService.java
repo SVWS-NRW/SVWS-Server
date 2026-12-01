@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.SchulwechselDokument;
 import de.svws_nrw.core.data.schule.SchulwechselErfolgreicheBewerbung;
 import de.svws_nrw.core.types.schule.StatusSchulwechselErfolgreicheBewerbung;
@@ -133,14 +133,14 @@ public class SchulwechselErfolgreicheBewerbungService {
 	 * Nicht gefundene IDs werden stillschweigend ignoriert.
 	 *
 	 * @param idsToDelete Liste der zu löschenden IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() -> {
 			final var entitiesToDelete = repository.findListByIds(idsToDelete);
 			return repository.delete(entitiesToDelete)
 					.stream()
-					.map(e -> SimpleOperationResponse.ofSuccess(e.id))
+					.map(e -> LongIdOperationResponse.ofSuccess(e.id))
 					.sorted(Comparator.comparingLong(response -> response.id))
 					.toList();
 		});

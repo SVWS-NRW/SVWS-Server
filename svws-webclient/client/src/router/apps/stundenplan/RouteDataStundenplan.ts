@@ -3,8 +3,8 @@ import type { RouteParamsRawGeneric } from "vue-router";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { Raum } from "@core/core/data/schule/Raum";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { Stundenplan } from "@core/core/data/stundenplan/Stundenplan";
 import { StundenplanAufsichtsbereich } from "@core/core/data/stundenplan/StundenplanAufsichtsbereich";
 import { StundenplanJahrgang } from "@core/core/data/stundenplan/StundenplanJahrgang";
@@ -170,7 +170,7 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		this.commit();
 		return true;
 	}
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.deleteStundenplaene(ids, api.schema);
 	}
 	protected deleteMessage(id: number, stundenplan: StundenplanListeEintrag): string {
@@ -254,7 +254,7 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		return new ArrayList<StundenplanListeEintrag>(await api.server.getStundenplanlisteFuerAbschnitt(api.schema, abschnittStateImpl.auswahl.idVorigerAbschnitt));
 	};
 
-	addAsCopy = async (partial: Partial<Stundenplan>, idFromStundenplan: number): Promise<SimpleOperationResponse> => {
+	addAsCopy = async (partial: Partial<Stundenplan>, idFromStundenplan: number): Promise<LongIdOperationResponse> => {
 		return await api.server.addStundenplanAsCopy({ ...partial, idSchuljahresabschnitt: abschnittStateImpl.auswahl.id }, api.schema, idFromStundenplan);
 	};
 

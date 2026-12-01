@@ -1,6 +1,6 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import { HashMap } from "@core/java/util/HashMap";
@@ -286,7 +286,7 @@ export abstract class RouteDataAuswahl<TAuswahlManager extends AuswahlManager<nu
 	};
 
 
-	protected abstract doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>>;
+	protected abstract doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>>;
 
 	protected abstract deleteMessage(id: number, eintrag: TAuswahl | null): string;
 

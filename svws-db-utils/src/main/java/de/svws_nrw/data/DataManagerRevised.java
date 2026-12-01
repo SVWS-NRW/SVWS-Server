@@ -17,7 +17,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBEntityManager;
@@ -584,7 +584,7 @@ public abstract class DataManagerRevised<ID, DatabaseDTO, CoreDTO> {
 	 *
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DatabaseDTO> dtos, final Map<Long, SimpleOperationResponse> mapResponses)
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DatabaseDTO> dtos, final Map<Long, LongIdOperationResponse> mapResponses)
 			throws ApiOperationException {
 		// Methode kann überschrieben werden
 	}
@@ -592,12 +592,12 @@ public abstract class DataManagerRevised<ID, DatabaseDTO, CoreDTO> {
 
 	/**
 	 * Entfernt die Datenbank-DTOs mit den angegebenen IDs und gibt eine Liste mit
-	 * SimpleOperationResponse-Objekten zu dem Erfolg der Lösch-Operationen zurück.
+	 * LongIdOperationResponse-Objekten zu dem Erfolg der Lösch-Operationen zurück.
 	 * Hinweis: Zur Nutzung dieser Methode muss die ID der DTOs vom Typ Long sein
 	 *
 	 * @param ids        die IDs
 	 *
-	 * @return die Liste mit den einzelnen SimpleOperationResponse-Objekten
+	 * @return die Liste mit den einzelnen LongIdOperationResponse-Objekten
 	 *
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
@@ -606,25 +606,25 @@ public abstract class DataManagerRevised<ID, DatabaseDTO, CoreDTO> {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Für das Löschen müssen IDs angegeben werden. Null ist nicht zulässig.");
 		}
 
-		final Map<Long, SimpleOperationResponse> mapResponses = new HashMap<>();
+		final Map<Long, LongIdOperationResponse> mapResponses = new HashMap<>();
 		if (!ids.isEmpty()) {
 			// DTOs mit Hilfe der IDs ermitteln
 			final List<DatabaseDTO> dbDTOs = getDatabaseDTOsByIds(ids);
 			if (dbDTOs.isEmpty()) {
 				throw new ApiOperationException(Status.NOT_FOUND, "Es wurden keine Entitäten zu den IDs gefunden.");
 			}
-			// Erstelle die SimpleOperationResponse-Objekte und füge sie in die Map ein.
+			// Erstelle die LongIdOperationResponse-Objekte und füge sie in die Map ein.
 			for (final DatabaseDTO dbDTO : dbDTOs) {
 				final Long id = getLongId(dbDTO);
-				final SimpleOperationResponse operationResponse = new SimpleOperationResponse();
+				final LongIdOperationResponse operationResponse = new LongIdOperationResponse();
 				operationResponse.id = id;
 				operationResponse.success = true;
 				mapResponses.put(id, operationResponse);
 			}
 			// Führe die Prüfung durch, ob die Datenbank-DTOs entfernt werden dürfen
-			checkBeforeDeletionWithSimpleOperationResponse(dbDTOs, mapResponses);
+			checkBeforeDeletionWithLongIdOperationResponse(dbDTOs, mapResponses);
 			for (final DatabaseDTO dbDTO : dbDTOs) {
-				final SimpleOperationResponse operationResponse = mapResponses.get(getLongId(dbDTO));
+				final LongIdOperationResponse operationResponse = mapResponses.get(getLongId(dbDTO));
 				if (operationResponse.success) {
 					try {
 						deleteDatabaseDTO(dbDTO);

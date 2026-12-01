@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Fahrschuelerart;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOFahrschuelerart;
@@ -108,7 +108,7 @@ public final class FahrschuelerartService {
 	 *
 	 * @return die Antworten mit dem Status jeder Löschoperation, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		assertIdsZumLoeschenValid(idsToDelete);
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, BEZEICHNUNG_FAHRSCHUELERART));

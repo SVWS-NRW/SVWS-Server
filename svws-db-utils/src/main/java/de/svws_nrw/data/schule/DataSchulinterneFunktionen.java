@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.SchulinterneFunktion;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.JSONMapper;
@@ -94,7 +94,7 @@ public final class DataSchulinterneFunktionen extends DataManagerRevised<Long, D
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOSchulinterneFunktion> dtos, final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOSchulinterneFunktion> dtos, final Map<Long, LongIdOperationResponse> responses) {
 		final Set<Long> ids = this.mapToIds(dtos);
 		final Set<Long> idsReferenced = this.getIdsOfReferencedSchulinterneFunktionen(ids);
 		dtos.stream()
@@ -102,7 +102,7 @@ public final class DataSchulinterneFunktionen extends DataManagerRevised<Long, D
 				.forEach(sf -> markResponseAsFailed(responses.get(sf.id), sf.bezeichnung));
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String bezeichnung) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String bezeichnung) {
 		response.success = false;
 		response.log.add(
 				"Die schulinterne Funktion mit der Bezeichnung %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden."

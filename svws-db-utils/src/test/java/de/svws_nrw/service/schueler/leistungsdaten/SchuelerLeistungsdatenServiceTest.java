@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.Benutzer;
@@ -1302,12 +1302,12 @@ class SchuelerLeistungsdatenServiceTest {
 	// -------------------------------------------------------------------------
 
 	@Test
-	@DisplayName("deleteMultiple | Die Antwort enthält SimpleOperationResponse-Einträge")
+	@DisplayName("deleteMultiple | Die Antwort enthält LongIdOperationResponse-Einträge")
 	void deleteMultiple_antworttyp() {
 		when(repository.findListByIds(List.of(ID_LEISTUNG))).thenReturn(List.of(entity));
 		when(repository.delete(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-		final List<SimpleOperationResponse> result = service.deleteMultiple(List.of(ID_LEISTUNG));
+		final List<LongIdOperationResponse> result = service.deleteMultiple(List.of(ID_LEISTUNG));
 
 		assertThat(result)
 				.singleElement()

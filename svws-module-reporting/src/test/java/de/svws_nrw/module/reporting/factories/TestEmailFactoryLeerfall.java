@@ -18,7 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.reporting.ReportingEMailDaten;
 import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.core.types.reporting.ReportingEMailEmpfaengerTyp;
@@ -124,7 +124,7 @@ class TestEmailFactoryLeerfall {
 		pruefeKeinVersand();
 		assertEquals(Status.OK.getStatusCode(), response.getStatus(),
 				"Die Anfrage ist ordnungsgemäß bearbeitet; ein Fehlerstatus wäre falsch, denn eine leere Auswahl ist eine gewollte Auswahlentscheidung.");
-		final SimpleOperationResponse simple = (SimpleOperationResponse) response.getEntity();
+		final LongIdOperationResponse simple = (LongIdOperationResponse) response.getEntity();
 		assertTrue(simple.success);
 		assertEquals(1, simple.log.size());
 		assertTrue(simple.log.getFirst().contains("kein E-Mail-Versand-Job gestartet"),
@@ -136,7 +136,7 @@ class TestEmailFactoryLeerfall {
 		// Eine Job-ID lüde den Anwender ein, einen Status zu verfolgen, den es nicht gibt.
 		final Response response = emailFactory.sendEmails(pdfFactoryOhneDokument());
 
-		assertEquals(null, ((SimpleOperationResponse) response.getEntity()).id);
+		assertEquals(null, ((LongIdOperationResponse) response.getEntity()).id);
 	}
 
 	@Test
@@ -158,7 +158,7 @@ class TestEmailFactoryLeerfall {
 		final PdfFactory pdfFactory = mock(PdfFactory.class);
 		when(pdfFactory.leereAusgabeZulaessig()).thenReturn(false);
 		when(pdfFactory.getPdfBuildersById()).thenReturn(Map.of(-1L, List.of()));
-		when(emailVersand.send(any(), any(), any(), any(), anyBoolean())).thenReturn(Response.status(Status.ACCEPTED).entity(new SimpleOperationResponse()).build());
+		when(emailVersand.send(any(), any(), any(), any(), anyBoolean())).thenReturn(Response.status(Status.ACCEPTED).entity(new LongIdOperationResponse()).build());
 
 		final Response response = emailFactory.sendEmails(pdfFactory);
 

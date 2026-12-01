@@ -12,7 +12,7 @@ import de.svws_nrw.asd.types.Geschlecht;
 import de.svws_nrw.asd.types.schueler.SchuelerStatus;
 import de.svws_nrw.asd.types.schule.Nationalitaeten;
 import de.svws_nrw.asd.types.schule.Verkehrssprache;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.utils.ApiOperationException;
@@ -218,9 +218,9 @@ public final class SchuelerStammdatenService {
 	 *
 	 * @param idsToDelete Liste der zu löschenden Schüler-IDs
 	 *
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> softDelete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> softDelete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() -> {
 			final Map<Long, DTOSchueler> entitiesById = this.repository.findListByIds(idsToDelete).stream()
 					.collect(Collectors.toMap(e -> e.ID, e -> e, (a, b) -> a));
@@ -232,12 +232,12 @@ public final class SchuelerStammdatenService {
 		});
 	}
 
-	private SimpleOperationResponse processSoftDelete(final long id, final DTOSchueler entity) {
+	private LongIdOperationResponse processSoftDelete(final long id, final DTOSchueler entity) {
 		if (entity == null) {
-			return SimpleOperationResponse.ofError(id, "Schueler mit ID %d wurde nicht gefunden.".formatted(id));
+			return LongIdOperationResponse.ofError(id, "Schueler mit ID %d wurde nicht gefunden.".formatted(id));
 		}
 		entity.hatLoeschvermerk = true;
-		return SimpleOperationResponse.ofSuccess(id);
+		return LongIdOperationResponse.ofSuccess(id);
 	}
 
 	/**
@@ -246,9 +246,9 @@ public final class SchuelerStammdatenService {
 	 * Jeder Eintrag in der Rückgabeliste enthält die ID und ob die Löschung erfolgreich war.
 	 *
 	 * @param idsToDelete Liste der zu löschenden Schüler-IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						idsToDelete,

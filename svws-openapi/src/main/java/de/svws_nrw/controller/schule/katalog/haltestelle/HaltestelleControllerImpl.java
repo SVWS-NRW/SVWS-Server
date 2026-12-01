@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.haltestelle;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Haltestelle;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleCreateRequest;
@@ -54,7 +54,7 @@ public final class HaltestelleControllerImpl implements HaltestelleController {
 
 	@Override
 	public Response delete(final List<Long> ids) {
-		final List<SimpleOperationResponse> deleted = haltestelleService.delete(ids);
+		final List<LongIdOperationResponse> deleted = haltestelleService.delete(ids);
 
 		return Responses.ok(deleted);
 	}

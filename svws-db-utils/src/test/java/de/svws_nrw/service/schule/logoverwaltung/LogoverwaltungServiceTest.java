@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Logo;
 import de.svws_nrw.core.types.reporting.ReportingBildDefinition;
 import de.svws_nrw.data.TransactionSupport;
@@ -562,7 +562,7 @@ class LogoverwaltungServiceTest {
 			when(repository.delete(entity)).thenReturn(entity);
 
 
-			final SimpleOperationResponse response = service.delete(1L);
+			final LongIdOperationResponse response = service.delete(1L);
 
 			assertThat(response.success).isTrue();
 			assertThat(response.id).isEqualTo(1L);
@@ -573,7 +573,7 @@ class LogoverwaltungServiceTest {
 			when(repository.findById(99L)).thenReturn(Optional.empty());
 
 
-			final SimpleOperationResponse response = service.delete(99L);
+			final LongIdOperationResponse response = service.delete(99L);
 
 			assertThat(response.success).isFalse();
 			assertThat(response.id).isEqualTo(99L);
@@ -597,7 +597,7 @@ class LogoverwaltungServiceTest {
 			when(repository.delete(List.of(entity1, entity2))).thenReturn(List.of(entity1, entity2));
 
 
-			final List<SimpleOperationResponse> responses = service.delete(List.of(1L, 2L, 3L));
+			final List<LongIdOperationResponse> responses = service.delete(List.of(1L, 2L, 3L));
 
 			assertThat(responses).hasSize(3);
 
@@ -607,7 +607,7 @@ class LogoverwaltungServiceTest {
 			assertThat(errorCount).isEqualTo(1);
 
 			// Fehler-Response bezieht sich auf die nicht gefundene ID 3
-			final SimpleOperationResponse errorResponse = responses.stream()
+			final LongIdOperationResponse errorResponse = responses.stream()
 					.filter(r -> !r.success)
 					.findFirst().orElseThrow();
 			assertThat(errorResponse.id).isEqualTo(3L);
@@ -619,7 +619,7 @@ class LogoverwaltungServiceTest {
 			when(repository.delete(List.of())).thenReturn(List.of());
 
 
-			final List<SimpleOperationResponse> responses = service.delete(List.of(10L, 20L));
+			final List<LongIdOperationResponse> responses = service.delete(List.of(10L, 20L));
 
 			assertThat(responses)
 					.hasSize(2)
@@ -633,7 +633,7 @@ class LogoverwaltungServiceTest {
 			when(repository.delete(List.of())).thenReturn(List.of());
 
 
-			final List<SimpleOperationResponse> responses = service.delete(List.of());
+			final List<LongIdOperationResponse> responses = service.delete(List.of());
 
 			assertThat(responses).isEmpty();
 		}
@@ -648,7 +648,7 @@ class LogoverwaltungServiceTest {
 			when(repository.delete(List.of(entity1))).thenReturn(List.of(entity1));
 
 
-			final List<SimpleOperationResponse> responses = service.delete(List.of(1L, 99L));
+			final List<LongIdOperationResponse> responses = service.delete(List.of(1L, 99L));
 
 			assertThat(responses).hasSize(2);
 			assertThat(responses.get(0).success).isTrue();   // deleted zuerst

@@ -4,7 +4,7 @@ import java.util.List;
 
 import de.svws_nrw.asd.types.schule.DQRNiveau;
 import de.svws_nrw.asd.types.schule.Fachklasse;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.FachklasseEintrag;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.utils.ApiOperationException;
@@ -108,9 +108,9 @@ public final class FachklasseService {
 	 * Nicht gefundene IDs werden als Fehler zurückgegeben.
 	 *
 	 * @param idsToDelete Liste der zu löschenden Fachklassen-IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

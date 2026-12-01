@@ -3,7 +3,7 @@ package de.svws_nrw.controller.lehrer.fachrichtung;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerFachrichtungEintrag;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.lehrer.fachrichtung.LehrerFachrichtungCreateRequest;
 import de.svws_nrw.service.lehrer.fachrichtung.LehrerFachrichtungPatchRequest;
 import de.svws_nrw.service.lehrer.fachrichtung.LehrerFachrichtungService;
@@ -114,7 +114,7 @@ class LehrerFachrichtungControllerImplTest {
 	@Test
 	@DisplayName("delete")
 	void delete() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 
 		when(service.delete(List.of(1L))).thenReturn(List.of(operationResponse));
 

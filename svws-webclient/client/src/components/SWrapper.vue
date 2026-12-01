@@ -54,7 +54,7 @@
 	import { computed, onErrorCaptured, ref } from "vue";
 
 	import { OpenApiError } from "@core/api/OpenApiError";
-	import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
 	import { useNotificationsState } from "@ui/states/NotificationsState";
@@ -73,7 +73,7 @@
 		name: string;
 		message: string;
 		stack: string | string[];
-		log: SimpleOperationResponse | null;
+		log: OperationResponse | null;
 	};
 
 	const counter = ref(0);
@@ -146,7 +146,7 @@
 				try {
 					const res = JSON.parse(text);
 					if (('log' in res) && ('success' in res)) {
-						log = res satisfies SimpleOperationResponse;
+						log = res satisfies OperationResponse;
 					}
 				} catch {
 					if (text.length > 0) {

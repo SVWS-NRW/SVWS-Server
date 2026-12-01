@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.SchulEintrag;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBEntityManager;
@@ -453,20 +453,20 @@ class DataSchulenTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponse | referenziert")
-	void checkBeforeDeletionWithSimpleOperationResponseReferenziert() {
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponse | referenziert")
+	void checkBeforeDeletionWithLongIdOperationResponseReferenziert() {
 		@SuppressWarnings("unchecked")
 		final TypedQuery<String> queryMock = mock(TypedQuery.class);
 		when(queryMock.setParameter(eq("schulnummern"), any())).thenReturn(queryMock);
 		when(queryMock.getResultList()).thenReturn(List.of("123456"));
 		when(conn.query(anyString(), eq(String.class))).thenReturn(queryMock);
-		final var response = new SimpleOperationResponse();
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = getDtoSchuleNRW();
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(responses.get(1L))
 				.hasFieldOrPropertyWithValue("success", false)
@@ -475,20 +475,20 @@ class DataSchulenTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponse | nicht referenziert")
-	void checkBeforeDeletionWithSimpleOperationResponseNichtReferenziert() {
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponse | nicht referenziert")
+	void checkBeforeDeletionWithLongIdOperationResponseNichtReferenziert() {
 		@SuppressWarnings("unchecked")
 		final TypedQuery<String> queryMock = mock(TypedQuery.class);
 		when(queryMock.setParameter(eq("schulnummern"), any())).thenReturn(queryMock);
 		when(queryMock.getResultList()).thenReturn(Collections.emptyList());
 		when(conn.query(anyString(), eq(String.class))).thenReturn(queryMock);
-		final var response = new SimpleOperationResponse();
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = getDtoSchuleNRW();
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(responses.get(1L))
 				.hasFieldOrPropertyWithValue("success", true);

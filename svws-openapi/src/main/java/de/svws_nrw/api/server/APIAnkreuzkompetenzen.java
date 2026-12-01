@@ -3,7 +3,7 @@ package de.svws_nrw.api.server;
 import java.util.List;
 
 import de.svws_nrw.controller.schule.katalog.KatalogControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.AnkreuzkompetenzKonfiguration;
 import de.svws_nrw.core.data.schule.Ankreuzkompetenz;
 import de.svws_nrw.core.data.schule.AnkreuzkompetenzJahrgangszuordnung;
@@ -211,7 +211,7 @@ public class APIAnkreuzkompetenzen {
 			description = "Entfernt Ankreuzkompetenzen, insofern die Berechtigungen vorhanden sind. "
 					+ "Ankreuzkompetenzen, die bereits bei Schülern verwendet werden, werden nicht gelöscht und in der Antwort als nicht gelöscht gemeldet.")
 	@ApiResponse(responseCode = "200", description = "Die Ergebnisse der Löschoperationen je ID",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Ankreuzkompetenzen zu löschen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response deleteAnkreuzkompetenzen(@PathParam("schema") final String schema,
@@ -274,7 +274,7 @@ public class APIAnkreuzkompetenzen {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von AnkreuzkompetenzJahrgangszuordnungen besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Ergebnisse der Löschoperationen",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response deleteAnkreuzkompetenzJahrgangszuordnungen(@PathParam("schema") final String schema,

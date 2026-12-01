@@ -5,7 +5,7 @@ import java.io.InputStream;
 import org.jboss.resteasy.annotations.providers.multipart.MultipartForm;
 
 import de.svws_nrw.core.data.LongAndStringLists;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.core.types.ServerMode;
@@ -71,11 +71,11 @@ public class APIDatenaustausch {
 	@Operation(summary = "Importiert die Laufbahndaten der übergebenen LuPO-Datenbank in das Schema mit dem angegebenen Namen.",
 			description = "Importiert die Laufbahndaten der übergebenen LuPO-Datenbank in das Schema mit dem angegebenen Namen.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response setGostLupoImportMDBFuerJahrgang(@PathParam("schema") final String schemaname,
 			@PathParam("mode") final String mode,
@@ -141,16 +141,16 @@ public class APIDatenaustausch {
 	@Operation(summary = "Importiert die Kurs 42-Blockung aus dem übergebenen ZIP-File in das Schema mit dem angegebenen Namen.",
 			description = "Importiert die Kurs 42-Blockung aus dem übergebenen ZIP-File in das Schema mit dem angegebenen Namen.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Kurs 42-Blockung",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Kurs 42-Blockung zu importieren.")
 	@ApiResponse(responseCode = "404", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response importKurs42Blockung(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Zip-Datei mit den Textdateien der Kurs 42-Blockung", required = true,
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final SimpleBinaryMultipartBody multipart,
@@ -176,16 +176,16 @@ public class APIDatenaustausch {
 	@Operation(summary = "Importiert die Räume aus Kurs 42 in das Schema mit dem angegebenen Namen.",
 			description = "Importiert die Räume aus Kurs 42 in das Schema mit dem angegebenen Namen.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Räume aus Kurs 42",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Räume aus Kurs 42 zu importieren.")
 	@ApiResponse(responseCode = "404", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response importKurs42Raeume(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die CSV-Datei Raeume.txt von Kurs 42", required = true,
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final SimpleBinaryMultipartBody multipart,
@@ -212,13 +212,13 @@ public class APIDatenaustausch {
 	@Operation(summary = "Importiert den Untis-Stundenplan aus der übergebenen GPU001.txt in das Schema mit dem angegebenen Namen.",
 			description = "Importiert den Untis-Stundenplan aus der übergebenen GPU001.txt in das Schema mit dem angegebenen Namen.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import des Untis-Stundenplans",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um den Untis-Stundenplan zu importieren.")
 	public Response importStundenplanUntisGPU001(@PathParam("schema") final String schemaname,
 			@PathParam("ingore_missing") final int ignoreMissing,
@@ -245,16 +245,16 @@ public class APIDatenaustausch {
 	@Operation(summary = "Importiert die Räume aus der Untis-Datei GPU005.txt in das Schema mit dem angegebenen Namen.",
 			description = "Importiert die Räume aus der Untis-Datei GPU005.txt in das Schema mit dem angegebenen Namen.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Räume aus der Untis-Datei GPU005.txt",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Räume aus der Untis-Datei GPU005.txt zu importieren.")
 	@ApiResponse(responseCode = "404", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response importUntisRaeumeGPU005(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Untis-Datei GPU005.txt für die Räume", required = true,
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final SimpleBinaryMultipartBody multipart,
@@ -285,9 +285,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU003.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU003.txt")))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisKlassenGPU003(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
 		final Logger logger = new Logger();
@@ -297,7 +297,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU003(conn, logger, id);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -324,9 +324,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU004.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU004.txt")))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisLehrerGPU004(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
 		final Logger logger = new Logger();
@@ -336,7 +336,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU004(conn, logger, id);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -363,9 +363,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU006.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU006.txt")))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisFaecherGPU006(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
 		final Logger logger = new Logger();
@@ -375,7 +375,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU006(conn, logger, id);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -404,9 +404,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU010.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU010.txt")))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisSchuelerGPU010(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("sidvariante") final int sidvariante, @Context final HttpServletRequest request) {
 		final Logger logger = new Logger();
@@ -416,7 +416,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU010(conn, logger, id, sidvariante);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -445,9 +445,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU015.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU015.txt")))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisFachwahlenGPU015(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("sidvariante") final int sidvariante, @RequestBody(description = "Die Unterrichte von Untis (GPU002.txt)", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = String.class))) final InputStream gpu002,
@@ -459,7 +459,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU015(conn, logger, id, gpu002, sidvariante);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -488,11 +488,11 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU017.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU017.txt")))
 	@ApiResponse(responseCode = "400", description = "Die übergebene GPU002.txt konnte nicht gelesen werden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisKlausurenGPU017(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("sidvariante") final int sidvariante, @RequestBody(description = "Die Unterrichte von Untis (GPU002.txt)", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = String.class))) final InputStream gpu002,
@@ -504,7 +504,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU017(conn, logger, id, gpu002, sidvariante);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -531,9 +531,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die GPU019.txt", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary", description = "Die GPU019.txt")))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisSchienenGPU019(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Unterrichte von Untis (GPU002.txt)", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = String.class))) final InputStream gpu002,
@@ -545,7 +545,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportGPU019(conn, logger, id, gpu002);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}
@@ -576,9 +576,9 @@ public class APIDatenaustausch {
 	@ApiResponse(responseCode = "200", description = "Die Liste mit den Daten der drei GPUs",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = String.class))))
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für den Export gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein unerwarteter Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response exportUntisBlockungGPU002GPU015GPU019(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Unterrichte von Untis (GPU002.txt) und die IDs der Blockungsergebnisse", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -591,7 +591,7 @@ public class APIDatenaustausch {
 			try {
 				return DataUntis.exportUntisBlockungsergebnisse(conn, logger, id, params, sidvariante);
 			} catch (final ApiOperationException aoe) {
-				final SimpleOperationResponse sor = new SimpleOperationResponse();
+				final OperationResponse sor = new OperationResponse();
 				sor.log.addAll(log.getStrings());
 				throw new ApiOperationException(aoe.getStatus(), aoe, sor, "application/json");
 			}

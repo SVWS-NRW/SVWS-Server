@@ -3,9 +3,9 @@ import type { RouteLocationRaw, RouteParams } from "vue-router";
 
 import { OpenApiError } from "@core/api/OpenApiError";
 import { Schulform } from "@core/asd/types/schule/Schulform";
+import { OperationResponse } from "@core/core/data/OperationResponse";
 import { DatenbankVerbindungsdaten } from "@core/core/data/schema/DatenbankVerbindungsdaten";
 import type { SchulenKatalogEintrag } from "@core/core/data/schule/SchulenKatalogEintrag";
-import { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -30,14 +30,14 @@ export class RouteInit extends RouteNode<any, any> {
 		super.text = "Initialisierung";
 	}
 
-	private async createSimpleOperationResponse(e: unknown): Promise<SimpleOperationResponse> {
-		const res = new SimpleOperationResponse();
+	private async createOperationResponse(e: unknown): Promise<OperationResponse> {
+		const res = new OperationResponse();
 		if (e instanceof OpenApiError) {
 			if (e.response instanceof Response) {
 				const text = await e.response.text();
 				try {
 					const res = JSON.parse(text);
-					return res satisfies SimpleOperationResponse;
+					return res satisfies OperationResponse;
 				} catch {
 					res.log.add("Fehler beim Importieren der Daten");
 				}
@@ -58,20 +58,20 @@ export class RouteInit extends RouteNode<any, any> {
 		}
 	};
 
-	importSQLite = async (formData: FormData): Promise<SimpleOperationResponse> => {
+	importSQLite = async (formData: FormData): Promise<OperationResponse> => {
 		try {
 			return await api.server.importSQLite(formData, api.schema);
 		} catch (e) {
-			return this.createSimpleOperationResponse(e);
+			return this.createOperationResponse(e);
 		}
 	};
 
-	migrateDB = async (formData: FormData, restore: boolean, db: string | undefined): Promise<SimpleOperationResponse> => {
+	migrateDB = async (formData: FormData, restore: boolean, db: string | undefined): Promise<OperationResponse> => {
 		if (restore) {
 			return this.importSQLite(formData);
 		}
 		if (db === undefined) {
-			return new SimpleOperationResponse();
+			return new OperationResponse();
 		}
 		const schulnummer = Number.parseInt(formData.get('schulnummer') as string | null ?? "0");
 		const data = new DatenbankVerbindungsdaten();
@@ -104,7 +104,7 @@ export class RouteInit extends RouteNode<any, any> {
 					return await api.server.migrateMDB(formData, api.schema);
 			}
 		} catch (e) {
-			return this.createSimpleOperationResponse(e);
+			return this.createOperationResponse(e);
 		}
 	};
 

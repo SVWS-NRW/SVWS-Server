@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.lehrer.LehrerListeEintrag;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.lehrer.DTOLehrer;
@@ -81,7 +81,7 @@ public final class LehrerListeService {
 	 *
 	 * @return die Ergebnisse der Löschvorgänge, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsLehrer) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsLehrer) {
 		return TransactionSupport.transactional(
 				() -> BulkDeleteUtils.deleteWithReferenceCheck(
 						idsLehrer,

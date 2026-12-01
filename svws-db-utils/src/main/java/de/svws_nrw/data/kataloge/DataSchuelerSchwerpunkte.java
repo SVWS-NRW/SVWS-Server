@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.SchuelerSchwerpunkt;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.JSONMapper;
@@ -71,7 +71,7 @@ public final class DataSchuelerSchwerpunkte extends DataManagerRevised<Long, DTO
 	}
 
 	@Override
-	protected void checkBeforeDeletionWithSimpleOperationResponse(final List<DTOSchuelerSchwerpunkt> dtos, final Map<Long, SimpleOperationResponse> responses) {
+	protected void checkBeforeDeletionWithLongIdOperationResponse(final List<DTOSchuelerSchwerpunkt> dtos, final Map<Long, LongIdOperationResponse> responses) {
 		final var referencedIds = getReferencedIds(dtos);
 
 		dtos.stream()
@@ -84,7 +84,7 @@ public final class DataSchuelerSchwerpunkte extends DataManagerRevised<Long, DTO
 		return entity.ID;
 	}
 
-	private static void markResponseAsFailed(final SimpleOperationResponse response, final String name) {
+	private static void markResponseAsFailed(final LongIdOperationResponse response, final String name) {
 		response.success = false;
 		response.log.add(("Schwerpunkt mit dem Namen %s ist in der Datenbank referenziert und kann daher nicht gelöscht werden.").formatted(name));
 	}

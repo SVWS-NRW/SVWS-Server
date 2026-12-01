@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Teilstandort;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schule.DTOTeilstandorte;
@@ -113,11 +113,11 @@ public final class TeilstandortService {
 	 *
 	 * @param idsToDelete   die Adressmerkmale der zu löschenden Teilstandorte
 	 *
-	 * @return die Liste der {@link SimpleOperationResponse}-Einträge, je einer pro eindeutigem Adressmerkmal
+	 * @return die Liste der {@link LongIdOperationResponse}-Einträge, je einer pro eindeutigem Adressmerkmal
 	 *
 	 * @throws ApiOperationException mit {@code 400 BAD_REQUEST}, wenn die Liste {@code null} ist
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<String> idsToDelete) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<String> idsToDelete) {
 		if (idsToDelete == null) {
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, ADR_MERKMALE_FEHLEN);
 		}
@@ -128,16 +128,15 @@ public final class TeilstandortService {
 
 		return TransactionSupport.transactional(() -> {
 			final Set<String> referencedIds = this.repository.getReferencedIds(uniqueIds);
-			final List<SimpleOperationResponse> responses = uniqueIds.stream()
+			return uniqueIds.stream()
 					.map(id -> deleteTeilstandort(id, referencedIds))
 					.toList();
-			return responses;
 		});
 
 	}
 
-	private SimpleOperationResponse deleteTeilstandort(final String adrMerkmal, final Set<String> referencedIds) {
-		final SimpleOperationResponse operationResponse = new SimpleOperationResponse();
+	private LongIdOperationResponse deleteTeilstandort(final String adrMerkmal, final Set<String> referencedIds) {
+		final LongIdOperationResponse operationResponse = new LongIdOperationResponse();
 		operationResponse.success = false;
 
 		if (referencedIds.contains(adrMerkmal)) {

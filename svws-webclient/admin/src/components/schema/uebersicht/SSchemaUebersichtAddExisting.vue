@@ -22,7 +22,7 @@
 	import { ref } from "vue";
 
 	import { BenutzerKennwort } from "@core/core/data/BenutzerKennwort";
-	import { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import { OperationResponse } from "@core/core/data/OperationResponse";
 	import type { List } from "@core/java/util/List";
 
 	const props = defineProps<{
@@ -45,7 +45,7 @@
 		const data = new BenutzerKennwort();
 		data.user = user.value;
 		data.password = password.value;
-		const result = new SimpleOperationResponse();
+		const result = new OperationResponse();
 		result.success = true;
 		await props.addExistingSchemaToConfig(data, props.schema);
 		user.value = '';

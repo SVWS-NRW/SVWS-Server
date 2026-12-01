@@ -1,7 +1,7 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -55,7 +55,7 @@ export class RouteDataJahrgaenge extends RouteDataAuswahl<JahrgaengeListeManager
 		return true;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.deleteJahrgaenge(ids, api.schema);
 	}
 

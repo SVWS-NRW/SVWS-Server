@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.religion;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.ReligionEintrag;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schule.katalog.religion.ReligionCreateRequest;
@@ -145,7 +145,7 @@ class ReligionControllerImplTest {
 		final List<Long> ids = List.of(1L);
 
 		when(religionService.delete(ids))
-				.thenReturn(List.of(new SimpleOperationResponse()));
+				.thenReturn(List.of(new LongIdOperationResponse()));
 
 		try (var result = religionControllerImpl.delete(ids)) {
 			assertApplicationJsonResponse(result, 200);

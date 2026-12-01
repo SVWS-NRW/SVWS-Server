@@ -641,7 +641,7 @@ einmal — dort, wo die Zählwerte entstehen (Abschnitt 6.2); fehlt die Meldung,
 
 Paket `module.reporting.utils`:
 
-- **`ReportingExceptionUtils`** — protokolliert Fehlerblöcke einheitlich: `logException(...)` schreibt Beschreibung, Fehlertyp, Ursachenkette und Stacktrace auf dem übergebenen Log-Level, und `getLogAsSimpleOperationResponse(...)` überführt das gesammelte Log in eine `SimpleOperationResponse` für die Fehlerantwort der API. Exceptions erzeugt die Klasse nicht.
+- **`ReportingExceptionUtils`** — protokolliert Fehlerblöcke einheitlich: `logException(...)` schreibt Beschreibung, Fehlertyp, Ursachenkette und Stacktrace auf dem übergebenen Log-Level, und `getLogAsOperationResponse(...)` überführt das gesammelte Log in eine `OperationResponse` für die Fehlerantwort der API. Exceptions erzeugt die Klasse nicht.
 - Weitere `Reporting*`-Utility-Klassen für Datums-, String- und Format-Helfer.
 
 **`ReportingRepositoryUtils`** im Paket `repositories` bündelt das generische Auswählen und das Bulk-Nachladen. Es wird ausschließlich von den Domänen-Repositories verwendet und ist deshalb paketprivat. Einige seiner Eigenschaften sind bindend, weil sie sonst still unterlaufen werden:

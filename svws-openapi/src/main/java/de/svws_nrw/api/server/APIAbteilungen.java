@@ -2,7 +2,7 @@ package de.svws_nrw.api.server;
 
 import java.io.InputStream;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Abteilung;
 import de.svws_nrw.core.data.schule.AbteilungKlassenzuordnung;
 import de.svws_nrw.core.types.ServerMode;
@@ -148,7 +148,7 @@ public class APIAbteilungen {
 	@Path("/delete/multiple")
 	@Operation(summary = "Entfernt mehrere Abteilungen.", description = "Entfernt Abteilungen, insofern die Berechtigungen vorhanden sind")
 	@ApiResponse(responseCode = "200", description = "Die Abteilungen wurden erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "400", description = "Für das Löschen müssen IDs angegeben werden. Null ist nicht zulässig.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Abteilungen zu löschen.")
 	@ApiResponse(responseCode = "404", description = "Es wurden keine Entitäten zu den IDs gefunden.")

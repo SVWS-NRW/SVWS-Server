@@ -9,7 +9,7 @@ import de.svws_nrw.base.email.EmailJobManagerFactory;
 import de.svws_nrw.base.email.EmailJobStatus;
 import de.svws_nrw.base.email.MailSmtpSession;
 import de.svws_nrw.base.email.MailSmtpSessionConfig;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.email.SMTPServerKonfiguration;
 import de.svws_nrw.data.benutzer.DataBenutzerEMailDaten;
 import de.svws_nrw.db.DBEntityManager;
@@ -79,15 +79,15 @@ public class DataEmailJobs {
 
 
 	/**
-	 * Liefert eine {@link SimpleOperationResponse} mit der Information, dass
+	 * Liefert eine {@link OperationResponse} mit der Information, dass
 	 * die übergebene Job-ID ungültig ist.
 	 *
 	 * @param idJob   die Job-ID
 	 *
 	 * @return die Response
 	 */
-	private static @NotNull SimpleOperationResponse buildJobNotFoundResponse(final long idJob) {
-		final SimpleOperationResponse resp = new SimpleOperationResponse();
+	private static @NotNull OperationResponse buildJobNotFoundResponse(final long idJob) {
+		final OperationResponse resp = new OperationResponse();
 		resp.success = false;
 		resp.log.add("Job nicht gefunden mit Job-ID " + idJob);
 		return resp;
@@ -102,7 +102,7 @@ public class DataEmailJobs {
 	 * @return die HTTP-Response
 	 */
 	public @NotNull Response getEmailJobStatus(final long id) {
-		final SimpleOperationResponse resp = new SimpleOperationResponse();
+		final OperationResponse resp = new OperationResponse();
 		try {
 			final EmailJob job = getJobByID(conn, id);
 			resp.success = (job.getStatus() == EmailJobStatus.COMPLETED_SUCCESSFULLY);
@@ -129,7 +129,7 @@ public class DataEmailJobs {
 	 * @return die HTTP-Response
 	 */
 	public @NotNull Response getEmailJobLog(final long id) {
-		final SimpleOperationResponse resp = new SimpleOperationResponse();
+		final OperationResponse resp = new OperationResponse();
 		try {
 			final EmailJob job = getJobByID(conn, id);
 			resp.success = true;
@@ -155,7 +155,7 @@ public class DataEmailJobs {
 	 * @return die HTTP-Response
 	 */
 	public @NotNull Response cancelEmailJob(final long id) {
-		final SimpleOperationResponse resp = new SimpleOperationResponse();
+		final OperationResponse resp = new OperationResponse();
 		try {
 			final EmailJob job = getJobByID(conn, id);
 			// Der Status vor dem Abbruch zählt, denn ein wartender Job ist danach bereits als CANCELED beendet.

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.erzieher.Erzieherart;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.erzieher.DTOErzieherart;
@@ -359,16 +359,16 @@ class DataErzieherartenTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponse")
-	void checkBeforeDeletionWithSimpleOperationResponse() {
-		final var response = new SimpleOperationResponse();
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponse")
+	void checkBeforeDeletionWithLongIdOperationResponse() {
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = new DTOErzieherart(1L, "bezeichnung");
 		dto.Aenderbar = false;
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(responses.get(1L))
 				.hasFieldOrPropertyWithValue("success", false)
@@ -377,9 +377,9 @@ class DataErzieherartenTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponseTest | foerderschwerpunkt not referenced")
-	void checkBeforeDeletionWithSimpleOperationResponseFoerderschwerpunktNotReferenced() {
-		final var response = new SimpleOperationResponse();
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponseTest | foerderschwerpunkt not referenced")
+	void checkBeforeDeletionWithLongIdOperationResponseFoerderschwerpunktNotReferenced() {
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
@@ -388,7 +388,7 @@ class DataErzieherartenTest {
 		final var dto2 = new DTOErzieherart(3L, "bezeichnung3");
 		dto2.Aenderbar = null;
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto, dto2), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto, dto2), responses);
 
 		assertThat(response)
 				.hasFieldOrPropertyWithValue("success", true)

@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.beschaeftigungsart;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Beschaeftigungsart;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartCreateRequest;
@@ -182,7 +182,7 @@ class BeschaeftigungsartControllerImplTest {
 		final List<Long> ids = List.of(1L);
 
 		when(beschaeftigungsartService.delete(ids))
-				.thenReturn(List.of(new SimpleOperationResponse()));
+				.thenReturn(List.of(new LongIdOperationResponse()));
 
 		try (var result = beschaeftigungsartControllerImpl.delete(ids)) {
 			assertApplicationJsonResponse(result, 200);

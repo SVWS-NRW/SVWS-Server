@@ -10,7 +10,7 @@ import java.util.Set;
 
 import de.svws_nrw.asd.types.schule.Foerderschwerpunkt;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.FoerderschwerpunktEintrag;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOFoerderschwerpunkt;
@@ -533,20 +533,20 @@ class DataKatalogSchuelerFoerderschwerpunkteTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponse")
-	void checkBeforeDeletionWithSimpleOperationResponse() {
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponse")
+	void checkBeforeDeletionWithLongIdOperationResponse() {
 		@SuppressWarnings("unchecked")
 		final TypedQuery<Long> queryMock = mock(TypedQuery.class);
 		when(queryMock.setParameter(eq("ids"), any())).thenReturn(queryMock);
 		when(queryMock.getResultList()).thenReturn(List.of(1L));
 		when(conn.query(anyString(), eq(Long.class))).thenReturn(queryMock);
-		final var response = new SimpleOperationResponse();
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = new DTOFoerderschwerpunkt(1L, "abc");
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(responses.get(1L))
 				.hasFieldOrPropertyWithValue("success", false)
@@ -555,20 +555,20 @@ class DataKatalogSchuelerFoerderschwerpunkteTest {
 	}
 
 	@Test
-	@DisplayName("checkBeforeDeletionWithSimpleOperationResponseTest | foerderschwerpunkt not referenced")
-	void checkBeforeDeletionWithSimpleOperationResponseFoerderschwerpunktNotReferenced() {
+	@DisplayName("checkBeforeDeletionWithLongIdOperationResponseTest | foerderschwerpunkt not referenced")
+	void checkBeforeDeletionWithLongIdOperationResponseFoerderschwerpunktNotReferenced() {
 		@SuppressWarnings("unchecked")
 		final TypedQuery<Long> queryMock = mock(TypedQuery.class);
 		when(queryMock.setParameter(eq("ids"), any())).thenReturn(queryMock);
 		when(queryMock.getResultList()).thenReturn(List.of(2L));
 		when(conn.query(anyString(), eq(Long.class))).thenReturn(queryMock);
-		final var response = new SimpleOperationResponse();
+		final var response = new LongIdOperationResponse();
 		response.id = 1L;
 		response.success = true;
 		final var responses = Map.of(response.id, response);
 		final var dto = new DTOFoerderschwerpunkt(1L, "abc");
 
-		this.data.checkBeforeDeletionWithSimpleOperationResponse(List.of(dto), responses);
+		this.data.checkBeforeDeletionWithLongIdOperationResponse(List.of(dto), responses);
 
 		assertThat(response)
 				.hasFieldOrPropertyWithValue("success", true)

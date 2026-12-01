@@ -1,8 +1,8 @@
 
 import type { RouteParamsRawGeneric } from "vue-router";
 
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchulinterneFunktion } from "@core/core/data/schule/SchulinterneFunktion";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -52,7 +52,7 @@ export class RouteDataSchulinterneFunktionen extends RouteDataAuswahl<Schulinter
 		return true;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.deleteSchulinterneFunktionen(ids, api.schema);
 	}
 

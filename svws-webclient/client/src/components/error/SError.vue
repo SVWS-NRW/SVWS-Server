@@ -42,13 +42,13 @@
 				<div class="svws-ui-page h-full w-full overflow-hidden" v-if="error !== undefined">
 					<div class="svws-ui-tab-content">
 						<div class="page page-flex-col overflow-hidden">
-							<div v-if="errorSimpleOperationResponse !== null" class="w-full h-1/2 overflow-hidden flex flex-col">
+							<div v-if="errorOperationResponse !== null" class="w-full h-1/2 overflow-hidden flex flex-col">
 								<div class="text-headline-md mb-4">Fehlermeldung vom SVWS-Server:</div>
 								<div class="w-full overflow-y-auto">
-									<div v-for="line of errorSimpleOperationResponse.log" :key="line" class="first:font-bold">{{ line.trim() }}</div>
+									<div v-for="line of errorOperationResponse.log" :key="line" class="first:font-bold">{{ line.trim() }}</div>
 								</div>
 							</div>
-							<div v-else-if="(errorSimpleOperationResponse === null) && (errorText !== null)" class="w-full h-1/2 overflow-hidden flex flex-col">
+							<div v-else-if="(errorOperationResponse === null) && (errorText !== null)" class="w-full h-1/2 overflow-hidden flex flex-col">
 								<div class="text-headline-md mb-4">Fehlermeldung vom SVWS-Server:</div>
 								<pre class="w-full overflow-y-auto">{{ errorText }}</pre>
 							</div>
@@ -70,7 +70,7 @@
 	import { computed, ref } from "vue";
 
 	import { OpenApiError } from "@core/api/OpenApiError";
-	import { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import { OperationResponse } from "@core/core/data/OperationResponse";
 	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -83,7 +83,7 @@
 		name: string;
 		message: string;
 		stack: string | string[];
-		log: SimpleOperationResponse | null;
+		log: OperationResponse | null;
 	};
 
 	const props = defineProps<ErrorProps>();
@@ -110,12 +110,12 @@
 		return props.errortext;
 	});
 
-	const errorSimpleOperationResponse = computed<SimpleOperationResponse | null>(() => {
+	const errorOperationResponse = computed<OperationResponse | null>(() => {
 		if (errorText.value === null) {
 			return null;
 		}
 		try {
-			return SimpleOperationResponse.transpilerFromJSON(errorText.value);
+			return OperationResponse.transpilerFromJSON(errorText.value);
 		} catch {
 			return null;
 		}
@@ -133,7 +133,7 @@
 		console.warn(reason);
 		const name = errorDescription.value;
 		const message = reason.message;
-		const log = errorSimpleOperationResponse.value;
+		const log = errorOperationResponse.value;
 		return { id: 0, name, message, stack: reason.stack?.split("\n") || '', log };
 	}
 

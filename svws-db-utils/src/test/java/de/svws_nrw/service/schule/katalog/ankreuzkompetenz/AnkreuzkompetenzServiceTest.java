@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.AnkreuzkompetenzJahrgangszuordnung;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
@@ -527,7 +527,7 @@ class AnkreuzkompetenzServiceTest {
 		@DisplayName("Delegiert an BulkDeleteUtils.deleteWithReferenceCheck")
 		void delete_delegiert() {
 			final var ids = List.of(2L, 1L);
-			final var response = mock(SimpleOperationResponse.class);
+			final var response = mock(LongIdOperationResponse.class);
 
 			try (MockedStatic<BulkDeleteUtils> bulkDeleteUtils = mockStatic(BulkDeleteUtils.class)) {
 				bulkDeleteUtils.when(() -> BulkDeleteUtils.deleteWithReferenceCheck(eq(ids), eq(repository), any(), eq("Ankreuzkompetenz")))

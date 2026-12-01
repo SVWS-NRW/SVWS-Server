@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.WiedervorlageEintrag;
 import de.svws_nrw.core.data.schule.WiedervorlageErledigungRequest;
 import de.svws_nrw.data.JSONMapper;
@@ -192,9 +192,9 @@ public final class WiedervorlageService {
 	 *
 	 * @param id die ID des zu löschenden Eintrags
 	 *
-	 * @return {@link SimpleOperationResponse} Status Informationen
+	 * @return {@link LongIdOperationResponse} Status Informationen
 	 */
-	public SimpleOperationResponse delete(final long id) {
+	public LongIdOperationResponse delete(final long id) {
 		return delete(Set.of(id)).stream()
 				.findFirst()
 				.orElse(null);
@@ -205,16 +205,16 @@ public final class WiedervorlageService {
 	 *
 	 * @param ids die IDs des zu löschenden Eintrags
 	 *
-	 * @return Liste von {@link SimpleOperationResponse} Status Informationen
+	 * @return Liste von {@link LongIdOperationResponse} Status Informationen
 	 */
-	public List<SimpleOperationResponse> delete(final Set<Long> ids) {
+	public List<LongIdOperationResponse> delete(final Set<Long> ids) {
 		if (ids.isEmpty()) {
 			return Collections.emptyList();
 		}
 		final long idBenutzer = benutzerAllgemeinRepository.getAktuellerBenutzerId();
 
 		final List<DTOWiedervorlage> assignedWiedervorlagen = wiedervorlageRepository.findAllByIdsAndBenutzerId(ids, idBenutzer);
-		final List<SimpleOperationResponse> responses = buildLogsForWiedervorlagen(assignedWiedervorlagen, ids);
+		final List<LongIdOperationResponse> responses = buildLogsForWiedervorlagen(assignedWiedervorlagen, ids);
 
 		wiedervorlageRepository.deleteByIds(ids);
 
@@ -222,28 +222,28 @@ public final class WiedervorlageService {
 
 	}
 
-	private List<SimpleOperationResponse> buildLogsForWiedervorlagen(final List<DTOWiedervorlage> assignedWiedervorlagen, final Set<Long> ids) {
+	private List<LongIdOperationResponse> buildLogsForWiedervorlagen(final List<DTOWiedervorlage> assignedWiedervorlagen, final Set<Long> ids) {
 		final List<Long> assignedIds = assignedWiedervorlagen.stream()
 				.map(w -> w.id)
 				.toList();
 
-		final List<SimpleOperationResponse> validOperationResponses = assignedWiedervorlagen
+		final List<LongIdOperationResponse> validOperationResponses = assignedWiedervorlagen
 				.stream()
 				.map(w -> createOperationResponse(w.id, true, String.format(LOG_MESSAGE_SUCCESS, w.id, w.bemerkung)))
 				.toList();
-		final List<SimpleOperationResponse> notFoundOperationResponses = ids.stream()
+		final List<LongIdOperationResponse> notFoundOperationResponses = ids.stream()
 				.filter(id -> !assignedIds.contains(id))
 				.map(id -> createOperationResponse(id, false, String.format(LOG_MESSAGE_NOT_FOUND, id)))
 				.toList();
 
-		final List<SimpleOperationResponse> responses = new ArrayList<>(validOperationResponses);
+		final List<LongIdOperationResponse> responses = new ArrayList<>(validOperationResponses);
 		responses.addAll(notFoundOperationResponses);
 
 		return responses;
 	}
 
-	private static SimpleOperationResponse createOperationResponse(final long id, final boolean success, final String log) {
-		final var operationResponse = new SimpleOperationResponse();
+	private static LongIdOperationResponse createOperationResponse(final long id, final boolean success, final String log) {
+		final var operationResponse = new LongIdOperationResponse();
 		operationResponse.id = id;
 		operationResponse.success = success;
 		operationResponse.log.add(log);

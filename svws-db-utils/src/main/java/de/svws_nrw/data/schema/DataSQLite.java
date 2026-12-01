@@ -4,7 +4,7 @@ import de.svws_nrw.base.FileUtils;
 import de.svws_nrw.config.LogConsumerLogfile;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.config.SVWSKonfigurationException;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.core.logger.Logger;
@@ -50,8 +50,8 @@ public final class DataSQLite {
 	 *
 	 * @return das Response-Objekt
 	 */
-	private static SimpleOperationResponse simpleResponse(final boolean success, final LogConsumerList log) {
-		final SimpleOperationResponse response = new SimpleOperationResponse();
+	private static OperationResponse simpleResponse(final boolean success, final LogConsumerList log) {
+		final OperationResponse response = new OperationResponse();
 		response.success = success;
 		response.log = log.getStrings();
 		return response;
@@ -336,13 +336,13 @@ public final class DataSQLite {
 				}
 			} catch (final SVWSKonfigurationException e) {
 				logger.logLn(LogLevel.ERROR, 2, "Fehler bei dem Erstellen bzw. Anpassen der SVWS-Konfiguration (" + e.getMessage() + ")");
-				final SimpleOperationResponse daten = simpleResponse(false, log);
+				final OperationResponse daten = simpleResponse(false, log);
 				return Response.status(Status.INTERNAL_SERVER_ERROR).type(MediaType.APPLICATION_JSON).entity(daten).build();
 			}
 		}
 
 		logger.logLn("Import abgeschlossen.");
-		final SimpleOperationResponse daten = simpleResponse(true, log);
+		final OperationResponse daten = simpleResponse(true, log);
 		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
 	}
 

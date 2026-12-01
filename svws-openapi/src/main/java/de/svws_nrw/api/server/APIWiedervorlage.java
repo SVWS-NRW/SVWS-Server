@@ -3,7 +3,7 @@ package de.svws_nrw.api.server;
 import java.util.Set;
 
 import de.svws_nrw.controller.wiedervorlage.WiedervorlageControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.WiedervorlageEintrag;
 import de.svws_nrw.core.data.schule.WiedervorlageErledigungRequest;
 import de.svws_nrw.service.wiedervorlage.WiedervorlageCreateRequest;
@@ -188,7 +188,7 @@ public class APIWiedervorlage {
 			description = "Entfernt einen Wiedervorlage-Eintrag. "
 					+ "Dabei wird geprüft, ob der Benutzer auf den Eintrag zugreifen darf.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operation wurde ausgeführt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um dem Wiedervorlage-Eintrag zu löschen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
@@ -214,7 +214,7 @@ public class APIWiedervorlage {
 			description = "Entfernt mehrere Wiedervorlage-Einträge. "
 					+ "Dabei wird geprüft, ob der Benutzer auf die Einträge zugreifen darf.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Wiedervorlage-Einträge zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")

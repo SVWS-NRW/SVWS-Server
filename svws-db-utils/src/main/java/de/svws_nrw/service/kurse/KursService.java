@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.kurse.KursDaten;
 import de.svws_nrw.asd.data.schueler.Schueler;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursLehrer;
@@ -170,7 +170,7 @@ public final class KursService {
 	 *
 	 * @return je ID das Ergebnis der Löschoperation, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> ids) {
+	public List<LongIdOperationResponse> delete(final List<Long> ids) {
 		return TransactionSupport.transactional(() -> BulkDeleteUtils.delete(ids, kurseRepository, k -> k.ID, ENTITAET_KURS));
 	}
 

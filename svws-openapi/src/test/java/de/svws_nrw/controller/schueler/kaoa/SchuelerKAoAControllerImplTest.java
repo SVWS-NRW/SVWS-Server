@@ -21,7 +21,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schueler.SchuelerKAoADaten;
 import de.svws_nrw.service.schueler.kaoa.SchuelerKAoACreateRequest;
 import de.svws_nrw.service.schueler.kaoa.SchuelerKAoAPatchRequest;
@@ -123,9 +123,9 @@ class SchuelerKAoAControllerImplTest {
 	}
 
 	@Test
-	@DisplayName("delete | Löscht den Eintrag und liefert die SimpleOperationResponse mit Status 200")
+	@DisplayName("delete | Löscht den Eintrag und liefert die LongIdOperationResponse mit Status 200")
 	void delete_success() {
-		final var deleted = new SimpleOperationResponse();
+		final var deleted = new LongIdOperationResponse();
 		when(service.delete(1L, 5L)).thenReturn(deleted);
 
 		final var response = controller.delete(1L, 5L);

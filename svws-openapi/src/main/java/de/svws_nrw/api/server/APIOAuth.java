@@ -1,7 +1,7 @@
 package de.svws_nrw.api.server;
 
 import de.svws_nrw.controller.oauth.OAuthCredentialControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.oauth2.OAuthCredentials;
 import de.svws_nrw.service.oauth.credential.OAuthCreateCredential;
 import io.swagger.v3.oas.annotations.Operation;
@@ -78,7 +78,7 @@ public class APIOAuth {
 	@Operation(summary = "Entfernt ein OAuth2-Credentials.",
 			description = "Entfernt ein OAuth2-Credentials. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen von OAuth Client Secrets hat.")
 	@ApiResponse(responseCode = "200", description = "Das OAuth2-Credentials wurde erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um OAuth2-Credentials zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "OAuth2-Credentials nicht vorhanden")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")

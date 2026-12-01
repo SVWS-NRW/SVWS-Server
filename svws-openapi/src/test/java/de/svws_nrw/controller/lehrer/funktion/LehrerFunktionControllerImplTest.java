@@ -3,7 +3,7 @@ package de.svws_nrw.controller.lehrer.funktion;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerFunktion;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.lehrer.funktion.LehrerFunktionBatchPatchRequest;
 import de.svws_nrw.service.lehrer.funktion.LehrerFunktionCreateRequest;
 import de.svws_nrw.service.lehrer.funktion.LehrerFunktionService;
@@ -176,7 +176,7 @@ class LehrerFunktionControllerImplTest {
 	@Test
 	@DisplayName("delete")
 	void delete() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 		when(service.delete(1L)).thenReturn(operationResponse);
 
 		try (var response = controller.delete(1L)) {
@@ -192,7 +192,7 @@ class LehrerFunktionControllerImplTest {
 	@Test
 	@DisplayName("deleteMultiple")
 	void deleteMultiple() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 		when(service.deleteMultiple(List.of(1L))).thenReturn(List.of(operationResponse));
 
 		try (var response = controller.deleteMultiple(List.of(1L))) {

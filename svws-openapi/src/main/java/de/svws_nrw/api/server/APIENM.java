@@ -9,7 +9,7 @@ import org.jboss.resteasy.annotations.providers.multipart.MultipartForm;
 import de.svws_nrw.controller.enm.EnmV1ControllerFactory;
 import de.svws_nrw.controller.enm.EnmV2ControllerFactory;
 import de.svws_nrw.controller.enm.NotenmodulControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.benutzer.BenutzerConfigElement;
 import de.svws_nrw.core.data.enm.ENMConfigResponse;
 import de.svws_nrw.core.data.enm.ENMLehrerInitialKennwort;
@@ -550,7 +550,7 @@ public class APIENM {
 	 * @param daten     der InputStream mit dem Konfigurationseintrag, der gesetzt werden soll
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@PUT
 	@Path("/local/config")
@@ -790,7 +790,7 @@ public class APIENM {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@GET
 	@Path("/connection/{idVerbindung : \\d+}/synchronize")
@@ -799,16 +799,16 @@ public class APIENM {
 					+ "und lädt diese als ZIP beim ENM hoch, lädt danach die Daten des ENM runter und speichert diese in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Auslesen der Notendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Daten des Externen Notenmoduls (ENM) wurden synchronisiert",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response synchronizeENMDaten(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)
@@ -824,7 +824,7 @@ public class APIENM {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@GET
 	@Path("/connection/{idVerbindung : \\d+}/upload")
@@ -832,16 +832,16 @@ public class APIENM {
 			description = "Liest die Daten des Externen Notenmoduls (ENM) aller Lehrer aus der Datenbank und lädt diese als ZIP beim ENM hoch."
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Auslesen der Notendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Daten des Externen Notenmoduls (ENM) wurden hochgeladen",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response uploadENMDaten(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)
@@ -857,7 +857,7 @@ public class APIENM {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@GET
 	@Path("/connection/{idVerbindung : \\d+}/download")
@@ -865,16 +865,16 @@ public class APIENM {
 			description = "Importiert die Daten des Externen Notenmoduls und speichert diese in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Auslesen der Notendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Daten des Externen Notenmoduls (ENM) wurden heruntergeladen",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response downloadENMDaten(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)
@@ -890,7 +890,7 @@ public class APIENM {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@GET
 	@Path("/connection/{idVerbindung : \\d+}/truncate")
@@ -898,16 +898,16 @@ public class APIENM {
 			description = "Leert die Daten des Externen Notenmoduls (ENM), einschließlich der Benutzerdaten."
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Löschen der Notendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Daten des Externen Notenmoduls (ENM) wurden geleert.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response truncateENMServer(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)
@@ -922,23 +922,23 @@ public class APIENM {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@GET
 	@Path("/connection/{idVerbindung : \\d+}/reset")
 	@Operation(summary = "Leert die Daten des Externen Notenmoduls (ENM).", description = "Leert die Daten des Externen Notenmoduls (ENM)."
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Löschen der Notendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Daten des Externen Notenmoduls (ENM) wurden geleert.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response resetENMServer(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)
@@ -954,7 +954,7 @@ public class APIENM {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@GET
 	@Path("/connection/{idVerbindung : \\d+}/check")
@@ -962,16 +962,16 @@ public class APIENM {
 			description = "Prüft, ob der ENM-Server mit den hinterlegten Verbindungsdaten erreichbar ist."
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Auslesen der Notendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Der ENM-Server ist erreichbar.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Operation auszuführen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response checkENMServer(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)
@@ -1021,23 +1021,23 @@ public class APIENM {
 	 * @param daten          der InputStream mit einem Konfigurationseintrag, der gesetzt werden soll
 	 * @param request        die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Response mit einer SimpleOperationResponse
+	 * @return die HTTP-Response mit einer OperationResponse
 	 */
 	@POST
 	@Path("/connection/{idVerbindung : \\d+}/config")
 	@Operation(summary = "Schreibt den Konfigurationseintrag für den angebenen Schlüsselwert in die Konfiguration",
 			description = "Schreibt den Konfigurationseintrag für den angebenen Schlüsselwert in die Konfiguration.")
 	@ApiResponse(responseCode = "204", description = "Der Konfigurationseintrag wurde erfolgreich geschrieben",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Operation auszuführen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response setENMServerConfigElement(@PathParam("schema") final String schema,
 			@PathParam("idVerbindung") final long idVerbindung,
 			@RequestBody(description = "Der zu setzende Konfigurationseintrag", required = true,
@@ -1068,16 +1068,16 @@ public class APIENM {
 	@ApiResponse(responseCode = "200", description = "Der Stand des Setups, true, wurde initialisiert, false ist bereits initialisiert",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Boolean.class)))
 	@ApiResponse(responseCode = "500", description = "Interner Serverfehler",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Die Authorisierung beim ENM-Server ist fehlgeschlagen.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Operation auszuführen.")
 	@ApiResponse(responseCode = "404", description = "Keine ENM-Serverdaten gefunden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Der TLS-Zertifikat des ENM-Server wird nicht vertraut.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response setupENMServer(@PathParam("schema") final String schema, @PathParam("idVerbindung") final long idVerbindung,
 			@Context final HttpServletRequest request) {
 		return NotenmodulControllerFactory.withAdminAccess(request)

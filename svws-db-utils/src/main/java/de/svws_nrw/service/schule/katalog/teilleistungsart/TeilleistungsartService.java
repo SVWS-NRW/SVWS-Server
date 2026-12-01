@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.Teilleistungsart;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.data.util.ValidationUtils;
@@ -83,13 +83,13 @@ public final class TeilleistungsartService {
 	}
 
 	/**
-	 * Löscht alle nicht referenzierten {@link Teilleistungsart} und gibt ein Log als {@link SimpleOperationResponse} zurück.
+	 * Löscht alle nicht referenzierten {@link Teilleistungsart} und gibt ein Log als {@link LongIdOperationResponse} zurück.
 	 * Referenzierte Ressourcen werden hierbei nicht gelöscht, sondern in den Logs markiert.
 	 *
 	 * @param idsToDelete Liste zu löschender {@link Teilleistungsart} anhand der ID.
-	 * @return Liste {@link SimpleOperationResponse} - Aktions-logs als Response
+	 * @return Liste {@link LongIdOperationResponse} - Aktions-logs als Response
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

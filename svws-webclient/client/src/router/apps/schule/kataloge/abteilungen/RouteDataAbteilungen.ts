@@ -1,9 +1,9 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
 import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMinimal";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { Abteilung } from "@core/core/data/schule/Abteilung";
 import { AbteilungKlassenzuordnung } from "@core/core/data/schule/AbteilungKlassenzuordnung";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { ArrayList } from "@core/java/util/ArrayList";
 import { Arrays } from "@core/java/util/Arrays";
 import type { List } from "@core/java/util/List";
@@ -88,7 +88,7 @@ export class RouteDataAbteilungen extends RouteDataAuswahl<AbteilungenListeManag
 		return true;
 	}
 
-	protected async doDelete(idsAbteilungen: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(idsAbteilungen: List<number>): Promise<List<LongIdOperationResponse>> {
 		const idsAbteilungenToDelete = new ArrayList<number>();
 		if (this.manager.deleteAbteilungenInFolgeAbschnitt) {
 			for (const idAbteilung of idsAbteilungen) {

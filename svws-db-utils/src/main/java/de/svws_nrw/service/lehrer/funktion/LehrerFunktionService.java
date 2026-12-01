@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.lehrer.LehrerFunktion;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchulinterneFunktion;
 import de.svws_nrw.db.dto.current.schild.lehrer.DTOLehrerAbschnittsdaten;
@@ -239,16 +239,16 @@ public final class LehrerFunktionService {
 	 * Löscht eine {@link LehrerFunktion} anhand ihrer ID.
 	 *
 	 * @param id die ID des zu löschenden Eintrags
-	 * @return eine {@link SimpleOperationResponse} mit dem Ergebnis der Operation
+	 * @return eine {@link LongIdOperationResponse} mit dem Ergebnis der Operation
 	 */
-	public SimpleOperationResponse delete(final long id) {
+	public LongIdOperationResponse delete(final long id) {
 		return TransactionSupport.transactional(() -> {
 			try {
 				final var entity = this.repo.getById(id);
 				this.repo.delete(entity);
-				return SimpleOperationResponse.ofSuccess(id);
+				return LongIdOperationResponse.ofSuccess(id);
 			} catch (final RepositoryException e) {
-				return SimpleOperationResponse.ofError(id,
+				return LongIdOperationResponse.ofError(id,
 						LEHRERFUNKTION_NOT_FOUND_BY_ID.formatted(id));
 			}
 		});
@@ -258,9 +258,9 @@ public final class LehrerFunktionService {
 	 * Löscht mehrere {@link LehrerFunktion}en anhand ihrer IDs.
 	 *
 	 * @param ids die IDs der zu löschenden Einträge
-	 * @return Liste von {@link SimpleOperationResponse} mit dem Ergebnis je Eintrag
+	 * @return Liste von {@link LongIdOperationResponse} mit dem Ergebnis je Eintrag
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<Long> ids) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<Long> ids) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						ids,

@@ -6,7 +6,7 @@ import java.util.List;
 import de.svws_nrw.controller.uv.UvExportControllerFactory;
 import de.svws_nrw.controller.uv.UvGrunddatenControllerFactory;
 import de.svws_nrw.controller.uv.UvPlanungsabschnittControllerFactory;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtsfach;
 import de.svws_nrw.core.data.uv.UvFach;
 import de.svws_nrw.core.data.uv.UvGrunddatenBundle;
@@ -433,16 +433,16 @@ public class APIUnterrichtsverteilung {
 	@Path("/planungsabschnitte/delete/multiple-listsor")
 	@Operation(summary = "Löscht mehrere bestehende UvPlanungsabschnitte.", description = "Löscht mehrere bestehende UvPlanungsabschnitte anhand ihrer IDs.")
 	@ApiResponse(responseCode = "200", description = "UvPlanungsabschnitte wurden erfolgreich gelöscht.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um UvPlanungsabschnitte zu löschen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff).")
-	public Response deleteUvPlanungsabschnitteAsListSimpleOperationResponse(@PathParam("schema") final String schema,
+	public Response deleteUvPlanungsabschnitteAsListLongIdOperationResponse(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden UvPlanungsabschnitte", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) throws ApiOperationException {
 		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvPlanungsabschnittController()
-				.deleteMultipleAsListSimpleOperationResponse(ids);
+				.deleteMultipleAsListLongIdOperationResponse(ids);
 	}
 
 	// ============================================================

@@ -1,6 +1,6 @@
 package de.svws_nrw.service.oauth.credential;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.utils.BulkDeleteUtils;
 import java.util.List;
 import java.util.Optional;
@@ -123,9 +123,9 @@ public class OAuthCredentialService implements CredentialStore {
 	 *
 	 * @param id ID der Zugangsdaten
 	 *
-	 * @return {@link SimpleOperationResponse}
+	 * @return {@link LongIdOperationResponse}
 	 */
-	public SimpleOperationResponse delete(final long id) {
+	public LongIdOperationResponse delete(final long id) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						List.of(id),

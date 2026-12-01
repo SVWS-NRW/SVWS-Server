@@ -4,7 +4,7 @@ import java.io.InputStream;
 
 import org.jboss.resteasy.annotations.GZIP;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.stundenplan.Stundenplan;
 import de.svws_nrw.core.data.stundenplan.StundenplanAufsichtsbereich;
 import de.svws_nrw.core.data.stundenplan.StundenplanKalenderwochenzuordnung;
@@ -254,7 +254,7 @@ public class APIStundenplan {
 			description = "Erstellt einen neuen Stundenplan und gibt die zugehörigen Daten zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen eines Stundenplans besitzt.")
 	@ApiResponse(responseCode = "201", description = "Der Stundenplan wurde erfolgreich erstellt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um einen Stundenplan anzulegen.")
 	@ApiResponse(responseCode = "404", description = "Benötigte Daten wurden nicht gefunden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
@@ -309,7 +309,7 @@ public class APIStundenplan {
 	@Operation(summary = "Entfernt mehrere Stundenpläne.", description = "Entfernt mehrere Stundenpläne. Dabei wird geprüft, ob alle Vorbedingungen zum Entfernen"
 			+ "der Stundenpläne erfüllt sind und der SVWS-Benutzer die notwendige Berechtigung hat.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Stundenpläne zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteStundenplaene(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Stundenpläne", required = true,

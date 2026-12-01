@@ -21,7 +21,7 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import de.svws_nrw.config.SVWSKonfiguration;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.reporting.ReportingEMailDaten;
 import de.svws_nrw.core.data.reporting.ReportingParameter;
 import de.svws_nrw.core.types.ServerMode;
@@ -112,7 +112,7 @@ class TestReportingFactoryEmailVorpruefung {
 	 * @param meldung   der erwartete Teil der Meldung
 	 */
 	private static void pruefeMeldungImLog(final ApiOperationException aoe, final String meldung) {
-		final SimpleOperationResponse antwort = (SimpleOperationResponse) aoe.getBody();
+		final OperationResponse antwort = (OperationResponse) aoe.getBody();
 		assertTrue(antwort.log.stream().anyMatch(zeile -> zeile.contains(meldung)), "Das Log muss den Abbruchgrund nennen: " + antwort.log);
 	}
 

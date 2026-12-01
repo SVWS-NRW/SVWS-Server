@@ -3,7 +3,7 @@ package de.svws_nrw.controller.schueler.schulbesuch;
 import java.util.List;
 
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchMerkmal;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalCreateRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalService;
@@ -128,7 +128,7 @@ class SchuelerMerkmalControllerImplImplTest {
 	@DisplayName("delete | Erfolg mit mehreren IDs")
 	void delete_success() {
 		final var ids = List.of(1L, 2L, 3L);
-		final var deleteResponses = List.of(mock(SimpleOperationResponse.class));
+		final var deleteResponses = List.of(mock(LongIdOperationResponse.class));
 
 		when(service.delete(ids)).thenReturn(deleteResponses);
 

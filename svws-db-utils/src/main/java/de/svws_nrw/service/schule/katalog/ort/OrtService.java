@@ -5,7 +5,7 @@ import java.util.Set;
 
 import de.svws_nrw.asd.data.schule.LaenderKatalogEintrag;
 import de.svws_nrw.asd.types.schule.Laender;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.OrtKatalogEintrag;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOOrt;
@@ -110,9 +110,9 @@ public class OrtService {
 	 * Nicht gefundene IDs werden als Fehler zurückgegeben.
 	 *
 	 * @param idsToDelete Liste der zu löschenden Ort-IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

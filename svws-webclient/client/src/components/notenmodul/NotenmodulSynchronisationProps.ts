@@ -1,11 +1,11 @@
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { OperationResponse } from "@core/core/data/OperationResponse";
 import type { WenomAuswahlListeManager } from "@ui/components/enm/WenomAuswahlListeManager";
 
 export interface NotenmodulSynchronisationProps {
 	manager: () => WenomAuswahlListeManager;
-	synchronize: () => Promise<SimpleOperationResponse>;
-	download: () => Promise<SimpleOperationResponse>;
-	upload: () => Promise<SimpleOperationResponse>;
-	truncate: () => Promise<SimpleOperationResponse>;
-	reset: () => Promise<SimpleOperationResponse>;
+	synchronize: () => Promise<OperationResponse>;
+	download: () => Promise<OperationResponse>;
+	upload: () => Promise<OperationResponse>;
+	truncate: () => Promise<OperationResponse>;
+	reset: () => Promise<OperationResponse>;
 }

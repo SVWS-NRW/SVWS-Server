@@ -46,7 +46,7 @@ import de.svws_nrw.base.untis.UntisSchuelerBezeichner;
 import de.svws_nrw.core.adt.LongArrayKey;
 import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.data.LongAndStringLists;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.fach.FachDaten;
 import de.svws_nrw.core.data.gost.GostBlockungKurs;
 import de.svws_nrw.core.data.gost.GostBlockungsergebnisKurs;
@@ -429,7 +429,7 @@ public final class DataUntis {
 		logger.copyConsumer(Logger.global());
 		final LogConsumerList log = new LogConsumerList();
 		logger.addConsumer(log);
-		final SimpleOperationResponse daten = new SimpleOperationResponse();
+		final OperationResponse daten = new OperationResponse();
 		try {
 			// Erstelle aus dem Multipart den String mit dem Inhalt der Textdatei
 			logger.logLn("Lese die Datensätze aus der Text-Datei ein.");
@@ -484,7 +484,7 @@ public final class DataUntis {
 				statusCode = Status.INTERNAL_SERVER_ERROR;
 			}
 		}
-		final SimpleOperationResponse daten = new SimpleOperationResponse();
+		final OperationResponse daten = new OperationResponse();
 		daten.success = success;
 		daten.log = log.getStrings();
 		return Response.status(statusCode).type(MediaType.APPLICATION_JSON).entity(daten).build();

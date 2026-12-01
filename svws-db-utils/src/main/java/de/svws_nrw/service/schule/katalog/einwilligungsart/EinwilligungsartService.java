@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 import de.svws_nrw.asd.types.schule.Einwilligungsschluessel;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Einwilligungsart;
 import de.svws_nrw.core.types.schule.PersonTyp;
 import de.svws_nrw.data.TransactionSupport;
@@ -118,7 +118,7 @@ public final class EinwilligungsartService {
 	 *
 	 * @return die Antworten mit dem Status jeder Löschoperation, aufsteigend nach ID sortiert
 	 */
-	public List<SimpleOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, "Einwilligungsart"));
 	}

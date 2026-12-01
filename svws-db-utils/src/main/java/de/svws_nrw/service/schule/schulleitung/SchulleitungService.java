@@ -5,7 +5,7 @@ import java.util.List;
 
 import de.svws_nrw.asd.data.schule.Schulleitung;
 import de.svws_nrw.asd.types.lehrer.LehrerLeitungsfunktion;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.lehrer.DTOSchulleitung;
 import de.svws_nrw.db.utils.ApiOperationException;
@@ -107,7 +107,7 @@ public final class SchulleitungService {
 	 * @param idsToDelete die Liste der IDs der zu löschenden Einträge
 	 * @return eine Liste von Antworten mit dem Status jeder Löschoperation, sortiert nach ID
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.delete(
 						idsToDelete,

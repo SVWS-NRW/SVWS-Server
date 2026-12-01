@@ -13,7 +13,7 @@ import de.svws_nrw.config.LogConsumerLogfile;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.config.SVWSKonfigurationException;
 import de.svws_nrw.core.data.BenutzerKennwort;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.benutzer.BenutzerListeEintrag;
 import de.svws_nrw.core.data.db.MigrateBody;
 import de.svws_nrw.core.data.db.SchemaListeEintrag;
@@ -94,7 +94,7 @@ public class APIPrivilegedSchema {
 	 * @return das Response-Objekt
 	 */
 	private static Response simpleResponse(final Status status, final boolean success, final LogConsumerList log) {
-		final SimpleOperationResponse response = new SimpleOperationResponse();
+		final OperationResponse response = new OperationResponse();
 		response.success = success;
 		response.log = log.getStrings();
 		return new ApiOperationException(status, null, response, MediaType.APPLICATION_JSON).getResponse();
@@ -333,13 +333,13 @@ public class APIPrivilegedSchema {
 	@Operation(summary = "Erstellt ein neues Schema der angegebenen Revision und dem angegebenen Namen.",
 			description = "Erstellt ein neues Schema der angegebenen Revision und dem angegebenen Namen, falls kein Schema mit dem angegebenen Namen bereits existiert.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Anlegen des Schemas",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es wurde ein nicht erlaubter Schema-Name, Benutzername oder eine ungültige Revision angegeben.")
 	@ApiResponse(responseCode = "403", description = "Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.")
 	@ApiResponse(responseCode = "404", description = "Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.")
 	@ApiResponse(responseCode = "500",
 			description = "Der Datenbankzugriff auf das neue Schema mit dem neuen zugehörigen Admin-Benutzer ist fehlgeschlagen oder das SVWS-Schema mit der Revision konnte nicht angelegt werden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response createSchema(@PathParam("schema") final String schemaname, @PathParam("revision") final long revision,
 			@RequestBody(description = "Der Benutzername und das Kennwort für den administrativen Zugang zum Schema", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -410,7 +410,7 @@ public class APIPrivilegedSchema {
 	@Operation(summary = "Erstellt ein neues Schema der aktuellen Revision mit dem angegebenen Namen.",
 			description = "Erstellt ein neues Schema der aktuellen Revision mit dem angegebenen Namen, falls keines mit dem angegebenen Namen bereits existiert.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Anlegen des Schemas",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es wurde ein nicht erlaubter Schema-Name oder Benutzername angegeben.")
 	@ApiResponse(responseCode = "403", description = "Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.")
 	@ApiResponse(responseCode = "404", description = "Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.")
@@ -524,9 +524,9 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	public Response migrateMDB2Schema(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die MDB-Datei", required = true,
@@ -585,13 +585,13 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt. Es wird ein Framed Octet-Stream mit Metadaten bestehend aus einem 4 Byte Längenpräfix (BigEndian) und eine JSON-String dieser Länge verwendet.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "413", description = "Die hochgeladene Datei ist zu groß und überschreitet das Limit.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMDB2SchemaFramedPayload(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die MDB-Datei", required = true, content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 					schema = @Schema(type = "string", format = "binary"))) final InputStream is,
@@ -652,10 +652,10 @@ public class APIPrivilegedSchema {
 			description = "Importiert die übergebene SQLite-Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der SQLite-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht importiert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei dem Import der SQLite-Datenbank mit dem Log des fehlgeschlagenen Imports.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response importSQLite2Schema(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die SQLite-Datei", required = true,
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final DBMultipartBody multipart,
@@ -731,10 +731,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMariaDB2Schema(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -762,10 +762,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMariaDB2SchemaSchulnummer(@PathParam("schema") final String schemaname, @PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -790,10 +790,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMySQL2Schema(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -821,10 +821,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMySQL2SchemaSchulnummer(@PathParam("schema") final String schemaname, @PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -849,10 +849,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MS-SQL-Server-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMSSQL2Schema(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -881,10 +881,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MS-SQL-Server-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMSSQL2SchemaSchulnummer(@PathParam("schema") final String schemaname, @PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -1026,9 +1026,9 @@ public class APIPrivilegedSchema {
 			description = "Importiert die übergebene Datenbank in dieses Schema. Das "
 					+ "Schema wird dabei zunächst geleert und vorhandene Daten gehen dabei verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Importieren der SQLite-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "In das Schema darf nicht importiert werden.")
 	public Response importSQLiteInto(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die SQLite-Datenbank-Datei", required = true,
@@ -1059,9 +1059,9 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das angegebene Schema. Das "
 					+ "Schema wird dabei geleert und vorhandene Daten gehen dabei verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	public Response migrateMDBInto(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die MDB-Datei", required = true,
@@ -1092,13 +1092,13 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das angegebene Schema. Das "
 					+ "Schema wird dabei geleert und vorhandene Daten gehen dabei verloren. Es wird ein Octet-Stream verwendet.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "413", description = "Die hochgeladene Datei ist zu groß und überschreitet das Limit.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMDBIntoPayload(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die MDB-Datei", required = true, content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM,
 			schema = @Schema(type = "string", format = "binary"))) final byte[] data,
@@ -1128,10 +1128,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMariaDBInto(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -1164,10 +1164,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMariaDBSchulnummerInto(@PathParam("schema") final String schemaname,
 			@PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
@@ -1199,10 +1199,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMySqlInto(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -1235,10 +1235,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMySqlSchulnummerInto(@PathParam("schema") final String schemaname,
 			@PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
@@ -1270,10 +1270,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMsSqlServerInto(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -1306,10 +1306,10 @@ public class APIPrivilegedSchema {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMsSqlServerSchulnummerInto(@PathParam("schema") final String schemaname,
 			@PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
@@ -1339,13 +1339,13 @@ public class APIPrivilegedSchema {
 	@Operation(summary = "Erstellt ein neues leeres SVWS-Schema der angegebenen Revision in dem angegebenen existierenden Schema.",
 			description = "Erstellt ein neues leeres SVWS-Schema der angegebenen Revision in dem angegebenen existierenden Schema.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Anlegen des Schemas",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es wurde eine ungültige Revision angegeben.")
 	@ApiResponse(responseCode = "403", description = "Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.")
 	@ApiResponse(responseCode = "404", description = "Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.")
 	@ApiResponse(responseCode = "500",
 			description = "Der Datenbankzugriff auf das neue Schema mit dem neuen zugehörigen Admin-Benutzer ist fehlgeschlagen oder das SVWS-Schema mit der Revision konnte nicht angelegt werden.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response createSchemaInto(@PathParam("schema") final String schemaname,
 			@PathParam("revision") final long revision,
 			@Context final HttpServletRequest request) {
@@ -1394,7 +1394,7 @@ public class APIPrivilegedSchema {
 	@Operation(summary = "Erstellt ein neues leeres SVWS-Schema der aktuellen Revision in dem angegebenen existierenden Schema.",
 			description = "Erstellt ein neues leeres SVWS-Schema der aktuellen Revision in dem angegebenen existierenden Schema.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Anlegen des Schemas",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.")
 	@ApiResponse(responseCode = "404", description = "Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.")
 	@ApiResponse(responseCode = "500",
@@ -1419,13 +1419,13 @@ public class APIPrivilegedSchema {
 			description = "Prüft das Schema bezüglich der aktuellen Revision und aktualisiert das Schema ggf. auf die übergebene Revision, sofern "
 					+ "diese in der Schema-Definition existiert.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Verlauf des Updates",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es wurde ein ungültiger Schema-Name oder eine ungültige Revision angegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein interner Server-Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response updateSchema(@PathParam("schema") final String schemaname, @PathParam("revision") final long revision,
 			@Context final HttpServletRequest request) {
 		try {
@@ -1441,7 +1441,7 @@ public class APIPrivilegedSchema {
 			// ... und gebe den Log zurück
 			return simpleResponse(Status.OK, true, log);
 		} catch (final ApiOperationException aoe) {
-			final SimpleOperationResponse response = new SimpleOperationResponse();
+			final OperationResponse response = new OperationResponse();
 			response.success = false;
 			response.log.add("Fehler beim Aktualisieren des Schemas.");
 			aoe.printStackTrace();
@@ -1463,13 +1463,13 @@ public class APIPrivilegedSchema {
 	@Operation(summary = "Aktualisiert das angegebene Schema auf die neueste Revision.",
 			description = "Prüft das Schema bezüglich der aktuellen Revision und aktualisiert das Schema ggf. auf die neueste Revision.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Verlauf des Updates",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Es wurde ein ungültiger Schema-Name oder eine ungültige Revision angegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Es ist ein interner Server-Fehler aufgetreten.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response updateSchemaToCurrent(@PathParam("schema") final String schemaname, @Context final HttpServletRequest request) {
 		return updateSchema(schemaname, -1, request);
 	}

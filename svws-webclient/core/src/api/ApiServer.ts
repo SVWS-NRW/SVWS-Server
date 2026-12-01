@@ -159,10 +159,12 @@ import { Lernplattform } from '../core/data/schule/Lernplattform';
 import { List } from '../java/util/List';
 import { Logo } from '../core/data/schule/Logo';
 import { LongAndStringLists } from '../core/data/LongAndStringLists';
+import { LongIdOperationResponse } from '../core/data/LongIdOperationResponse';
 import { Merkmal } from '../core/data/schule/Merkmal';
 import { NationalitaetenKatalogEintrag } from '../asd/data/schule/NationalitaetenKatalogEintrag';
 import { NoteKatalogEintrag } from '../asd/data/NoteKatalogEintrag';
 import { OAuthCredentials } from '../core/data/oauth2/OAuthCredentials';
+import { OperationResponse } from '../core/data/OperationResponse';
 import { OrganisationsformKatalogEintrag } from '../asd/data/schule/OrganisationsformKatalogEintrag';
 import { OrtKatalogEintrag } from '../core/data/kataloge/OrtKatalogEintrag';
 import { OrtsteilKatalogEintrag } from '../core/data/kataloge/OrtsteilKatalogEintrag';
@@ -220,7 +222,6 @@ import { SchultraegerKatalogEintrag } from '../core/data/schule/SchultraegerKata
 import { SchulwechselAbgang } from '../core/data/schule/SchulwechselAbgang';
 import { SchulwechselDokument } from '../core/data/schule/SchulwechselDokument';
 import { SchulwechselErfolgreicheBewerbung } from '../core/data/schule/SchulwechselErfolgreicheBewerbung';
-import { SimpleOperationResponse } from '../core/data/SimpleOperationResponse';
 import { SMTPServerKonfiguration } from '../core/data/email/SMTPServerKonfiguration';
 import { Sprachbelegung } from '../asd/data/schueler/Sprachbelegung';
 import { Sprachpruefung } from '../asd/data/schueler/Sprachpruefung';
@@ -1458,7 +1459,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Beschäftigungsarten zu entfernen.
 	 *   Code 404: Beschäftigungsarten nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -1468,16 +1469,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteBeschaeftigungsarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteBeschaeftigungsarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/beschaeftigungsarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -1643,32 +1644,32 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Räume aus Kurs 42
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Räume aus Kurs 42 zu importieren.
 	 *   Code 404: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Import der Räume aus Kurs 42
 	 */
-	public async importKurs42Raeume(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importKurs42Raeume(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/datenaustausch/gost/kurs42/import/raeume"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1680,32 +1681,32 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Kurs 42-Blockung
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Kurs 42-Blockung zu importieren.
 	 *   Code 404: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Import der Kurs 42-Blockung
 	 */
-	public async importKurs42Blockung(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importKurs42Blockung(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/datenaustausch/gost/kurs42/import/zip"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1743,14 +1744,14 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -1758,13 +1759,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async setGostLupoImportMDBFuerJahrgang(data: FormData, schema: string, mode: string): Promise<SimpleOperationResponse> {
+	public async setGostLupoImportMDBFuerJahrgang(data: FormData, schema: string, mode: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/datenaustausch/gost/lupo/import/mdb/jahrgang/replace/{mode}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{mode\s*(:[^{}]+({[^{}]+})*)?}/g, mode);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1779,10 +1780,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: List<String>
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {LongAndStringLists} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -1819,10 +1820,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string | null} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -1853,10 +1854,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
@@ -1883,10 +1884,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
@@ -1913,13 +1914,13 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 400: Die übergebene GPU002.txt konnte nicht gelesen werden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string | null} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -1950,10 +1951,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
@@ -1980,10 +1981,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string | null} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -2012,10 +2013,10 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 404: Es wurden nicht alle benötigten Daten für den Export gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
@@ -2041,17 +2042,17 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import des Untis-Stundenplans
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um den Untis-Stundenplan zu importieren.
 	 *   Code 404: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -2059,13 +2060,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import des Untis-Stundenplans
 	 */
-	public async importStundenplanUntisGPU001(data: FormData, schema: string, ingore_missing: number): Promise<SimpleOperationResponse> {
+	public async importStundenplanUntisGPU001(data: FormData, schema: string, ingore_missing: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/datenaustausch/untis/import/gpu001/{ingore_missing:[01]}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{ingore_missing\s*(:[^{}]+({[^{}]+})*)?}/g, ingore_missing.toString());
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2077,32 +2078,32 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Räume aus der Untis-Datei GPU005.txt
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Räume aus der Untis-Datei GPU005.txt zu importieren.
 	 *   Code 404: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Import der Räume aus der Untis-Datei GPU005.txt
 	 */
-	public async importUntisRaeumeGPU005(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importUntisRaeumeGPU005(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/datenaustausch/untis/import/gpu005"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2114,7 +2115,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Abbruch wurde veranlasst oder der Job war bereits beendet.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Job nicht gefunden.
 	 *   Code 409: Der Abbruch ist fehlgeschlagen.
 	 *
@@ -2123,13 +2124,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Abbruch wurde veranlasst oder der Job war bereits beendet.
 	 */
-	public async cancelEmailJob(schema: string, jobId: number): Promise<SimpleOperationResponse> {
+	public async cancelEmailJob(schema: string, jobId: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/email/email-jobs/{jobId}/cancel"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{jobId\s*(:[^{}]+({[^{}]+})*)?}/g, jobId.toString());
 		const result: string = await super.postJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2141,7 +2142,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Log wurde ermittelt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Job nicht gefunden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -2149,13 +2150,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Log wurde ermittelt.
 	 */
-	public async getEmailJobLog(schema: string, jobId: number): Promise<SimpleOperationResponse> {
+	public async getEmailJobLog(schema: string, jobId: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/email/email-jobs/{jobId}/log"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{jobId\s*(:[^{}]+({[^{}]+})*)?}/g, jobId.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2167,7 +2168,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Status wurde ermittelt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Job nicht gefunden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -2175,13 +2176,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Status wurde ermittelt.
 	 */
-	public async getEmailJobStatus(schema: string, jobId: number): Promise<SimpleOperationResponse> {
+	public async getEmailJobStatus(schema: string, jobId: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/email/email-jobs/{jobId}/status"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{jobId\s*(:[^{}]+({[^{}]+})*)?}/g, jobId.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2193,7 +2194,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 202: Der Job wurde gestartet. Die Antwort enthält die Job-ID.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 400: Der Auftrag ist fehlerhaft, enthält keine gültige Adresse oder dem Benutzer fehlt eine Absenderadresse.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um E-Mails zu versenden.
 	 *   Code 429: Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.
@@ -2204,13 +2205,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Job wurde gestartet. Die Antwort enthält die Job-ID.
 	 */
-	public async sendEmail(data: EmailSendRequest, schema: string): Promise<SimpleOperationResponse> {
+	public async sendEmail(data: EmailSendRequest, schema: string): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/email/send"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = EmailSendRequest.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2430,33 +2431,33 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der ENM-Server ist erreichbar.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Operation auszuführen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
 	 *
 	 * @returns Der ENM-Server ist erreichbar.
 	 */
-	public async checkENMServer(schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async checkENMServer(schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/check"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2506,20 +2507,20 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 204: Der Konfigurationseintrag wurde erfolgreich geschrieben
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Operation auszuführen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {ENMServerConfigElement} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -2527,14 +2528,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Konfigurationseintrag wurde erfolgreich geschrieben
 	 */
-	public async setENMServerConfigElement(data: ENMServerConfigElement, schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async setENMServerConfigElement(data: ENMServerConfigElement, schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/config"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const body: string = ENMServerConfigElement.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2546,33 +2547,33 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Daten des Externen Notenmoduls (ENM) wurden heruntergeladen
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
 	 *
 	 * @returns Die Daten des Externen Notenmoduls (ENM) wurden heruntergeladen
 	 */
-	public async downloadENMDaten(schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async downloadENMDaten(schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/download"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2584,33 +2585,33 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Daten des Externen Notenmoduls (ENM) wurden geleert.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
 	 *
 	 * @returns Die Daten des Externen Notenmoduls (ENM) wurden geleert.
 	 */
-	public async resetENMServer(schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async resetENMServer(schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/reset"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2625,20 +2626,20 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: Boolean
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Operation auszuführen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 409: Der TLS-Zertifikat des ENM-Server wird nicht vertraut.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
@@ -2663,33 +2664,33 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Daten des Externen Notenmoduls (ENM) wurden synchronisiert
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
 	 *
 	 * @returns Die Daten des Externen Notenmoduls (ENM) wurden synchronisiert
 	 */
-	public async synchronizeENMDaten(schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async synchronizeENMDaten(schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/synchronize"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2701,33 +2702,33 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Daten des Externen Notenmoduls (ENM) wurden geleert.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server, u.U. auch fehlende OAuth-Daten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
 	 *
 	 * @returns Die Daten des Externen Notenmoduls (ENM) wurden geleert.
 	 */
-	public async truncateENMServer(schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async truncateENMServer(schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/truncate"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -2739,33 +2740,33 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Daten des Externen Notenmoduls (ENM) wurden hochgeladen
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 401: Die Authorisierung beim ENM-Server ist fehlgeschlagen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten des ENM auszulesen.
 	 *   Code 404: Keine ENM-Serverdaten gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Interner Serverfehler
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: Fehler bei der Verbindung zum ENM-Server
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idVerbindung - der Pfad-Parameter idVerbindung
 	 *
 	 * @returns Die Daten des Externen Notenmoduls (ENM) wurden hochgeladen
 	 */
-	public async uploadENMDaten(schema: string, idVerbindung: number): Promise<SimpleOperationResponse> {
+	public async uploadENMDaten(schema: string, idVerbindung: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/enm/connection/{idVerbindung : \\d+}/upload"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idVerbindung\s*(:[^{}]+({[^{}]+})*)?}/g, idVerbindung.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -3497,7 +3498,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Entlassgründe zu entfernen.
 	 *   Code 404: Entlassgründe nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -3507,16 +3508,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteEntlassgruende(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteEntlassgruende(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/entlassgruende/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -3787,7 +3788,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Fachklassen zu entfernen.
 	 *   Code 404: Fachklassen nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -3797,16 +3798,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteFachklassen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteFachklassen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/fachklassen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -4193,7 +4194,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Fächer zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -4202,16 +4203,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteFaecher(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteFaecher(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/faecher/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -4358,7 +4359,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Förderschwerpunkte wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Förderschwerpunkte nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -4368,16 +4369,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Förderschwerpunkte wurden erfolgreich entfernt.
 	 */
-	public async deleteKatalogFoerderschwerpunkte(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteKatalogFoerderschwerpunkte(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/foerderschwerpunkte/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -5787,16 +5788,16 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Blockungsdaten der Gymnasialen Oberstufe auszulesen.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Keine Blockung mit der angebenen ID gefunden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 409: Die Daten der Blockung konnten nicht fehlerfrei bestimmt werden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unerwarteter interner Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} blockungsid - der Pfad-Parameter blockungsid
@@ -6898,14 +6899,8 @@ export class ApiServer extends BaseApi {
 	 *     - Mime-Type: application/octet-stream
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Klausurplanung der Gymnasialen Oberstufe auszulesen.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *   Code 404: Der Abiturjahrgang oder das GostHalbjahr wurde nicht gefunden.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *   Code 500: Es ist ein unerwarteter interner Fehler aufgetreten.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *
 	 * @param {List<GostKlausurenHalbjahresdaten>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -6960,11 +6955,7 @@ export class ApiServer extends BaseApi {
 	 *     - Mime-Type: application/octet-stream
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Klausurdaten der Gymnasialen Oberstufe auszulesen.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *   Code 500: Es ist ein unerwarteter interner Fehler aufgetreten.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} abiturjahr - der Pfad-Parameter abiturjahr
@@ -7024,7 +7015,7 @@ export class ApiServer extends BaseApi {
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um eine Klausurblockung durchzuführen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {GostKlausurterminblockungDaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -7438,7 +7429,7 @@ export class ApiServer extends BaseApi {
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um eine Klausurblockung durchzuführen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {GostNachschreibterminblockungKonfiguration} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -7906,23 +7897,23 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async importGostSchuelerLaufbahnplanungen(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importGostSchuelerLaufbahnplanungen(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/gost/laufbahnplanung/v2/import"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -8040,11 +8031,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {GostLaufbahnplanungExportV2} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -8052,14 +8043,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async importGostSchuelerLaufbahnplanungsdatenV2AktuellePlanung(data: GostLaufbahnplanungExportV2, schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async importGostSchuelerLaufbahnplanungsdatenV2AktuellePlanung(data: GostLaufbahnplanungExportV2, schema: string, id: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/gost/schueler/{id : \\d+}/aktuelleplanung/laufbahnplanung/v2/daten"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = GostLaufbahnplanungExportV2.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -8097,11 +8088,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -8109,13 +8100,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async importGostSchuelerLaufbahnplanungAktuellePlanung(data: FormData, schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async importGostSchuelerLaufbahnplanungAktuellePlanung(data: FormData, schema: string, id: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/gost/schueler/{id : \\d+}/aktuelleplanung/laufbahnplanung/v2/import"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -8181,11 +8172,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {GostLaufbahnplanungExportV1} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -8193,14 +8184,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async importGostSchuelerLaufbahnplanungsdatenV1(data: GostLaufbahnplanungExportV1, schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async importGostSchuelerLaufbahnplanungsdatenV1(data: GostLaufbahnplanungExportV1, schema: string, id: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/gost/schueler/{id : \\d+}/laufbahnplanung/v1/daten"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = GostLaufbahnplanungExportV1.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -8239,11 +8230,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {GostLaufbahnplanungExportV2} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -8251,14 +8242,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async importGostSchuelerLaufbahnplanungsdatenV2(data: GostLaufbahnplanungExportV2, schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async importGostSchuelerLaufbahnplanungsdatenV2(data: GostLaufbahnplanungExportV2, schema: string, id: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/gost/schueler/{id : \\d+}/laufbahnplanung/v2/daten"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = GostLaufbahnplanungExportV2.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -8296,11 +8287,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der Laufbahndaten
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.
 	 *   Code 409: Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -8308,13 +8299,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Import der Laufbahndaten
 	 */
-	public async importGostSchuelerLaufbahnplanung(data: FormData, schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async importGostSchuelerLaufbahnplanung(data: FormData, schema: string, id: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/gost/schueler/{id : \\d+}/laufbahnplanung/v2/import"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -9039,7 +9030,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Haltestellen zu entfernen.
 	 *   Code 404: Haltestellen nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -9049,16 +9040,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteHaltestellen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteHaltestellen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/haltestellen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -9072,23 +9063,23 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Importieren der SQLite-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: In das Schema darf nicht importiert werden.
 	 *   Code 500: Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Importieren der SQLite-Datenbank
 	 */
-	public async importSQLite(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importSQLite(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/import/sqlite"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -9189,7 +9180,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt. Das Ergebnis jeder einzelnen Operation ist in der Liste enthalten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Jahrgänge zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -9198,16 +9189,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt. Das Ergebnis jeder einzelnen Operation ist in der Liste enthalten.
 	 */
-	public async deleteJahrgaenge(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteJahrgaenge(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/jahrgaenge/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -9431,7 +9422,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Kindergärten wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Kindergärten nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -9441,16 +9432,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Kindergärten wurden erfolgreich entfernt.
 	 */
-	public async deleteKindergaerten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteKindergaerten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/kindergaerten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -9656,7 +9647,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Klassen zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -9665,16 +9656,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteKlassen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteKlassen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/klassen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -10000,7 +9991,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt. Nicht vorhandene KursLehrer werden je ID in der Antwort als Fehler gemeldet.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um KursLehrer zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -10011,17 +10002,17 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt. Nicht vorhandene KursLehrer werden je ID in der Antwort als Fehler gemeldet.
 	 */
-	public async deleteKursLehrer(data: List<number>, schema: string, idKurs: number): Promise<List<SimpleOperationResponse>> {
+	public async deleteKursLehrer(data: List<number>, schema: string, idKurs: number): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/kurse/{idKurs: \\d+}/kursLehrer/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idKurs\s*(:[^{}]+({[^{}]+})*)?}/g, idKurs.toString());
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -10125,7 +10116,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Kurse zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -10134,16 +10125,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteKurse(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteKurse(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/kurse/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -10986,7 +10977,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrer zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -10995,16 +10986,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteLehrer(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLehrer(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -11131,7 +11122,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Das Ergebnis der Löschoperation
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -11139,13 +11130,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Das Ergebnis der Löschoperation
 	 */
-	public async deleteLehrerFunktion(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteLehrerFunktion(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/lehrer/funktionen/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -11222,7 +11213,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Ergebnisse der Löschoperationen
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
@@ -11230,16 +11221,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Ergebnisse der Löschoperationen
 	 */
-	public async deleteLehrerFunktionen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLehrerFunktionen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/funktionen/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -11367,7 +11358,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Das Ergebnis der Löschoperation
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.
 	 *   Code 404: Keine LehrerPersonalabschnittsdaten mit der angegebenen ID gefunden.
 	 *
@@ -11376,13 +11367,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Das Ergebnis der Löschoperation
 	 */
-	public async deleteLehrerPersonalabschnittsdaten(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteLehrerPersonalabschnittsdaten(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/lehrer/personalabschnittsdaten/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -11571,7 +11562,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Mehrleistung wurde erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um eine Mehrleistung zu löschen.
 	 *   Code 404: Keine Mehrleistung mit der angegebenen ID gefunden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -11582,13 +11573,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Mehrleistung wurde erfolgreich entfernt.
 	 */
-	public async deleteLehrerPersonalabschnittsdatenMehrleistung(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteLehrerPersonalabschnittsdatenMehrleistung(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/lehrer/personalabschnittsdaten/mehrleistung/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -11738,7 +11729,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Minderleistung wurde erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um eine Minderleistung zu löschen.
 	 *   Code 404: Keine Minderleistung mit der angegebenen ID gefunden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -11749,13 +11740,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Minderleistung wurde erfolgreich entfernt.
 	 */
-	public async deleteLehrerPersonalabschnittsdatenMinderleistung(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteLehrerPersonalabschnittsdatenMinderleistung(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/lehrer/personalabschnittsdaten/minderleistung/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -11818,23 +11809,28 @@ export class ApiServer extends BaseApi {
 	 * Liest die LehrerPersonalabschnittsdaten zu den angegebenen IDs aus der Datenbank. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Lehrerdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Das Ergebnis der Löschoperation
+	 *   Code 200: Die LehrerPersonalabschnittsdaten zu den angegebenen IDs
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: List<LehrerPersonalabschnittsdaten>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten anzusehen.
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
-	 * @returns Das Ergebnis der Löschoperation
+	 * @returns Die LehrerPersonalabschnittsdaten zu den angegebenen IDs
 	 */
-	public async getLehrerPersonalabschnittsdatenMultiple(data: List<number>, schema: string): Promise<SimpleOperationResponse> {
+	public async getLehrerPersonalabschnittsdatenMultiple(data: List<number>, schema: string): Promise<List<LehrerPersonalabschnittsdaten>> {
 		const path = "/db/{schema}/lehrer/personalabschnittsdaten/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.postJSON(path, body);
-		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<LehrerPersonalabschnittsdaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(LehrerPersonalabschnittsdaten.transpilerFromJSON(text));
+		});
+		return ret;
 	}
 
 
@@ -11911,7 +11907,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Ergebnisse der Löschoperationen
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
@@ -11919,16 +11915,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Ergebnisse der Löschoperationen
 	 */
-	public async deleteLehrerPersonalabschnittsdatenMultiple(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLehrerPersonalabschnittsdatenMultiple(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/personalabschnittsdaten/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -11969,7 +11965,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Die Anfrage ist fehlerhaft.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu entfernen.
 	 *   Code 404: Kein Eintrag mit den angegebenen IDs gefunden
@@ -11980,16 +11976,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteLehrerLehraemter(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLehrerLehraemter(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/personaldaten/lehramt"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -12088,7 +12084,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.
 	 *   Code 404: Keine LehrerFachrichtungen mit der angegebenen ID gefunden.
 	 *
@@ -12097,16 +12093,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteLehrerFachrichtungen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLehrerFachrichtungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/personaldaten/lehramt/fachrichtungen"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -12205,7 +12201,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Die Anfrage ist fehlerhaft.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu entfernen.
 	 *   Code 404: Kein Eintrag mit den angegebenen IDs gefunden
@@ -12216,16 +12212,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteLehrerLehrbefaehigungen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLehrerLehrbefaehigungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/personaldaten/lehramt/lehrbefaehigung"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -12506,7 +12502,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Schulleitungseinträge wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schulleitungseinträge zu entfernen.
 	 *   Code 404: Mindestens ein Schulleitungseintrag ist nicht vorhanden.
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft.
@@ -12517,16 +12513,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Schulleitungseinträge wurden erfolgreich entfernt.
 	 */
-	public async deleteSchulleitungen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchulleitungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/lehrer/schulleitung/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -12661,7 +12657,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Merkmale zu entfernen.
 	 *   Code 404: Merkmale nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -12671,16 +12667,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteMerkmale(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteMerkmale(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/merkmale/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -12694,24 +12690,24 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MariaDB-Datenbank
 	 */
-	public async migrateMariaDB(data: DatenbankVerbindungsdaten, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMariaDB(data: DatenbankVerbindungsdaten, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mariadb"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12723,11 +12719,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -12735,14 +12731,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MariaDB-Datenbank
 	 */
-	public async migrateMariaDBSchulnummer(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMariaDBSchulnummer(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mariadb/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12754,23 +12750,23 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der Access-MDB-Datenbank
 	 */
-	public async migrateMDB(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMDB(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mdb"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12782,24 +12778,24 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der SQL-Server-Datenbank
 	 */
-	public async migrateMsSqlServer(data: DatenbankVerbindungsdaten, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMsSqlServer(data: DatenbankVerbindungsdaten, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mssql"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12811,11 +12807,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -12823,14 +12819,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der SQL-Server-Datenbank
 	 */
-	public async migrateMsSqlServerSchulnummer(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMsSqlServerSchulnummer(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mssql/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12842,24 +12838,24 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MySQL-Datenbank
 	 */
-	public async migrateMySql(data: DatenbankVerbindungsdaten, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMySql(data: DatenbankVerbindungsdaten, schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mysql"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12871,11 +12867,11 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -12883,14 +12879,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MySQL-Datenbank
 	 */
-	public async migrateMySqlSchulnummer(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMySqlSchulnummer(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/db/{schema}/migrate/mysql/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -12960,7 +12956,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Das OAuth2-Credentials wurde erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um OAuth2-Credentials zu entfernen.
 	 *   Code 404: OAuth2-Credentials nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -12971,13 +12967,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Das OAuth2-Credentials wurde erfolgreich entfernt.
 	 */
-	public async deleteOAuthCredential(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteOAuthCredential(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/oauth/credentials/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -13078,7 +13074,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Orte zu entfernen.
 	 *   Code 404: Orte nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -13088,16 +13084,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteOrte(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteOrte(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/orte/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -13200,7 +13196,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Ortsteile zu entfernen.
 	 *   Code 404: Ortsteile nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -13210,16 +13206,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteOrtsteile(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteOrtsteile(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/ortsteile/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -13236,12 +13232,12 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: ApiFile
 	 *   Code 400: Die übergebenen Parameter sind fehlerhaft.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen.
 	 *   Code 404: Kein Eintrag zu den übergebenen Daten gefunden.
 	 *   Code 500: Es ist ein unbekannter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {ReportingParameter} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -13265,34 +13261,34 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Auswahl enthält keinen Datensatz. Es wurde kein Versand-Job gestartet.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 202: Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 400: Die übergebenen Parameter sind fehlerhaft.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen oder per E-Mail zu versenden.
 	 *   Code 404: Kein Eintrag zu den übergebenen Daten gefunden.
 	 *   Code 429: Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein unbekannter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {ReportingParameter} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.
 	 */
-	public async emailReport(data: ReportingParameter, schema: string): Promise<SimpleOperationResponse> {
+	public async emailReport(data: ReportingParameter, schema: string): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/reporting/email"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = ReportingParameter.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -13307,12 +13303,12 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: String
 	 *   Code 400: Die übergebenen Parameter sind fehlerhaft.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um den geforderten Report zu erstellen.
 	 *   Code 404: Kein Eintrag zu den übergebenen Daten gefunden.
 	 *   Code 500: Es ist ein unbekannter Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {ReportingParameter} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -13799,7 +13795,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die KAOADaten des Schülers wurden gelöscht
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Schülerdaten anzulegen.
 	 *   Code 404: Kein Schüler-KAoA-Eintrag mit der angegebenen ID gefunden
 	 *
@@ -13809,14 +13805,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die KAOADaten des Schülers wurden gelöscht
 	 */
-	public async deleteKAoAdaten(schema: string, id: number, skid: number): Promise<SimpleOperationResponse> {
+	public async deleteKAoAdaten(schema: string, id: number, skid: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/schueler/{id : \\d+}/kaoa/{skid : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
 			.replace(/{skid\s*(:[^{}]+({[^{}]+})*)?}/g, skid.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -14769,7 +14765,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Eine bisher besuchte Schule wurde erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um bisher besuchte Schulen zu entfernen.
 	 *   Code 404: Die bisher besuchten Schulen sind nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -14780,16 +14776,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Eine bisher besuchte Schule wurde erfolgreich entfernt.
 	 */
-	public async deleteBisherigeSchulen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteBisherigeSchulen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/bisherigeSchule/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -14831,7 +14827,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schüler zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -14840,16 +14836,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteSchueler(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchueler(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -14951,7 +14947,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Fahrschülerarten wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -14961,16 +14957,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Fahrschülerarten wurden erfolgreich entfernt.
 	 */
-	public async deleteFahrschuelerarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteFahrschuelerarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/fahrschuelerarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -15154,7 +15150,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -15164,16 +15160,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteSchuelerLeistungsdatenMultiple(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchuelerLeistungsdatenMultiple(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/leistungsdaten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -15440,7 +15436,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Ein SchuelerMerkmal wurde erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um SchuelerMerkmale zu entfernen.
 	 *   Code 404: Die SchuelerMerkmale sind nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -15451,16 +15447,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Ein SchuelerMerkmal wurde erfolgreich entfernt.
 	 */
-	public async deleteSchuelerMerkmale(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchuelerMerkmale(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/merkmal/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -15559,7 +15555,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um SchuelerBetriebe zu entfernen.
 	 *   Code 404: SchuelerBetriebe nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -15569,16 +15565,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteSchuelerBetriebe(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchuelerBetriebe(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/schueler-betriebe/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -15592,7 +15588,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schüler zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -15601,16 +15597,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async softDeleteSchuelerStammdatenMultiple(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async softDeleteSchuelerStammdatenMultiple(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/softdelete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -15983,7 +15979,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer besitzt nicht die benötigten Berechtigungen.
 	 *   Code 404: Resource nicht vorhanden.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff).
@@ -15993,16 +15989,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteSchuelerSchwerpunkte(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchuelerSchwerpunkte(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schuelerschwerpunkte"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -16493,7 +16489,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Abteilungen wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Für das Löschen müssen IDs angegeben werden. Null ist nicht zulässig.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abteilungen zu löschen.
 	 *   Code 404: Es wurden keine Entitäten zu den IDs gefunden.
@@ -16504,16 +16500,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Abteilungen wurden erfolgreich entfernt.
 	 */
-	public async deleteAbteilungen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteAbteilungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/abteilungen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -17323,7 +17319,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Ergebnisse der Löschoperationen je ID
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Ankreuzkompetenzen zu löschen.
 	 *   Code 500: Unspezifizierter Fehler (z. B. beim Datenbankzugriff)
 	 *
@@ -17332,16 +17328,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Ergebnisse der Löschoperationen je ID
 	 */
-	public async deleteAnkreuzkompetenzen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteAnkreuzkompetenzen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/ankreuzkompetenzen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -17355,7 +17351,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Ergebnisse der Löschoperationen
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 500: Unspezifizierter Fehler (z. B. beim Datenbankzugriff)
 	 *
@@ -17364,16 +17360,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Ergebnisse der Löschoperationen
 	 */
-	public async deleteAnkreuzkompetenzJahrgangszuordnungen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteAnkreuzkompetenzJahrgangszuordnungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/ankreuzkompetenzen/jahrgangzuordnung/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -17710,7 +17706,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Betriebe zu entfernen.
 	 *   Code 404: Betriebe nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -17720,16 +17716,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteBetriebe(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteBetriebe(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/betriebe/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -17826,7 +17822,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Ansprechpartner zu entfernen.
 	 *   Code 404: Ansprechpartner nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -17836,16 +17832,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteBetriebAnsprechpartner(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteBetriebAnsprechpartner(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/betriebe-ansprechpartner/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -17942,7 +17938,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Betriebsarten zu entfernen.
 	 *   Code 404: Betriebsarten nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -17952,16 +17948,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteBetriebsarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteBetriebsarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/betriebsarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18037,7 +18033,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Einwilligungsarten wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Einwilligungsarten nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -18048,16 +18044,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Einwilligungsarten wurden erfolgreich entfernt.
 	 */
-	public async deleteEinwilligungsarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteEinwilligungsarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/einwilligungsarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18210,7 +18206,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Erzieherarten wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Erzieherarten nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -18221,16 +18217,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Erzieherarten wurden erfolgreich entfernt.
 	 */
-	public async deleteErzieherarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteErzieherarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/erzieherarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18327,7 +18323,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Floskelgruppen zu entfernen.
 	 *   Code 404: Floskelgruppen nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -18337,16 +18333,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteFloskelgruppen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteFloskelgruppen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/floskelgruppen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18443,7 +18439,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Floskeln zu entfernen.
 	 *   Code 404: Floskeln nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -18453,16 +18449,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteFloskeln(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteFloskeln(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/floskeln/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18595,7 +18591,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Ergebnisse der Löschoperationen
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Mindestens eine Leitungsfunktion der Schule ist nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -18606,16 +18602,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Ergebnisse der Löschoperationen
 	 */
-	public async deleteSchulleitungsfunktionen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchulleitungsfunktionen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/leitungsfunktion/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18719,7 +18715,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lernplattformen wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Lernplattformen nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -18730,16 +18726,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lernplattformen wurden erfolgreich entfernt.
 	 */
-	public async deleteLernplattformen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLernplattformen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/lernplattformen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18882,7 +18878,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Logos zu entfernen.
 	 *   Code 404: Logos nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -18892,16 +18888,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteLogos(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteLogos(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/logoverwaltung/logos"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -18945,7 +18941,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Löschoperation wurde ausgeführt
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schuldaten zu ändern.
 	 *   Code 404: Kein Logo mit der angegebenen ID gefunden.
 	 *
@@ -18954,13 +18950,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Löschoperation wurde ausgeführt
 	 */
-	public async deleteLogo(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteLogo(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/schule/logoverwaltung/logos/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -19500,7 +19496,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Löschoperationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Religionen zu entfernen.
 	 *   Code 404: Religionen nicht vorhanden.
 	 *   Code 500: Unspezifizierter Fehler, z. B. beim Datenbankzugriff.
@@ -19510,16 +19506,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Löschoperationen wurden ausgeführt.
 	 */
-	public async deleteReligionen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteReligionen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/religionen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -19703,7 +19699,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Einträge wurde erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Räume nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -19714,16 +19710,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Einträge wurde erfolgreich entfernt.
 	 */
-	public async deleteSchulenVonKatalog(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchulenVonKatalog(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/schulen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -19850,7 +19846,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um schulinterne Funktionen zu entfernen.
 	 *   Code 404: Schulinterne Funktionen nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -19860,16 +19856,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteSchulinterneFunktionen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchulinterneFunktionen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/schulinterne-funktionen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -20072,7 +20068,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Teilstandorte zu entfernen.
 	 *   Code 404: Teilstandorte nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -20082,16 +20078,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteTeilstandorte(data: List<string>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteTeilstandorte(data: List<string>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/teilstandorte/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<string>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -20189,7 +20185,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Telefonarten wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Telefonarten nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -20200,16 +20196,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Telefonarten wurden erfolgreich entfernt.
 	 */
-	public async deleteTelefonarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteTelefonarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/telefonarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -20311,7 +20307,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
 	 *   Code 404: Vermerkart-Katalog-Einträge nicht vorhanden
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -20322,16 +20318,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteVermerkartEintraege(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteVermerkartEintraege(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schule/vermerkarten/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -20808,7 +20804,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Wechseldokumente wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat nicht die erforderlichen Rechte, um Wechseldokumente zu entfernen.
 	 *   Code 404: Mindestens ein Wechseldokument wurde nicht gefunden.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff).
@@ -20818,16 +20814,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Wechseldokumente wurden erfolgreich entfernt.
 	 */
-	public async deleteSchulwechselDokumente(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchulwechselDokumente(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schulwechsel/dokumente/"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -20951,7 +20947,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die erfolgreichen Bewerbungen wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat nicht die erforderlichen Rechte, um Wechselvorgänge zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff).
 	 *
@@ -20960,16 +20956,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die erfolgreichen Bewerbungen wurden erfolgreich entfernt.
 	 */
-	public async deleteSchulwechselErfolgreicheBewerbungen(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteSchulwechselErfolgreicheBewerbungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schulwechsel/erfolgreiche-bewerbungen/"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -22245,7 +22241,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 201: Der Stundenplan wurde erfolgreich erstellt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Stundenplan anzulegen.
 	 *   Code 404: Benötigte Daten wurden nicht gefunden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -22256,14 +22252,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Der Stundenplan wurde erfolgreich erstellt.
 	 */
-	public async addStundenplanAsCopy(data: Partial<Stundenplan>, schema: string, copyof: number): Promise<SimpleOperationResponse> {
+	public async addStundenplanAsCopy(data: Partial<Stundenplan>, schema: string, copyof: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/stundenplan/create/from/{copyof : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{copyof\s*(:[^{}]+({[^{}]+})*)?}/g, copyof.toString());
 		const body: string = Stundenplan.transpilerToJSONPatch(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -22275,7 +22271,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Stundenpläne zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -22284,16 +22280,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteStundenplaene(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteStundenplaene(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/stundenplan/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -23142,7 +23138,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer besitzt nicht die benötigten Berechtigungen.
 	 *   Code 404: Resource nicht vorhanden.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff).
@@ -23152,16 +23148,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteTeilleistungsarten(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteTeilleistungsarten(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/teilleistungsarten"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -25497,14 +25493,14 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der DELETE-Methode deleteUvPlanungsabschnitteAsListSimpleOperationResponse für den Zugriff auf die URL https://{hostname}/db/{schema}/unterrichtsverteilung/planungsabschnitte/delete/multiple-listsor
+	 * Implementierung der DELETE-Methode deleteUvPlanungsabschnitteAsListLongIdOperationResponse für den Zugriff auf die URL https://{hostname}/db/{schema}/unterrichtsverteilung/planungsabschnitte/delete/multiple-listsor
 	 *
 	 * Löscht mehrere bestehende UvPlanungsabschnitte anhand ihrer IDs.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: UvPlanungsabschnitte wurden erfolgreich gelöscht.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um UvPlanungsabschnitte zu löschen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff).
 	 *
@@ -25513,16 +25509,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns UvPlanungsabschnitte wurden erfolgreich gelöscht.
 	 */
-	public async deleteUvPlanungsabschnitteAsListSimpleOperationResponse(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteUvPlanungsabschnitteAsListLongIdOperationResponse(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/unterrichtsverteilung/planungsabschnitte/delete/multiple-listsor"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}
@@ -27464,7 +27460,7 @@ Alle Kataloge werden mit demselben Schema aus ID und Bezeichnung ausgeliefert.
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operation wurde ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: LongIdOperationResponse
 	 *   Code 400: Die übergebenen Daten sind fehlerhaft
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um dem Wiedervorlage-Eintrag zu löschen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -27474,13 +27470,13 @@ Alle Kataloge werden mit demselben Schema aus ID und Bezeichnung ausgeliefert.
 	 *
 	 * @returns Die Lösch-Operation wurde ausgeführt.
 	 */
-	public async deleteWiedervorlageEintrag(schema: string, id: number): Promise<SimpleOperationResponse> {
+	public async deleteWiedervorlageEintrag(schema: string, id: number): Promise<LongIdOperationResponse> {
 		const path = "/db/{schema}/wiedervorlage/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.deleteJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -27549,7 +27545,7 @@ Alle Kataloge werden mit demselben Schema aus ID und Bezeichnung ausgeliefert.
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<SimpleOperationResponse>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
 	 *   Code 400: Die übergebenen Daten sind fehlerhaft
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Wiedervorlage-Einträge zu entfernen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -27559,16 +27555,16 @@ Alle Kataloge werden mit demselben Schema aus ID und Bezeichnung ausgeliefert.
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteWiedervorlageEintraege(data: List<number>, schema: string): Promise<List<SimpleOperationResponse>> {
+	public async deleteWiedervorlageEintraege(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/wiedervorlage/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<SimpleOperationResponse>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(SimpleOperationResponse.transpilerFromJSON(text));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}

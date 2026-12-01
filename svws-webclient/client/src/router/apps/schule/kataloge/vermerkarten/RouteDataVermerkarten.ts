@@ -1,7 +1,7 @@
 import type { RouteParamsRawGeneric } from "vue-router";
 
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { VermerkartEintrag } from "@core/core/data/schule/VermerkartEintrag";
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -57,7 +57,7 @@ export class RouteDataVermerkarten extends RouteDataAuswahl<VermerkartenListeMan
 		return true;
 	}
 
-	protected async doDelete(ids: List<number>): Promise<List<SimpleOperationResponse>> {
+	protected async doDelete(ids: List<number>): Promise<List<LongIdOperationResponse>> {
 		return await api.server.deleteVermerkartEintraege(ids, api.schema);
 	}
 

@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.ort;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.OrtKatalogEintrag;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.katalog.ort.OrtCreateRequest;
@@ -51,7 +51,7 @@ public final class OrtControllerImpl implements OrtController {
 
 	@Override
 	public Response delete(final List<Long> ids) {
-		final List<SimpleOperationResponse> deleted = ortService.delete(ids);
+		final List<LongIdOperationResponse> deleted = ortService.delete(ids);
 
 		return Responses.ok(deleted);
 	}

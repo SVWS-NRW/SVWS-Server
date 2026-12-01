@@ -18,11 +18,11 @@
 
 	import { ref } from "vue";
 
-	import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import type { List } from "@core/java/util/List";
 
 	const props = defineProps<{
-		restoreSchema: (formData: FormData) => Promise<SimpleOperationResponse>;
+		restoreSchema: (formData: FormData) => Promise<OperationResponse>;
 		setStatus: (loading: boolean, status?: boolean, logs?: List<string | null>) => void;
 		loading: boolean;
 		isOpen: boolean;

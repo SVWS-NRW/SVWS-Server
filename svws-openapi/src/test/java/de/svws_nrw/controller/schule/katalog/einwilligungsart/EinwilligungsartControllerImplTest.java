@@ -23,7 +23,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Einwilligungsart;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartPatchRequest;
@@ -125,7 +125,7 @@ class EinwilligungsartControllerImplTest {
 	@DisplayName("deleteMultiple | Erfolg")
 	void deleteMultiple_success() {
 		final var ids = List.of(1L, 2L);
-		final var response = mock(SimpleOperationResponse.class);
+		final var response = mock(LongIdOperationResponse.class);
 		when(einwilligungsartService.deleteMultiple(ids)).thenReturn(List.of(response));
 
 		assertThat(controller.deleteMultiple(ids))

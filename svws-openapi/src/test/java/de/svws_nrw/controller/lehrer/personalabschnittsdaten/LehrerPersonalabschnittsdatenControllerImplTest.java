@@ -3,7 +3,7 @@ package de.svws_nrw.controller.lehrer.personalabschnittsdaten;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdaten;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenBatchPatchRequest;
 import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenCreateRequest;
 import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenPatchRequest;
@@ -151,7 +151,7 @@ class LehrerPersonalabschnittsdatenControllerImplTest {
 	@Test
 	@DisplayName("delete")
 	void delete() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 		when(service.delete(1L)).thenReturn(operationResponse);
 
 		try (var response = controller.delete(1L)) {
@@ -167,7 +167,7 @@ class LehrerPersonalabschnittsdatenControllerImplTest {
 	@Test
 	@DisplayName("deleteMultiple")
 	void deleteMultiple() {
-		final var operationResponse = SimpleOperationResponse.ofSuccess(1L);
+		final var operationResponse = LongIdOperationResponse.ofSuccess(1L);
 		when(service.deleteMultiple(List.of(1L))).thenReturn(List.of(operationResponse));
 
 		try (var response = controller.deleteMultiple(List.of(1L))) {

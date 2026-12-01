@@ -5,7 +5,7 @@ import java.io.InputStream;
 import org.jboss.resteasy.annotations.GZIP;
 
 import de.svws_nrw.asd.data.fach.BilingualeSpracheKatalogEintrag;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.fach.FachDaten;
 import de.svws_nrw.asd.data.fach.FachKatalogEintrag;
 import de.svws_nrw.asd.data.fach.FachgruppeKatalogEintrag;
@@ -208,7 +208,7 @@ public class APIFaecher {
 	@Operation(summary = "Entfernt mehrere Fächer.", description = "Entfernt mehrere Fächer. Dabei wird geprüft, ob alle Vorbedingungen zum Entfernen"
 			+ "der Fächer erfüllt sind und der SVWS-Benutzer die notwendige Berechtigung hat.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Fächer zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteFaecher(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Fächer", required = true,

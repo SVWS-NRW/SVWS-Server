@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.jahrgang;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.jahrgang.JahrgangsDaten;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schule.katalog.jahrgang.JahrgangCreateRequest;
@@ -134,7 +134,7 @@ class JahrgangControllerImplTest {
 	@DisplayName("delete | Erfolg")
 	void delete() {
 		final List<Long> ids = List.of(1L);
-		final var antworten = List.of(SimpleOperationResponse.ofSuccess(1L));
+		final var antworten = List.of(LongIdOperationResponse.ofSuccess(1L));
 
 		when(jahrgangService.delete(ids)).thenReturn(antworten);
 

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.reporting.ReportingParameter;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.LogLevel;
@@ -28,7 +28,7 @@ import jakarta.ws.rs.core.Response.Status;
 /**
  * <p>Diese Klasse stellt nach dem Aufruf über die API den Einstiegspunkt in die Report-Generierung dar.</p>
  * <p>Über die Reporting-Parameter werden unter anderem das Report-Format, das zu verwendende Template und die zu druckenden Daten definiert.</p>
- * <p>Rückgabe ist eine dem Zielformat entsprechende Response oder im Fehlerfall eine SimpleOperationResponse mit Log-Informationen.</p>
+ * <p>Rückgabe ist eine dem Zielformat entsprechende Response oder im Fehlerfall eine OperationResponse mit Log-Informationen.</p>
  */
 public final class ReportingFactory {
 
@@ -278,7 +278,7 @@ public final class ReportingFactory {
 	 */
 	private ApiOperationException zuApiOperationException(final Exception fehlerursache, final String meldung, final Status status) {
 		ReportingExceptionUtils.logException(meldung, fehlerursache, logger, LogLevel.ERROR, 0);
-		final SimpleOperationResponse sop = ReportingExceptionUtils.getLogAsSimpleOperationResponse(log,
+		final OperationResponse sop = ReportingExceptionUtils.getLogAsOperationResponse(log,
 				ReportingExceptionUtils.abbruchKopfzeile(status.getStatusCode(), fehlerursache, meldung));
 		sop.log.forEach(Logger.global()::logLn);
 		return new ApiOperationException(status, fehlerursache, sop, MediaType.APPLICATION_JSON);

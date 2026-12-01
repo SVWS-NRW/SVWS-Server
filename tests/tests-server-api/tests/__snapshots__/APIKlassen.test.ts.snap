@@ -5,7 +5,7 @@ ArrayList {
   "addFirst": [Function],
   "addLast": [Function],
   "elementData": [
-    SimpleOperationResponse {
+    LongIdOperationResponse {
       "id": 2,
       "log": ArrayList {
         "addFirst": [Function],
@@ -19,7 +19,7 @@ ArrayList {
       },
       "success": true,
     },
-    SimpleOperationResponse {
+    LongIdOperationResponse {
       "id": 348,
       "log": ArrayList {
         "addFirst": [Function],
@@ -35,7 +35,7 @@ ArrayList {
       },
       "success": false,
     },
-    SimpleOperationResponse {
+    LongIdOperationResponse {
       "id": 9999,
       "log": ArrayList {
         "addFirst": [Function],

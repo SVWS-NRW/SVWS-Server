@@ -41,13 +41,13 @@
 	import { validatorSchemaName } from "@admin/utils/helfer";
 	import { shallowRef } from "vue";
 
-	import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import type { List } from "@core/java/util/List";
 
 	import { type SchemaMigrationQuelle } from "../schema/SchemaMigrationQuelle";
 
 	const props = defineProps<{
-		migrateSchema: (formData: FormData) => Promise<SimpleOperationResponse>;
+		migrateSchema: (formData: FormData) => Promise<OperationResponse>;
 		migrationQuellinformationen: () => SchemaMigrationQuelle;
 		setStatus: (loading: boolean, status?: boolean, logs?: List<string | null>) => void;
 		loading: boolean;

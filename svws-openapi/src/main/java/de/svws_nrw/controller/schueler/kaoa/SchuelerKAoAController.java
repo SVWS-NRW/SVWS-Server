@@ -45,7 +45,7 @@ public interface SchuelerKAoAController {
 	 * @param idSchueler   die ID des Schülers
 	 * @param id           die ID der KAoA-Daten
 	 *
-	 * @return die Response mit der SimpleOperationResponse des gelöschten Eintrags
+	 * @return die Response mit der LongIdOperationResponse des gelöschten Eintrags
 	 */
 	Response delete(long idSchueler, long id);
 

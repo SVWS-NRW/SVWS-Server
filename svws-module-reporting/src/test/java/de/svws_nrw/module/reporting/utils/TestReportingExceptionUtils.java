@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.thymeleaf.exceptions.TemplateProcessingException;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.core.logger.Logger;
@@ -22,7 +22,7 @@ import jakarta.ws.rs.core.Response.Status;
  * <p>Der Log-Block besteht aus vier Teilen: Beschreibung, Fehlertyp mit Meldung, Ursachenkette und Stacktrace. Jeder Teil trägt eine eigene Information;
  * dieselbe Meldung mehrfach auszugeben, hilft beim Auswerten eines Fehlers nicht. Geprüft wird deshalb, dass die Meldung im strukturierten Teil des Blocks
  * genau einmal erscheint - die Wiederholung in der Kopfzeile des Stacktrace gibt Java vor und bleibt außer Betracht.</p>
- * <p>Der Block wird auch an den Client ausgeliefert: {@code getLogAsSimpleOperationResponse} verwendet dieselben Einträge als Body der Fehlerantwort.</p>
+ * <p>Der Block wird auch an den Client ausgeliefert: {@code getLogAsOperationResponse} verwendet dieselben Einträge als Body der Fehlerantwort.</p>
  */
 class TestReportingExceptionUtils {
 
@@ -223,7 +223,7 @@ class TestReportingExceptionUtils {
 	void testDieKopfzeileUebergehtEinKettengliedOhneMeldung() {
 		// Eine ApiOperationException mit einer Fehlerantwort als Body trägt keine Meldung. Der Abbruchgrund steht dann erst ein Glied tiefer.
 		final ApiOperationException grund = new ApiOperationException(Status.BAD_REQUEST, "FEHLER: Betreff und Text der E-Mail fehlen.");
-		final ApiOperationException ohneMeldung = new ApiOperationException(Status.BAD_REQUEST, grund, new SimpleOperationResponse(), "application/json");
+		final ApiOperationException ohneMeldung = new ApiOperationException(Status.BAD_REQUEST, grund, new OperationResponse(), "application/json");
 
 		final String kopfzeile = ReportingExceptionUtils.abbruchKopfzeile(400, ohneMeldung, MELDUNG);
 
@@ -303,7 +303,7 @@ class TestReportingExceptionUtils {
 		logger.logLn(LogLevel.WARNING, "Ein Befund des Laufs, der mit dem Abbruch nichts zu tun hat.");
 		ReportingExceptionUtils.logException(BESCHREIBUNG, exceptionMitUrsache(), logger, LogLevel.ERROR, 0);
 
-		final List<String> ausgabe = ReportingExceptionUtils.getLogAsSimpleOperationResponse(log, "ABBRUCH (Status 400): Der Grund").log;
+		final List<String> ausgabe = ReportingExceptionUtils.getLogAsOperationResponse(log, "ABBRUCH (Status 400): Der Grund").log;
 
 		assertEquals("ABBRUCH (Status 400): Der Grund", ausgabe.get(0).strip(),
 				"Der Abbruchgrund steht sonst am Ende des Logs, unter unbeteiligten Befunden.");
@@ -319,7 +319,7 @@ class TestReportingExceptionUtils {
 				new ApiOperationException(Status.INTERNAL_SERVER_ERROR, tpe, "### FEHLER: Das PDF wurde nicht erzeugt: " + tpe.getMessage());
 		ReportingExceptionUtils.logException(BESCHREIBUNG, abbruch, logger, LogLevel.ERROR, 0);
 
-		final List<String> ausgabe = ReportingExceptionUtils.getLogAsSimpleOperationResponse(log,
+		final List<String> ausgabe = ReportingExceptionUtils.getLogAsOperationResponse(log,
 				ReportingExceptionUtils.abbruchKopfzeile(500, abbruch, MELDUNG)).log;
 
 		assertTrue(ausgabe.stream().noneMatch(zeile -> zeile.contains(KENNSATZ_DER_VORLAGE)),
@@ -332,7 +332,7 @@ class TestReportingExceptionUtils {
 	void testOhneKopfzeileBleibtDasLogUnveraendert() {
 		ReportingExceptionUtils.logException(BESCHREIBUNG, exceptionMitUrsache(), logger, LogLevel.ERROR, 0);
 
-		final List<String> ohneKopfzeile = ReportingExceptionUtils.getLogAsSimpleOperationResponse(log, "").log;
+		final List<String> ohneKopfzeile = ReportingExceptionUtils.getLogAsOperationResponse(log, "").log;
 
 		assertEquals(log.getStrings().size(), ohneKopfzeile.size(), "Eine leere Kopfzeile darf keinen Eintrag erzeugen.");
 	}

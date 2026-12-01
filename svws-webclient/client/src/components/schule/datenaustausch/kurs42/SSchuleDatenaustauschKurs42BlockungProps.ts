@@ -1,5 +1,5 @@
-import type { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
+import type { OperationResponse } from "@core/core/data/OperationResponse";
 
 export interface SchuleDatenaustauschKurs42BlockungProps {
-	setGostKurs42ImportZip: (formData: FormData) => Promise<SimpleOperationResponse>;
+	setGostKurs42ImportZip: (formData: FormData) => Promise<OperationResponse>;
 }

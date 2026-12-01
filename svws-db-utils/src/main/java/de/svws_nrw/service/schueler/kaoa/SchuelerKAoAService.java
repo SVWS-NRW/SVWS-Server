@@ -8,7 +8,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schueler.SchuelerKAoADaten;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerKAoADaten;
@@ -117,7 +117,7 @@ public final class SchuelerKAoAService {
 	 *
 	 * @return die Antwort mit der ID des gelöschten Eintrags
 	 */
-	public SimpleOperationResponse delete(final long idSchueler, final long id) {
+	public LongIdOperationResponse delete(final long idSchueler, final long id) {
 		return TransactionSupport.transactional(() -> {
 			repository.delete(loadEintrag(idSchueler, id).entity());
 			return createDeleteResponse(id);
@@ -172,8 +172,8 @@ public final class SchuelerKAoAService {
 		return mapper.toApi(entity, abschnitt);
 	}
 
-	private static SimpleOperationResponse createDeleteResponse(final long id) {
-		final var response = new SimpleOperationResponse();
+	private static LongIdOperationResponse createDeleteResponse(final long id) {
+		final var response = new LongIdOperationResponse();
 		response.id = id;
 		response.success = true;
 		return response;

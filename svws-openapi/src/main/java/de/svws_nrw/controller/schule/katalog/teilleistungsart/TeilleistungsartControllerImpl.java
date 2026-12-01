@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.teilleistungsart;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.Teilleistungsart;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.katalog.teilleistungsart.TeilleistungsartCreateRequest;
@@ -43,7 +43,7 @@ public final class TeilleistungsartControllerImpl implements TeilleistungsartCon
 
 	@Override
 	public Response delete(final List<Long> ids) {
-		final List<SimpleOperationResponse> deleted = teilLeistungsartenService.delete(ids);
+		final List<LongIdOperationResponse> deleted = teilLeistungsartenService.delete(ids);
 
 		return Responses.ok(deleted);
 	}

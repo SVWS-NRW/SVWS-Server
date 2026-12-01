@@ -5,7 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.WiedervorlageErledigungRequest;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.benutzer.DTOBenutzergruppe;
@@ -433,11 +433,11 @@ class WiedervorlageServiceTest {
 		assertThat(logs)
 				.satisfiesExactlyInAnyOrder(
 						l1 -> assertThat(l1)
-								.isInstanceOf(SimpleOperationResponse.class)
+								.isInstanceOf(LongIdOperationResponse.class)
 								.hasFieldOrPropertyWithValue("id", successId)
 								.hasFieldOrPropertyWithValue("success", true),
 						l2 -> assertThat(l2)
-								.isInstanceOf(SimpleOperationResponse.class)
+								.isInstanceOf(LongIdOperationResponse.class)
 								.hasFieldOrPropertyWithValue("id", notFoundId)
 								.hasFieldOrPropertyWithValue("success", false)
 				);

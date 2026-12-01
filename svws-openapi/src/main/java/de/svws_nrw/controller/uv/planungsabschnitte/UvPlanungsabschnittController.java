@@ -76,10 +76,10 @@ public interface UvPlanungsabschnittController {
 	Response deleteMultiple(Collection<Long> ids);
 
 	/**
-	 * Löscht mehrere UV-Planungsabschnitte und gibt eine Liste von SimpleOperationResponse-Objekten zurück
+	 * Löscht mehrere UV-Planungsabschnitte und gibt eine Liste von LongIdOperationResponse-Objekten zurück
 	 * @param ids die IDs
 	 * @return die Response
 	 */
-	Response deleteMultipleAsListSimpleOperationResponse(Collection<Long> ids);
+	Response deleteMultipleAsListLongIdOperationResponse(Collection<Long> ids);
 
 }

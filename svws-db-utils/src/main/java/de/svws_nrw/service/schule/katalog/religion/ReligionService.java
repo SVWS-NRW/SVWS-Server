@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 import de.svws_nrw.asd.types.schule.Religion;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.ReligionEintrag;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOReligion;
@@ -107,9 +107,9 @@ public class ReligionService {
 	 * Nicht gefundene IDs werden als Fehler zurückgegeben.
 	 *
 	 * @param idsToDelete Liste der zu löschenden Religion-IDs
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen
 	 */
-	public List<SimpleOperationResponse> delete(final List<Long> idsToDelete) {
+	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
 				BulkDeleteUtils.deleteWithReferenceCheck(
 						idsToDelete,

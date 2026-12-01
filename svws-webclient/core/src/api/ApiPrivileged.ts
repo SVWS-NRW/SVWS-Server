@@ -5,11 +5,11 @@ import { BenutzerListeEintrag } from '../core/data/benutzer/BenutzerListeEintrag
 import { DatenbankVerbindungsdaten } from '../core/data/schema/DatenbankVerbindungsdaten';
 import { List } from '../java/util/List';
 import { MigrateBody } from '../core/data/db/MigrateBody';
+import { OperationResponse } from '../core/data/OperationResponse';
 import { SchemaListeEintrag } from '../core/data/db/SchemaListeEintrag';
 import { SchuleInfo } from '../core/data/schule/SchuleInfo';
 import { SchulenKatalogEintrag } from '../core/data/schule/SchulenKatalogEintrag';
 import { SchuleStammdaten } from '../asd/data/schule/SchuleStammdaten';
-import { SimpleOperationResponse } from '../core/data/SimpleOperationResponse';
 import { TLSCertificateInfo } from '../core/data/TLSCertificateInfo';
 
 export class ApiPrivileged extends BaseApi {
@@ -157,7 +157,7 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Anlegen des Schemas
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.
 	 *   Code 404: Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.
 	 *   Code 500: Der Datenbankzugriff auf das neue Schema mit dem neuen zugehörigen Admin-Benutzer ist fehlgeschlagen oder das SVWS-Schema mit der aktuellen Revision konnte nicht angelegt werden.
@@ -166,12 +166,12 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Anlegen des Schemas
 	 */
-	public async createSchemaCurrentInto(schema: string): Promise<SimpleOperationResponse> {
+	public async createSchemaCurrentInto(schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/create/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -183,26 +183,26 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Anlegen des Schemas
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es wurde eine ungültige Revision angegeben.
 	 *   Code 403: Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.
 	 *   Code 404: Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.
 	 *   Code 500: Der Datenbankzugriff auf das neue Schema mit dem neuen zugehörigen Admin-Benutzer ist fehlgeschlagen oder das SVWS-Schema mit der Revision konnte nicht angelegt werden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} revision - der Pfad-Parameter revision
 	 *
 	 * @returns Der Log vom Anlegen des Schemas
 	 */
-	public async createSchemaInto(schema: string, revision: number): Promise<SimpleOperationResponse> {
+	public async createSchemaInto(schema: string, revision: number): Promise<OperationResponse> {
 		const path = "/api/schema/create/{schema}/{revision : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{revision\s*(:[^{}]+({[^{}]+})*)?}/g, revision.toString());
 		const result: string = await super.postJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -289,23 +289,23 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Importieren der SQLite-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: In das Schema darf nicht importiert werden.
 	 *   Code 500: Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Importieren der SQLite-Datenbank
 	 */
-	public async importSQLiteInto(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importSQLiteInto(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/import/{schema}/sqlite"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -452,24 +452,24 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MariaDB-Datenbank
 	 */
-	public async migrateMariaDBInto(data: DatenbankVerbindungsdaten, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMariaDBInto(data: DatenbankVerbindungsdaten, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mariadb"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -481,11 +481,11 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -493,14 +493,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MariaDB-Datenbank
 	 */
-	public async migrateMariaDBSchulnummerInto(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMariaDBSchulnummerInto(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mariadb/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -512,23 +512,23 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der Access-MDB-Datenbank
 	 */
-	public async migrateMDBInto(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMDBInto(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mdb"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -540,28 +540,28 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 413: Die hochgeladene Datei ist zu groß und überschreitet das Limit.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {ApiFile} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der Access-MDB-Datenbank
 	 */
-	public async migrateMDBIntoPayload(data: ApiFile, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMDBIntoPayload(data: ApiFile, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mdb/v2"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postOctetStreamToJSON(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -573,24 +573,24 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der SQL-Server-Datenbank
 	 */
-	public async migrateMsSqlServerInto(data: DatenbankVerbindungsdaten, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMsSqlServerInto(data: DatenbankVerbindungsdaten, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mssql"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -602,11 +602,11 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -614,14 +614,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der SQL-Server-Datenbank
 	 */
-	public async migrateMsSqlServerSchulnummerInto(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMsSqlServerSchulnummerInto(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mssql/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -633,24 +633,24 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MySQL-Datenbank
 	 */
-	public async migrateMySqlInto(data: DatenbankVerbindungsdaten, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMySqlInto(data: DatenbankVerbindungsdaten, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mysql"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -662,11 +662,11 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {DatenbankVerbindungsdaten} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -674,14 +674,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MySQL-Datenbank
 	 */
-	public async migrateMySqlSchulnummerInto(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMySqlSchulnummerInto(data: DatenbankVerbindungsdaten, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/api/schema/migrate/{schema}/mysql/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = DatenbankVerbindungsdaten.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -693,7 +693,7 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Anlegen des Schemas
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es wurde ein nicht erlaubter Schema-Name oder Benutzername angegeben.
 	 *   Code 403: Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.
 	 *   Code 404: Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.
@@ -704,13 +704,13 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Anlegen des Schemas
 	 */
-	public async createSchemaCurrent(data: BenutzerKennwort, schema: string): Promise<SimpleOperationResponse> {
+	public async createSchemaCurrent(data: BenutzerKennwort, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/create/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = BenutzerKennwort.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -722,13 +722,13 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Anlegen des Schemas
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es wurde ein nicht erlaubter Schema-Name, Benutzername oder eine ungültige Revision angegeben.
 	 *   Code 403: Der angemeldete Benutzer verfügt nicht über die notwendigen Rechte zum Anlegen eines Schemas.
 	 *   Code 404: Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.
 	 *   Code 500: Der Datenbankzugriff auf das neue Schema mit dem neuen zugehörigen Admin-Benutzer ist fehlgeschlagen oder das SVWS-Schema mit der Revision konnte nicht angelegt werden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {BenutzerKennwort} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -736,14 +736,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Anlegen des Schemas
 	 */
-	public async createSchema(data: BenutzerKennwort, schema: string, revision: number): Promise<SimpleOperationResponse> {
+	public async createSchema(data: BenutzerKennwort, schema: string, revision: number): Promise<OperationResponse> {
 		const path = "/api/schema/root/create/{schema}/{revision : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{revision\s*(:[^{}]+({[^{}]+})*)?}/g, revision.toString());
 		const body: string = BenutzerKennwort.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -822,23 +822,23 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der SQLite-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht importiert werden.
 	 *   Code 500: Fehler bei dem Import der SQLite-Datenbank mit dem Log des fehlgeschlagenen Imports.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Import der SQLite-Datenbank
 	 */
-	public async importSQLite2Schema(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async importSQLite2Schema(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/import/sqlite/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -850,24 +850,24 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {MigrateBody} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MariaDB-Datenbank
 	 */
-	public async migrateMariaDB2Schema(data: MigrateBody, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMariaDB2Schema(data: MigrateBody, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mariadb/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = MigrateBody.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -879,11 +879,11 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {MigrateBody} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -891,14 +891,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MariaDB-Datenbank
 	 */
-	public async migrateMariaDB2SchemaSchulnummer(data: MigrateBody, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMariaDB2SchemaSchulnummer(data: MigrateBody, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mariadb/{schema}/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = MigrateBody.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -910,23 +910,23 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {FormData} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der Access-MDB-Datenbank
 	 */
-	public async migrateMDB2Schema(data: FormData, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMDB2Schema(data: FormData, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mdb/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postMultipart(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -938,28 +938,28 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 413: Die hochgeladene Datei ist zu groß und überschreitet das Limit.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {ApiFile} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der Access-MDB-Datenbank
 	 */
-	public async migrateMDB2SchemaFramedPayload(data: ApiFile, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMDB2SchemaFramedPayload(data: ApiFile, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mdb/{schema}/v2"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postOctetStreamToJSON(path, data);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -971,24 +971,24 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MS-SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {MigrateBody} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MS-SQL-Server-Datenbank
 	 */
-	public async migrateMSSQL2Schema(data: MigrateBody, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMSSQL2Schema(data: MigrateBody, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mssql/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = MigrateBody.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1000,11 +1000,11 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MS-SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {MigrateBody} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -1012,14 +1012,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MS-SQL-Server-Datenbank
 	 */
-	public async migrateMSSQL2SchemaSchulnummer(data: MigrateBody, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMSSQL2SchemaSchulnummer(data: MigrateBody, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mssql/{schema}/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = MigrateBody.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1031,24 +1031,24 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {MigrateBody} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Migrieren der MySQL-Datenbank
 	 */
-	public async migrateMySQL2Schema(data: MigrateBody, schema: string): Promise<SimpleOperationResponse> {
+	public async migrateMySQL2Schema(data: MigrateBody, schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mysql/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = MigrateBody.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1060,11 +1060,11 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {MigrateBody} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -1072,14 +1072,14 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * @returns Der Log vom Migrieren der MySQL-Datenbank
 	 */
-	public async migrateMySQL2SchemaSchulnummer(data: MigrateBody, schema: string, schulnummer: number): Promise<SimpleOperationResponse> {
+	public async migrateMySQL2SchemaSchulnummer(data: MigrateBody, schema: string, schulnummer: number): Promise<OperationResponse> {
 		const path = "/api/schema/root/migrate/mysql/{schema}/{schulnummer:\\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer.toString());
 		const body: string = MigrateBody.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1185,27 +1185,27 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Verlauf des Updates
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es wurde ein ungültiger Schema-Name oder eine ungültige Revision angegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein interner Server-Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
 	 * @returns Der Log vom Verlauf des Updates
 	 */
-	public async updateSchemaToCurrent(schema: string): Promise<SimpleOperationResponse> {
+	public async updateSchemaToCurrent(schema: string): Promise<OperationResponse> {
 		const path = "/api/schema/update/{schema}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const result: string = await super.postJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
@@ -1217,29 +1217,29 @@ export class ApiPrivileged extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Verlauf des Updates
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: Es wurde ein ungültiger Schema-Name oder eine ungültige Revision angegeben.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 404: Die Schema-Datenbank konnte nicht geladen werden. Die Server-Konfiguration ist fehlerhaft.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 500: Es ist ein interner Server-Fehler aufgetreten.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SimpleOperationResponse
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} revision - der Pfad-Parameter revision
 	 *
 	 * @returns Der Log vom Verlauf des Updates
 	 */
-	public async updateSchema(schema: string, revision: number): Promise<SimpleOperationResponse> {
+	public async updateSchema(schema: string, revision: number): Promise<OperationResponse> {
 		const path = "/api/schema/update/{schema}/{revision : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{revision\s*(:[^{}]+({[^{}]+})*)?}/g, revision.toString());
 		const result: string = await super.postJSON(path, null);
 		const text = result;
-		return SimpleOperationResponse.transpilerFromJSON(text);
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 

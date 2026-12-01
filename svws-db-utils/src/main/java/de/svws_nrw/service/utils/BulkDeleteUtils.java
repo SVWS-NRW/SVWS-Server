@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
 import de.svws_nrw.repo.Repository;
 
@@ -27,9 +27,9 @@ public final class BulkDeleteUtils {
 	 * @param repository  Repository
 	 * @param getId       extrahiert die ID aus einer Entität
 	 * @param entityLabel fachlicher Name der Entität für Fehlermeldungen (z. B. "Ort")
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public static <T> List<SimpleOperationResponse> delete(
+	public static <T> List<LongIdOperationResponse> delete(
 			final List<Long> idsToDelete,
 			final Repository<T> repository,
 			final Function<T, Long> getId,
@@ -50,9 +50,9 @@ public final class BulkDeleteUtils {
 	 * @param referencedBulkDeletionRepository Repository mit Referenzprüfung
 	 * @param getId                          extrahiert die ID aus einer Entität
 	 * @param entityLabel                    fachlicher Name der Entität für Fehlermeldungen (z. B. "Ort")
-	 * @return Liste von {@link SimpleOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
 	 */
-	public static <T> List<SimpleOperationResponse> deleteWithReferenceCheck(
+	public static <T> List<LongIdOperationResponse> deleteWithReferenceCheck(
 			final List<Long> idsToDelete,
 			final ReferencedBulkDeletionRepository<T> referencedBulkDeletionRepository,
 			final Function<T, Long> getId,
@@ -70,7 +70,7 @@ public final class BulkDeleteUtils {
 		return buildResponseLog(idsToDelete, foundIds, referencedIds, deletedIds, entityLabel);
 	}
 
-	private static List<SimpleOperationResponse> buildResponseLog(
+	private static List<LongIdOperationResponse> buildResponseLog(
 			final List<Long> idsToDelete,
 			final List<Long> foundIds,
 			final Set<Long> referencedIds,
@@ -80,18 +80,18 @@ public final class BulkDeleteUtils {
 		return idsToDelete.stream()
 				.map(id -> {
 					if (!foundIds.contains(id)) {
-						return SimpleOperationResponse.ofError(id,
+						return LongIdOperationResponse.ofError(id,
 								"%s mit ID %d wurde nicht gefunden.".formatted(entityLabel, id));
 					}
 					if (referencedIds.contains(id)) {
-						return SimpleOperationResponse.ofError(id,
+						return LongIdOperationResponse.ofError(id,
 								"%s mit ID %d ist referenziert und kann nicht gelöscht werden.".formatted(entityLabel, id));
 					}
 					if (!deletedIds.contains(id)) {
-						return SimpleOperationResponse.ofError(id,
+						return LongIdOperationResponse.ofError(id,
 								"%s mit ID %d konnte nicht gelöscht werden.".formatted(entityLabel, id));
 					}
-					return SimpleOperationResponse.ofSuccess(id);
+					return LongIdOperationResponse.ofSuccess(id);
 				})
 				.sorted(Comparator.comparingLong(r -> r.id))
 				.toList();

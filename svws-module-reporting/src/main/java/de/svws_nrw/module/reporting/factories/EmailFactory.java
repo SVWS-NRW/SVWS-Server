@@ -7,7 +7,7 @@ import java.util.Map;
 import de.svws_nrw.base.email.EmailJobAttachment;
 import de.svws_nrw.base.email.EmailJobRecipient;
 import de.svws_nrw.base.email.EmailUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.types.reporting.ReportingEMailEmpfaengerTyp;
@@ -121,7 +121,7 @@ public final class EmailFactory {
 		final String meldung = "Es wurde kein E-Mail-Versand-Job gestartet, da die Auswahl keinen Datensatz enthält und damit keine Anhänge entstehen.";
 		reportingContext.logger().logLn(LogLevel.DEBUG, 0, "<<< " + meldung);
 
-		final SimpleOperationResponse simple = new SimpleOperationResponse();
+		final LongIdOperationResponse simple = new LongIdOperationResponse();
 		simple.success = true;
 		simple.log.add(meldung);
 		return Response.ok(simple, MediaType.APPLICATION_JSON).build();

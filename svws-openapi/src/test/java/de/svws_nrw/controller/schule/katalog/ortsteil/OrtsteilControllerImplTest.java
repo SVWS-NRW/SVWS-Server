@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.ortsteil;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.OrtsteilKatalogEintrag;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schule.katalog.ortsteil.OrtsteilCreateRequest;
@@ -127,7 +127,7 @@ class OrtsteilControllerImplTest {
 	@DisplayName("delete | Erfolg")
 	void delete() {
 		final List<Long> ids = List.of(1L);
-		when(ortsteilService.delete(ids)).thenReturn(List.of(new SimpleOperationResponse()));
+		when(ortsteilService.delete(ids)).thenReturn(List.of(new LongIdOperationResponse()));
 
 		try (var result = ortsteilControllerImpl.delete(ids)) {
 			assertApplicationJsonResponse(result, 200);

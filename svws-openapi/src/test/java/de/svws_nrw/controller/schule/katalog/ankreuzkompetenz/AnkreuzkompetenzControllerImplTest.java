@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.katalog.ankreuzkompetenz;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.schule.Ankreuzkompetenz;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzCreateRequest;
@@ -178,7 +178,7 @@ class AnkreuzkompetenzControllerImplTest {
 	@DisplayName("delete | Erfolg")
 	void delete() {
 		final var ids = List.of(1L);
-		when(ankreuzkompetenzService.delete(ids)).thenReturn(List.of(SimpleOperationResponse.ofSuccess(1L)));
+		when(ankreuzkompetenzService.delete(ids)).thenReturn(List.of(LongIdOperationResponse.ofSuccess(1L)));
 
 		try (var result = controller.delete(ids)) {
 			assertApplicationJsonResponse(result, 200);
@@ -189,8 +189,8 @@ class AnkreuzkompetenzControllerImplTest {
 	@DisplayName("delete | Referenzierte Einträge werden als nicht gelöscht in der Antwort gemeldet")
 	void delete_referenzierteEintraege() {
 		final var ids = List.of(1L, 2L);
-		final var geloescht = SimpleOperationResponse.ofSuccess(1L);
-		final var referenziert = SimpleOperationResponse.ofError(2L, "Ankreuzkompetenz mit ID 2 ist referenziert und kann nicht gelöscht werden.");
+		final var geloescht = LongIdOperationResponse.ofSuccess(1L);
+		final var referenziert = LongIdOperationResponse.ofError(2L, "Ankreuzkompetenz mit ID 2 ist referenziert und kann nicht gelöscht werden.");
 		when(ankreuzkompetenzService.delete(ids)).thenReturn(List.of(geloescht, referenziert));
 
 		try (var result = controller.delete(ids)) {

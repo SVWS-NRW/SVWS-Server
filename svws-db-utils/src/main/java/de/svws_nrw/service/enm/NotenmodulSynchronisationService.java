@@ -17,7 +17,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import de.svws_nrw.base.compression.CompressionException;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.enm.ENMConfigResponse;
 import de.svws_nrw.core.data.enm.ENMServerConfig;
 import de.svws_nrw.core.data.enm.v2.ENMv2Daten;
@@ -61,21 +61,21 @@ public final class NotenmodulSynchronisationService {
 
 	/**
 	 * Führt die übergebene Operation mit einem Log aus und gibt das Ergebnis der Operation in
-	 * einer {@link SimpleOperationResponse} zurück.
+	 * einer {@link OperationResponse} zurück.
 	 *
 	 * @param opName     die Bezeichnung der Operation für das Logging
 	 * @param runnable   die Operation
 	 *
-	 * @return die {@link SimpleOperationResponse} mit dem Ergebnis
+	 * @return die {@link OperationResponse} mit dem Ergebnis
 	 */
-	private static SimpleOperationResponse executeWithLog(final String opName, final Consumer<Logger> runnable) {
+	private static OperationResponse executeWithLog(final String opName, final Consumer<Logger> runnable) {
 		// Erstelle zunächst einen Logger für die Operation
 		final Logger logger = new Logger();
 		final LogConsumerList log = new LogConsumerList();
 		logger.addConsumer(log);
 
 		// Erstelle eine SimpleOperationsresponse und fülle diese mit dem Ergebnis der Operation
-		final var sor = new SimpleOperationResponse();
+		final var sor = new OperationResponse();
 		Status status = Status.OK;
 		try {
 			logger.logLn("Starte " + opName + "...");
@@ -168,9 +168,9 @@ public final class NotenmodulSynchronisationService {
 	 *
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse synchronize(final long idVerbindung) {
+	public OperationResponse synchronize(final long idVerbindung) {
 		return executeWithLog("Synchronisation", logger -> {
 			final HttpENMServerConnection client = transactional(() -> new HttpENMServerConnection(repository, logger, idVerbindung, true, false));
 			boolean retryDownload = false;
@@ -197,9 +197,9 @@ public final class NotenmodulSynchronisationService {
 	 *
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse upload(final long idVerbindung) {
+	public OperationResponse upload(final long idVerbindung) {
 		return executeWithLog("Upload", logger -> {
 			transactional(() -> {
 				final HttpENMServerConnection client = new HttpENMServerConnection(repository, logger, idVerbindung, true, false);
@@ -214,9 +214,9 @@ public final class NotenmodulSynchronisationService {
 	 *
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse download(final long idVerbindung) {
+	public OperationResponse download(final long idVerbindung) {
 		return executeWithLog("Download", logger -> {
 			transactional(() -> {
 				final HttpENMServerConnection client = new HttpENMServerConnection(repository, logger, idVerbindung, true, false);
@@ -231,9 +231,9 @@ public final class NotenmodulSynchronisationService {
 	 *
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse truncate(final long idVerbindung) {
+	public OperationResponse truncate(final long idVerbindung) {
 		return transactional(() -> executeWithLog("Truncate", logger -> {
 			HttpENMServerConnection client = new HttpENMServerConnection(repository, logger, idVerbindung, true, false);
 			HttpResponse<String> response = client.postEmpty("/api/secure/truncate", BodyHandlers.ofString());
@@ -254,9 +254,9 @@ public final class NotenmodulSynchronisationService {
 	 *
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse reset(final long idVerbindung) {
+	public OperationResponse reset(final long idVerbindung) {
 		return transactional(() -> executeWithLog("Reset", logger -> {
 			HttpENMServerConnection client = new HttpENMServerConnection(repository, logger, idVerbindung, true, false);
 			HttpResponse<String> response = client.postEmpty("/api/secure/reset", BodyHandlers.ofString());
@@ -278,9 +278,9 @@ public final class NotenmodulSynchronisationService {
 	 *
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse check(final long idVerbindung) {
+	public OperationResponse check(final long idVerbindung) {
 		return transactional(() -> executeWithLog("Verbindungstest", logger -> {
 			HttpENMServerConnection client = new HttpENMServerConnection(repository, logger, idVerbindung, true, false);
 			HttpResponse<String> response = client.get("/api/secure/check", BodyHandlers.ofString());
@@ -402,9 +402,9 @@ public final class NotenmodulSynchronisationService {
 	 * @param idVerbindung   die ID für die Verbindungsinformationen zum externen Notenmodul-Server
 	 * @param is             der Input-Stream mit den Konfigurationsdaten
 	 *
-	 * @return die {@link SimpleOperationResponse} der Operation
+	 * @return die {@link OperationResponse} der Operation
 	 */
-	public SimpleOperationResponse setENMServerConfigElement(final long idVerbindung, final InputStream is) {
+	public OperationResponse setENMServerConfigElement(final long idVerbindung, final InputStream is) {
 		return transactional(() -> executeWithLog("Setzen eines Konfigurationselements", logger -> {
 			final String element = JSONMapper.toJsonString(is);
 			final HttpENMServerConnection client = new HttpENMServerConnection(repository, logger, idVerbindung, true, false);

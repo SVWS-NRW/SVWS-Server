@@ -3,7 +3,7 @@ package de.svws_nrw.api.server;
 import org.jboss.resteasy.annotations.providers.multipart.MultipartForm;
 
 import de.svws_nrw.api.privileged.DBMultipartBodyDataOnly;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.schema.DatenbankVerbindungsdaten;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
@@ -89,9 +89,9 @@ public class APIDatabase {
 			description = "Importiert die übergebene Datenbank in dieses Schema. Das Schema wird dabei zunächst geleert und vorhanden Daten gehen dabei"
 					+ " verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Importieren der SQLite-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "In das Schema darf nicht importiert werden.")
 	public Response importSQLite(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die SQLite-Datenbank-Datei", required = true,
@@ -119,9 +119,9 @@ public class APIDatabase {
 	@Operation(summary = "Migriert die übergebene Datenbank in dieses Schema.",
 			description = "Migriert die übergebene Datenbank in dieses Schema. Das Schema wird dabei geleert und vorhanden Daten gehen dabei verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	public Response migrateMDB(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die MDB-Datei", required = true,
@@ -148,10 +148,10 @@ public class APIDatabase {
 	@Operation(summary = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen.",
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMariaDB(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -181,10 +181,10 @@ public class APIDatabase {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMariaDBSchulnummer(@PathParam("schema") final String schemaname,
 			@PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
@@ -212,10 +212,10 @@ public class APIDatabase {
 	@Operation(summary = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen.",
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMySql(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -245,10 +245,10 @@ public class APIDatabase {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMySqlSchulnummer(@PathParam("schema") final String schemaname,
 			@PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
@@ -277,10 +277,10 @@ public class APIDatabase {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMsSqlServer(@PathParam("schema") final String schemaname,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -310,10 +310,10 @@ public class APIDatabase {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	public Response migrateMsSqlServerSchulnummer(@PathParam("schema") final String schemaname,
 			@PathParam("schulnummer") final int schulnummer,
 			@RequestBody(description = "Die Informationen zum Zugriff auf die Quell- und Zieldatenbank bei der Migration", required = true,

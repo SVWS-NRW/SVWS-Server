@@ -9,7 +9,7 @@ import de.svws_nrw.base.email.EmailJobManagerFactory;
 import de.svws_nrw.base.email.EmailJobRecipient;
 import de.svws_nrw.base.email.EmailJobStatus;
 import de.svws_nrw.base.email.MailSmtpSession;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBEntityManager;
 import jakarta.ws.rs.core.Response;
@@ -58,7 +58,7 @@ class DataEmailJobsTest {
 		when(user.getId()).thenReturn(1L);
 		final Response response = data.cancelEmailJob(4711);
 		assertThat(response.getStatus()).isEqualTo(Response.Status.NOT_FOUND.getStatusCode());
-		assertThat(((SimpleOperationResponse) response.getEntity()).success).isFalse();
+		assertThat(((OperationResponse) response.getEntity()).success).isFalse();
 	}
 
 	@Test
@@ -83,7 +83,7 @@ class DataEmailJobsTest {
 		final Response laufend = data.cancelEmailJob(idJob);
 		weiter.countDown();
 		assertThat(laufend.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
-		assertThat(((SimpleOperationResponse) laufend.getEntity()).log).containsExactly("Abbruch wurde veranlasst.");
+		assertThat(((OperationResponse) laufend.getEntity()).log).containsExactly("Abbruch wurde veranlasst.");
 		final long ende = System.currentTimeMillis() + 5000;
 		while ((job.getStatus() != EmailJobStatus.CANCELED) && (System.currentTimeMillis() < ende)) {
 			Thread.sleep(20);
@@ -93,7 +93,7 @@ class DataEmailJobsTest {
 
 		final Response beendet = data.cancelEmailJob(idJob);
 		assertThat(beendet.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
-		assertThat(((SimpleOperationResponse) beendet.getEntity()).log).containsExactly("Job war bereits beendet (Status = CANCELED).");
+		assertThat(((OperationResponse) beendet.getEntity()).log).containsExactly("Job war bereits beendet (Status = CANCELED).");
 	}
 
 	@Test
@@ -123,7 +123,7 @@ class DataEmailJobsTest {
 		final Response response = data.cancelEmailJob(idWartend);
 		weiter.countDown();
 		assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
-		assertThat(((SimpleOperationResponse) response.getEntity()).log).containsExactly("Abbruch wurde veranlasst.");
+		assertThat(((OperationResponse) response.getEntity()).log).containsExactly("Abbruch wurde veranlasst.");
 		assertThat(wartend.getStatus()).isEqualTo(EmailJobStatus.CANCELED);
 		assertThat(wartend.getEmailsSent()).isZero();
 	}
@@ -137,7 +137,7 @@ class DataEmailJobsTest {
 		EmailJobManagerFactory.getInstance().getManager(SCHEMA, 1L);
 		final Response response = data.cancelEmailJob(4711);
 		assertThat(response.getStatus()).isEqualTo(Response.Status.NOT_FOUND.getStatusCode());
-		assertThat(((SimpleOperationResponse) response.getEntity()).log)
+		assertThat(((OperationResponse) response.getEntity()).log)
 				.anyMatch(s -> s.contains("Es konnte kein Email-Job mit der Job-ID 4711 beim aktuellen Benutzer gefunden werden."));
 	}
 

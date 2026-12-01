@@ -2,7 +2,8 @@ package de.svws_nrw.api.server;
 
 import java.io.InputStream;
 
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.email.EmailSendRequest;
 import de.svws_nrw.core.data.email.SMTPServerKonfiguration;
 import de.svws_nrw.core.types.ServerMode;
@@ -107,7 +108,7 @@ public class APIEmail {
 	 * @param data      der Auftrag mit Betreff, Text, Empfängern und Anhängen
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return SimpleOperationResponse mit der Job-ID
+	 * @return LongIdOperationResponse mit der Job-ID
 	 */
 	@POST
 	@Path("/send")
@@ -119,7 +120,7 @@ public class APIEmail {
 					+ "etwa bei Verbindung oder Anmeldung, endet der Job, und die übrigen Empfänger erhalten keine E-Mail. Status und Log des Jobs sind bis eine Minute nach "
 					+ "seinem Ende abrufbar.")
 	@ApiResponse(responseCode = "202", description = "Der Job wurde gestartet. Die Antwort enthält die Job-ID.",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LongIdOperationResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Der Auftrag ist fehlerhaft, enthält keine gültige Adresse oder dem Benutzer fehlt eine Absenderadresse.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um E-Mails zu versenden.")
 	@ApiResponse(responseCode = "429", description = "Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.")
@@ -140,7 +141,7 @@ public class APIEmail {
 	 * @param jobId  die Job-ID
 	 * @param request HTTP-Request
 	 *
-	 * @return SimpleOperationResponse mit Status-Informationen oder NOT_FOUND
+	 * @return OperationResponse mit Status-Informationen oder NOT_FOUND
 	 */
 	@GET
 	@Produces(MediaType.APPLICATION_JSON)
@@ -148,7 +149,7 @@ public class APIEmail {
 	@Operation(summary = "Gibt den Status eines E-Mail-Versandjobs zurück.",
 			description = "Liefert den aktuellen Status und Kennzahlen (Gesamt, Gesendete, Übersprungene, Fehler) des angegebenen E-Mail-Jobs.")
 	@ApiResponse(responseCode = "200", description = "Status wurde ermittelt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Job nicht gefunden.")
 	public Response getEmailJobStatus(@PathParam("schema") final String schema,
 			@PathParam("jobId") final long jobId,
@@ -166,7 +167,7 @@ public class APIEmail {
 	 * @param jobId  die Job-ID
 	 * @param request HTTP-Request
 	 *
-	 * @return SimpleOperationResponse mit Logeinträgen oder NOT_FOUND
+	 * @return OperationResponse mit Logeinträgen oder NOT_FOUND
 	 */
 	@GET
 	@Produces(MediaType.APPLICATION_JSON)
@@ -174,7 +175,7 @@ public class APIEmail {
 	@Operation(summary = "Gibt das Log eines E-Mail-Versandjobs zurück.",
 			description = "Liefert die gesammelten Logeinträge (Hinweise, Fehler) des angegebenen E-Mail-Jobs.")
 	@ApiResponse(responseCode = "200", description = "Log wurde ermittelt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Job nicht gefunden.")
 	public Response getEmailJobLog(@PathParam("schema") final String schema,
 			@PathParam("jobId") final long jobId,
@@ -192,7 +193,7 @@ public class APIEmail {
 	 * @param jobId  die Job-ID
 	 * @param request HTTP-Request
 	 *
-	 * @return SimpleOperationResponse mit dem Ergebnis des Abbruchs
+	 * @return OperationResponse mit dem Ergebnis des Abbruchs
 	 */
 	@POST
 	@Produces(MediaType.APPLICATION_JSON)
@@ -201,7 +202,7 @@ public class APIEmail {
 			description = "Bricht den angegebenen E-Mail-Job ab. Ein wartender Job endet sofort, ein laufender nach der aktuell versendeten E-Mail. "
 					+ "War der Job bereits beendet, wird dies im Log gemeldet.")
 	@ApiResponse(responseCode = "200", description = "Der Abbruch wurde veranlasst oder der Job war bereits beendet.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "404", description = "Job nicht gefunden.")
 	@ApiResponse(responseCode = "409", description = "Der Abbruch ist fehlgeschlagen.")
 	public Response cancelEmailJob(@PathParam("schema") final String schema,

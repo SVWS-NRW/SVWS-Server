@@ -19,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 import de.svws_nrw.asd.data.kurse.KursDaten;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.kurse.KursCreateRequest;
 import de.svws_nrw.service.kurse.KursPatchRequest;
@@ -146,7 +146,7 @@ class KursControllerImplTest {
 	@Test
 	@DisplayName("delete | Erfolg liefert 200 mit dem Ergebnis je Kurs")
 	void delete_success() {
-		final var ergebnis = List.of(SimpleOperationResponse.ofSuccess(1L), SimpleOperationResponse.ofError(2L, "nicht gefunden"));
+		final var ergebnis = List.of(LongIdOperationResponse.ofSuccess(1L), LongIdOperationResponse.ofError(2L, "nicht gefunden"));
 		when(kursService.delete(List.of(1L, 2L))).thenReturn(ergebnis);
 
 		assertThat(controller.delete(List.of(1L, 2L))).hasFieldOrPropertyWithValue("status", Response.Status.OK.getStatusCode())

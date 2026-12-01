@@ -11,7 +11,7 @@ import de.svws_nrw.controller.gost.GostLaufbahnplanungControllerFactory;
 import de.svws_nrw.core.abschluss.gost.AbiturdatenManager;
 import de.svws_nrw.core.abschluss.gost.GostBelegpruefungErgebnis;
 import de.svws_nrw.core.abschluss.gost.GostBelegpruefungsArt;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.gost.Abiturdaten;
 import de.svws_nrw.core.data.gost.GostBelegpruefungsErgebnisse;
 import de.svws_nrw.core.data.gost.GostBeratungslehrer;
@@ -1374,9 +1374,9 @@ public class APIGost {
 			description = "Importiert die Laufbahndaten aus der übergebenen Laufbahnplanungsdatei in die aktuelle Planung. Eine Wiederholung "
 					+ "im folgenden Abiturjahrgang bleibt dabei unberücksichtigt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response importGostSchuelerLaufbahnplanungAktuellePlanung(@PathParam("schema") final String schema,
 			@PathParam("id") final long id,
@@ -1431,9 +1431,9 @@ public class APIGost {
 			description = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdaten in die aktuelle Planung. Eine Wiederholung "
 					+ "im folgenden Abiturjahrgang bleibt dabei unberücksichtigt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response importGostSchuelerLaufbahnplanungsdatenV2AktuellePlanung(@PathParam("schema") final String schema,
 			@PathParam("id") final long id,
@@ -2072,9 +2072,9 @@ public class APIGost {
 	@Operation(summary = "Importiert die Laufbahndaten aus der übergebenen Laufbahnplanungsdatei.",
 			description = "Importiert die Laufbahndaten aus der übergebenen Laufbahnplanungsdatei")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response importGostSchuelerLaufbahnplanung(@PathParam("schema") final String schema,
 			@PathParam("id") final long id,
@@ -2130,9 +2130,9 @@ public class APIGost {
 	@Operation(summary = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdaten.",
 			description = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdaten")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response importGostSchuelerLaufbahnplanungsdatenV1(@PathParam("schema") final String schema,
 			@PathParam("id") final long id,
@@ -2160,9 +2160,9 @@ public class APIGost {
 	@Operation(summary = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdaten.",
 			description = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdaten")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response importGostSchuelerLaufbahnplanungsdatenV2(@PathParam("schema") final String schema,
 			@PathParam("id") final long id,
@@ -2189,9 +2189,9 @@ public class APIGost {
 	@Operation(summary = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdatein.",
 			description = "Importiert die Laufbahndaten aus den übergebenen Laufbahnplanungsdatein")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der Laufbahndaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "409", description = "Es ist ein Fehler beim Import aufgetreten. Ein Log vom Import wird zurückgegeben.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SimpleOperationResponse.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der Benutzer hat keine Berechtigung, um die Laufbahndaten zu importieren.")
 	public Response importGostSchuelerLaufbahnplanungen(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Laufbahnplanungsdaten", required = true, content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA,

@@ -18,7 +18,7 @@ import de.svws_nrw.base.email.EmailJobManager;
 import de.svws_nrw.base.email.EmailJobManagerFactory;
 import de.svws_nrw.base.email.EmailJobRecipient;
 import de.svws_nrw.base.email.EmailUtils;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.email.EmailAttachment;
 import de.svws_nrw.core.data.email.EmailSendRequest;
 import de.svws_nrw.data.benutzer.DataBenutzerEMailDaten;
@@ -185,7 +185,7 @@ public final class DataEmailSend {
 			throw tooManyActiveJobs();
 		}
 
-		final SimpleOperationResponse response = new SimpleOperationResponse();
+		final LongIdOperationResponse response = new LongIdOperationResponse();
 		response.id = idJob;
 		response.success = true;
 		response.log.add("Ein E-Mail-Versand-Job an %d Empfänger wurde gestartet mit Job-ID %d".formatted(validRecipients.size(), idJob));

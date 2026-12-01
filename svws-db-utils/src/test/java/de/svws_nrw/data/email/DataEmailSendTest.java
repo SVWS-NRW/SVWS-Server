@@ -18,7 +18,7 @@ import de.svws_nrw.base.email.EmailJobRecipient;
 import de.svws_nrw.base.email.EmailJobStatus;
 import de.svws_nrw.base.email.EmailUtils;
 import de.svws_nrw.base.email.MailSmtpSession;
-import de.svws_nrw.core.data.SimpleOperationResponse;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.email.EmailAttachment;
 import de.svws_nrw.core.data.email.EmailSendRequest;
 import de.svws_nrw.db.Benutzer;
@@ -145,7 +145,7 @@ class DataEmailSendTest {
 		}
 
 		assertThat(response.getStatus()).isEqualTo(Response.Status.ACCEPTED.getStatusCode());
-		final SimpleOperationResponse entity = (SimpleOperationResponse) response.getEntity();
+		final LongIdOperationResponse entity = (LongIdOperationResponse) response.getEntity();
 		assertThat(entity.log).contains("- Die E-Mail an x@smail.de wird nicht versendet, da die Domain als unzulässig markiert ist.");
 		final EmailJob job = EmailJobManagerFactory.getInstance().getManager(SCHEMA, 1L).getJob(entity.id);
 		assertThat(job.getRecipients()).isEmpty();
@@ -178,7 +178,7 @@ class DataEmailSendTest {
 		}
 
 		assertThat(response.getStatus()).isEqualTo(Response.Status.ACCEPTED.getStatusCode());
-		final SimpleOperationResponse entity = (SimpleOperationResponse) response.getEntity();
+		final LongIdOperationResponse entity = (LongIdOperationResponse) response.getEntity();
 		assertThat(entity.success).isTrue();
 		final EmailJob job = EmailJobManagerFactory.getInstance().getManager(SCHEMA, 1L).getJob(entity.id);
 		final long ende = System.currentTimeMillis() + 5000;

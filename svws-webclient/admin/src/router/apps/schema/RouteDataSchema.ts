@@ -10,10 +10,10 @@ import type { BenutzerListeEintrag } from "@core/core/data/benutzer/BenutzerList
 import type { BenutzerKennwort } from "@core/core/data/BenutzerKennwort";
 import { MigrateBody } from "@core/core/data/db/MigrateBody";
 import { SchemaListeEintrag } from "@core/core/data/db/SchemaListeEintrag";
+import { OperationResponse } from "@core/core/data/OperationResponse";
 import { DatenbankVerbindungsdaten } from "@core/core/data/schema/DatenbankVerbindungsdaten";
 import type { SchuleInfo } from "@core/core/data/schule/SchuleInfo";
 import type { SchulenKatalogEintrag } from "@core/core/data/schule/SchulenKatalogEintrag";
-import { SimpleOperationResponse } from "@core/core/data/SimpleOperationResponse";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { JavaString } from "@core/java/lang/JavaString";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -356,14 +356,14 @@ export class RouteDataSchema {
 			if ((error instanceof OpenApiError) && (error.response instanceof Response)) {
 				try {
 					const json = await error.response.text();
-					result = SimpleOperationResponse.transpilerFromJSON(json);
+					result = OperationResponse.transpilerFromJSON(json);
 				} catch {
-					result = new SimpleOperationResponse();
+					result = new OperationResponse();
 					result.success = false;
 					result.log.add("Fehler beim Aufruf der API-Methode " + error.response.statusText + " (" + error.response.status + ")");
 				}
 			} else {
-				result = new SimpleOperationResponse();
+				result = new OperationResponse();
 				result.success = false;
 				const out = error instanceof Error ? error.message : 'unbekannter Fehler';
 				result.log.add("Es soll ein Backup wiederhergestellt werden, aber es gab einen unerwarteten Fehler: " + out);
@@ -476,14 +476,14 @@ export class RouteDataSchema {
 			if ((error instanceof OpenApiError) && (error.response instanceof Response)) {
 				try {
 					const json = await error.response.text();
-					result = SimpleOperationResponse.transpilerFromJSON(json);
+					result = OperationResponse.transpilerFromJSON(json);
 				} catch {
-					result = new SimpleOperationResponse();
+					result = new OperationResponse();
 					result.success = false;
 					result.log.add("Fehler beim Aufruf der API-Methode " + error.response.statusText + " (" + error.response.status + ")");
 				}
 			} else {
-				result = new SimpleOperationResponse();
+				result = new OperationResponse();
 				result.success = false;
 				const out = error instanceof Error ? error.message : 'unbekannter Fehler';
 				result.log.add("Beim Migrieren gab es einen unterwarteten Fehler: " + out);
