@@ -6,7 +6,7 @@
 					<svws-ui-text-input placeholder="Bezeichnung" class="contentFocusField" span="2"
 						v-model="data.proxy.bezeichnung"
 						:validation="() => data.getFehler('bezeichnung')"
-						:max-len="30" :disabled required />
+						:max-len="100" :disabled required />
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
 			<svws-ui-spacing :size="2" />

@@ -3,6 +3,7 @@ package de.svws_nrw.service.schule.katalog;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.ankreuzkompetenz.AnkreuzkompetenzJahrgangRepository;
 import de.svws_nrw.repo.schule.kataloge.ankreuzkompetenz.AnkreuzkompetenzRepository;
+import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
@@ -23,6 +24,7 @@ import de.svws_nrw.service.schule.EigeneSchuleService;
 import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJahrgangService;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzService;
+import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartService;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartService;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseService;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartService;
@@ -81,6 +83,9 @@ class KatalogServiceFactoryTest {
 
 	@Mock
 	private HaltestelleRepository haltestelleRepository;
+
+	@Mock
+	private BeschaeftigungsartRepository beschaeftigungsartRepository;
 
 	private KatalogServiceFactory underTest;
 
@@ -834,6 +839,43 @@ class KatalogServiceFactoryTest {
 			underTest.getHaltestelleService();
 
 			verify(katalogRepositoryFactory, atLeastOnce()).getHaltestelleRepository();
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getBeschaeftigungsartService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getBeschaeftigungsartService()")
+	class GetBeschaeftigungsartService {
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getBeschaeftigungsartRepository())
+					.thenReturn(beschaeftigungsartRepository);
+		}
+
+		@Test
+		@DisplayName("gibt eine nicht-null BeschaeftigungsartService-Instanz zurück")
+		void shouldReturnNonNullService() {
+			final BeschaeftigungsartService service = underTest.getBeschaeftigungsartService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getBeschaeftigungsartService()).isNotSameAs(underTest.getBeschaeftigungsartService());
+		}
+
+		@Test
+		@DisplayName("ruft getBeschaeftigungsartRepository() auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getBeschaeftigungsartService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getBeschaeftigungsartRepository();
 		}
 	}
 

@@ -1397,7 +1397,9 @@ export class ApiServer extends BaseApi {
 	 * Patched die Beschäftigungsart mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Beschäftigungsart
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Beschaeftigungsart
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Beschäftigungsart-Daten zu ändern.
 	 *   Code 404: Keine Beschäftigungsart mit der angegebenen ID gefunden
@@ -1407,13 +1409,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Beschaeftigungsart>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Beschäftigungsart
 	 */
-	public async patchBeschaeftigungsart(data: Partial<Beschaeftigungsart>, schema: string, id: number): Promise<void> {
+	public async patchBeschaeftigungsart(data: Partial<Beschaeftigungsart>, schema: string, id: number): Promise<Beschaeftigungsart> {
 		const path = "/db/{schema}/beschaeftigungsarten/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Beschaeftigungsart.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Beschaeftigungsart.transpilerFromJSON(text);
 	}
 
 

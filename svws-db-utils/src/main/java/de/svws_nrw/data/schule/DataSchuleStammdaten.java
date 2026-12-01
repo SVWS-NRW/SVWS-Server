@@ -674,7 +674,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 		beschaeftigungsart.add(new DTOBeschaeftigungsart(1L, "Ausbildung"));
 		beschaeftigungsart.add(new DTOBeschaeftigungsart(2L, "Praktikum"));
 		for (int i = 0; i < beschaeftigungsart.size(); i++) {
-			beschaeftigungsart.get(i).Sortierung = i + 1;
+			beschaeftigungsart.get(i).sortierung = i + 1;
 		}
 		conn.transactionPersistAll(beschaeftigungsart);
 		conn.transactionFlush();

@@ -6,6 +6,8 @@ import de.svws_nrw.controller.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJa
 import de.svws_nrw.controller.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJahrgangControllerImpl;
 import de.svws_nrw.controller.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzKonfigurationController;
 import de.svws_nrw.controller.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzKonfigurationControllerImpl;
+import de.svws_nrw.controller.schule.katalog.beschaeftigungsart.BeschaeftigungsartController;
+import de.svws_nrw.controller.schule.katalog.beschaeftigungsart.BeschaeftigungsartControllerImpl;
 import de.svws_nrw.controller.schule.katalog.einwilligungsart.EinwilligungsartController;
 import de.svws_nrw.controller.schule.katalog.einwilligungsart.EinwilligungsartControllerImpl;
 import de.svws_nrw.controller.schule.katalog.fachklasse.FachklasseController;
@@ -234,6 +236,15 @@ public final class KatalogControllerFactory {
 	 */
 	public HaltestelleController getHaltestelleController() {
 		return new HaltestelleControllerImpl(serviceFactory.getHaltestelleService());
+	}
+
+	/**
+	 * Erstellt einen neuen BeschäftigungsartController
+	 *
+	 * @return {@link BeschaeftigungsartController} - neu erzeugter Controller
+	 */
+	public BeschaeftigungsartController getBeschaeftigungsartController() {
+		return new BeschaeftigungsartControllerImpl(serviceFactory.getBeschaeftigungsartService());
 	}
 
 	/**

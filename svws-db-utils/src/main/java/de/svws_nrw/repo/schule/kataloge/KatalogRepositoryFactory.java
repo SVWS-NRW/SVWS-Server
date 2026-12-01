@@ -19,6 +19,8 @@ import de.svws_nrw.db.dto.current.schild.schule.DTOMerkmale;
 import de.svws_nrw.db.dto.current.svws.auth.DTOCredentialsLernplattformen;
 import de.svws_nrw.db.dto.current.svws.auth.DTOLernplattformen;
 import de.svws_nrw.repo.RepositoryFactory;
+import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRepository;
+import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
@@ -278,5 +280,14 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 	 */
 	public HaltestelleRepository getHaltestelleRepository() {
 		return this.getOrCreate(HaltestelleRepository.class, () -> new HaltestelleRepositoryImpl(this.conn));
+	}
+
+	/**
+	 * Erstellt ein neues Repository.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public BeschaeftigungsartRepository getBeschaeftigungsartRepository() {
+		return this.getOrCreate(BeschaeftigungsartRepository.class, () -> new BeschaeftigungsartRepositoryImpl(this.conn));
 	}
 }

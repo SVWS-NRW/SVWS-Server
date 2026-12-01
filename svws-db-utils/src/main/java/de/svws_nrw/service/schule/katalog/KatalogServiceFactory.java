@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import de.svws_nrw.mapper.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJahrgangMapper;
 import de.svws_nrw.mapper.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzKonfigurationMapper;
 import de.svws_nrw.mapper.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzMapper;
+import de.svws_nrw.mapper.schule.katalog.beschaeftigungsart.BeschaeftigungsartMapper;
 import de.svws_nrw.mapper.schule.katalog.einwilligungsart.EinwilligungsartMapper;
 import de.svws_nrw.mapper.schule.katalog.fachklasse.FachklasseMapper;
 import de.svws_nrw.mapper.schule.katalog.fahrschuelerart.FahrschuelerartMapper;
@@ -33,6 +34,7 @@ import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJahrgangService;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzKonfigurationService;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzService;
+import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartService;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartService;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseService;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartService;
@@ -161,6 +163,15 @@ public final class KatalogServiceFactory {
 	 */
 	public HaltestelleService getHaltestelleService() {
 		return new HaltestelleService(katalogRepositoryFactory.getHaltestelleRepository(), HaltestelleMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des BeschaeftigungsartService.
+	 *
+	 * @return eine neue Instanz des BeschaeftigungsartService
+	 */
+	public BeschaeftigungsartService getBeschaeftigungsartService() {
+		return new BeschaeftigungsartService(katalogRepositoryFactory.getBeschaeftigungsartRepository(), BeschaeftigungsartMapper.INSTANCE);
 	}
 
 	/**

@@ -26,8 +26,9 @@ import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.kataloge.DataSchuelerSchwerpunkte;
 import de.svws_nrw.data.kataloge.DataStrassen;
 import de.svws_nrw.data.schueler.DataKatalogSchuelerFoerderschwerpunkte;
-import de.svws_nrw.data.schule.DataBeschaeftigungsarten;
 import de.svws_nrw.data.schule.DataKindergaerten;
+import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartCreateRequest;
+import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartPatchRequest;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseEintragCreateRequest;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseEintragPatchRequest;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleCreateRequest;
@@ -131,7 +132,7 @@ public class APIKataloge {
 	 * Die OpenAPI-Methode für das Patchen eines Orts.
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
-	 * @param id		die ID zur Identifikation des Orts
+	 * @param id        die ID zur Identifikation des Orts
 	 * @param patch     das Patchobjekt
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
@@ -206,7 +207,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "404", description = "Orte nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteOrte(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Orte",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
@@ -317,7 +318,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "404", description = "Ortsteile nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteOrtsteile(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Ortsteile",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
@@ -423,7 +424,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "404", description = "Entlassgründe nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteEntlassgruende(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Entlassgründe",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithTransactionOnErrorSimpleResponse(
@@ -478,7 +479,8 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response patchMerkmal(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch eines Merkmals", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Merkmal.class))) final MerkmalPatchRequest patch,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Merkmal.class))) final MerkmalPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -505,7 +507,8 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addMerkmal(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten des zu erstellenden Merkmals ohne ID, da diese automatisch generiert wird", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Merkmal.class))) final MerkmalCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Merkmal.class))) final MerkmalCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -531,7 +534,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "404", description = "Merkmale nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteMerkmale(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Merkmale",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
@@ -823,7 +826,8 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response patchHaltestelle(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch einer Haltestelle", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Haltestelle.class))) final HaltestellePatchRequest patch,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Haltestelle.class))) final HaltestellePatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -850,7 +854,8 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addHaltestelle(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten der zu erstellenden Haltestelle ohne ID, da diese automatisch generiert wird", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Haltestelle.class))) final HaltestelleCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Haltestelle.class))) final HaltestelleCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -877,7 +882,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "404", description = "Haltestellen nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteHaltestellen(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Haltestellen",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
@@ -1035,8 +1040,10 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
 	public Response getBeschaeftigungsarten(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBeschaeftigungsarten(conn).getAllAsResponse(),
-				request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+		return KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getBeschaeftigungsartController()
+				.getAll();
 	}
 
 
@@ -1044,8 +1051,8 @@ public class APIKataloge {
 	 * Die OpenAPI-Methode für das Erstellen einer neuen Beschäftigungsart.
 	 *
 	 * @param schema       das Datenbankschema, in welchem die Beschäftigungsart erstellt wird
+	 * @param input        die Daten der zu erstellenden Beschäftigungsart
 	 * @param request      die Informationen zur HTTP-Anfrage
-	 * @param is           das JSON-Objekt
 	 *
 	 * @return die HTTP-Antwort mit der neuen Beschäftigungsart
 	 */
@@ -1061,11 +1068,14 @@ public class APIKataloge {
 	public Response addBeschaeftigungsart(
 			@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten der zu erstellenden Beschäftigungsart ohne ID, da diese automatisch generiert wird", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Beschaeftigungsart.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Beschaeftigungsart.class))) final BeschaeftigungsartCreateRequest input,
 			@Context final HttpServletRequest request
 	) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBeschaeftigungsarten(conn).addAsResponse(is),
-				request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getBeschaeftigungsartController()
+				.create(input);
 	}
 
 
@@ -1074,7 +1084,7 @@ public class APIKataloge {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die Datenbank-ID zur Identifikation der Beschäftigungsart
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     das Patch-Objekt mit den zu ändernden Werten
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das Ergebnis der Patch-Operation
@@ -1083,7 +1093,8 @@ public class APIKataloge {
 	@Path("/beschaeftigungsarten/{id : \\d+}")
 	@Operation(summary = "Patched die Beschäftigungsart mit der angegebenen ID.",
 			description = "Patched die Beschäftigungsart mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte Beschäftigungsart",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Beschaeftigungsart.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Beschäftigungsart-Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine Beschäftigungsart mit der angegebenen ID gefunden")
@@ -1092,36 +1103,41 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchBeschaeftigungsart(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch einer Beschäftigungsart", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Beschaeftigungsart.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Beschaeftigungsart.class))) final BeschaeftigungsartPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBeschaeftigungsarten(conn).patchAsResponse(id, is), request,
-				ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getBeschaeftigungsartController()
+				.patch(id, patch);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer Beschäftigungsarten.
 	 *
 	 * @param schema    das Datenbankschema
-	 * @param is        der InputStream, mit der Liste der zu löschenden IDs
+	 * @param ids       die Liste der zu löschenden IDs
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
 	 */
 	@DELETE
 	@Path("/beschaeftigungsarten/delete/multiple")
-	@Operation(summary = "Entfernt mehrere Beschäftigungsarten.", description = "Entfernt mehrere Beschäftigungsarten, insofern die notwendigen Berechtigungen vorhanden sind.")
+	@Operation(summary = "Entfernt mehrere Beschäftigungsarten.",
+			description = "Entfernt mehrere Beschäftigungsarten, insofern die notwendigen Berechtigungen vorhanden sind.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SimpleOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Beschäftigungsarten zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Beschäftigungsarten nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
-	public Response deleteBeschaeftigungsarten(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Beschäftigungsarten",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-			array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransactionOnErrorSimpleResponse(
-				conn -> new DataBeschaeftigungsarten(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+	public Response deleteBeschaeftigungsarten(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Beschäftigungsarten",
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids, @Context final HttpServletRequest request) {
+		return KatalogControllerFactory
+				.withDeleteAccessStable(request)
+				.getBeschaeftigungsartController()
+				.delete(ids);
 	}
 
 
@@ -1226,7 +1242,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff).")
 	public Response deleteTeilleistungsarten(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden TeilLeistungsarten",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
@@ -1282,7 +1298,8 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response patchFachklasse(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch einer Fachklasse", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = FachklasseEintrag.class))) final FachklasseEintragPatchRequest patch,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = FachklasseEintrag.class))) final FachklasseEintragPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessDev(request)
@@ -1309,7 +1326,8 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addFachklasse(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten der zu erstellenden Fachklasse ohne ID, da diese automatisch generiert wird", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = FachklasseEintrag.class))) final FachklasseEintragCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = FachklasseEintrag.class))) final FachklasseEintragCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessDev(request)
