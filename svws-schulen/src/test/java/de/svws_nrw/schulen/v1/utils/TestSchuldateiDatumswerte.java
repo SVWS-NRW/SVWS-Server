@@ -8,15 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import de.svws_nrw.schulen.ResourceUtils;
-import de.svws_nrw.schulen.v1.SchuldateiReader;
-import de.svws_nrw.schulen.v1.SchuldateiResources;
+import de.svws_nrw.schulen.v1.SchuldateiTestDaten;
 import de.svws_nrw.schulen.v1.data.Schuldatei;
 import de.svws_nrw.schulen.v1.data.SchuldateiEintrag;
 import de.svws_nrw.schulen.v1.data.SchuldateiIssue;
@@ -29,6 +26,8 @@ import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheit;
  */
 @DisplayName("Teste den Umgang mit leeren und fehlerhaften Datumswerten der Schuldatei.")
 class TestSchuldateiDatumswerte {
+
+	private static final long ART_SCHULE = 1L;
 
 	private static SchuldateiEintrag eintrag(final String ab, final String bis) {
 		final SchuldateiEintrag e = new SchuldateiEintrag();
@@ -86,7 +85,7 @@ class TestSchuldateiDatumswerte {
 	@Test
 	@DisplayName("Ein leerer Text als Beginn oder Ende der Gültigkeit wirkt im Katalog-Manager wie null und wirft keine Exception")
 	void testKatalogManagerLeerWieNull() throws IOException {
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		final SchuldateiManager manager = new SchuldateiManager(new Schuldatei(), kataloge);
 		final SchuldateiKatalogManager katalog = manager.katalogSchulformen;
 		final List<String> werte = kataloge.katalog.stream().filter(k -> "Schulform".equals(k.katalog)).map((final SchuldateiKatalogeintrag k) -> k.wert).distinct().toList();
@@ -107,9 +106,8 @@ class TestSchuldateiDatumswerte {
 	@Test
 	@DisplayName("Ein fehlerhaftes Datum in einer Organisationseinheit ist ein Befund dieser Organisationseinheit und verhindert weder den Aufbau noch die Validierung der übrigen")
 	void testFehlerhaftesDatumIstBefund() throws IOException {
-		final Schuldatei vollstaendig = SchuldateiReader.readSchuldatei(SchuldateiResources.readKonten());
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
-		final List<SchuldateiOrganisationseinheit> auswahl = new ArrayList<>(vollstaendig.organisationseinheit.stream().filter(oe -> "1".equals(oe.oeart)).limit(3).toList());
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
+		final List<SchuldateiOrganisationseinheit> auswahl = SchuldateiTestDaten.readOrganisationseinheiten(ART_SCHULE, 3);
 		final SchuldateiOrganisationseinheit mitAdresse = auswahl.get(0);
 		final SchuldateiOrganisationseinheit mitSchulform = auswahl.get(1);
 		final SchuldateiOrganisationseinheit korrekt = auswahl.get(2);
@@ -175,7 +173,7 @@ class TestSchuldateiDatumswerte {
 	@Test
 	@DisplayName("Katalogeinträge mit leerem oder fehlendem Beginn sind gültig, auch wenn der Wert mehrfach vorkommt")
 	void testKatalogeintraegeMitOffenemBeginn() throws IOException {
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		kataloge.katalog.addAll(List.of(
 				katalogeintrag("Schulform", "ZZA", null, "31.07.2000"),
 				katalogeintrag("Schulform", "ZZA", "01.08.2000", "31.07.2010"),
@@ -192,7 +190,7 @@ class TestSchuldateiDatumswerte {
 	@Test
 	@DisplayName("Ein fehlerhaftes Datum in einem Katalogeintrag ist ein Befund und verhindert nicht den Aufbau der übrigen Kataloge")
 	void testFehlerhaftesDatumImKatalog() throws IOException {
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		final int anzahl = kataloge.katalog.size();
 		kataloge.katalog.add(katalogeintrag("Schulform", "ZZA", "kaputt-katalog", null));
 
@@ -206,8 +204,8 @@ class TestSchuldateiDatumswerte {
 	@Test
 	@DisplayName("Ein fehlerhaftes Datum an einer Adresse erzeugt nur Befunde bei dieser Organisationseinheit, nicht bei den Organisationseinheiten, die auf sie verweisen")
 	void testFehlerhaftesDatumAnAdresseHatKeineFolgebefunde() throws IOException {
-		final Schuldatei schuldatei = SchuldateiReader.readSchuldatei(SchuldateiResources.readKonten());
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final Schuldatei schuldatei = SchuldateiTestDaten.readSchuldatei();
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		final int vorher = new SchuldateiManager(schuldatei, kataloge).getValidationIssues().size();
 		final SchuldateiOrganisationseinheit bezirksregierung = schuldatei.organisationseinheit.stream().filter(oe -> "2100".equals(oe.schulnummer)).findFirst().orElseThrow();
 		bezirksregierung.adressen.getFirst().gueltigab = "kaputt";

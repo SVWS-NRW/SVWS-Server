@@ -24,16 +24,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
-import de.svws_nrw.schulen.ResourceUtils;
 import de.svws_nrw.schulen.v1.SchuldateiHash;
-import de.svws_nrw.schulen.v1.SchuldateiReader;
-import de.svws_nrw.schulen.v1.SchuldateiResources;
+import de.svws_nrw.schulen.v1.SchuldateiTestDaten;
 import de.svws_nrw.schulen.v1.SchuldateiTimestamp;
 import de.svws_nrw.schulen.v1.generator.SchuldateiConsistencyChecker;
 
@@ -130,8 +127,8 @@ class TestSchuldateiWebservice {
 	@Test
 	@DisplayName("Prüfe den erfolgreichen Abruf kompatibler Daten")
 	void testSuccessfulFetch() throws Exception {
-		final String konten = SchuldateiResources.readKonten();
-		final String katalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
+		final String konten = SchuldateiTestDaten.getKonten();
+		final String katalog = SchuldateiTestDaten.getKataloge();
 		startServer(serves(konten), serves(katalog));
 		final Instant before = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 		final SchuldateiFetchResult fetchResult = createWebservice(Duration.ofSeconds(60)).fetchSchuldatei();
@@ -195,7 +192,7 @@ class TestSchuldateiWebservice {
 	@Test
 	@DisplayName("Prüfe, dass nicht kompatible Daten als eigene Exception und nicht als Verbindungsfehler gemeldet werden")
 	void testIncompatibleData() throws IOException {
-		startServer(serves(SchuldateiResources.readKonten()), serves("{\"kataloge\": []}"));
+		startServer(serves(SchuldateiTestDaten.getKonten()), serves("{\"kataloge\": []}"));
 		final SchuldateiWebservice webservice = createWebservice(Duration.ofSeconds(60));
 		final SchuldateiFormatException e = assertThrows(SchuldateiFormatException.class, webservice::fetchSchuldatei);
 		assertTrue(e.getUrl().endsWith("/katalog"));
@@ -242,7 +239,7 @@ class TestSchuldateiWebservice {
 	@Test
 	@DisplayName("Prüfe, dass die strenge Prüfung des Live-Tests für unveränderte Daten keine Abweichung findet")
 	void testStrictCheckWithoutDeviation() throws Exception {
-		startServer(serves(SchuldateiResources.readKonten()), serves(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge)));
+		startServer(serves(SchuldateiTestDaten.getKonten()), serves(SchuldateiTestDaten.getKataloge()));
 		final SchuldateiFetchResult fetchResult = createWebservice(Duration.ofSeconds(60)).fetchSchuldatei();
 		assertEquals(List.of(), SchuldateiConsistencyChecker.check(fetchResult, System.out));
 	}
@@ -252,9 +249,9 @@ class TestSchuldateiWebservice {
 	@DisplayName("Prüfe, dass die strenge Prüfung des Live-Tests ein erweitertes Datenformat meldet")
 	void testStrictCheckReportsExtendedFormat() throws Exception {
 		final ObjectMapper mapper = new ObjectMapper();
-		final ObjectNode konten = (ObjectNode) mapper.readTree(SchuldateiResources.readKonten());
+		final ObjectNode konten = (ObjectNode) mapper.readTree(SchuldateiTestDaten.getKonten());
 		((ObjectNode) konten.get("organisationseinheit").get(0)).put("neuesFeldKonten", "x");
-		final ObjectNode katalog = (ObjectNode) mapper.readTree(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final ObjectNode katalog = (ObjectNode) mapper.readTree(SchuldateiTestDaten.getKataloge());
 		((ObjectNode) katalog.get("katalog").get(0)).put("neuesFeldKatalog", "y");
 		startServer(serves(konten.toString()), serves(katalog.toString()));
 		final SchuldateiFetchResult fetchResult = createWebservice(Duration.ofSeconds(60)).fetchSchuldatei();
@@ -268,13 +265,7 @@ class TestSchuldateiWebservice {
 	@Test
 	@DisplayName("Prüfe, dass die strenge Prüfung des Live-Tests zu wenige Datensätze meldet")
 	void testStrictCheckReportsTooFewRecords() throws Exception {
-		final ObjectMapper mapper = new ObjectMapper();
-		final ObjectNode konten = (ObjectNode) mapper.readTree(SchuldateiResources.readKonten());
-		final ArrayNode liste = (ArrayNode) konten.get("organisationseinheit");
-		while (liste.size() > 50) {
-			liste.remove(liste.size() - 1);
-		}
-		startServer(serves(konten.toString()), serves(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge)));
+		startServer(serves(SchuldateiTestDaten.getKontenAusschnitt(50)), serves(SchuldateiTestDaten.getKataloge()));
 		final SchuldateiFetchResult fetchResult = createWebservice(Duration.ofSeconds(60)).fetchSchuldatei();
 		final List<String> deviations = SchuldateiConsistencyChecker.check(fetchResult, System.out);
 		assertTrue(deviations.stream().anyMatch(a -> a.contains("nur 50 Organisationseinheiten")), "Abweichungen: " + deviations);

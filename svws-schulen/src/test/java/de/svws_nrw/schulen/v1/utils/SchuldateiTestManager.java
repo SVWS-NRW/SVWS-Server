@@ -2,9 +2,7 @@ package de.svws_nrw.schulen.v1.utils;
 
 import java.io.IOException;
 
-import de.svws_nrw.schulen.ResourceUtils;
-import de.svws_nrw.schulen.v1.SchuldateiReader;
-import de.svws_nrw.schulen.v1.SchuldateiResources;
+import de.svws_nrw.schulen.v1.SchuldateiTestDaten;
 import de.svws_nrw.schulen.v1.data.Schuldatei;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
 
@@ -21,8 +19,8 @@ final class SchuldateiTestManager {
 	 */
 	static SchuldateiManager createLocal() {
 		try {
-			final Schuldatei schuldatei = SchuldateiReader.readSchuldatei(SchuldateiResources.readKonten());
-			final SchuldateiKataloge schuldateiKataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+			final Schuldatei schuldatei = SchuldateiTestDaten.readSchuldatei();
+			final SchuldateiKataloge schuldateiKataloge = SchuldateiTestDaten.readKataloge();
 			return new SchuldateiManager(schuldatei, schuldateiKataloge);
 		} catch (@SuppressWarnings("unused") final IOException e) {
 			return null;

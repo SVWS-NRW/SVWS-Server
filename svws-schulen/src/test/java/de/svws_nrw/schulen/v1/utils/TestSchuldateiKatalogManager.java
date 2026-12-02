@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import de.svws_nrw.schulen.ResourceUtils;
-import de.svws_nrw.schulen.v1.SchuldateiReader;
-import de.svws_nrw.schulen.v1.SchuldateiResources;
+import de.svws_nrw.schulen.v1.SchuldateiTestDaten;
 import de.svws_nrw.schulen.v1.data.SchuldateiEintrag;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
 import de.svws_nrw.schulen.v1.data.SchuldateiKatalogeintrag;
@@ -37,9 +35,9 @@ class TestSchuldateiKatalogManager {
 	private static SchuldateiManager createManagerMitTestKatalogEintraegen() {
 		try {
 			final ObjectMapper mapper = new ObjectMapper();
-			final String jsonSchuldatei = SchuldateiResources.readKonten();
+			final String jsonSchuldatei = SchuldateiTestDaten.getKonten();
 			final Schuldatei schuldatei = mapper.readValue(jsonSchuldatei, Schuldatei.class);
-			final String jsonSchuldateiKataloge = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
+			final String jsonSchuldateiKataloge = SchuldateiTestDaten.getKataloge();
 			final SchuldateiKataloge kataloge = mapper.readValue(jsonSchuldateiKataloge, SchuldateiKataloge.class);
 
 			// gültige SCHULJAHR-Zeiträume für Eintrag 12:

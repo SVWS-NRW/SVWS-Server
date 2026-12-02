@@ -18,9 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import de.svws_nrw.schulen.ResourceUtils;
-import de.svws_nrw.schulen.v1.SchuldateiReader;
-import de.svws_nrw.schulen.v1.SchuldateiResources;
+import de.svws_nrw.schulen.v1.SchuldateiTestDaten;
 import de.svws_nrw.schulen.v1.data.Schuldatei;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
 
@@ -37,7 +35,7 @@ class TestSchuldateiJsonChecker {
 
 
 	/**
-	 * Liest die Konten aus den Ressourcen und reduziert sie auf die ersten Organisationseinheiten.
+	 * Liest nur die ersten Organisationseinheiten der Konten aus den Ressourcen, ohne die vollständigen Konten zu lesen.
 	 *
 	 * @param anzahl   die Anzahl der Organisationseinheiten
 	 *
@@ -46,12 +44,7 @@ class TestSchuldateiJsonChecker {
 	 * @throws IOException   falls die Ressource nicht gelesen werden kann
 	 */
 	private static ObjectNode kontenExcerpt(final int anzahl) throws IOException {
-		final ObjectNode root = (ObjectNode) MAPPER.readTree(SchuldateiResources.readKonten());
-		final ArrayNode liste = (ArrayNode) root.get("organisationseinheit");
-		while (liste.size() > anzahl) {
-			liste.remove(liste.size() - 1);
-		}
-		return root;
+		return (ObjectNode) MAPPER.readTree(SchuldateiTestDaten.getKontenAusschnitt(anzahl));
 	}
 
 
@@ -63,7 +56,7 @@ class TestSchuldateiJsonChecker {
 	 * @throws IOException   falls die Ressource nicht gelesen werden kann
 	 */
 	private static ObjectNode kataloge() throws IOException {
-		return (ObjectNode) MAPPER.readTree(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		return (ObjectNode) MAPPER.readTree(SchuldateiTestDaten.getKataloge());
 	}
 
 
@@ -94,8 +87,8 @@ class TestSchuldateiJsonChecker {
 	@Test
 	@DisplayName("Prüfe, dass die eingecheckten Dateien im Live-Format kompatibel sind")
 	void testCommittedLiveFormatIsCompatible() throws Exception {
-		final Schuldatei schuldatei = SchuldateiJsonChecker.checkAndReadSchuldatei(SchuldateiResources.readKonten(), QUELLE);
-		final SchuldateiKataloge kataloge = SchuldateiJsonChecker.checkAndReadKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge), QUELLE);
+		final Schuldatei schuldatei = SchuldateiJsonChecker.checkAndReadSchuldatei(SchuldateiTestDaten.getKonten(), QUELLE);
+		final SchuldateiKataloge kataloge = SchuldateiJsonChecker.checkAndReadKataloge(SchuldateiTestDaten.getKataloge(), QUELLE);
 		assertTrue(schuldatei.organisationseinheit.size() > 8000);
 		assertTrue(kataloge.katalog.size() > 300);
 	}
@@ -282,8 +275,8 @@ class TestSchuldateiJsonChecker {
 	@Test
 	@DisplayName("Prüfe, dass in den eingecheckten Dateien keine zusätzlichen Felder gefunden werden")
 	void testNoAdditionalFieldsInCommittedState() throws Exception {
-		assertTrue(SchuldateiJsonChecker.findAdditionalFieldsSchuldatei(SchuldateiResources.readKonten(), QUELLE).isEmpty());
-		assertTrue(SchuldateiJsonChecker.findAdditionalFieldsKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge), QUELLE).isEmpty());
+		assertTrue(SchuldateiJsonChecker.findAdditionalFieldsSchuldatei(SchuldateiTestDaten.getKonten(), QUELLE).isEmpty());
+		assertTrue(SchuldateiJsonChecker.findAdditionalFieldsKataloge(SchuldateiTestDaten.getKataloge(), QUELLE).isEmpty());
 	}
 
 

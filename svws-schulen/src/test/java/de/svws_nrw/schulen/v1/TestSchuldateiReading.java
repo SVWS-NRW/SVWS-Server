@@ -70,7 +70,7 @@ class TestSchuldateiReading {
 	@Test
 	@DisplayName("Prüfe, dass die Schuldatei im Live-Format eingelesen werden kann")
 	void testReadSchuldatei() throws Exception {
-		final Schuldatei schuldatei = SchuldateiReader.readSchuldatei(SchuldateiResources.readKonten());
+		final Schuldatei schuldatei = SchuldateiReader.readSchuldatei(SchuldateiTestDaten.getKonten());
 		assertTrue(schuldatei.organisationseinheit.size() > 8000, "Zu wenige Organisationseinheiten: " + schuldatei.organisationseinheit.size());
 		final SchuldateiOrganisationseinheit msb = schuldatei.organisationseinheit.stream().filter(o -> "1016".equals(o.schulnummer)).findFirst().orElse(null);
 		assertNotNull(msb, "Die Organisationseinheit 1016 fehlt.");
@@ -86,7 +86,7 @@ class TestSchuldateiReading {
 	@Test
 	@DisplayName("Prüfe Datensatz für Datensatz, dass jede Organisationseinheit einzeln lesbar ist (fehlertolerant)")
 	void testReadOrganisationseinheitenIndividually() throws Exception {
-		final JsonNode root = new ObjectMapper().readTree(SchuldateiResources.readKonten());
+		final JsonNode root = new ObjectMapper().readTree(SchuldateiTestDaten.getKonten());
 		final JsonNode liste = root.get(ROOT_KONTEN);
 		assertNotNull(liste, "Das Wurzelelement '" + ROOT_KONTEN + "' fehlt.");
 		assertTrue(liste.isArray());

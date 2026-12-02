@@ -11,9 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import de.svws_nrw.schulen.ResourceUtils;
-import de.svws_nrw.schulen.v1.SchuldateiReader;
-import de.svws_nrw.schulen.v1.SchuldateiResources;
+import de.svws_nrw.schulen.v1.SchuldateiTestDaten;
 import de.svws_nrw.schulen.v1.data.Schuldatei;
 import de.svws_nrw.schulen.v1.data.SchuldateiIssue;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
@@ -55,7 +53,8 @@ class TestSchuldateiManager {
 
 	/**
 	 * Erstellt einen Manager mit den vollständigen Katalogen, aber nur mit der Organisationseinheit
-	 * mit der angegebenen Schulnummer (Ausschnitt der Schuldatei).
+	 * mit der angegebenen Schulnummer (Ausschnitt der Schuldatei). Dabei wird nur diese Organisationseinheit
+	 * gelesen und nicht die vollständige Schuldatei.
 	 *
 	 * @param schulnummer   die Schulnummer der Organisationseinheit
 	 *
@@ -64,16 +63,9 @@ class TestSchuldateiManager {
 	 * @throws IOException   falls die Dateien nicht gelesen werden können
 	 */
 	private static SchuldateiManager managerNur(final String schulnummer) throws IOException {
-		final Schuldatei komplett = SchuldateiReader.readSchuldatei(SchuldateiResources.readKonten());
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
 		final Schuldatei ausschnitt = new Schuldatei();
-		for (final SchuldateiOrganisationseinheit oe : komplett.organisationseinheit) {
-			if (schulnummer.equals(oe.schulnummer)) {
-				ausschnitt.organisationseinheit.add(oe);
-			}
-		}
-		assertEquals(1, ausschnitt.organisationseinheit.size());
-		return new SchuldateiManager(ausschnitt, kataloge);
+		ausschnitt.organisationseinheit.add(SchuldateiTestDaten.readOrganisationseinheit(schulnummer));
+		return new SchuldateiManager(ausschnitt, SchuldateiTestDaten.readKataloge());
 	}
 
 
@@ -89,7 +81,7 @@ class TestSchuldateiManager {
 		zweite.oeart = "99999";
 		schuldatei.organisationseinheit.add(gueltig);
 		schuldatei.organisationseinheit.add(zweite);
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		final SchuldateiManager m = new SchuldateiManager(schuldatei, kataloge);
 		assertNotNull(m.getOrganisationsheinheitManager("1"), "Die Organisationseinheit muss trotz Befund verfügbar sein.");
 		assertNotNull(m.getOrganisationsheinheitManager("2"));
@@ -109,7 +101,7 @@ class TestSchuldateiManager {
 			oe.oeart = "1";
 			schuldatei.organisationseinheit.add(oe);
 		}
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		final SchuldateiManager m = new SchuldateiManager(schuldatei, kataloge);
 		assertTrue(m.getValidationIssues().stream().anyMatch(b -> b.message.contains("doppelt") && b.message.contains("4711")));
 	}
@@ -155,7 +147,7 @@ class TestSchuldateiManager {
 			oe.merkmal.add(merkmal);
 		}
 		schuldatei.organisationseinheit.add(oe);
-		final SchuldateiKataloge kataloge = SchuldateiReader.readKataloge(ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge));
+		final SchuldateiKataloge kataloge = SchuldateiTestDaten.readKataloge();
 		final SchuldateiManager m = new SchuldateiManager(schuldatei, kataloge);
 		final List<SchuldateiIssue> issues = m.getOrganisationsheinheitManager("4711").getIssues();
 		assertTrue(issues.stream().anyMatch(b -> b.message.contains("9000")), "Befund zu Merkmal 9000 fehlt: " + issues.size());

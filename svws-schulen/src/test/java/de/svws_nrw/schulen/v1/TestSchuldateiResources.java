@@ -59,7 +59,7 @@ class TestSchuldateiResources {
 	void testVerweise() throws IOException {
 		final List<Verweis> verweise = SchuldateiResources.readVerweise();
 
-		assertEquals(SchuldateiReader.readSchuldatei(SchuldateiResources.readKonten()).organisationseinheit.size(), verweise.size());
+		assertEquals(SchuldateiTestDaten.readSchuldatei().organisationseinheit.size(), verweise.size());
 		final Verweis schule = verweise.stream().filter(v -> v.schulnummer().equals("100000")).findFirst().orElseThrow();
 		assertEquals(1L, schule.art());
 		assertEquals("10100", schule.schultraeger());

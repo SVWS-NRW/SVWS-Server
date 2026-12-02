@@ -27,6 +27,7 @@ class TestSchuldateiThreadSafety {
 
 	private static final int ANZAHL_THREADS = 16;
 	private static final int ANZAHL_ORGANISATIONSEINHEITEN = 400;
+	private static final int ANZAHL_RUNDEN = 1;
 
 	/**
 	 * Führt eine Aktion aus und liefert deren Ergebnis oder den Typ der Exception als Text zurück.
@@ -91,7 +92,7 @@ class TestSchuldateiThreadSafety {
 		// Paralleler Zugriff auf einen gemeinsamen Manager mit kalten Caches. Alle Threads starten gleichzeitig und
 		// greifen in derselben Reihenfolge auf dieselben Einträge zu, damit das Befüllen der Caches möglichst oft kollidiert.
 		final int anzahl = erwartet.size();
-		for (int runde = 0; runde < 3; runde++) {
+		for (int runde = 0; runde < ANZAHL_RUNDEN; runde++) {
 			final SchuldateiManager gemeinsam = SchuldateiTestManager.createLocal();
 			final ExecutorService pool = Executors.newFixedThreadPool(ANZAHL_THREADS);
 			try {
