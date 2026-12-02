@@ -18,6 +18,7 @@ import type { AuswahlStateMitStundenplaenen } from "../AuswahlStateMitStundenpla
 import type { GenericAuswahlState } from "../GenericAuswahlState";
 
 import type { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
+import type { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
 import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 import type { SchuelerStammdatenState } from "./SchuelerStammdatenState";
@@ -118,6 +119,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get lernabschnitte(): SchuelerLernabschnitteState;
 
 	/**
+	 * Gibt den State für die Einwilligungen der Schüler zurück.
+	 *
+	 * @returns der State für die Einwilligungen
+	 */
+	get einwilligungen(): SchuelerEinwilligungenState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -169,6 +177,21 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns eine leere Promise
 	 */
 	unloadLernabschnitte(): Promise<void>;
+
+	/**
+	 * Lädt die Einwilligungen des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadEinwilligungen} aufgerufen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadEinwilligungen(): Promise<void>;
+
+	/**
+	 * Verwirft die Einwilligungen, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadEinwilligungen(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Schülers

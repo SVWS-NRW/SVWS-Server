@@ -1,5 +1,6 @@
 <template>
-	<div class="page page-grid-cards">
+	<!-- Ohne geladene Einwilligungen, z.B. beim Verlassen der Ansicht nach dem Verwerfen der Daten, wird nichts angezeigt -->
+	<div v-if="einwilligungen.hasDaten" class="page page-grid-cards">
 		<svws-ui-input-wrapper :grid="1">
 			<div v-if="noEntries">
 				Aktuell gibt es keine Einträge im Katalog "Einwilligungsarten".
@@ -56,27 +57,28 @@
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useEinwilligungsartenState } from "@ui/states/kataloge/EinwilligungsartenState";
 
-	import { SchuelerEinwilligungenModelProxy } from "./modelProxy/SchuelerEinwilligungenModelProxy";
-	import type { SchuelerEinwilligungenProps } from './SchuelerEinwilligungenProps';
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerEinwilligungenProps>();
+	import { SchuelerEinwilligungenModelProxy } from "./modelProxy/SchuelerEinwilligungenModelProxy";
+
+	const einwilligungen = useSchuelerAuswahlState().einwilligungen;
 	const benutzerState = useBenutzerState();
 	const einwilligungsartenState = useEinwilligungsartenState();
 
 	const hatKompetenzAendern = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_EINWILLIGUNGEN_AENDERN));
 	const readonly = computed(() => !hatKompetenzAendern.value);
-	const noEntries = computed<boolean>(() => props.einwilligungen().isEmpty());
+	const noEntries = computed<boolean>(() => einwilligungen.liste.entries.isEmpty());
 	const einwilligungenProxies = computed(() => {
 		const result = new ArrayList<SchuelerEinwilligungenModelProxy>();
-		for (const einwilligung of props.einwilligungen()) {
-			const modelProxy = new SchuelerEinwilligungenModelProxy(() => einwilligung, (data: Partial<SchuelerEinwilligung>) => props.patch(data, einwilligung.idEinwilligungsart));
+		for (const einwilligung of einwilligungen.liste.entries) {
+			const modelProxy = new SchuelerEinwilligungenModelProxy(() => einwilligung, (data: Partial<SchuelerEinwilligung>) => einwilligungen.liste.patch(data, einwilligung.idEinwilligungsart));
 			result.add(modelProxy);
 		}
 		return result;
 	});
 
 	const hasAbgefragteEinwilligungen = computed(() => {
-		for (const einwilligung of props.einwilligungen()) {
+		for (const einwilligung of einwilligungen.liste.entries) {
 			if ((einwilligung.abgefragt || einwilligung.status)) {
 				return true;
 			}
@@ -85,7 +87,7 @@
 	});
 
 	const hasNichtAbgefragteEinwilligungen = computed(() => {
-		for (const einwilligung of props.einwilligungen()) {
+		for (const einwilligung of einwilligungen.liste.entries) {
 			if ((!einwilligung.abgefragt && !einwilligung.status)) {
 				return true;
 			}

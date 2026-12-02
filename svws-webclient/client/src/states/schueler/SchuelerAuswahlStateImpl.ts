@@ -29,6 +29,7 @@ import { abschnittStateImpl } from "../AbschnittStateImpl";
 import { AuswahlKatalog } from "../AuswahlKatalog";
 import type { GenericAuswahlReactiveState } from "../GenericAuswahlStateImpl";
 import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
+import type { GenericDetailHostStateImpl } from "../GenericDetailHostStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
 import { api } from "~/router/Api";
 import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
@@ -38,6 +39,7 @@ import { schuleStateImpl } from "~/states/SchuleStateImpl";
 import { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
 import type { SchuelerAuswahlState } from "./SchuelerAuswahlState";
 import { schuelerAuswahlStateRoutingAdapter } from "./SchuelerAuswahlStateRoutingAdapter";
+import { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
 import { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 import { SchuelerStammdatenState } from "./SchuelerStammdatenState";
@@ -78,6 +80,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	/** Der State für die Lernabschnitte */
 	private readonly _lernabschnitte = new SchuelerLernabschnitteState(this);
+
+	/** Der State für die Einwilligungen */
+	private readonly _einwilligungen = new SchuelerEinwilligungenState(this);
 
 
 	/** Der Filter der Auswahlliste */
@@ -123,6 +128,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	public get lernabschnitte(): SchuelerLernabschnitteState {
 		return this._lernabschnitte;
+	}
+
+	public get einwilligungen(): SchuelerEinwilligungenState {
+		return this._einwilligungen;
 	}
 
 
@@ -175,6 +184,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		this._stammdaten.reset();
 		this._schulbesuchsdaten.reset();
 		this._lernabschnitte.reset();
+		this._einwilligungen.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._klassen.reset();
@@ -300,6 +310,27 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 	public async unloadLernabschnitte(): Promise<void> {
 		this._lernabschnitte.deactivate();
 		this.commit();
+	}
+
+	public async loadEinwilligungen(): Promise<void> {
+		await this.loadDetails(this._einwilligungen);
+	}
+
+	public async unloadEinwilligungen(): Promise<void> {
+		this._einwilligungen.deactivate();
+	}
+
+	/**
+	 * Lädt die Detail-States des Rahmens zu dem ausgewählten Schüler und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis der Rahmen deaktiviert wird. Ohne geladene Stammdaten geschieht nichts.
+	 *
+	 * @param details   der Rahmen der Detail-States
+	 */
+	private async loadDetails(details: GenericDetailHostStateImpl<SchuelerListeEintrag>): Promise<void> {
+		if (!this.stammdaten.hasDaten) {
+			return;
+		}
+		await details.activate(this.selected.id);
 	}
 }
 
