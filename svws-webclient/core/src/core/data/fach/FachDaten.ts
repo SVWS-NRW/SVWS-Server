@@ -29,9 +29,9 @@ export class FachDaten extends JavaObject {
 	public aufgabenfeld: string | null = null;
 
 	/**
-	 * Die Sprache in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt.
+	 * Die ID der bilingualen Sprache, in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt.
 	 */
-	public bilingualeSprache: string | null = null;
+	public idBilingualeSprache: number | null = null;
 
 	/**
 	 * Gibt an, ob das Fach auf einem Zeugnis erscheinen soll.
@@ -145,7 +145,7 @@ export class FachDaten extends JavaObject {
 			throw new Error('invalid json format, missing attribute bezeichnung');
 		result.bezeichnung = obj.bezeichnung;
 		result.aufgabenfeld = (obj.aufgabenfeld === undefined) ? null : obj.aufgabenfeld === null ? null : obj.aufgabenfeld;
-		result.bilingualeSprache = (obj.bilingualeSprache === undefined) ? null : obj.bilingualeSprache === null ? null : obj.bilingualeSprache;
+		result.idBilingualeSprache = (obj.idBilingualeSprache === undefined) ? null : obj.idBilingualeSprache === null ? null : obj.idBilingualeSprache;
 		if (obj.aufZeugnis === undefined)
 			throw new Error('invalid json format, missing attribute aufZeugnis');
 		result.aufZeugnis = obj.aufZeugnis;
@@ -198,7 +198,7 @@ export class FachDaten extends JavaObject {
 		result += '"kuerzelStatistik" : ' + JSON.stringify(obj.kuerzelStatistik) + ',';
 		result += '"bezeichnung" : ' + JSON.stringify(obj.bezeichnung) + ',';
 		result += '"aufgabenfeld" : ' + ((obj.aufgabenfeld === null) ? 'null' : JSON.stringify(obj.aufgabenfeld)) + ',';
-		result += '"bilingualeSprache" : ' + ((obj.bilingualeSprache === null) ? 'null' : JSON.stringify(obj.bilingualeSprache)) + ',';
+		result += '"idBilingualeSprache" : ' + ((obj.idBilingualeSprache === null) ? 'null' : obj.idBilingualeSprache.toString()) + ',';
 		result += '"aufZeugnis" : ' + obj.aufZeugnis.toString() + ',';
 		result += '"bezeichnungZeugnis" : ' + ((obj.bezeichnungZeugnis === null) ? 'null' : JSON.stringify(obj.bezeichnungZeugnis)) + ',';
 		result += '"bezeichnungUeberweisungszeugnis" : ' + ((obj.bezeichnungUeberweisungszeugnis === null) ? 'null' : JSON.stringify(obj.bezeichnungUeberweisungszeugnis)) + ',';
@@ -237,8 +237,8 @@ export class FachDaten extends JavaObject {
 		if (obj.aufgabenfeld !== undefined) {
 			result += '"aufgabenfeld" : ' + ((obj.aufgabenfeld === null) ? 'null' : JSON.stringify(obj.aufgabenfeld)) + ',';
 		}
-		if (obj.bilingualeSprache !== undefined) {
-			result += '"bilingualeSprache" : ' + ((obj.bilingualeSprache === null) ? 'null' : JSON.stringify(obj.bilingualeSprache)) + ',';
+		if (obj.idBilingualeSprache !== undefined) {
+			result += '"idBilingualeSprache" : ' + ((obj.idBilingualeSprache === null) ? 'null' : obj.idBilingualeSprache.toString()) + ',';
 		}
 		if (obj.aufZeugnis !== undefined) {
 			result += '"aufZeugnis" : ' + obj.aufZeugnis.toString() + ',';

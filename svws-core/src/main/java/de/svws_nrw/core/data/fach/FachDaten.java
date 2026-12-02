@@ -34,9 +34,10 @@ public class FachDaten {
 	@Schema(description = "Das Aufgabenfeld am Berufskolleg, zu welchem das Fach gehört.", example = "Aufgabenfeld I")
 	public String aufgabenfeld;
 
-	/** Die Sprache in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt. */
-	@Schema(description = "Die Sprache in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt.", example = "Englisch")
-	public String bilingualeSprache;
+	/** Die ID der bilingualen Sprache, in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt. */
+	@Schema(description = "die ID der bilingualen Sprache, in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt",
+			example = "1001")
+	public Long idBilingualeSprache;
 
 	/** Gibt an, ob das Fach auf einem Zeugnis erscheinen soll. */
 	@Schema(description = "Gibt an, ob das Fach auf einem Zeugnis erscheinen soll.", example = "true")

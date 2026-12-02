@@ -27,6 +27,7 @@ import de.svws_nrw.asd.export.data.KlassenStatistikExport;
 import de.svws_nrw.asd.export.data.StatistikExport;
 import de.svws_nrw.asd.export.data.UnterrichtsverteilungStatistikExport;
 import de.svws_nrw.asd.types.Geschlecht;
+import de.svws_nrw.asd.types.fach.BilingualeSprache;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
@@ -306,21 +307,27 @@ public class AggregationUvdStatistikExport {
 	}
 
 	/**
-	 * @param fachId
-	 * @return BilingualeSprache
+	 * Gibt den Schlüssel der bilingualen Sachfachsprache des Fachs mit der übergebenen ID für den Statistik-Export zurück.
+	 * Bei Schulformen ohne bilingualen Unterricht, bei unbekannten Fächern und bei Fächern ohne bilinguale Sachfachsprache
+	 * wird ein leerer String zurückgegeben.
+	 *
+	 * @param fachId   die ID des Fachs
+	 *
+	 * @return der Schlüssel der bilingualen Sachfachsprache oder ein leerer String
 	 */
-	public String ermittelnBilingualeSprache(final long fachId) {
+	public String getBilingualeSprache(final long fachId) {
 
 		if ((Schulform.H == schulform) || (Schulform.V == schulform) || (Schulform.S == schulform) || (Schulform.FW == schulform)) {
 			return "";
 		}
 
 		final FachStatistikGesamt fach = fachIdMap.get(fachId);
-		if ((fach != null) && (fach.bilingualeSprache != null)) {
-			return fach.bilingualeSprache.equals("D") ? "" : fach.bilingualeSprache;
+		if ((fach == null) || (fach.idBilingualeSprache == null)) {
+			return "";
 		}
 
-		return "";
+		final String schluessel = BilingualeSprache.data().getSchluesselByIDOrNull(fach.idBilingualeSprache);
+		return (schluessel == null) ? "" : schluessel;
 	}
 
 	/**
@@ -615,7 +622,7 @@ public class AggregationUvdStatistikExport {
 			uvdExport.parallelitaet2 = entry.getKey().substring(3, 4);
 			uvdExport.kuerzel = entry.getKey().substring(4, 4 + LAENGE_LEHK);
 			uvdExport.fach = entry.getKey().substring(4 + LAENGE_LEHK, 4 + LAENGE_LEHK + LAENGE_FACH);
-			uvdExport.bilingualSprache = ermittelnBilingualeSprache(firstItem.fachID);
+			uvdExport.bilingualSprache = getBilingualeSprache(firstItem.fachID);
 		}
 	}
 
@@ -655,7 +662,7 @@ public class AggregationUvdStatistikExport {
 				uvdExportStammsatz.wochenstunden = 0;
 				uvdExportStammsatz.kuerzel = "";
 			}
-			uvdExportStammsatz.bilingualSprache = ermittelnBilingualeSprache(firstStammItem.fachID);
+			uvdExportStammsatz.bilingualSprache = getBilingualeSprache(firstStammItem.fachID);
 			uvdExportStammsatz.fremdschueler = schuelerVonAndererSchuleProKursId.get(kursMap.getKey()) != null;
 			uvdExportStammsatz.schuelerInsgesamt = stammEntry.getValue().size();
 

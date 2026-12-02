@@ -7,6 +7,7 @@ import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.service.schule.SchuljahresabschnittService;
+import de.svws_nrw.service.utils.BilingualeSpracheUtils;
 import jakarta.validation.constraints.NotNull;
 
 /**
@@ -37,16 +38,15 @@ public final class FachStatistikService {
 		this.fachRepository = fachRepository;
 	}
 
-
-	private static FachStatistikGesamt map(final DTOFach dto) {
+	private static FachStatistikGesamt map(final DTOFach dto, final int schuljahr) {
 		final var daten = new FachStatistikGesamt();
 		daten.id = dto.ID;
 		daten.kuerzel = dto.Kuerzel;
 		daten.kuerzelStatistik = dto.StatistikKuerzel; // TODO auf ID statt kuerzel, dafür wird später schuljahr benötigt
-		daten.bilingualeSprache = dto.Unterrichtssprache;
+		daten.idBilingualeSprache = BilingualeSpracheUtils.mapSchluesselToId(dto.schluesselBilingualeSprache, schuljahr);
+
 		return daten;
 	}
-
 
 	/**
 	 * Gibt die Liste zu allen statistik-Relevanten Daten der Fächer zurück.
@@ -54,7 +54,12 @@ public final class FachStatistikService {
 	 * @return die Liste zu allen statistik-Relevanten Daten der Fächer
 	 */
 	public @NotNull List<FachStatistikGesamt> getList() {
-		return fachRepository.getAll().stream().map(FachStatistikService::map).toList();
+		final var idSchuljahresabschnitt = eigeneSchuleRepository.getIdSchuljahresabschnitt();
+		final var schuljahr = schuljahresabschnitteService.getById(idSchuljahresabschnitt).schuljahr;
+
+		return fachRepository.getAll().stream()
+				.map(f -> map(f, schuljahr))
+				.toList();
 	}
 
 }

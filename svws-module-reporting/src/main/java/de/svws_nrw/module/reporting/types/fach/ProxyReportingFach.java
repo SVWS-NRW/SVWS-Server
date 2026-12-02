@@ -8,6 +8,9 @@ import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
  */
 public class ProxyReportingFach extends ReportingFach {
 
+	/** Der Schlüssel der Unterrichtssprache Deutsch, d. h. kein bilingualer Sachfachunterricht */
+	private static final String SCHLUESSEL_DEUTSCH = "D";
+
 	/**
 	 * Erstellt ein neues Proxy-Reporting-Objekt für {@link ReportingFach}.
 	 *
@@ -20,8 +23,8 @@ public class ProxyReportingFach extends ReportingFach {
 				ersetzeNullBlankTrim(fach.Bezeichnung),
 				ersetzeNullBlankTrim(fach.BezeichnungUeberweisungsZeugnis),
 				ersetzeNullBlankTrim(fach.BezeichnungZeugnis),
-				((fach.Unterrichtssprache != null) && (!(fach.Unterrichtssprache.isEmpty())) && (!"D".equals(fach.Unterrichtssprache)))
-						? fach.Unterrichtssprache.substring(0, 1) : "",
+				((fach.schluesselBilingualeSprache != null) && (!(fach.schluesselBilingualeSprache.isEmpty())) && (!SCHLUESSEL_DEUTSCH.equals(fach.schluesselBilingualeSprache)))
+						? fach.schluesselBilingualeSprache.substring(0, 1) : "",
 				null,
 				fach.AbgeschlFaecherHolen,
 				fach.ID,

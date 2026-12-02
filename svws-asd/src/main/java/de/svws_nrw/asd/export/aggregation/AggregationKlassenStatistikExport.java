@@ -31,6 +31,7 @@ import de.svws_nrw.asd.export.data.KlassenWohnorteStatistikExport;
 import de.svws_nrw.asd.export.data.KlassenZuwanderungsgeschichteStatistikExport;
 import de.svws_nrw.asd.export.data.StatistikExport;
 import de.svws_nrw.asd.types.Geschlecht;
+import de.svws_nrw.asd.types.fach.BilingualeSprache;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.klassen.Klassenart;
@@ -204,17 +205,27 @@ public class AggregationKlassenStatistikExport {
 
 
 	/**
-	 * @param fachId
-	 * @return BilingualeSprache
+	 * Gibt den Schlüssel der bilingualen Sachfachsprache des Fachs mit der übergebenen ID für den Statistik-Export zurück.
+	 * Bei Schulformen ohne bilingualen Unterricht, bei unbekannten Fächern und bei Fächern ohne bilinguale Sachfachsprache
+	 * wird ein leerer String zurückgegeben.
+	 *
+	 * @param fachId   die ID des Fachs
+	 *
+	 * @return der Schlüssel der bilingualen Sachfachsprache oder ein leerer String
 	 */
-	public String ermittelnBilingualeSprache(final long fachId) {
+	public String getBilingualeSprache(final long fachId) {
 
 		if ((Schulform.H == schulform) || (Schulform.V == schulform) || (Schulform.S == schulform) || (Schulform.FW == schulform)) {
 			return "";
 		}
 
-		return fachIdMap.get(fachId).bilingualeSprache.equals("D") ? ""
-				: fachIdMap.get(fachId).bilingualeSprache;
+		final FachStatistikGesamt fach = fachIdMap.get(fachId);
+		if ((fach == null) || (fach.idBilingualeSprache == null)) {
+			return "";
+		}
+
+		final String schluessel = BilingualeSprache.data().getSchluesselByIDOrNull(fach.idBilingualeSprache);
+		return (schluessel == null) ? "" : schluessel;
 	}
 
 	/**

@@ -266,12 +266,12 @@ public final class EnmV2GetService {
 		// Unterscheidung zwischen den beiden Lerngruppen-Typen und füge die Lerngruppe hinzu...
 		if (leistung.Kurs_ID == null) {  // es ist eine Klasse
 			kontext.manager.addLerngruppe(strLerngruppenID, enmKlasse.id, leistung.Fach_ID, null, fach.Kuerzel, kursartAllg,
-					fach.Unterrichtssprache, (leistung.Wochenstunden == null) ? 0 : leistung.Wochenstunden);
+					fach.schluesselBilingualeSprache, (leistung.Wochenstunden == null) ? 0 : leistung.Wochenstunden);
 		} else {  // es ist ein Kurs
 			final var tmpKursartEintrag = (kursart == null) ? null : kursart.daten(kontext.getSchuljahr());
 			kontext.manager.addLerngruppe(strLerngruppenID, leistung.Kurs_ID, leistung.Fach_ID,
 					(tmpKursartEintrag == null) ? -1 : Integer.parseInt(tmpKursartEintrag.nummer), kurs.KurzBez, kursartAllg,
-					fach.Unterrichtssprache, (kurs.WochenStd == null) ? 0 : kurs.WochenStd);
+					fach.schluesselBilingualeSprache, (kurs.WochenStd == null) ? 0 : kurs.WochenStd);
 		}
 		lerngruppe = kontext.manager.getLerngruppe(strLerngruppenID);
 		lerngruppe.idsLehrer.add(leistung.Fachlehrer_ID);

@@ -36,7 +36,7 @@ export class FachModelProxy extends ModelProxy<FachDaten> {
 			'aufZeugnis', 'istSichtbar', 'istOberstufenFach',
 			'istPruefungsordnungsRelevant', 'istMoeglichAlsNeueFremdspracheInSekII', 'istFremdsprache',
 			'istNachpruefungErlaubt', 'istSchriftlichZK', 'holeAusAltenLernabschnitten',
-			'kuerzelStatistik', 'bilingualeSprache', 'aufgabenfeld'];
+			'kuerzelStatistik', 'idBilingualeSprache', 'aufgabenfeld'];
 		super({ data, patch, listOfAutopatchProps });
 		this.schuljahr = schuljahr;
 
@@ -63,8 +63,8 @@ export class FachModelProxy extends ModelProxy<FachDaten> {
 	});
 
 	selectedSachfachsprache = computed<BilingualeSpracheKatalogEintrag | null>({
-		get: () => BilingualeSprache.data().getEintragBySchuljahrUndSchluessel(this.schuljahr, this.proxy.bilingualeSprache ?? ''),
-		set: (value: BilingualeSpracheKatalogEintrag | null) => this.proxy.bilingualeSprache = value?.schluessel ?? null,
+		get: () => BilingualeSprache.data().getEintragByID(this.proxy.idBilingualeSprache),
+		set: (value: BilingualeSpracheKatalogEintrag | null) => this.proxy.idBilingualeSprache = value?.id ?? null,
 	});
 
 	selectedAufgabenfeld = computed<string | null>({

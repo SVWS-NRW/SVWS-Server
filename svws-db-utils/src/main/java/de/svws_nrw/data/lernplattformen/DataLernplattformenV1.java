@@ -342,7 +342,7 @@ public class DataLernplattformenV1 {
 			lernplattformLerngruppe.idKursart = null;
 			lernplattformLerngruppe.bezeichnung = fachDto.Kuerzel;
 			lernplattformLerngruppe.kursartKuerzel = kursartAllg;
-			lernplattformLerngruppe.bilingualeSprache = fachDto.Unterrichtssprache;
+			lernplattformLerngruppe.bilingualeSprache = fachDto.schluesselBilingualeSprache;
 			lernplattformLerngruppe.wochenstunden = (schuelerLeistungsdaten.Wochenstunden == null) ? null : schuelerLeistungsdaten.Wochenstunden;
 			lernplattformLerngruppe.idsLehrer.add(schuelerLeistungsdaten.Fachlehrer_ID);
 		} else {
@@ -357,7 +357,7 @@ public class DataLernplattformenV1 {
 			lernplattformLerngruppe.idKursart = (kursart == null) ? null : Integer.parseInt(kursart.daten(abschnitt.schuljahr).nummer);
 			lernplattformLerngruppe.bezeichnung = kurs.KurzBez;
 			lernplattformLerngruppe.kursartKuerzel = kursartAllg;
-			lernplattformLerngruppe.bilingualeSprache = fachDto.Unterrichtssprache;
+			lernplattformLerngruppe.bilingualeSprache = fachDto.schluesselBilingualeSprache;
 			lernplattformLerngruppe.wochenstunden = kurs.WochenStd;
 			lernplattformLerngruppe.idsLehrer.add(kurs.Lehrer_ID);
 		}

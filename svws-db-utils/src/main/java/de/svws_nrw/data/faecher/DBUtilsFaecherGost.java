@@ -37,6 +37,9 @@ import jakarta.ws.rs.core.Response.Status;
  */
 public final class DBUtilsFaecherGost {
 
+	/** Der Schlüssel der Unterrichtssprache Deutsch, d. h. kein bilingualer Sachfachunterricht */
+	private static final String SCHLUESSEL_DEUTSCH = "D";
+
 	private DBUtilsFaecherGost() {
 		throw new IllegalStateException("Instantiation of " + DBUtilsFaecherGost.class.getName() + " not allowed");
 	}
@@ -138,8 +141,8 @@ public final class DBUtilsFaecherGost {
 		eintrag.istPruefungsordnungsRelevant = fach.IstPruefungsordnungsRelevant;
 		eintrag.istFremdsprache = fach.IstFremdsprache;
 		eintrag.istFremdSpracheNeuEinsetzend = fach.IstMoeglichAlsNeueFremdspracheInSekII;
-		eintrag.biliSprache = ((fach.Unterrichtssprache != null) && (!"".equals(fach.Unterrichtssprache)) && (!"D".equals(fach.Unterrichtssprache)))
-				? fach.Unterrichtssprache.substring(0, 1) : null;
+		eintrag.biliSprache = ((fach.schluesselBilingualeSprache != null) && (!"".equals(fach.schluesselBilingualeSprache)) && (!SCHLUESSEL_DEUTSCH.equals(fach.schluesselBilingualeSprache)))
+				? fach.schluesselBilingualeSprache.substring(0, 1) : null;
 		eintrag.istMoeglichAbiLK = fach.IstMoeglichAbiLK;
 		eintrag.istMoeglichAbiGK = fach.IstMoeglichAbiGK;
 		eintrag.istMoeglichEF1 = fach.IstMoeglichEF1;
@@ -208,8 +211,8 @@ public final class DBUtilsFaecherGost {
 		}
 		eintrag.istFremdsprache = fach.IstFremdsprache;
 		eintrag.istFremdSpracheNeuEinsetzend = fach.IstMoeglichAlsNeueFremdspracheInSekII;
-		eintrag.biliSprache = ((fach.Unterrichtssprache != null) && (!"".equals(fach.Unterrichtssprache)) && (!"D".equals(fach.Unterrichtssprache)))
-				? fach.Unterrichtssprache.substring(0, 1) : null;
+		eintrag.biliSprache = ((fach.schluesselBilingualeSprache != null) && (!"".equals(fach.schluesselBilingualeSprache)) && (!SCHLUESSEL_DEUTSCH.equals(fach.schluesselBilingualeSprache)))
+				? fach.schluesselBilingualeSprache.substring(0, 1) : null;
 		if (jf != null) { // Ansonsten ist alles mit false initialisiert
 			eintrag.istMoeglichAbiLK = jf.WaehlbarAbiLK;
 			eintrag.istMoeglichAbiGK = jf.WaehlbarAbiGK;

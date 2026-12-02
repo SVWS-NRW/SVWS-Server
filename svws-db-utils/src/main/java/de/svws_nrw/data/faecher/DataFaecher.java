@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import de.svws_nrw.asd.types.fach.BilingualeSprache;
 import de.svws_nrw.asd.types.fach.Fach;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.core.adt.map.ArrayMap;
@@ -25,6 +26,7 @@ import de.svws_nrw.db.dto.current.schild.schule.DTOEigeneSchule;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.utils.BilingualeSpracheUtils;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -35,6 +37,9 @@ import org.apache.commons.lang3.Strings;
  * Diese Klasse erweitert den abstrakten {@link DataManagerRevised} für das Core-DTO {@link FachDaten}.
  */
 public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDaten> {
+
+	/** Das aktuelle Schuljahr der Schule, wird beim ersten Zugriff aus der Datenbank gelesen */
+	private Integer schuljahr;
 
 	/**
 	 * Erstellt einen neuen {@link DataManagerRevised} für das Core-DTO {@link FachDaten}.
@@ -90,7 +95,7 @@ public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDat
 		fach.bezeichnung = dto.Bezeichnung;
 		fach.kuerzelStatistik = dto.StatistikKuerzel;
 		fach.aufgabenfeld = dto.Aufgabenfeld;
-		fach.bilingualeSprache = dto.Unterrichtssprache;
+		fach.idBilingualeSprache = mapIdBilingualeSprache(dto.schluesselBilingualeSprache);
 		fach.aufZeugnis = Boolean.TRUE.equals(dto.AufZeugnis);
 		fach.bezeichnungZeugnis = dto.BezeichnungZeugnis;
 		fach.bezeichnungUeberweisungszeugnis = dto.BezeichnungUeberweisungsZeugnis;
@@ -119,8 +124,7 @@ public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDat
 			case "kuerzelStatistik" -> updateKuerzelStatistik(dto, name, value);
 			case "aufgabenfeld" -> dto.Aufgabenfeld =
 					JSONMapper.convertToString(value, true, true, Schema.tab_EigeneSchule_Faecher.col_Aufgabenfeld.datenlaenge(), name);
-			case "bilingualeSprache" -> dto.Unterrichtssprache =
-					JSONMapper.convertToString(value, true, true, Schema.tab_EigeneSchule_Faecher.col_Unterichtssprache.datenlaenge(), name);
+			case "idBilingualeSprache" -> dto.schluesselBilingualeSprache = getSchluesselByIdBilingualeSprache(JSONMapper.convertToLong(value, true, name));
 			case "aufZeugnis" -> dto.AufZeugnis = JSONMapper.convertToBoolean(value, true, name);
 			case "bezeichnungZeugnis" -> dto.BezeichnungZeugnis =
 					JSONMapper.convertToString(value, true, true, Schema.tab_EigeneSchule_Faecher.col_ZeugnisBez.datenlaenge(), name);
@@ -185,6 +189,52 @@ public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDat
 			throw new ApiOperationException(Status.BAD_REQUEST, "Ein Fach mit dem Kuerzel %s wurde nicht gefunden.".formatted(kuerzel));
 		}
 		dto.StatistikKuerzel = kuerzel;
+	}
+
+	private Long mapIdBilingualeSprache(final String schluessel) {
+		if ((schluessel == null) || schluessel.isBlank()) {
+			return null;
+		}
+
+		return BilingualeSpracheUtils.mapSchluesselToId(schluessel, getSchuljahr());
+	}
+
+	private int getSchuljahr() {
+		if (schuljahr == null) {
+			schuljahr = loadSchuljahr();
+		}
+
+		return schuljahr;
+	}
+
+	private int loadSchuljahr() {
+		final var abschnitt = loadAktuellenSchuljahresabschnitt();
+		if (abschnitt == null) {
+			throw new ApiOperationException(Status.NOT_FOUND, "Der aktuelle Schuljahresabschnitt der Schule konnte nicht bestimmt werden.");
+		}
+
+		return abschnitt.Jahr;
+	}
+
+	private DTOSchuljahresabschnitte loadAktuellenSchuljahresabschnitt() {
+		final var schule = conn.querySingle(DTOEigeneSchule.class);
+		if ((schule == null) || (schule.Schuljahresabschnitts_ID == null)) {
+			return null;
+		}
+
+		return conn.queryByKey(DTOSchuljahresabschnitte.class, schule.Schuljahresabschnitts_ID);
+	}
+
+	private static String getSchluesselByIdBilingualeSprache(final Long idBilingualeSprache) {
+		if (idBilingualeSprache == null) {
+			return null;
+		}
+
+		final var eintrag = BilingualeSprache.data().getEintragByID(idBilingualeSprache);
+		if (eintrag == null) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Keine bilinguale Sprache für die ID %d gefunden.".formatted(idBilingualeSprache));
+		}
+		return eintrag.schluessel;
 	}
 
 	private static Set<Long> mapToIds(final List<DTOFach> faecher) {

@@ -111,8 +111,8 @@ public class Tabelle_EigeneSchule_Faecher extends SchemaTabelle {
 	/** Die Definition der Tabellenspalte Unterichtssprache */
 	public final SchemaTabelleSpalte col_Unterichtssprache = add("Unterichtssprache", SchemaDatentypen.VARCHAR, false).setDatenlaenge(1)
 			.setDefault("D")
-			.setJavaName("Unterrichtssprache")
-			.setJavaComment("Einstelliges Kürzel der Unterrichtssprache (E, F, …)");
+			.setJavaName("schluesselBilingualeSprache")
+			.setJavaComment("Einstelliger Schlüssel der bilingualen Sprache des Fachs (E, F, …)");
 
 	/** Die Definition der Tabellenspalte IstSchriftlich */
 	public final SchemaTabelleSpalte col_IstSchriftlich = add("IstSchriftlich", SchemaDatentypen.VARCHAR, false).setDatenlaenge(1)

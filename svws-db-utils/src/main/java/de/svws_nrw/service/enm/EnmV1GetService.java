@@ -275,12 +275,12 @@ public final class EnmV1GetService {
 		final String kursartAllg = getKursartAllg(kursart);
 		if (leistung.Kurs_ID == null) {  // es ist eine Klasse
 			kontext.manager.addLerngruppe(strLerngruppenID, enmKlasse.id, leistung.Fach_ID, null, fach.Kuerzel, kursartAllg,
-					fach.Unterrichtssprache, (leistung.Wochenstunden == null) ? 0 : leistung.Wochenstunden);
+					fach.schluesselBilingualeSprache, (leistung.Wochenstunden == null) ? 0 : leistung.Wochenstunden);
 		} else {  // es ist ein Kurs
 			final DTOKurs kurs = kontext.getKurs(leistung.Kurs_ID);
 			kontext.manager.addLerngruppe(strLerngruppenID, leistung.Kurs_ID, leistung.Fach_ID,
 					(kursart == null) ? -1 : Integer.parseInt(kursart.daten(kontext.getSchuljahr()).nummer), kurs.KurzBez, kursartAllg,
-					fach.Unterrichtssprache, kurs.WochenStd);
+					fach.schluesselBilingualeSprache, kurs.WochenStd);
 		}
 		lerngruppe = kontext.manager.getLerngruppe(strLerngruppenID);
 		lerngruppe.lehrerID.add(leistung.Fachlehrer_ID);

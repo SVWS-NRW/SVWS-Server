@@ -50,6 +50,9 @@ import jakarta.ws.rs.core.Response.Status;
  */
 public final class DataBKGymLeistungen {
 
+	/** Der Schlüssel der Unterrichtssprache Deutsch, d. h. kein bilingualer Sachfachunterricht */
+	private static final String SCHLUESSEL_DEUTSCH = "D";
+
 	private DataBKGymLeistungen() {
 		throw new IllegalStateException("Instantiation of " + DataBKGymLeistungen.class.getName() + " not allowed");
 	}
@@ -95,8 +98,8 @@ public final class DataBKGymLeistungen {
 		eintrag.sortierung = fach.SortierungAllg;
 		eintrag.istFremdsprache = fach.IstFremdsprache;
 		eintrag.istFremdSpracheNeuEinsetzend = fach.IstMoeglichAlsNeueFremdspracheInSekII;
-		eintrag.biliSprache = ((fach.Unterrichtssprache != null) && (!"".equals(fach.Unterrichtssprache)) && (!"D".equals(fach.Unterrichtssprache)))
-				? fach.Unterrichtssprache.substring(0, 1) : null;
+		eintrag.biliSprache = ((fach.schluesselBilingualeSprache != null) && (!"".equals(fach.schluesselBilingualeSprache)) && (!SCHLUESSEL_DEUTSCH.equals(fach.schluesselBilingualeSprache)))
+				? fach.schluesselBilingualeSprache.substring(0, 1) : null;
 		return eintrag;
 	}
 

@@ -75,6 +75,9 @@ import jakarta.ws.rs.core.Response.Status;
  */
 public final class DataSchuleStammdaten extends DataManager<Long> {
 
+	/** Der Schlüssel der Unterrichtssprache Deutsch, d. h. kein bilingualer Sachfachunterricht */
+	private static final String SCHLUESSEL_DEUTSCH = "D";
+
 	/**
 	 * Erstellt einen neuen {@link DataManager} für den Core-DTO {@link SchuleStammdaten}.
 	 *
@@ -585,7 +588,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 			dto.Sichtbar = true;
 			dto.Aenderbar = true;
 			dto.Gewichtung = 1;
-			dto.Unterrichtssprache = "D";
+			dto.schluesselBilingualeSprache = SCHLUESSEL_DEUTSCH;
 			dto.IstSchriftlichZK = (fach == Fach.D) || (fach == Fach.M) || (fach == Fach.E);
 			dto.IstSchriftlichBA = false;
 			dto.AufZeugnis = true;

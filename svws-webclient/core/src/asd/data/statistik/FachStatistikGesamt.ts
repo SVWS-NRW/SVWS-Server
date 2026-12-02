@@ -19,14 +19,11 @@ export class FachStatistikGesamt extends JavaObject {
 	public kuerzelStatistik: string = "";
 
 	/**
-	 * Die Sprache in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt.
+	 * Die ID der bilingualen Sprache, in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt.
 	 */
-	public bilingualeSprache: string | null = null;
+	public idBilingualeSprache: number | null = null;
 
 
-	/**
-	 * Leerer Standardkonstruktor.
-	 */
 	public constructor() {
 		super();
 	}
@@ -53,7 +50,7 @@ export class FachStatistikGesamt extends JavaObject {
 		if (obj.kuerzelStatistik === undefined)
 			throw new Error('invalid json format, missing attribute kuerzelStatistik');
 		result.kuerzelStatistik = obj.kuerzelStatistik;
-		result.bilingualeSprache = (obj.bilingualeSprache === undefined) ? null : obj.bilingualeSprache === null ? null : obj.bilingualeSprache;
+		result.idBilingualeSprache = (obj.idBilingualeSprache === undefined) ? null : obj.idBilingualeSprache === null ? null : obj.idBilingualeSprache;
 		return result;
 	}
 
@@ -62,7 +59,7 @@ export class FachStatistikGesamt extends JavaObject {
 		result += '"id" : ' + obj.id.toString() + ',';
 		result += '"kuerzel" : ' + JSON.stringify(obj.kuerzel) + ',';
 		result += '"kuerzelStatistik" : ' + JSON.stringify(obj.kuerzelStatistik) + ',';
-		result += '"bilingualeSprache" : ' + ((obj.bilingualeSprache === null) ? 'null' : JSON.stringify(obj.bilingualeSprache)) + ',';
+		result += '"idBilingualeSprache" : ' + ((obj.idBilingualeSprache === null) ? 'null' : obj.idBilingualeSprache.toString()) + ',';
 		result = result.slice(0, -1);
 		result += '}';
 		return result;
@@ -79,8 +76,8 @@ export class FachStatistikGesamt extends JavaObject {
 		if (obj.kuerzelStatistik !== undefined) {
 			result += '"kuerzelStatistik" : ' + JSON.stringify(obj.kuerzelStatistik) + ',';
 		}
-		if (obj.bilingualeSprache !== undefined) {
-			result += '"bilingualeSprache" : ' + ((obj.bilingualeSprache === null) ? 'null' : JSON.stringify(obj.bilingualeSprache)) + ',';
+		if (obj.idBilingualeSprache !== undefined) {
+			result += '"idBilingualeSprache" : ' + ((obj.idBilingualeSprache === null) ? 'null' : obj.idBilingualeSprache.toString()) + ',';
 		}
 		result = result.slice(0, -1);
 		result += '}';

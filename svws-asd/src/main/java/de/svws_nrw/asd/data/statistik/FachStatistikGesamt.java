@@ -26,16 +26,9 @@ public class FachStatistikGesamt {
 	@Schema(description = "das Statistik-Kürzel des Fachs.", example = "M")
 	public @NotNull String kuerzelStatistik = "";
 
-	/** Die Sprache in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt. */
-	@Schema(description = "Die Sprache in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt.", example = "Englisch")
-	public String bilingualeSprache;
-
-
-	/**
-	 * Leerer Standardkonstruktor.
-	 */
-	public FachStatistikGesamt() {
-		// leer
-	}
+	/** Die ID der bilingualen Sprache, in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt. */
+	@Schema(description = "die ID der bilingualen Sprache, in der das Fach unterrichtet wird, sofern es sich um ein bilinguales Sachfach handelt",
+			example = "1001")
+	public Long idBilingualeSprache;
 
 }

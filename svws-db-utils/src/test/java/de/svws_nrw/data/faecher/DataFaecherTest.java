@@ -12,6 +12,8 @@ import de.svws_nrw.core.data.fach.FachDaten;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOFoerderschwerpunkt;
+import de.svws_nrw.db.dto.current.schild.schule.DTOEigeneSchule;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.utils.ApiOperationException;
 import jakarta.persistence.TypedQuery;
 import jakarta.ws.rs.core.Response;
@@ -42,7 +44,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -52,6 +56,14 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DataFaecherTest {
 
+
+	private static final int SCHULJAHR = 2025;
+
+	private static final long ID_SCHULJAHRESABSCHNITT = 14L;
+
+	private static final long ID_ENGLISCH_AB_2023 = 1001L;
+
+	private static final long ID_FRANZOESISCH_AB_2023 = 2001L;
 
 	@Mock
 	private DBEntityManager conn;
@@ -97,7 +109,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("setAttributesNotPatchable: id")
 	void setAttributesNotPatchableId() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("id", "test")))
@@ -109,7 +122,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("setAttributesNotPatchable: referenziertInAnderenTabellen")
 	void setAttributesNotPatchableReferenziertInAnderenTabellen() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("referenziertInAnderenTabellen", "test")))
@@ -208,12 +222,13 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("map")
 	void map() {
+		mockSchuljahr();
 		final var dto = new DTOFach(1L, true);
 		dto.Kuerzel = "kuerzel";
 		dto.Bezeichnung = "bezeichnung";
 		dto.StatistikKuerzel = "staKue";
 		dto.Aufgabenfeld = "aufgabenfeld";
-		dto.Unterrichtssprache = "chinesisch";
+		dto.schluesselBilingualeSprache = "E";
 		dto.AufZeugnis = true;
 		dto.BezeichnungZeugnis = "bezZeugnis";
 		dto.BezeichnungUeberweisungsZeugnis = "bezUeberweisung";
@@ -239,7 +254,7 @@ class DataFaecherTest {
 				.hasFieldOrPropertyWithValue("bezeichnung", dto.Bezeichnung)
 				.hasFieldOrPropertyWithValue("kuerzelStatistik", dto.StatistikKuerzel)
 				.hasFieldOrPropertyWithValue("aufgabenfeld", dto.Aufgabenfeld)
-				.hasFieldOrPropertyWithValue("bilingualeSprache", dto.Unterrichtssprache)
+				.hasFieldOrPropertyWithValue("idBilingualeSprache", ID_ENGLISCH_AB_2023)
 				.hasFieldOrPropertyWithValue("aufZeugnis", true)
 				.hasFieldOrPropertyWithValue("bezeichnungZeugnis", dto.BezeichnungZeugnis)
 				.hasFieldOrPropertyWithValue("bezeichnungUeberweisungszeugnis", dto.BezeichnungUeberweisungsZeugnis)
@@ -305,8 +320,10 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("mapAttribute | idWrong")
 	void mapAttributeIdIsWrong() {
+		final var dtoFach = mock(DTOFach.class);
+
 		assertThatException()
-				.isThrownBy(() -> this.data.mapAttribute(mock(DTOFach.class), "id", 2L, null))
+				.isThrownBy(() -> this.data.mapAttribute(dtoFach, "id", 2L, null))
 				.isInstanceOf(ApiOperationException.class)
 				.withMessage("Die ID 2 des Patches ist null oder stimmt nicht mit der ID 0 in der Datenbank überein.")
 				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
@@ -326,7 +343,6 @@ class DataFaecherTest {
 				arguments("bezeichnung", "Attribut bezeichnung: Die Länge des Strings ist auf 255 Zeichen limitiert."),
 				arguments("kuerzelStatistik", "Attribut kuerzelStatistik: Die Länge des Strings ist auf 2 Zeichen limitiert."),
 				arguments("aufgabenfeld", "Attribut aufgabenfeld: Die Länge des Strings ist auf 2 Zeichen limitiert."),
-				arguments("bilingualeSprache", "Attribut bilingualeSprache: Die Länge des Strings ist auf 1 Zeichen limitiert."),
 				arguments("bezeichnungZeugnis", "Attribut bezeichnungZeugnis: Die Länge des Strings ist auf 255 Zeichen limitiert."),
 				arguments("bezeichnungUeberweisungszeugnis", "Attribut bezeichnungUeberweisungszeugnis: Die Länge des Strings ist auf 255 Zeichen limitiert.")
 		);
@@ -336,7 +352,8 @@ class DataFaecherTest {
 	@MethodSource("patchStringAttributesTooManyCharacters")
 	@DisplayName("patch | String Attributes Too Long")
 	void patchAttributeTooLong(final String attributeName, final String expectedMessage) {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> data.patch(1L, Map.of(attributeName, RandomStringUtils.insecure().nextAscii(256))))
@@ -348,7 +365,6 @@ class DataFaecherTest {
 	private static Stream<Arguments> patchStringAttributes() {
 		return Stream.of(
 				arguments("aufgabenfeld"),
-				arguments("bilingualeSprache"),
 				arguments("bezeichnungZeugnis"),
 				arguments("bezeichnungUeberweisungszeugnis"),
 				arguments("unknown")
@@ -368,7 +384,6 @@ class DataFaecherTest {
 
 		switch (attributeName) {
 			case "aufgabenfeld" -> assertThat(dto.Aufgabenfeld).isEqualTo(newValue);
-			case "bilingualeSprache" -> assertThat(dto.Unterrichtssprache).isEqualTo(newValue);
 			case "bezeichnungZeugnis" -> assertThat(dto.BezeichnungZeugnis).isEqualTo(newValue);
 			case "bezeichnungUeberweisungszeugnis" -> assertThat(dto.BezeichnungUeberweisungsZeugnis).isEqualTo(newValue);
 			default -> assertThat(throwable)
@@ -456,7 +471,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | sortierung is null")
 	void patchSortierungIsNull() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var map = new HashMap<String, Object>();
 		map.put("sortierung", null);
 
@@ -480,10 +496,127 @@ class DataFaecherTest {
 		assertThat(dto.SortierungAllg).isEqualTo(345);
 	}
 
+	@ParameterizedTest
+	@NullSource
+	@ValueSource(strings = { "", " " })
+	@DisplayName("map | idBilingualeSprache ist null ohne Schlüssel, das Schuljahr wird dann nicht gelesen")
+	void mapIdBilingualeSpracheOhneSchluessel(final String schluessel) {
+		final var dto = new DTOFach(1L, true);
+		dto.schluesselBilingualeSprache = schluessel;
+
+		final var result = this.data.map(dto);
+
+		assertThat(result.idBilingualeSprache).isNull();
+		verifyNoInteractions(this.conn);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "D", "X" })
+	@DisplayName("map | idBilingualeSprache ist null, wenn der Schlüssel keinem Katalogeintrag zugeordnet werden kann")
+	void mapIdBilingualeSpracheOhneKatalogeintrag(final String schluessel) {
+		mockSchuljahr();
+		final var dto = new DTOFach(1L, true);
+		dto.schluesselBilingualeSprache = schluessel;
+
+		final var result = this.data.map(dto);
+
+		assertThat(result.idBilingualeSprache).isNull();
+	}
+
+	@Test
+	@DisplayName("map | Das Schuljahr wird nur einmal aus der Datenbank gelesen")
+	void mapLiestSchuljahrNurEinmal() {
+		mockSchuljahr();
+		final var dto1 = new DTOFach(1L, true);
+		dto1.schluesselBilingualeSprache = "E";
+		final var dto2 = new DTOFach(2L, true);
+		dto2.schluesselBilingualeSprache = "F";
+
+		final var result1 = this.data.map(dto1);
+		final var result2 = this.data.map(dto2);
+
+		assertThat(List.of(result1.idBilingualeSprache, result2.idBilingualeSprache)).containsExactly(ID_ENGLISCH_AB_2023, ID_FRANZOESISCH_AB_2023);
+		verify(this.conn, times(1)).querySingle(DTOEigeneSchule.class);
+	}
+
+	@Test
+	@DisplayName("map | Ohne aktuellen Schuljahresabschnitt wird eine Exception geworfen")
+	void mapOhneSchuljahresabschnitt() {
+		when(this.conn.querySingle(DTOEigeneSchule.class)).thenReturn(null);
+		final var dto = new DTOFach(1L, true);
+		dto.schluesselBilingualeSprache = "E";
+
+		assertThatException()
+				.isThrownBy(() -> this.data.map(dto))
+				.isInstanceOf(ApiOperationException.class)
+				.withMessage("Der aktuelle Schuljahresabschnitt der Schule konnte nicht bestimmt werden.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.NOT_FOUND);
+	}
+
+	@Test
+	@DisplayName("patch | idBilingualeSprache speichert den Schlüssel der bilingualen Sprache")
+	void patchIdBilingualeSprache() throws ApiOperationException {
+		mockSchuljahr();
+		final var dto = new DTOFach(1L, true);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dto);
+		when(this.conn.transactionPersist(any())).thenReturn(true);
+
+		this.data.patch(1L, Map.of("idBilingualeSprache", ID_ENGLISCH_AB_2023));
+
+		assertThat(dto.schluesselBilingualeSprache).isEqualTo("E");
+	}
+
+	@Test
+	@DisplayName("patch | idBilingualeSprache null leert den Schlüssel der bilingualen Sprache")
+	void patchIdBilingualeSpracheNull() throws ApiOperationException {
+		final var dto = new DTOFach(1L, true);
+		dto.schluesselBilingualeSprache = "E";
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dto);
+		when(this.conn.transactionPersist(any())).thenReturn(true);
+		final var map = new HashMap<String, Object>();
+		map.put("idBilingualeSprache", null);
+
+		this.data.patch(1L, map);
+
+		assertThat(dto.schluesselBilingualeSprache).isNull();
+	}
+
+	@Test
+	@DisplayName("patch | idBilingualeSprache unbekannt")
+	void patchIdBilingualeSpracheUnbekannt() {
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
+		final var map = Map.<String, Object>of("idBilingualeSprache", 4711L);
+
+		assertThatException()
+				.isThrownBy(() -> this.data.patch(1L, map))
+				.isInstanceOf(ApiOperationException.class)
+				.withMessage("Keine bilinguale Sprache für die ID 4711 gefunden.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("add | idBilingualeSprache unbekannt: Fehlermeldung und keine Speicherung")
+	void addIdBilingualeSpracheUnbekannt() {
+		final var map = Map.<String, Object>of(
+				"kuerzel", "BI-E",
+				"kuerzelStatistik", "BI",
+				"bezeichnung", "Biologie bilingual",
+				"idBilingualeSprache", 4711L);
+
+		assertThatException()
+				.isThrownBy(() -> this.data.add(map))
+				.isInstanceOf(ApiOperationException.class)
+				.withMessage("Keine bilinguale Sprache für die ID 4711 gefunden.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+		verify(this.conn, never()).transactionPersist(any());
+	}
+
 	@Test
 	@DisplayName("patch | unknown argument")
 	void patchUnknownArgument() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("unknown", "unknown")))
@@ -564,7 +697,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | kuerzel Null")
 	void patchKuerzelIsNull() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var map = new HashMap<String, Object>();
 		map.put("kuerzel", null);
 
@@ -578,7 +712,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | kuerzel empty")
 	void patchKuerzelIsEmpty() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("kuerzel", "")))
@@ -590,7 +725,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | wrong type")
 	void patchKuerzelWrongType() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("kuerzel", 21)))
@@ -629,7 +765,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | kuerzel already used")
 	void patchKuerzelAlreadyUsed() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var dto = new DTOFach(2L, true);
 		dto.Kuerzel = "test";
 		when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
@@ -644,7 +781,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | kuerzel already used different case")
 	void patchKuerzelAlreadyUsedWithDifferentCase() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var dto = new DTOFach(2L, true);
 		dto.Kuerzel = "TEST";
 		when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
@@ -699,7 +837,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | bezeichnung Null")
 	void patchBezeichnungIsNull() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var map = new HashMap<String, Object>();
 		map.put("bezeichnung", null);
 
@@ -713,7 +852,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | bezeichnung empty")
 	void patchBezeichnungIsEmpty() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("bezeichnung", "")))
@@ -725,7 +865,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | wrong type")
 	void patchBezeichnungWrongType() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("bezeichnung", 21)))
@@ -764,7 +905,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | bezeichnung already used")
 	void patchBezeichnungAlreadyUsed() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var dto = new DTOFach(2L, true);
 		dto.Bezeichnung = "test";
 		when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
@@ -779,7 +921,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | bezeichnung already used different case")
 	void patchBezeichnungAlreadyUsedWithDifferentCase() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var dto = new DTOFach(2L, true);
 		dto.Bezeichnung = "TEST";
 		when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
@@ -849,7 +992,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | kuerzelStatistik Null")
 	void patchKuerzelStatistikIsNull() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 		final var map = new HashMap<String, Object>();
 		map.put("kuerzelStatistik", null);
 
@@ -863,7 +1007,8 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | kuerzelStatistik empty")
 	void patchKuerzelStatistikIsEmpty() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("kuerzelStatistik", "")))
@@ -875,13 +1020,22 @@ class DataFaecherTest {
 	@Test
 	@DisplayName("patch | wrong type")
 	void patchKuerzelStatistikWrongType() {
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(mock(DTOFach.class));
+		final var dtoFach = mock(DTOFach.class);
+		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
 
 		assertThatException()
 				.isThrownBy(() -> this.data.patch(1L, Map.of("kuerzelStatistik", 21)))
 				.isInstanceOf(ApiOperationException.class)
 				.withMessage("Attribut kuerzelStatistik: Es wurde ein String erwartet, aber keiner übergeben.")
 				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+	}
+
+	private void mockSchuljahr() {
+		final var schule = mock(DTOEigeneSchule.class);
+		schule.Schuljahresabschnitts_ID = ID_SCHULJAHRESABSCHNITT;
+		final var abschnitt = new DTOSchuljahresabschnitte(ID_SCHULJAHRESABSCHNITT, SCHULJAHR, 1);
+		when(this.conn.querySingle(DTOEigeneSchule.class)).thenReturn(schule);
+		when(this.conn.queryByKey(DTOSchuljahresabschnitte.class, ID_SCHULJAHRESABSCHNITT)).thenReturn(abschnitt);
 	}
 
 }

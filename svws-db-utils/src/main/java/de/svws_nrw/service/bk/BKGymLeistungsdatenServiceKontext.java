@@ -49,6 +49,9 @@ import jakarta.validation.constraints.NotNull;
  */
 public final class BKGymLeistungsdatenServiceKontext {
 
+	/** Der Schlüssel der Unterrichtssprache Deutsch, d. h. kein bilingualer Sachfachunterricht */
+	private static final String SCHLUESSEL_DEUTSCH = "D";
+
 	/** Das Repository für den Zugriff auf die Schuldaten */
 	private final EigeneSchuleRepository eigeneSchuleRepository;
 
@@ -380,8 +383,8 @@ public final class BKGymLeistungsdatenServiceKontext {
 		fach.fach.sortierung = dtoFach.SortierungAllg;
 		fach.fach.istFremdsprache = Boolean.TRUE.equals(dtoFach.IstFremdsprache);
 		fach.fach.istFremdSpracheNeuEinsetzend = Boolean.TRUE.equals(dtoFach.IstMoeglichAlsNeueFremdspracheInSekII);
-		final var sprache = dtoFach.Unterrichtssprache;
-		fach.fach.biliSprache = (StringUtils.isNotBlank(sprache) && !"D".equals(sprache)) ? sprache.substring(0, 1) : null;
+		final var sprache = dtoFach.schluesselBilingualeSprache;
+		fach.fach.biliSprache = (StringUtils.isNotBlank(sprache) && !SCHLUESSEL_DEUTSCH.equals(sprache)) ? sprache.substring(0, 1) : null;
 	}
 
 	/**
@@ -433,7 +436,7 @@ public final class BKGymLeistungsdatenServiceKontext {
 				belegung.notenKuerzel = leistungsdaten.NotenKrz;
 				belegung.kursartKuerzel = kursart.kuerzel;
 				belegung.istSchriftlich = BKGymUtils.istSchriftlich(kursart, leistungsdaten.Kursart, halbjahr);
-				belegung.bilingualeSprache = BKGymUtils.getBilingualeSprache(dtoFach.Unterrichtssprache);
+				belegung.bilingualeSprache = BKGymUtils.getBilingualeSprache(dtoFach.schluesselBilingualeSprache);
 				belegung.wochenstunden = getIntOrZeroOnNull(leistungsdaten.Wochenstunden);
 				belegung.fehlstundenGesamt = getIntOrZeroOnNull(leistungsdaten.FehlStd);
 				belegung.fehlstundenUnentschuldigt = getIntOrZeroOnNull(leistungsdaten.uFehlStd);
