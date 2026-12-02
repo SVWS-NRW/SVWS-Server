@@ -14983,7 +14983,7 @@ export class ApiServer extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuelerFoerderempfehlung
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.
-	 *   Code 404: Keine Förderempfehlung mit der angegebenen GU_ID gefunden
+	 *   Code 404: Keine Förderempfehlung mit der angegebenen GUID gefunden
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {string} guid - der Pfad-Parameter guid
@@ -15006,52 +15006,61 @@ export class ApiServer extends BaseApi {
 	 * Passt die Förderempfehlung mit der angegebenen GUID an. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Förderempfehlungen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
-	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
+	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuelerFoerderempfehlung
+	 *   Code 400: Der Patch ist fehlerhaft aufgebaut oder der Lehrer existiert nicht.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen zu ändern.
 	 *   Code 404: Keine Förderempfehlung mit der angegebenen GUID gefunden
-	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<SchuelerFoerderempfehlung>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {string} guid - der Pfad-Parameter guid
+	 *
+	 * @returns Der Patch wurde erfolgreich integriert.
 	 */
-	public async patchFoerderempfehlung(data: Partial<SchuelerFoerderempfehlung>, schema: string, guid: string): Promise<void> {
+	public async patchFoerderempfehlung(data: Partial<SchuelerFoerderempfehlung>, schema: string, guid: string): Promise<SchuelerFoerderempfehlung> {
 		const path = "/db/{schema}/schueler/foerderempfehlung/{guid}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{guid\s*(:[^{}]+({[^{}]+})*)?}/g, guid);
 		const body: string = SchuelerFoerderempfehlung.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return SchuelerFoerderempfehlung.transpilerFromJSON(text);
 	}
 
 
 	/**
-	 * Implementierung der DELETE-Methode deleteFoerderempfehlung für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/foerderempfehlung/{guid}
+	 * Implementierung der DELETE-Methode deleteFoerderempfehlungen für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/foerderempfehlung/delete/multiple
 	 *
-	 * Entfernt eine Förderempfehlung. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen von Förderempfehlungen hat.
+	 * Entfernt mehrere Förderempfehlungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen von Förderempfehlungen hat.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Die Förderempfehlung wurde erfolgreich entfernt.
+	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: SchuelerFoerderempfehlung
+	 *     - Rückgabe-Typ: List<StringIdOperationResponse>
+	 *   Code 400: Die Liste der GUIDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen zu entfernen.
-	 *   Code 404: Die Förderempfehlung ist nicht vorhanden
-	 *   Code 409: Die übergebenen Daten sind fehlerhaft
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
+	 * @param {List<string>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
-	 * @param {string} guid - der Pfad-Parameter guid
 	 *
-	 * @returns Die Förderempfehlung wurde erfolgreich entfernt.
+	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteFoerderempfehlung(schema: string, guid: string): Promise<SchuelerFoerderempfehlung> {
-		const path = "/db/{schema}/schueler/foerderempfehlung/{guid}"
-			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
-			.replace(/{guid\s*(:[^{}]+({[^{}]+})*)?}/g, guid);
-		const result: string = await super.deleteJSON(path, null);
-		const text = result;
-		return SchuelerFoerderempfehlung.transpilerFromJSON(text);
+	public async deleteFoerderempfehlungen(data: List<string>, schema: string): Promise<List<StringIdOperationResponse>> {
+		const path = "/db/{schema}/schueler/foerderempfehlung/delete/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<string>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<StringIdOperationResponse>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(StringIdOperationResponse.transpilerFromJSON(text));
+		});
+		return ret;
 	}
 
 
@@ -15283,23 +15292,23 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der GET-Methode getFoerderempfehlungenByLernabschnittsdatenID für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/lernabschnittsdaten/{abschnitt : \d+}/foerderempfehlungen
+	 * Implementierung der GET-Methode getFoerderempfehlungenByIdLernabschnittsdaten für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/lernabschnittsdaten/{abschnitt : \d+}/foerderempfehlungen
 	 *
-	 * Liest die Förderempfehlung des Schüler-Lernabschnitts zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
+	 * Liest die Förderempfehlungen des Schüler-Lernabschnitts zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Die Förderempfehlung des Schüler-Lernabschnitts
+	 *   Code 200: Die Förderempfehlungen des Schüler-Lernabschnitts, ggf. eine leere Liste
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<SchuelerFoerderempfehlung>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.
-	 *   Code 404: Keine Förderempfehlung für den Schüler-Lernabschnitts mit der angegebenen ID gefunden
+	 *   Code 404: Kein Schüler-Lernabschnitt mit der angegebenen ID gefunden
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
 	 *
-	 * @returns Die Förderempfehlung des Schüler-Lernabschnitts
+	 * @returns Die Förderempfehlungen des Schüler-Lernabschnitts, ggf. eine leere Liste
 	 */
-	public async getFoerderempfehlungenByLernabschnittsdatenID(schema: string, abschnitt: number): Promise<List<SchuelerFoerderempfehlung>> {
+	public async getFoerderempfehlungenByIdLernabschnittsdaten(schema: string, abschnitt: number): Promise<List<SchuelerFoerderempfehlung>> {
 		const path = "/db/{schema}/schueler/lernabschnittsdaten/{abschnitt : \\d+}/foerderempfehlungen"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
@@ -15351,13 +15360,13 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode addFoerderempfehlung für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/lernabschnittsdaten/foerderempfehlung/create
 	 *
-	 * Erstellt eine neue Förderempfehlung für einen Schüler-Lernabschnitts und gibt das erstellte Objekt zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen neuer Förderempfehlungen besitzt.
+	 * Erstellt eine neue Förderempfehlung für einen Schüler-Lernabschnitt und gibt das erstellte Objekt zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen neuer Förderempfehlungen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 201: Die Förderempfehlung wurde erfolgreich hinzugefügt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuelerFoerderempfehlung
-	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
+	 *   Code 400: Die Daten sind fehlerhaft oder der Lernabschnitt bzw. der Lehrer existiert nicht.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen anzulegen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *

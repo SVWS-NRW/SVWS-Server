@@ -216,7 +216,8 @@ public final class LehrerMinderleistungService {
 						ids,
 						lehrerMinderleistungRepository,
 						e -> e.id,
-						"LehrerMinderleistung"
+						"LehrerMinderleistung",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

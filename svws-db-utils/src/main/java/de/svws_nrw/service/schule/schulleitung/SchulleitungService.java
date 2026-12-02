@@ -113,7 +113,8 @@ public final class SchulleitungService {
 						idsToDelete,
 						repository,
 						e -> e.ID,
-						"Schulleitung"
+						"Schulleitung",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

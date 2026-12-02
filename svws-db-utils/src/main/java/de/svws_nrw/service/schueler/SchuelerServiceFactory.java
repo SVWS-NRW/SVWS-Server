@@ -6,6 +6,7 @@ import de.svws_nrw.mapper.gost.GostJahrgangMapper;
 import de.svws_nrw.mapper.schueler.SchuelerListeEintragMapper;
 import de.svws_nrw.mapper.schueler.einwilligung.SchuelerEinwilligungMapper;
 import de.svws_nrw.mapper.schueler.foto.SchuelerFotoMapper;
+import de.svws_nrw.mapper.schueler.foerderempfehlung.SchuelerFoerderempfehlungMapper;
 import de.svws_nrw.mapper.schueler.kaoa.SchuelerKAoAMapper;
 import de.svws_nrw.mapper.schueler.leistungsdaten.SchuelerLeistungsdatenMapper;
 import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittBemerkungenMapper;
@@ -32,6 +33,7 @@ import de.svws_nrw.service.kurse.KursServiceFactory;
 import de.svws_nrw.service.schueler.create.SchuelerCreateService;
 import de.svws_nrw.service.schueler.einwilligung.SchuelerEinwilligungService;
 import de.svws_nrw.service.schueler.foto.SchuelerFotoService;
+import de.svws_nrw.service.schueler.foerderempfehlung.SchuelerFoerderempfehlungService;
 import de.svws_nrw.service.schueler.kaoa.SchuelerKAoAService;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenRepositories;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService;
@@ -383,6 +385,20 @@ public final class SchuelerServiceFactory {
 				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
 				eigeneSchuleServiceFactory.getSchuljahresabschnittService(),
 				SchuelerKAoAMapper.INSTANCE
+		);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des {@link SchuelerFoerderempfehlungService}.
+	 *
+	 * @return ein neuer {@code SchuelerFoerderempfehlungService} mit allen erforderlichen Abhängigkeiten
+	 */
+	public SchuelerFoerderempfehlungService getSchuelerFoerderempfehlungService() {
+		return new SchuelerFoerderempfehlungService(
+				schuelerRepositoryFactory.getSchuelerFoerderempfehlungRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				LehrerRepositoryFactory.getNewInstance().getLehrerRepository(),
+				SchuelerFoerderempfehlungMapper.INSTANCE
 		);
 	}
 

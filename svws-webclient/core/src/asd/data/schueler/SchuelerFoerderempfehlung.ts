@@ -6,17 +6,12 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 	/**
 	 * Die GUID der Förderempfehlung
 	 */
-	public guid: string | null = "";
+	public guid: string | null = null;
 
 	/**
 	 * Die ID des Schülerlernabschnittes, welchem die Förderempfehlung zugeordnet ist
 	 */
 	public idLernabschnitt: number | null = null;
-
-	/**
-	 * Die ID der Klasse auf welche sich die Förderempfehlung bezieht
-	 */
-	public idKlasse: number | null = null;
 
 	/**
 	 * Die ID des Lehrers, welcher die Förderempfehlung erstellt hat.
@@ -26,72 +21,67 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 	/**
 	 * Das Datum, wann die Förderempfehlung angelegt wurde
 	 */
-	public datumAngelegt: string | null = "";
-
-	/**
-	 * Das Datum, wann die Förderempfehlung zuletzt angepasst wurde
-	 */
-	public datumLetzteAenderung: string | null = "";
+	public datumAngelegt: string | null = null;
 
 	/**
 	 * Die diagnostizierten Förderbedarfe im Bereich der Prozessbezogenen Kompetenzen
 	 */
-	public diagnoseKompetenzenInhaltlichProzessbezogen: string | null = "";
+	public diagnoseKompetenzenInhaltlichProzessbezogen: string | null = null;
 
 	/**
 	 * Die diagnostizierten Förderbedarfe im Bereich der methodische Kompetenzen
 	 */
-	public diagnoseKompetenzenMethodisch: string | null = "";
+	public diagnoseKompetenzenMethodisch: string | null = null;
 
 	/**
 	 * Die diagnostizierten Förderbedarfe im Bereich in Bezug auf das Lern- und Arbeitsverhalten
 	 */
-	public diagnoseLernUndArbeitsverhalten: string | null = "";
+	public diagnoseLernUndArbeitsverhalten: string | null = null;
 
 	/**
 	 * Die geplanten Maßnahmen in Bezug auf die Förderbedarfe im Bereich der Prozessbezogenen Kompetenzen
 	 */
-	public massnahmeKompetenzenInhaltlichProzessbezogen: string | null = "";
+	public massnahmeKompetenzenInhaltlichProzessbezogen: string | null = null;
 
 	/**
 	 * Die geplanten Maßnahmen in Bezug auf die Förderbedarfe im Bereich der methodische Kompetenzen
 	 */
-	public massnahmeKompetenzenMethodische: string | null = "";
+	public massnahmeKompetenzenMethodische: string | null = null;
 
 	/**
 	 * Die geplanten Maßnahmen in Bezug auf die Förderbedarfe in Bezug auf das Lern- und Arbeitsverhalten
 	 */
-	public massnahmeLernArbeitsverhalten: string | null = "";
+	public massnahmeLernArbeitsverhalten: string | null = null;
 
 	/**
 	 * Die Verantwortlichkeiten der Eltern in Bezug auf die Förderempfehlung
 	 */
-	public verantwortlichkeitEltern: string | null = "";
+	public verantwortlichkeitEltern: string | null = null;
 
 	/**
 	 * Die Verantwortlichkeiten des Schülers in Bezug auf die Förderempfehlung
 	 */
-	public verantwortlichkeitSchueler: string | null = "";
+	public verantwortlichkeitSchueler: string | null = null;
 
 	/**
 	 * Das Startdatum des Zeitrahmens für die Umsetzung der Förderempfehlung.
 	 */
-	public datumUmsetzungVon: string | null = "";
+	public datumUmsetzungVon: string | null = null;
 
 	/**
 	 * Das Enddatum des Zeitrahmens für die Umsetzung der Förderempfehlung
 	 */
-	public datumUmsetzungBis: string | null = "";
+	public datumUmsetzungBis: string | null = null;
 
 	/**
 	 * Das Datum, wann die Erfolge bei der Umsetzung der Förderempfehlung überprüft werden sollen
 	 */
-	public datumUeberpruefung: string | null = "";
+	public datumUeberpruefung: string | null = null;
 
 	/**
 	 * Das Datum für das nächste geplante Beratungsgespräch in Bezug auf die Förderung
 	 */
-	public datumNaechstesBeratungsgespraech: string | null = "";
+	public datumNaechstesBeratungsgespraech: string | null = null;
 
 	/**
 	 * Gibt an, ob die Eingabe der Förderempfehlung abgeschlossen wurde oder nicht
@@ -101,7 +91,7 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 	/**
 	 * Die Kürzel der Fächer, auf welche sich die Förderempfehlung bezieht, als komma-separierter String
 	 */
-	public faecher: string | null = "";
+	public faecher: string | null = null;
 
 	/**
 	 * Gibt an, ob die Umsetzung der Förderempfehlung beendet wurde oder nicht
@@ -109,9 +99,6 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 	public abgeschlossen: boolean = false;
 
 
-	/**
-	 * Leerer Standardkonstruktor.
-	 */
 	public constructor() {
 		super();
 	}
@@ -131,10 +118,8 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 		const result = new SchuelerFoerderempfehlung();
 		result.guid = (obj.guid === undefined) ? null : obj.guid === null ? null : obj.guid;
 		result.idLernabschnitt = (obj.idLernabschnitt === undefined) ? null : obj.idLernabschnitt === null ? null : obj.idLernabschnitt;
-		result.idKlasse = (obj.idKlasse === undefined) ? null : obj.idKlasse === null ? null : obj.idKlasse;
 		result.idLehrer = (obj.idLehrer === undefined) ? null : obj.idLehrer === null ? null : obj.idLehrer;
 		result.datumAngelegt = (obj.datumAngelegt === undefined) ? null : obj.datumAngelegt === null ? null : obj.datumAngelegt;
-		result.datumLetzteAenderung = (obj.datumLetzteAenderung === undefined) ? null : obj.datumLetzteAenderung === null ? null : obj.datumLetzteAenderung;
 		result.diagnoseKompetenzenInhaltlichProzessbezogen = (obj.diagnoseKompetenzenInhaltlichProzessbezogen === undefined) ? null : obj.diagnoseKompetenzenInhaltlichProzessbezogen === null ? null : obj.diagnoseKompetenzenInhaltlichProzessbezogen;
 		result.diagnoseKompetenzenMethodisch = (obj.diagnoseKompetenzenMethodisch === undefined) ? null : obj.diagnoseKompetenzenMethodisch === null ? null : obj.diagnoseKompetenzenMethodisch;
 		result.diagnoseLernUndArbeitsverhalten = (obj.diagnoseLernUndArbeitsverhalten === undefined) ? null : obj.diagnoseLernUndArbeitsverhalten === null ? null : obj.diagnoseLernUndArbeitsverhalten;
@@ -161,10 +146,8 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 		let result = '{';
 		result += '"guid" : ' + ((obj.guid === null) ? 'null' : JSON.stringify(obj.guid)) + ',';
 		result += '"idLernabschnitt" : ' + ((obj.idLernabschnitt === null) ? 'null' : obj.idLernabschnitt.toString()) + ',';
-		result += '"idKlasse" : ' + ((obj.idKlasse === null) ? 'null' : obj.idKlasse.toString()) + ',';
 		result += '"idLehrer" : ' + ((obj.idLehrer === null) ? 'null' : obj.idLehrer.toString()) + ',';
 		result += '"datumAngelegt" : ' + ((obj.datumAngelegt === null) ? 'null' : JSON.stringify(obj.datumAngelegt)) + ',';
-		result += '"datumLetzteAenderung" : ' + ((obj.datumLetzteAenderung === null) ? 'null' : JSON.stringify(obj.datumLetzteAenderung)) + ',';
 		result += '"diagnoseKompetenzenInhaltlichProzessbezogen" : ' + ((obj.diagnoseKompetenzenInhaltlichProzessbezogen === null) ? 'null' : JSON.stringify(obj.diagnoseKompetenzenInhaltlichProzessbezogen)) + ',';
 		result += '"diagnoseKompetenzenMethodisch" : ' + ((obj.diagnoseKompetenzenMethodisch === null) ? 'null' : JSON.stringify(obj.diagnoseKompetenzenMethodisch)) + ',';
 		result += '"diagnoseLernUndArbeitsverhalten" : ' + ((obj.diagnoseLernUndArbeitsverhalten === null) ? 'null' : JSON.stringify(obj.diagnoseLernUndArbeitsverhalten)) + ',';
@@ -193,17 +176,11 @@ export class SchuelerFoerderempfehlung extends JavaObject {
 		if (obj.idLernabschnitt !== undefined) {
 			result += '"idLernabschnitt" : ' + ((obj.idLernabschnitt === null) ? 'null' : obj.idLernabschnitt.toString()) + ',';
 		}
-		if (obj.idKlasse !== undefined) {
-			result += '"idKlasse" : ' + ((obj.idKlasse === null) ? 'null' : obj.idKlasse.toString()) + ',';
-		}
 		if (obj.idLehrer !== undefined) {
 			result += '"idLehrer" : ' + ((obj.idLehrer === null) ? 'null' : obj.idLehrer.toString()) + ',';
 		}
 		if (obj.datumAngelegt !== undefined) {
 			result += '"datumAngelegt" : ' + ((obj.datumAngelegt === null) ? 'null' : JSON.stringify(obj.datumAngelegt)) + ',';
-		}
-		if (obj.datumLetzteAenderung !== undefined) {
-			result += '"datumLetzteAenderung" : ' + ((obj.datumLetzteAenderung === null) ? 'null' : JSON.stringify(obj.datumLetzteAenderung)) + ',';
 		}
 		if (obj.diagnoseKompetenzenInhaltlichProzessbezogen !== undefined) {
 			result += '"diagnoseKompetenzenInhaltlichProzessbezogen" : ' + ((obj.diagnoseKompetenzenInhaltlichProzessbezogen === null) ? 'null' : JSON.stringify(obj.diagnoseKompetenzenInhaltlichProzessbezogen)) + ',';

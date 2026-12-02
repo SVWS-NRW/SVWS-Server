@@ -266,7 +266,8 @@ public final class LehrerFunktionService {
 						ids,
 						repo,
 						e -> e.id,
-						"LehrerFunktion"
+						"LehrerFunktion",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

@@ -95,7 +95,8 @@ public final class TeilleistungsartService {
 						idsToDelete,
 						repository,
 						e -> e.ID,
-						"Teilleistungsart"
+						"Teilleistungsart",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

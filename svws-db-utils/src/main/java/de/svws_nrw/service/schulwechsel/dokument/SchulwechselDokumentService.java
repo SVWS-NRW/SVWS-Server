@@ -117,7 +117,8 @@ public class SchulwechselDokumentService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"SchulwechselDokument"
+						"SchulwechselDokument",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

@@ -171,7 +171,7 @@ public final class KursService {
 	 * @return je ID das Ergebnis der Löschoperation, aufsteigend nach ID sortiert
 	 */
 	public List<LongIdOperationResponse> delete(final List<Long> ids) {
-		return TransactionSupport.transactional(() -> BulkDeleteUtils.delete(ids, kurseRepository, k -> k.ID, ENTITAET_KURS));
+		return TransactionSupport.transactional(() -> BulkDeleteUtils.delete(ids, kurseRepository, k -> k.ID, ENTITAET_KURS, BulkDeleteUtils.LONG_ID));
 	}
 
 	private DTOKurs loadKurs(final long id) {

@@ -87,7 +87,8 @@ public final class LehrerListeService {
 						idsLehrer,
 						lehrerRepository,
 						l -> l.ID,
-						ENTITY_LABEL)
+						ENTITY_LABEL,
+						BulkDeleteUtils.LONG_ID)
 		);
 	}
 

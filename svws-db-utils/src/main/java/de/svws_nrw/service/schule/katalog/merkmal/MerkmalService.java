@@ -131,7 +131,8 @@ public final class MerkmalService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"Merkmal"
+						"Merkmal",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

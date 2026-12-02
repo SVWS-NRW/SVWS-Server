@@ -185,7 +185,8 @@ public class LogoverwaltungService {
 						ids,
 						repository,
 						e -> e.id,
-						"Logoverwaltung"
+						"Logoverwaltung",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

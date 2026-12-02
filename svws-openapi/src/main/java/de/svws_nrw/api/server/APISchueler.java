@@ -20,6 +20,7 @@ import de.svws_nrw.asd.data.schueler.UebergangsempfehlungKatalogEintrag;
 import de.svws_nrw.controller.schueler.SchuelerControllerFactory;
 import de.svws_nrw.controller.schule.katalog.KatalogControllerFactory;
 import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.StringIdOperationResponse;
 import de.svws_nrw.core.data.erzieher.ErzieherStammdaten;
 import de.svws_nrw.core.data.schueler.SchuelerEinwilligung;
 import de.svws_nrw.core.data.schueler.SchuelerKAoADaten;
@@ -39,7 +40,6 @@ import de.svws_nrw.data.erzieher.DataErzieherStammdaten;
 import de.svws_nrw.data.schueler.DataKatalogHerkuenfte;
 import de.svws_nrw.data.schueler.DataKatalogHerkunftsarten;
 import de.svws_nrw.data.schueler.DataKatalogUebergangsempfehlung;
-import de.svws_nrw.data.schueler.DataSchuelerFoerderempfehlung;
 import de.svws_nrw.data.schueler.DataSchuelerSprachbelegung;
 import de.svws_nrw.data.schueler.DataSchuelerSprachpruefung;
 import de.svws_nrw.data.schueler.DataSchuelerTelefon;
@@ -47,6 +47,8 @@ import de.svws_nrw.data.schueler.DataSchuelerVermerke;
 import de.svws_nrw.data.schueler.betriebe.DataSchuelerBetriebe;
 import de.svws_nrw.service.schueler.create.SchuelerCreateRequest;
 import de.svws_nrw.service.schueler.einwilligung.SchuelerEinwilligungPatchRequest;
+import de.svws_nrw.service.schueler.foerderempfehlung.SchuelerFoerderempfehlungCreateRequest;
+import de.svws_nrw.service.schueler.foerderempfehlung.SchuelerFoerderempfehlungPatchRequest;
 import de.svws_nrw.service.schueler.kaoa.SchuelerKAoACreateRequest;
 import de.svws_nrw.service.schueler.kaoa.SchuelerKAoAPatchRequest;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenCreateRequest;
@@ -2067,46 +2069,47 @@ public class APISchueler {
 	 */
 	@GET
 	@Path("/lernabschnittsdaten/{abschnitt : \\d+}/foerderempfehlungen")
-	@Operation(summary = "Liefert zu der ID des Schüler-Lernabschnitts die zugehörige Förderempfehlung.",
-			description = "Liest die Förderempfehlung des Schüler-Lernabschnitts zu der angegebenen ID aus der Datenbank und liefert diese zurück. "
+	@Operation(summary = "Liefert zu der ID des Schüler-Lernabschnitts die zugehörigen Förderempfehlungen.",
+			description = "Liest die Förderempfehlungen des Schüler-Lernabschnitts zu der angegebenen ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
-	@ApiResponse(responseCode = "200", description = "Die Förderempfehlung des Schüler-Lernabschnitts",
+	@ApiResponse(responseCode = "200", description = "Die Förderempfehlungen des Schüler-Lernabschnitts, ggf. eine leere Liste",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerFoerderempfehlung.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Förderempfehlung für den Schüler-Lernabschnitts mit der angegebenen ID gefunden")
-	public Response getFoerderempfehlungenByLernabschnittsdatenID(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
+	@ApiResponse(responseCode = "404", description = "Kein Schüler-Lernabschnitt mit der angegebenen ID gefunden")
+	public Response getFoerderempfehlungenByIdLernabschnittsdaten(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerFoerderempfehlung(conn).getListByLernabschnittsdatenIdAsResponse(conn, abschnitt),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN);
+		return SchuelerControllerFactory.withReadAccess(request)
+				.getSchuelerFoerderempfehlungController()
+				.getListByLernabschnitt(abschnitt);
 	}
 
 	/**
-	 * Die OpenAPI-Methode für das Hinzufügen einer Förderempfehlung für einen Schüler-Lernabschnitts.
+	 * Die OpenAPI-Methode für das Hinzufügen einer Förderempfehlung für einen Schüler-Lernabschnitt.
 	 *
 	 * @param schema    das Datenbankschema
-	 * @param is        der Input-Stream mit den Daten der Förderempfehlung
+	 * @param dto       die Daten der Förderempfehlung
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit der erstellten Förderempfehlung
 	 */
 	@POST
 	@Path("/lernabschnittsdaten/foerderempfehlung/create")
-	@Operation(summary = "Erstellt eine neue Förderempfehlung für einen Schüler-Lernabschnitts und gibt das erstellte Objekt zurück.",
-			description = "Erstellt eine neue Förderempfehlung für einen Schüler-Lernabschnitts und gibt das erstellte Objekt zurück. "
+	@Operation(summary = "Erstellt eine neue Förderempfehlung für einen Schüler-Lernabschnitt und gibt das erstellte Objekt zurück.",
+			description = "Erstellt eine neue Förderempfehlung für einen Schüler-Lernabschnitt und gibt das erstellte Objekt zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen neuer Förderempfehlungen besitzt.")
 	@ApiResponse(responseCode = "201", description = "Die Förderempfehlung wurde erfolgreich hinzugefügt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuelerFoerderempfehlung.class)))
-	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "400", description = "Die Daten sind fehlerhaft oder der Lernabschnitt bzw. der Lehrer existiert nicht.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen anzulegen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addFoerderempfehlung(@PathParam("schema") final String schema,
-			@RequestBody(description = "Die Daten der zu erstellenden Förderempfehlung ohne GU_ID, da diese automatisch generiert wird", required = true,
+			@RequestBody(description = "Die Daten der zu erstellenden Förderempfehlung ohne GUID, da diese automatisch generiert wird", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = SchuelerFoerderempfehlung.class))) final InputStream is,
+							schema = @Schema(implementation = SchuelerFoerderempfehlung.class))) final SchuelerFoerderempfehlungCreateRequest dto,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataSchuelerFoerderempfehlung(conn).addAsResponse(is), request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
+		return SchuelerControllerFactory.withWriteAccess(request)
+				.getSchuelerFoerderempfehlungController()
+				.create(dto);
 	}
 
 	/**
@@ -2126,11 +2129,12 @@ public class APISchueler {
 	@ApiResponse(responseCode = "200", description = "Die Förderempfehlung",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SchuelerFoerderempfehlung.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Förderempfehlung mit der angegebenen GU_ID gefunden")
+	@ApiResponse(responseCode = "404", description = "Keine Förderempfehlung mit der angegebenen GUID gefunden")
 	public Response getFoerderempfehlungById(@PathParam("schema") final String schema, @PathParam("guid") final String guid,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerFoerderempfehlung(conn).getByIdAsResponse(guid),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN);
+		return SchuelerControllerFactory.withReadAccess(request)
+				.getSchuelerFoerderempfehlungController()
+				.getByGuid(guid);
 	}
 
 	/**
@@ -2138,7 +2142,7 @@ public class APISchueler {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param guid      die GUID zur Identifikation der Förderempfehlung
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     der Patch für die Förderempfehlung
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das Ergebnis der Patch-Operation
@@ -2148,44 +2152,47 @@ public class APISchueler {
 	@Operation(summary = "Passt die Förderempfehlung mit der angegebenen GUID an.",
 			description = "Passt die Förderempfehlung mit der angegebenen GUID an. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Förderempfehlungen besitzt.")
-	@ApiResponse(responseCode = "204", description = "Der Patch wurde erfolgreich integriert.")
-	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuelerFoerderempfehlung.class)))
+	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut oder der Lehrer existiert nicht.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine Förderempfehlung mit der angegebenen GUID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchFoerderempfehlung(@PathParam("schema") final String schema, @PathParam("guid") final String guid,
 			@RequestBody(description = "Der Patch für die Förderempfehlung", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					schema = @Schema(implementation = SchuelerFoerderempfehlung.class))) final InputStream is,
+					schema = @Schema(implementation = SchuelerFoerderempfehlung.class))) final SchuelerFoerderempfehlungPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerFoerderempfehlung(conn).patchAsResponse(guid, is),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
+		return SchuelerControllerFactory.withWriteAccess(request)
+				.getSchuelerFoerderempfehlungController()
+				.patch(guid, patch);
 	}
 
 	/**
-	 * Die OpenAPI-Methode für das Entfernen einer Förderempfehlung.
+	 * Die OpenAPI-Methode für das Entfernen mehrerer Förderempfehlungen.
 	 *
 	 * @param schema    das Datenbankschema
-	 * @param guid      die GUID der Förderempfehlung
+	 * @param guids     die GUIDs der zu löschenden Förderempfehlungen
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Antwort mit dem Status der Lösch-Operation
+	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
 	 */
 	@DELETE
-	@Path("/foerderempfehlung/{guid}")
-	@Operation(summary = "Entfernt eine Förderempfehlung.",
-			description = "Entfernt eine Förderempfehlung. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen von Förderempfehlungen hat.")
-	@ApiResponse(responseCode = "200", description = "Die Förderempfehlung wurde erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SchuelerFoerderempfehlung.class)))
+	@Path("/foerderempfehlung/delete/multiple")
+	@Operation(summary = "Entfernt mehrere Förderempfehlungen.",
+			description = "Entfernt mehrere Förderempfehlungen. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen von Förderempfehlungen hat.")
+	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = StringIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der GUIDs ist null oder enthält null-Werte.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen zu entfernen.")
-	@ApiResponse(responseCode = "404", description = "Die Förderempfehlung ist nicht vorhanden")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
-	public Response deleteFoerderempfehlung(@PathParam("schema") final String schema, @PathParam("guid") final String guid,
+	public Response deleteFoerderempfehlungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die GUIDs der zu löschenden Förderempfehlungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = String.class)))) final List<String> guids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerFoerderempfehlung(conn).deleteAsResponse(guid),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
+		return SchuelerControllerFactory.withWriteAccess(request)
+				.getSchuelerFoerderempfehlungController()
+				.deleteMultiple(guids);
 	}
 
 

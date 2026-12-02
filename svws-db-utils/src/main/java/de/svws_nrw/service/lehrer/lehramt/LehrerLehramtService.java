@@ -136,7 +136,8 @@ public final class LehrerLehramtService {
 						idsToDelete,
 						lehramtRepository,
 						e -> e.id,
-						"Lehramt"
+						"Lehramt",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

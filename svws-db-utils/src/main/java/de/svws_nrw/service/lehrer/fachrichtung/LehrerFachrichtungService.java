@@ -131,7 +131,8 @@ public final class LehrerFachrichtungService {
 						idsToDelete,
 						repo,
 						e -> e.id,
-						"LehrerFachrichtung"
+						"LehrerFachrichtung",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

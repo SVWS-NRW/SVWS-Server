@@ -29,163 +29,163 @@ import de.svws_nrw.csv.converter.current.DatumConverterDeserializer;
 @Entity
 @Cacheable(DBEntityManager.use_db_caching)
 @Table(name = "SchuelerFoerderempfehlungen")
-@JsonPropertyOrder({"GU_ID", "Abschnitt_ID", "DatumAngelegt", "Klassen_ID", "Lehrer_ID", "DatumAenderungSchild", "DatumAenderungSchildWeb", "Inhaltl_Prozessbez_Komp", "Methodische_Komp", "Lern_Arbeitsverhalten", "Massn_Inhaltl_Prozessbez_Komp", "Massn_Methodische_Komp", "Massn_Lern_Arbeitsverhalten", "Verantwortlichkeit_Eltern", "Verantwortlichkeit_Schueler", "Zeitrahmen_von_Datum", "Zeitrahmen_bis_Datum", "Ueberpruefung_Datum", "Naechstes_Beratungsgespraech", "EingabeFertig", "Faecher", "Abgeschlossen"})
+@JsonPropertyOrder({"guid", "idLernabschnitt", "datumAngelegt", "idKlasse", "idLehrer", "datumAenderungSchild", "datumAenderungSchildWeb", "diagnoseKompetenzenInhaltlichProzessbezogen", "diagnoseKompetenzenMethodisch", "diagnoseLernUndArbeitsverhalten", "massnahmeKompetenzenInhaltlichProzessbezogen", "massnahmeKompetenzenMethodische", "massnahmeLernArbeitsverhalten", "verantwortlichkeitEltern", "verantwortlichkeitSchueler", "datumUmsetzungVon", "datumUmsetzungBis", "datumUeberpruefung", "datumNaechstesBeratungsgespraech", "eingabeFertig", "faecher", "abgeschlossen"})
 public final class DTOSchuelerFoerderempfehlung {
 
 	/** Die Datenbankabfrage für alle DTOs */
 	public static final String QUERY_ALL = "SELECT e FROM DTOSchuelerFoerderempfehlung e";
 
 	/** Die Datenbankabfrage für DTOs anhand der Primärschlüsselattribute */
-	public static final String QUERY_PK = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.GU_ID = ?1";
+	public static final String QUERY_PK = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.guid = ?1";
 
 	/** Die Datenbankabfrage für DTOs anhand einer Liste von Primärschlüsselattributwerten */
-	public static final String QUERY_LIST_PK = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.GU_ID IN ?1";
+	public static final String QUERY_LIST_PK = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.guid IN ?1";
 
 	/** Die Datenbankabfrage für alle DTOs im Rahmen der Migration, wobei die Einträge entfernt werden, die nicht der Primärschlüssel-Constraint entsprechen */
-	public static final String QUERY_MIGRATION_ALL = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.GU_ID IS NOT NULL";
+	public static final String QUERY_MIGRATION_ALL = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.guid IS NOT NULL";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes GU_ID */
-	public static final String QUERY_BY_GU_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.GU_ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes guid */
+	public static final String QUERY_BY_GUID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.guid = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes GU_ID */
-	public static final String QUERY_LIST_BY_GU_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.GU_ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes guid */
+	public static final String QUERY_LIST_BY_GUID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.guid IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Abschnitt_ID */
-	public static final String QUERY_BY_ABSCHNITT_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Abschnitt_ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes idLernabschnitt */
+	public static final String QUERY_BY_IDLERNABSCHNITT = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.idLernabschnitt = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Abschnitt_ID */
-	public static final String QUERY_LIST_BY_ABSCHNITT_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Abschnitt_ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes idLernabschnitt */
+	public static final String QUERY_LIST_BY_IDLERNABSCHNITT = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.idLernabschnitt IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes DatumAngelegt */
-	public static final String QUERY_BY_DATUMANGELEGT = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.DatumAngelegt = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumAngelegt */
+	public static final String QUERY_BY_DATUMANGELEGT = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumAngelegt = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes DatumAngelegt */
-	public static final String QUERY_LIST_BY_DATUMANGELEGT = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.DatumAngelegt IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumAngelegt */
+	public static final String QUERY_LIST_BY_DATUMANGELEGT = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumAngelegt IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Klassen_ID */
-	public static final String QUERY_BY_KLASSEN_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Klassen_ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes idKlasse */
+	public static final String QUERY_BY_IDKLASSE = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.idKlasse = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Klassen_ID */
-	public static final String QUERY_LIST_BY_KLASSEN_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Klassen_ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes idKlasse */
+	public static final String QUERY_LIST_BY_IDKLASSE = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.idKlasse IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Lehrer_ID */
-	public static final String QUERY_BY_LEHRER_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Lehrer_ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes idLehrer */
+	public static final String QUERY_BY_IDLEHRER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.idLehrer = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Lehrer_ID */
-	public static final String QUERY_LIST_BY_LEHRER_ID = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Lehrer_ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes idLehrer */
+	public static final String QUERY_LIST_BY_IDLEHRER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.idLehrer IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes DatumAenderungSchild */
-	public static final String QUERY_BY_DATUMAENDERUNGSCHILD = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.DatumAenderungSchild = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumAenderungSchild */
+	public static final String QUERY_BY_DATUMAENDERUNGSCHILD = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumAenderungSchild = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes DatumAenderungSchild */
-	public static final String QUERY_LIST_BY_DATUMAENDERUNGSCHILD = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.DatumAenderungSchild IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumAenderungSchild */
+	public static final String QUERY_LIST_BY_DATUMAENDERUNGSCHILD = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumAenderungSchild IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes DatumAenderungSchildWeb */
-	public static final String QUERY_BY_DATUMAENDERUNGSCHILDWEB = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.DatumAenderungSchildWeb = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumAenderungSchildWeb */
+	public static final String QUERY_BY_DATUMAENDERUNGSCHILDWEB = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumAenderungSchildWeb = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes DatumAenderungSchildWeb */
-	public static final String QUERY_LIST_BY_DATUMAENDERUNGSCHILDWEB = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.DatumAenderungSchildWeb IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumAenderungSchildWeb */
+	public static final String QUERY_LIST_BY_DATUMAENDERUNGSCHILDWEB = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumAenderungSchildWeb IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Inhaltl_Prozessbez_Komp */
-	public static final String QUERY_BY_INHALTL_PROZESSBEZ_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Inhaltl_Prozessbez_Komp = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes diagnoseKompetenzenInhaltlichProzessbezogen */
+	public static final String QUERY_BY_DIAGNOSEKOMPETENZENINHALTLICHPROZESSBEZOGEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.diagnoseKompetenzenInhaltlichProzessbezogen = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Inhaltl_Prozessbez_Komp */
-	public static final String QUERY_LIST_BY_INHALTL_PROZESSBEZ_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Inhaltl_Prozessbez_Komp IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes diagnoseKompetenzenInhaltlichProzessbezogen */
+	public static final String QUERY_LIST_BY_DIAGNOSEKOMPETENZENINHALTLICHPROZESSBEZOGEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.diagnoseKompetenzenInhaltlichProzessbezogen IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Methodische_Komp */
-	public static final String QUERY_BY_METHODISCHE_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Methodische_Komp = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes diagnoseKompetenzenMethodisch */
+	public static final String QUERY_BY_DIAGNOSEKOMPETENZENMETHODISCH = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.diagnoseKompetenzenMethodisch = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Methodische_Komp */
-	public static final String QUERY_LIST_BY_METHODISCHE_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Methodische_Komp IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes diagnoseKompetenzenMethodisch */
+	public static final String QUERY_LIST_BY_DIAGNOSEKOMPETENZENMETHODISCH = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.diagnoseKompetenzenMethodisch IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Lern_Arbeitsverhalten */
-	public static final String QUERY_BY_LERN_ARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Lern_Arbeitsverhalten = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes diagnoseLernUndArbeitsverhalten */
+	public static final String QUERY_BY_DIAGNOSELERNUNDARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.diagnoseLernUndArbeitsverhalten = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Lern_Arbeitsverhalten */
-	public static final String QUERY_LIST_BY_LERN_ARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Lern_Arbeitsverhalten IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes diagnoseLernUndArbeitsverhalten */
+	public static final String QUERY_LIST_BY_DIAGNOSELERNUNDARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.diagnoseLernUndArbeitsverhalten IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Massn_Inhaltl_Prozessbez_Komp */
-	public static final String QUERY_BY_MASSN_INHALTL_PROZESSBEZ_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Massn_Inhaltl_Prozessbez_Komp = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes massnahmeKompetenzenInhaltlichProzessbezogen */
+	public static final String QUERY_BY_MASSNAHMEKOMPETENZENINHALTLICHPROZESSBEZOGEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.massnahmeKompetenzenInhaltlichProzessbezogen = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Massn_Inhaltl_Prozessbez_Komp */
-	public static final String QUERY_LIST_BY_MASSN_INHALTL_PROZESSBEZ_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Massn_Inhaltl_Prozessbez_Komp IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes massnahmeKompetenzenInhaltlichProzessbezogen */
+	public static final String QUERY_LIST_BY_MASSNAHMEKOMPETENZENINHALTLICHPROZESSBEZOGEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.massnahmeKompetenzenInhaltlichProzessbezogen IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Massn_Methodische_Komp */
-	public static final String QUERY_BY_MASSN_METHODISCHE_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Massn_Methodische_Komp = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes massnahmeKompetenzenMethodische */
+	public static final String QUERY_BY_MASSNAHMEKOMPETENZENMETHODISCHE = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.massnahmeKompetenzenMethodische = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Massn_Methodische_Komp */
-	public static final String QUERY_LIST_BY_MASSN_METHODISCHE_KOMP = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Massn_Methodische_Komp IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes massnahmeKompetenzenMethodische */
+	public static final String QUERY_LIST_BY_MASSNAHMEKOMPETENZENMETHODISCHE = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.massnahmeKompetenzenMethodische IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Massn_Lern_Arbeitsverhalten */
-	public static final String QUERY_BY_MASSN_LERN_ARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Massn_Lern_Arbeitsverhalten = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes massnahmeLernArbeitsverhalten */
+	public static final String QUERY_BY_MASSNAHMELERNARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.massnahmeLernArbeitsverhalten = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Massn_Lern_Arbeitsverhalten */
-	public static final String QUERY_LIST_BY_MASSN_LERN_ARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Massn_Lern_Arbeitsverhalten IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes massnahmeLernArbeitsverhalten */
+	public static final String QUERY_LIST_BY_MASSNAHMELERNARBEITSVERHALTEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.massnahmeLernArbeitsverhalten IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Verantwortlichkeit_Eltern */
-	public static final String QUERY_BY_VERANTWORTLICHKEIT_ELTERN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Verantwortlichkeit_Eltern = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes verantwortlichkeitEltern */
+	public static final String QUERY_BY_VERANTWORTLICHKEITELTERN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.verantwortlichkeitEltern = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Verantwortlichkeit_Eltern */
-	public static final String QUERY_LIST_BY_VERANTWORTLICHKEIT_ELTERN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Verantwortlichkeit_Eltern IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes verantwortlichkeitEltern */
+	public static final String QUERY_LIST_BY_VERANTWORTLICHKEITELTERN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.verantwortlichkeitEltern IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Verantwortlichkeit_Schueler */
-	public static final String QUERY_BY_VERANTWORTLICHKEIT_SCHUELER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Verantwortlichkeit_Schueler = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes verantwortlichkeitSchueler */
+	public static final String QUERY_BY_VERANTWORTLICHKEITSCHUELER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.verantwortlichkeitSchueler = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Verantwortlichkeit_Schueler */
-	public static final String QUERY_LIST_BY_VERANTWORTLICHKEIT_SCHUELER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Verantwortlichkeit_Schueler IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes verantwortlichkeitSchueler */
+	public static final String QUERY_LIST_BY_VERANTWORTLICHKEITSCHUELER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.verantwortlichkeitSchueler IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Zeitrahmen_von_Datum */
-	public static final String QUERY_BY_ZEITRAHMEN_VON_DATUM = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Zeitrahmen_von_Datum = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumUmsetzungVon */
+	public static final String QUERY_BY_DATUMUMSETZUNGVON = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumUmsetzungVon = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Zeitrahmen_von_Datum */
-	public static final String QUERY_LIST_BY_ZEITRAHMEN_VON_DATUM = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Zeitrahmen_von_Datum IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumUmsetzungVon */
+	public static final String QUERY_LIST_BY_DATUMUMSETZUNGVON = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumUmsetzungVon IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Zeitrahmen_bis_Datum */
-	public static final String QUERY_BY_ZEITRAHMEN_BIS_DATUM = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Zeitrahmen_bis_Datum = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumUmsetzungBis */
+	public static final String QUERY_BY_DATUMUMSETZUNGBIS = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumUmsetzungBis = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Zeitrahmen_bis_Datum */
-	public static final String QUERY_LIST_BY_ZEITRAHMEN_BIS_DATUM = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Zeitrahmen_bis_Datum IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumUmsetzungBis */
+	public static final String QUERY_LIST_BY_DATUMUMSETZUNGBIS = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumUmsetzungBis IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Ueberpruefung_Datum */
-	public static final String QUERY_BY_UEBERPRUEFUNG_DATUM = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Ueberpruefung_Datum = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumUeberpruefung */
+	public static final String QUERY_BY_DATUMUEBERPRUEFUNG = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumUeberpruefung = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Ueberpruefung_Datum */
-	public static final String QUERY_LIST_BY_UEBERPRUEFUNG_DATUM = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Ueberpruefung_Datum IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumUeberpruefung */
+	public static final String QUERY_LIST_BY_DATUMUEBERPRUEFUNG = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumUeberpruefung IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Naechstes_Beratungsgespraech */
-	public static final String QUERY_BY_NAECHSTES_BERATUNGSGESPRAECH = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Naechstes_Beratungsgespraech = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes datumNaechstesBeratungsgespraech */
+	public static final String QUERY_BY_DATUMNAECHSTESBERATUNGSGESPRAECH = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumNaechstesBeratungsgespraech = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Naechstes_Beratungsgespraech */
-	public static final String QUERY_LIST_BY_NAECHSTES_BERATUNGSGESPRAECH = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Naechstes_Beratungsgespraech IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes datumNaechstesBeratungsgespraech */
+	public static final String QUERY_LIST_BY_DATUMNAECHSTESBERATUNGSGESPRAECH = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.datumNaechstesBeratungsgespraech IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes EingabeFertig */
-	public static final String QUERY_BY_EINGABEFERTIG = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.EingabeFertig = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes eingabeFertig */
+	public static final String QUERY_BY_EINGABEFERTIG = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.eingabeFertig = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes EingabeFertig */
-	public static final String QUERY_LIST_BY_EINGABEFERTIG = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.EingabeFertig IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes eingabeFertig */
+	public static final String QUERY_LIST_BY_EINGABEFERTIG = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.eingabeFertig IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Faecher */
-	public static final String QUERY_BY_FAECHER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Faecher = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes faecher */
+	public static final String QUERY_BY_FAECHER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.faecher = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Faecher */
-	public static final String QUERY_LIST_BY_FAECHER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Faecher IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes faecher */
+	public static final String QUERY_LIST_BY_FAECHER = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.faecher IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Abgeschlossen */
-	public static final String QUERY_BY_ABGESCHLOSSEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Abgeschlossen = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes abgeschlossen */
+	public static final String QUERY_BY_ABGESCHLOSSEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.abgeschlossen = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Abgeschlossen */
-	public static final String QUERY_LIST_BY_ABGESCHLOSSEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.Abgeschlossen IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes abgeschlossen */
+	public static final String QUERY_LIST_BY_ABGESCHLOSSEN = "SELECT e FROM DTOSchuelerFoerderempfehlung e WHERE e.abgeschlossen IN ?1";
 
 	/** GU_ID der Förderempfehlung (wird genutzt für Import Export) */
 	@Id
 	@Column(name = "GU_ID")
 	@JsonProperty
-	public String GU_ID;
+	public String guid;
 
 	/** ID der zugehörigen Schülerlernabschnittsdaten */
 	@Column(name = "Abschnitt_ID")
 	@JsonProperty
-	public Long Abschnitt_ID;
+	public Long idLernabschnitt;
 
 	/** Anlegedatum der Förderempfehlung */
 	@Column(name = "DatumAngelegt")
@@ -193,67 +193,67 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = DatumConverter.class)
 	@JsonSerialize(using = DatumConverterSerializer.class)
 	@JsonDeserialize(using = DatumConverterDeserializer.class)
-	public String DatumAngelegt;
+	public String datumAngelegt;
 
 	/** Klassen-ID der Förderempfehlung */
 	@Column(name = "Klassen_ID")
 	@JsonProperty
-	public Long Klassen_ID;
+	public Long idKlasse;
 
 	/** LehrerID der Förderempfehlung */
 	@Column(name = "Lehrer_ID")
 	@JsonProperty
-	public Long Lehrer_ID;
+	public Long idLehrer;
 
 	/** Änderungsdatum in Schild-NRW der Förderempfehlung */
 	@Column(name = "DatumAenderungSchild")
 	@JsonProperty
-	public String DatumAenderungSchild;
+	public String datumAenderungSchild;
 
 	/** Änderungsdatum in SchildWeb der Förderempfehlung */
 	@Column(name = "DatumAenderungSchildWeb")
 	@JsonProperty
-	public String DatumAenderungSchildWeb;
+	public String datumAenderungSchildWeb;
 
 	/** Inhalt Prozessbezogene Kompetenzen der Förderempfehlung */
 	@Column(name = "Inhaltl_Prozessbez_Komp")
 	@JsonProperty
-	public String Inhaltl_Prozessbez_Komp;
+	public String diagnoseKompetenzenInhaltlichProzessbezogen;
 
 	/** Inhalte methodische Kompetenzen der Förderempfehlung */
 	@Column(name = "Methodische_Komp")
 	@JsonProperty
-	public String Methodische_Komp;
+	public String diagnoseKompetenzenMethodisch;
 
 	/** Inhalt Lern und Arbeitsverhalten der Förderempfehlung */
 	@Column(name = "Lern_Arbeitsverhalten")
 	@JsonProperty
-	public String Lern_Arbeitsverhalten;
+	public String diagnoseLernUndArbeitsverhalten;
 
 	/** Inhalt Maßnahmen Prozessbezogenen Kompetenzen der Förderempfehlung */
 	@Column(name = "Massn_Inhaltl_Prozessbez_Komp")
 	@JsonProperty
-	public String Massn_Inhaltl_Prozessbez_Komp;
+	public String massnahmeKompetenzenInhaltlichProzessbezogen;
 
 	/** Inhalt Maßnahmen methodische Kompetenzen der Förderempfehlung */
 	@Column(name = "Massn_Methodische_Komp")
 	@JsonProperty
-	public String Massn_Methodische_Komp;
+	public String massnahmeKompetenzenMethodische;
 
 	/** Inhalt Maßnahmen Lern und Arbeitsverhalten der Förderempfehlung */
 	@Column(name = "Massn_Lern_Arbeitsverhalten")
 	@JsonProperty
-	public String Massn_Lern_Arbeitsverhalten;
+	public String massnahmeLernArbeitsverhalten;
 
 	/** Inhalt Verantwortlichkeit der Eltern der Förderempfehlung */
 	@Column(name = "Verantwortlichkeit_Eltern")
 	@JsonProperty
-	public String Verantwortlichkeit_Eltern;
+	public String verantwortlichkeitEltern;
 
 	/** Inhalt Verantwortlichkeit des Schülers der Förderempfehlung */
 	@Column(name = "Verantwortlichkeit_Schueler")
 	@JsonProperty
-	public String Verantwortlichkeit_Schueler;
+	public String verantwortlichkeitSchueler;
 
 	/** Zeitrahmen Datum von der Förderempfehlung */
 	@Column(name = "Zeitrahmen_von_Datum")
@@ -261,7 +261,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = DatumConverter.class)
 	@JsonSerialize(using = DatumConverterSerializer.class)
 	@JsonDeserialize(using = DatumConverterDeserializer.class)
-	public String Zeitrahmen_von_Datum;
+	public String datumUmsetzungVon;
 
 	/** Zeitrahmen Datum bis der Förderempfehlung */
 	@Column(name = "Zeitrahmen_bis_Datum")
@@ -269,7 +269,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = DatumConverter.class)
 	@JsonSerialize(using = DatumConverterSerializer.class)
 	@JsonDeserialize(using = DatumConverterDeserializer.class)
-	public String Zeitrahmen_bis_Datum;
+	public String datumUmsetzungBis;
 
 	/** Datum der Überprüfung der Förderempfehlung */
 	@Column(name = "Ueberpruefung_Datum")
@@ -277,7 +277,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = DatumConverter.class)
 	@JsonSerialize(using = DatumConverterSerializer.class)
 	@JsonDeserialize(using = DatumConverterDeserializer.class)
-	public String Ueberpruefung_Datum;
+	public String datumUeberpruefung;
 
 	/** Datum nächstes Beratungsgespräch der Förderempfehlung */
 	@Column(name = "Naechstes_Beratungsgespraech")
@@ -285,7 +285,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = DatumConverter.class)
 	@JsonSerialize(using = DatumConverterSerializer.class)
 	@JsonDeserialize(using = DatumConverterDeserializer.class)
-	public String Naechstes_Beratungsgespraech;
+	public String datumNaechstesBeratungsgespraech;
 
 	/** Eingabe abgeschlossen Ja Nein  der Förderempfehlung */
 	@Column(name = "EingabeFertig")
@@ -293,12 +293,12 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = BooleanPlusMinusDefaultMinusConverter.class)
 	@JsonSerialize(using = BooleanPlusMinusDefaultMinusConverterSerializer.class)
 	@JsonDeserialize(using = BooleanPlusMinusDefaultMinusConverterDeserializer.class)
-	public Boolean EingabeFertig;
+	public Boolean eingabeFertig;
 
 	/** Fächer der Förderempfehlung im Kürzel komma getrennt */
 	@Column(name = "Faecher")
 	@JsonProperty
-	public String Faecher;
+	public String faecher;
 
 	/** Datum Abgeschlossen der Förderempfehlung */
 	@Column(name = "Abgeschlossen")
@@ -306,7 +306,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	@Convert(converter = BooleanPlusMinusDefaultMinusConverter.class)
 	@JsonSerialize(using = BooleanPlusMinusDefaultMinusConverterSerializer.class)
 	@JsonDeserialize(using = BooleanPlusMinusDefaultMinusConverterDeserializer.class)
-	public Boolean Abgeschlossen;
+	public Boolean abgeschlossen;
 
 	/**
 	 * Erstellt ein neues Objekt der Klasse DTOSchuelerFoerderempfehlung ohne eine Initialisierung der Attribute.
@@ -317,18 +317,18 @@ public final class DTOSchuelerFoerderempfehlung {
 
 	/**
 	 * Erstellt ein neues Objekt der Klasse DTOSchuelerFoerderempfehlung ohne eine Initialisierung der Attribute.
-	 * @param GU_ID   der Wert für das Attribut GU_ID
-	 * @param DatumAngelegt   der Wert für das Attribut DatumAngelegt
+	 * @param guid   der Wert für das Attribut guid
+	 * @param datumAngelegt   der Wert für das Attribut datumAngelegt
 	 */
-	public DTOSchuelerFoerderempfehlung(final String GU_ID, final String DatumAngelegt) {
-		if (GU_ID == null) {
-			throw new NullPointerException("GU_ID must not be null");
+	public DTOSchuelerFoerderempfehlung(final String guid, final String datumAngelegt) {
+		if (guid == null) {
+			throw new NullPointerException("guid must not be null");
 		}
-		this.GU_ID = GU_ID;
-		if (DatumAngelegt == null) {
-			throw new NullPointerException("DatumAngelegt must not be null");
+		this.guid = guid;
+		if (datumAngelegt == null) {
+			throw new NullPointerException("datumAngelegt must not be null");
 		}
-		this.DatumAngelegt = DatumAngelegt;
+		this.datumAngelegt = datumAngelegt;
 	}
 
 
@@ -344,11 +344,11 @@ public final class DTOSchuelerFoerderempfehlung {
 			return false;
 		}
 		DTOSchuelerFoerderempfehlung other = (DTOSchuelerFoerderempfehlung) obj;
-		if (GU_ID == null) {
-			if (other.GU_ID != null) {
+		if (guid == null) {
+			if (other.guid != null) {
 				return false;
 			}
-		} else if (!GU_ID.equals(other.GU_ID)) {
+		} else if (!guid.equals(other.guid)) {
 			return false;
 		}
 		return true;
@@ -358,7 +358,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	public int hashCode() {
 		final int prime = 31;
 		int result = 1;
-		result = prime * result + ((GU_ID == null) ? 0 : GU_ID.hashCode());
+		result = prime * result + ((guid == null) ? 0 : guid.hashCode());
 		return result;
 	}
 
@@ -370,7 +370,7 @@ public final class DTOSchuelerFoerderempfehlung {
 	 */
 	@Override
 	public String toString() {
-		return "DTOSchuelerFoerderempfehlung(GU_ID=" + this.GU_ID + ", Abschnitt_ID=" + this.Abschnitt_ID + ", DatumAngelegt=" + this.DatumAngelegt + ", Klassen_ID=" + this.Klassen_ID + ", Lehrer_ID=" + this.Lehrer_ID + ", DatumAenderungSchild=" + this.DatumAenderungSchild + ", DatumAenderungSchildWeb=" + this.DatumAenderungSchildWeb + ", Inhaltl_Prozessbez_Komp=" + this.Inhaltl_Prozessbez_Komp + ", Methodische_Komp=" + this.Methodische_Komp + ", Lern_Arbeitsverhalten=" + this.Lern_Arbeitsverhalten + ", Massn_Inhaltl_Prozessbez_Komp=" + this.Massn_Inhaltl_Prozessbez_Komp + ", Massn_Methodische_Komp=" + this.Massn_Methodische_Komp + ", Massn_Lern_Arbeitsverhalten=" + this.Massn_Lern_Arbeitsverhalten + ", Verantwortlichkeit_Eltern=" + this.Verantwortlichkeit_Eltern + ", Verantwortlichkeit_Schueler=" + this.Verantwortlichkeit_Schueler + ", Zeitrahmen_von_Datum=" + this.Zeitrahmen_von_Datum + ", Zeitrahmen_bis_Datum=" + this.Zeitrahmen_bis_Datum + ", Ueberpruefung_Datum=" + this.Ueberpruefung_Datum + ", Naechstes_Beratungsgespraech=" + this.Naechstes_Beratungsgespraech + ", EingabeFertig=" + this.EingabeFertig + ", Faecher=" + this.Faecher + ", Abgeschlossen=" + this.Abgeschlossen + ")";
+		return "DTOSchuelerFoerderempfehlung(guid=" + this.guid + ", idLernabschnitt=" + this.idLernabschnitt + ", datumAngelegt=" + this.datumAngelegt + ", idKlasse=" + this.idKlasse + ", idLehrer=" + this.idLehrer + ", datumAenderungSchild=" + this.datumAenderungSchild + ", datumAenderungSchildWeb=" + this.datumAenderungSchildWeb + ", diagnoseKompetenzenInhaltlichProzessbezogen=" + this.diagnoseKompetenzenInhaltlichProzessbezogen + ", diagnoseKompetenzenMethodisch=" + this.diagnoseKompetenzenMethodisch + ", diagnoseLernUndArbeitsverhalten=" + this.diagnoseLernUndArbeitsverhalten + ", massnahmeKompetenzenInhaltlichProzessbezogen=" + this.massnahmeKompetenzenInhaltlichProzessbezogen + ", massnahmeKompetenzenMethodische=" + this.massnahmeKompetenzenMethodische + ", massnahmeLernArbeitsverhalten=" + this.massnahmeLernArbeitsverhalten + ", verantwortlichkeitEltern=" + this.verantwortlichkeitEltern + ", verantwortlichkeitSchueler=" + this.verantwortlichkeitSchueler + ", datumUmsetzungVon=" + this.datumUmsetzungVon + ", datumUmsetzungBis=" + this.datumUmsetzungBis + ", datumUeberpruefung=" + this.datumUeberpruefung + ", datumNaechstesBeratungsgespraech=" + this.datumNaechstesBeratungsgespraech + ", eingabeFertig=" + this.eingabeFertig + ", faecher=" + this.faecher + ", abgeschlossen=" + this.abgeschlossen + ")";
 	}
 
 }

@@ -2,6 +2,7 @@ package de.svws_nrw.controller.schueler;
 
 import de.svws_nrw.controller.schueler.create.SchuelerCreateController;
 import de.svws_nrw.controller.schueler.einwilligung.SchuelerEinwilligungController;
+import de.svws_nrw.controller.schueler.foerderempfehlung.SchuelerFoerderempfehlungController;
 import de.svws_nrw.controller.schueler.kaoa.SchuelerKAoAController;
 import de.svws_nrw.controller.schueler.leistungsdaten.SchuelerLeistungsdatenController;
 import de.svws_nrw.controller.schueler.lernabschnitt.SchuelerLernabschnittController;
@@ -178,6 +179,16 @@ class SchuelerControllerFactoryTest {
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
 				eq(request), any(ServerMode.class), eq(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_KAOA_DATEN_AENDERN)), times(1));
 		assertNotNull(factory);
+	}
+
+	@Test
+	@DisplayName("withWriteAccess | getSchuelerFoerderempfehlungController gibt einen Controller zurück")
+	void getSchuelerFoerderempfehlungController() {
+		final var factory = SchuelerControllerFactory.withWriteAccess(request);
+
+		final SchuelerFoerderempfehlungController controller = factory.getSchuelerFoerderempfehlungController();
+
+		assertNotNull(controller);
 	}
 
 	@Test

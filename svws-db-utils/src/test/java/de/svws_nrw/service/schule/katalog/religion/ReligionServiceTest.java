@@ -291,7 +291,8 @@ class ReligionServiceTest {
 								eq(ids),
 								eq(repository),
 								any(),
-								eq("Religion")
+								eq("Religion"),
+								eq(BulkDeleteUtils.LONG_ID)
 						))
 						.thenReturn(List.of(r1, r2));
 
@@ -302,7 +303,8 @@ class ReligionServiceTest {
 						eq(ids),
 						eq(repository),
 						any(),
-						eq("Religion")
+						eq("Religion"),
+						eq(BulkDeleteUtils.LONG_ID)
 				));
 			}
 		}

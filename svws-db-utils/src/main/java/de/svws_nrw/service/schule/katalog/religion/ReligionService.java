@@ -115,7 +115,8 @@ public class ReligionService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"Religion"
+						"Religion",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

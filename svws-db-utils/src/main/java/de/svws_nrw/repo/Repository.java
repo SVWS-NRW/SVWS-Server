@@ -9,7 +9,7 @@ import java.util.Map;
  *
  * @param <T> der Typ der verwalteten Datenbank-Entität
  */
-public interface Repository<T> extends RepositoryBase<T, Long> {
+public interface Repository<T> extends BulkDeletionRepository<T, Long> {
 
 	/**
 	 * Erstellt eine Map mit allen Datenbank-Entitäten und ordnet diese ihrer ID zu.

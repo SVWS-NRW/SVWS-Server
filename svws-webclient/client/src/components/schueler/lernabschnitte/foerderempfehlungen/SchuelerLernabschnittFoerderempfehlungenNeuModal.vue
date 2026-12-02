@@ -137,7 +137,7 @@
 	}
 
 	async function addFoerderempfehlung(): Promise<void> {
-		const { guid, idKlasse, ...partialData } = model.proxy;
+		const { guid, ...partialData } = model.proxy;
 		await props.add(partialData);
 		closeModal();
 	}

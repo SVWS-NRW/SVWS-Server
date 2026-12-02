@@ -24,7 +24,7 @@ export class SchuelerFoerderempfehlungenState extends GenericDetailListStateImpl
 	}
 
 	protected async loadEntries(idLernabschnitt: number): Promise<List<SchuelerFoerderempfehlung>> {
-		return await api.server.getFoerderempfehlungenByLernabschnittsdatenID(api.schema, idLernabschnitt);
+		return await api.server.getFoerderempfehlungenByIdLernabschnittsdaten(api.schema, idLernabschnitt);
 	}
 
 	/**
@@ -46,21 +46,26 @@ export class SchuelerFoerderempfehlungenState extends GenericDetailListStateImpl
 	 * @returns true
 	 */
 	public patch = async (patch: Partial<SchuelerFoerderempfehlung>, guid: string): Promise<boolean> => {
-		await api.server.patchFoerderempfehlung(patch, api.schema, guid);
-		this.applyPatch(guid, patch);
+		const patched = await api.server.patchFoerderempfehlung(patch, api.schema, guid);
+		this.applyPatch(guid, patched);
 		return true;
 	};
 
 	/**
-	 * Entfernt die Förderempfehlungen mit den GUIDs.
+	 * Entfernt die Förderempfehlungen mit den GUIDs. Aus der Liste werden nur die Förderempfehlungen entfernt, die der Server
+	 * erfolgreich gelöscht hat. Die Zuordnung erfolgt über die ID der Antworten.
 	 *
 	 * @param guids   die GUIDs der Förderempfehlungen
 	 */
 	public remove = async (guids: List<string>): Promise<void> => {
-		for (const guid of guids) {
-			await api.server.deleteFoerderempfehlung(api.schema, guid);
+		const responses = await api.server.deleteFoerderempfehlungen(guids, api.schema);
+		const deletedGuids = new Set<string>();
+		for (const response of responses) {
+			if (response.success && (response.id !== null)) {
+				deletedGuids.add(response.id);
+			}
 		}
-		this.applyRemove(guids);
+		this.applyRemove(deletedGuids);
 	};
 
 }

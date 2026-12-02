@@ -295,7 +295,8 @@ class HaltestelleServiceTest {
 								eq(ids),
 								eq(repository),
 								any(),
-								eq("Haltestelle")))
+								eq("Haltestelle"),
+								eq(BulkDeleteUtils.LONG_ID)))
 						.thenReturn(List.of(r1, r2));
 
 				final var result = service.delete(ids);
@@ -305,7 +306,8 @@ class HaltestelleServiceTest {
 						eq(ids),
 						eq(repository),
 						any(),
-						eq("Haltestelle")));
+						eq("Haltestelle"),
+						eq(BulkDeleteUtils.LONG_ID)));
 			}
 		}
 	}

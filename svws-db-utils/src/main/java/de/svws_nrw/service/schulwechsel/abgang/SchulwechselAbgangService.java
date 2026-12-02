@@ -110,7 +110,8 @@ public class SchulwechselAbgangService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"SchulwechselAbgang"
+						"SchulwechselAbgang",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

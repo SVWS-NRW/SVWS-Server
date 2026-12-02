@@ -111,7 +111,8 @@ public class AnkreuzkompetenzJahrgangService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"AnkreuzkompetenzJahrgangzuordnung"
+						"AnkreuzkompetenzJahrgangzuordnung",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

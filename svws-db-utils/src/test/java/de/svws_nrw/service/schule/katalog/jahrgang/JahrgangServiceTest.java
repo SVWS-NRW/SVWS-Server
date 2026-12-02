@@ -220,13 +220,13 @@ class JahrgangServiceTest {
 
 			try (MockedStatic<BulkDeleteUtils> bulkDeleteUtils = mockStatic(BulkDeleteUtils.class)) {
 				bulkDeleteUtils.when(() -> BulkDeleteUtils.deleteWithReferenceCheck(
-							eq(ids), eq(repository), any(), eq("Jahrgang")))
+							eq(ids), eq(repository), any(), eq("Jahrgang"), eq(BulkDeleteUtils.LONG_ID)))
 						.thenReturn(List.of(antwort1, antwort2));
 
 				final var result = service.delete(ids);
 
 				assertThat(result).containsExactly(antwort1, antwort2);
-				bulkDeleteUtils.verify(() -> BulkDeleteUtils.delete(any(), any(), any(), any()), never());
+				bulkDeleteUtils.verify(() -> BulkDeleteUtils.delete(any(), any(), any(), any(), any()), never());
 			}
 		}
 
@@ -246,7 +246,7 @@ class JahrgangServiceTest {
 
 				service.delete(List.of(2L));
 
-				bulkDeleteUtils.verify(() -> BulkDeleteUtils.deleteWithReferenceCheck(any(), any(), captor.capture(), eq("Jahrgang")));
+				bulkDeleteUtils.verify(() -> BulkDeleteUtils.deleteWithReferenceCheck(any(), any(), captor.capture(), eq("Jahrgang"), eq(BulkDeleteUtils.LONG_ID)));
 				assertThat(captor.getValue().apply(createEntity(1L))).isEqualTo(1L);
 			}
 		}

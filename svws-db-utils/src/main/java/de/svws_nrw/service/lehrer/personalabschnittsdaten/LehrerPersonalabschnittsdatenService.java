@@ -253,7 +253,8 @@ public final class LehrerPersonalabschnittsdatenService {
 						ids,
 						repo,
 						e -> e.ID,
-						"LehrerAbschnittsdaten"
+						"LehrerAbschnittsdaten",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

@@ -120,7 +120,8 @@ public class OrtsteilService {
 						idsToDelete,
 						ortsteilRepository,
 						e -> e.id,
-						"Ortsteil"
+						"Ortsteil",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

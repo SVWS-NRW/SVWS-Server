@@ -118,7 +118,8 @@ public class OrtService {
 						idsToDelete,
 						ortRepository,
 						e -> e.id,
-						"Ort"
+						"Ort",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

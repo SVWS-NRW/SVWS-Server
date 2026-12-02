@@ -1,6 +1,5 @@
 package de.svws_nrw.repo;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -11,16 +10,7 @@ import java.util.Set;
  * @param <T>   der Typ der Datenbank-Entität
  * @param <P>   der Typ der ID
  */
-public interface ReferencedBulkDeletionRepository<T, P> extends RepositoryBase<T, P> {
-
-	/**
-	 * Bestimmt die Einträge mit den übergebenen IDs in einer Datenbank-Abfrage. Nicht vorhandene IDs werden ignoriert.
-	 *
-	 * @param ids   die IDs der Einträge
-	 *
-	 * @return die gefundenen Einträge oder eine leere Liste, wenn keine gefunden wurden
-	 */
-	List<T> findListByIds(Collection<P> ids);
+public interface ReferencedBulkDeletionRepository<T, P> extends BulkDeletionRepository<T, P> {
 
 	/**
 	 * Liefert die IDs, die in anderen Tabellen referenziert werden.

@@ -76,6 +76,11 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 	}
 
 	@Override
+	public boolean existsById(final long idLernabschnitt) {
+		return conn.existsBy(DTOSchuelerLernabschnittsdaten.QUERY_BY_ID, DTOSchuelerLernabschnittsdaten.class, idLernabschnitt);
+	}
+
+	@Override
 	public List<DTOSchuelerLernabschnittsdaten> findListByKlasseAndSchuljahresabschnitt(final long idKlasse,
 			final long idSchuljahresabschnitt) {
 		return conn.queryList(QUERY_LIST_BY_KLASSE_AND_SCHULJAHRESABSCHNITT,

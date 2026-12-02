@@ -294,7 +294,8 @@ class BeschaeftigungsartServiceTest {
 								eq(ids),
 								eq(repository),
 								any(),
-								eq("Beschäftigungsart")))
+								eq("Beschäftigungsart"),
+								eq(BulkDeleteUtils.LONG_ID)))
 						.thenReturn(List.of(r1, r2));
 
 				final var result = service.delete(ids);
@@ -304,7 +305,8 @@ class BeschaeftigungsartServiceTest {
 						eq(ids),
 						eq(repository),
 						any(),
-						eq("Beschäftigungsart")));
+						eq("Beschäftigungsart"),
+						eq(BulkDeleteUtils.LONG_ID)));
 			}
 		}
 	}

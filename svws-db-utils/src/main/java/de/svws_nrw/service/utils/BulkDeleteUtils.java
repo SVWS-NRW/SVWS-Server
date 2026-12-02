@@ -8,8 +8,8 @@ import java.util.function.Function;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.StringIdOperationResponse;
+import de.svws_nrw.repo.BulkDeletionRepository;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
-import de.svws_nrw.repo.Repository;
 
 /**
  * Utility-Klasse für transaktionale Bulk-Löschvorgänge.
@@ -45,45 +45,26 @@ public final class BulkDeleteUtils {
 	}
 
 	/**
-	 * Führt einen transaktionalen Löschvorgang für eine Liste von IDs durch.
+	 * Führt einen transaktionalen Löschvorgang für eine Liste von IDs beliebigen Typs durch.
 	 *
 	 * @param <T>         der Typ der Datenbank-Entität
+	 * @param <K>         der Typ der ID
+	 * @param <R>         der Typ der Antwort
 	 * @param idsToDelete die zu löschenden IDs
 	 * @param repository  Repository
 	 * @param getId       extrahiert die ID aus einer Entität
-	 * @param entityLabel fachlicher Name der Entität für Fehlermeldungen (z. B. "Ort")
-	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
+	 * @param entityLabel fachlicher Name der Entität für Fehlermeldungen (z. B. "Förderempfehlung")
+	 * @param responses   erzeugt die Antworten passend zum Typ der ID, z. B. {@link #LONG_ID} oder {@link #STRING_ID}
+	 * @return Liste von Antworten, aufsteigend nach ID sortiert
 	 */
-	public static <T> List<LongIdOperationResponse> delete(
-			final List<Long> idsToDelete,
-			final Repository<T> repository,
-			final Function<T, Long> getId,
-			final String entityLabel) {
+	public static <T, K extends Comparable<? super K>, R extends OperationResponse> List<R> delete(
+			final List<K> idsToDelete,
+			final BulkDeletionRepository<T, K> repository,
+			final Function<T, K> getId,
+			final String entityLabel,
+			final ResponseFactory<K, R> responses) {
 
-		final var entitiesToDelete = repository.findListByIds(idsToDelete);
-		final var foundIds = entitiesToDelete.stream().map(getId).toList();
-		final var deletedIds = repository.delete(entitiesToDelete).stream().map(getId).toList();
-		return buildResponseLog(idsToDelete, foundIds, Set.of(), deletedIds, entityLabel, LONG_ID);
-	}
-
-	/**
-	 * Führt einen transaktionalen Löschvorgang für eine Liste von numerischen IDs durch.
-	 * Referenzierte Einträge werden nicht gelöscht, sondern mit einer Fehlermeldung markiert.
-	 *
-	 * @param <T>         der Typ der Datenbank-Entität
-	 * @param idsToDelete die zu löschenden IDs
-	 * @param repository  Repository mit Referenzprüfung
-	 * @param getId       extrahiert die ID aus einer Entität
-	 * @param entityLabel fachlicher Name der Entität für Fehlermeldungen (z. B. "Ort")
-	 * @return Liste von {@link LongIdOperationResponse}-Einträgen, aufsteigend nach ID sortiert
-	 */
-	public static <T> List<LongIdOperationResponse> deleteWithReferenceCheck(
-			final List<Long> idsToDelete,
-			final ReferencedBulkDeletionRepository<T, Long> repository,
-			final Function<T, Long> getId,
-			final String entityLabel) {
-
-		return deleteWithReferenceCheck(idsToDelete, repository, getId, entityLabel, LONG_ID);
+		return deleteUnreferenced(idsToDelete, repository, getId, entityLabel, responses, Set.of());
 	}
 
 	/**
@@ -108,6 +89,17 @@ public final class BulkDeleteUtils {
 			final ResponseFactory<K, R> responses) {
 
 		final var referencedIds = repository.getReferencedIds(idsToDelete);
+		return deleteUnreferenced(idsToDelete, repository, getId, entityLabel, responses, referencedIds);
+	}
+
+	private static <T, K extends Comparable<? super K>, R extends OperationResponse> List<R> deleteUnreferenced(
+			final List<K> idsToDelete,
+			final BulkDeletionRepository<T, K> repository,
+			final Function<T, K> getId,
+			final String entityLabel,
+			final ResponseFactory<K, R> responses,
+			final Set<K> referencedIds) {
+
 		final var entitiesToDelete = repository.findListByIds(idsToDelete);
 		final var foundIds = entitiesToDelete.stream()
 				.map(getId)

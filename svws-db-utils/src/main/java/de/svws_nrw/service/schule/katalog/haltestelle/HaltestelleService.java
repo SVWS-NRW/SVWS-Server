@@ -112,7 +112,8 @@ public final class HaltestelleService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"Haltestelle"
+						"Haltestelle",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

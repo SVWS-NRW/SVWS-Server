@@ -14,6 +14,15 @@ import de.svws_nrw.repo.Repository;
 public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerLernabschnittsdaten> {
 
 	/**
+	 * Prüft, ob Lernabschnittsdaten mit der übergebenen ID in der Datenbank existieren.
+	 *
+	 * @param idLernabschnitt   die ID der Lernabschnittsdaten
+	 *
+	 * @return {@code true}, wenn ein Eintrag gefunden wurde, sonst {@code false}
+	 */
+	boolean existsById(long idLernabschnitt);
+
+	/**
 	 * Ermittelt die Lernabschnittsdaten einer Klasse in einem Schuljahresabschnitt.
 	 *
 	 * @param idKlasse die Schild-Klasse

@@ -1491,10 +1491,10 @@ public final class DBMigrationManager {
 				entities.remove(i);
 				continue;
 			}
-			if (daten.Abschnitt_ID == null) {
-				daten.Abschnitt_ID = ((daten.Jahr == null) || (daten.Abschnitt == null)) ? null
+			if (daten.idLernabschnitt == null) {
+				daten.idLernabschnitt = ((daten.Jahr == null) || (daten.Abschnitt == null)) ? null
 						: mapAktuellerLernabschnitt.getOrNull(daten.Schueler_ID, daten.Jahr, daten.Abschnitt);
-				if (daten.Abschnitt_ID == null) {
+				if (daten.idLernabschnitt == null) {
 					logger.logLn(LogLevel.ERROR,
 							"Entferne ungültigen Datensatz: Es gibt keinen Lernabschnitt des Schülers mit der ID %d im Schuljahresabschnitt %s.%s in der Datenbank."
 									.formatted(daten.Schueler_ID, daten.Jahr, daten.Abschnitt));
@@ -1502,8 +1502,8 @@ public final class DBMigrationManager {
 					continue;
 				}
 			}
-			if (!schuelerLernabschnittsIDs.contains(daten.Abschnitt_ID)) {
-				logger.logLn(LogLevel.ERROR, strFehlerKeinLernabschnitt.formatted(daten.Abschnitt_ID));
+			if (!schuelerLernabschnittsIDs.contains(daten.idLernabschnitt)) {
+				logger.logLn(LogLevel.ERROR, strFehlerKeinLernabschnitt.formatted(daten.idLernabschnitt));
 				entities.remove(i);
 			}
 		}

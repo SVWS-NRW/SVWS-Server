@@ -111,7 +111,7 @@ public final class FahrschuelerartService {
 	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		assertIdsZumLoeschenValid(idsToDelete);
 		return TransactionSupport.transactional(() ->
-				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, BEZEICHNUNG_FAHRSCHUELERART));
+				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, BEZEICHNUNG_FAHRSCHUELERART, BulkDeleteUtils.LONG_ID));
 	}
 
 	private static void assertIdsZumLoeschenValid(final List<Long> ids) {

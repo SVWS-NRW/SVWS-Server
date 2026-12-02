@@ -113,7 +113,7 @@ public final class LernplattformService {
 	 */
 	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
-				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, "Lernplattform"));
+				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, "Lernplattform", BulkDeleteUtils.LONG_ID));
 	}
 
 	private Lernplattform toApi(final DTOLernplattformen entity, final Set<Long> referencedIds) {

@@ -109,7 +109,8 @@ public class BeschaeftigungsartService {
 						idsToDelete,
 						repository,
 						e -> e.id,
-						"Beschäftigungsart"
+						"Beschäftigungsart",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

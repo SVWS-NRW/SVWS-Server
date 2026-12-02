@@ -254,7 +254,8 @@ public final class SchuelerStammdatenService {
 						idsToDelete,
 						repository,
 						e -> e.ID,
-						"Schueler"
+						"Schueler",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

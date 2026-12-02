@@ -5,6 +5,7 @@ import de.svws_nrw.db.dto.current.schild.grundschule.DTOSchuelerAnkreuzfloskeln;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerAbgaenge;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerDatenschutz;
+import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerFoerderempfehlung;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerKAoADaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
@@ -34,6 +35,8 @@ import de.svws_nrw.repo.schueler.ankreuzkompetenz.SchuelerAnkreuzkompetenzTimest
 import de.svws_nrw.repo.schueler.ankreuzkompetenz.SchuelerAnkreuzkompetenzTimestampRepositoryImpl;
 import de.svws_nrw.repo.schueler.einwilligung.SchuelerEinwilligungRepository;
 import de.svws_nrw.repo.schueler.einwilligung.SchuelerEinwilligungRepositoryImpl;
+import de.svws_nrw.repo.schueler.foerderempfehlung.SchuelerFoerderempfehlungRepository;
+import de.svws_nrw.repo.schueler.foerderempfehlung.SchuelerFoerderempfehlungRepositoryImpl;
 import de.svws_nrw.repo.schueler.foto.SchuelerFotoRepository;
 import de.svws_nrw.repo.schueler.foto.SchuelerFotoRepositoryImpl;
 import de.svws_nrw.repo.schueler.kaoa.SchuelerKAoARepository;
@@ -290,6 +293,15 @@ public final class SchuelerRepositoryFactory extends RepositoryFactory {
 	 */
 	public SchuelerKAoARepository getSchuelerKAoARepository() {
 		return this.getOrCreate(SchuelerKAoARepository.class, () -> new SchuelerKAoARepositoryImpl(this.conn));
+	}
+
+	/**
+	 * Erstellt ein neues Repository für {@link DTOSchuelerFoerderempfehlung}.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public SchuelerFoerderempfehlungRepository getSchuelerFoerderempfehlungRepository() {
+		return this.getOrCreate(SchuelerFoerderempfehlungRepository.class, () -> new SchuelerFoerderempfehlungRepositoryImpl(this.conn));
 	}
 
 	/**

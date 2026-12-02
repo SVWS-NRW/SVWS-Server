@@ -530,7 +530,7 @@ class AnkreuzkompetenzServiceTest {
 			final var response = mock(LongIdOperationResponse.class);
 
 			try (MockedStatic<BulkDeleteUtils> bulkDeleteUtils = mockStatic(BulkDeleteUtils.class)) {
-				bulkDeleteUtils.when(() -> BulkDeleteUtils.deleteWithReferenceCheck(eq(ids), eq(repository), any(), eq("Ankreuzkompetenz")))
+				bulkDeleteUtils.when(() -> BulkDeleteUtils.deleteWithReferenceCheck(eq(ids), eq(repository), any(), eq("Ankreuzkompetenz"), eq(BulkDeleteUtils.LONG_ID)))
 						.thenReturn(List.of(response));
 
 				final var result = service.delete(ids);

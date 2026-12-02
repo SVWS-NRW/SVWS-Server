@@ -130,7 +130,8 @@ public final class LehrerLehrbefaehigungService {
 						idsToDelete,
 						repo,
 						e -> e.id,
-						"Lehrbefähigung"
+						"Lehrbefähigung",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

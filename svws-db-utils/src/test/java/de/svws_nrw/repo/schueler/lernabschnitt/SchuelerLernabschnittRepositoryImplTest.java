@@ -1,6 +1,7 @@
 package de.svws_nrw.repo.schueler.lernabschnitt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
@@ -58,6 +59,22 @@ class SchuelerLernabschnittRepositoryImplTest {
 		return testLernabschnitt;
 	}
 
+
+	@Test
+	@DisplayName("existsById | Liefert true, wenn Lernabschnittsdaten mit der ID existieren")
+	void existsById_vorhanden() {
+		when(conn.existsBy(DTOSchuelerLernabschnittsdaten.QUERY_BY_ID, DTOSchuelerLernabschnittsdaten.class, 10L)).thenReturn(true);
+
+		assertTrue(repository.existsById(10L));
+	}
+
+	@Test
+	@DisplayName("existsById | Liefert false, wenn keine Lernabschnittsdaten mit der ID existieren")
+	void existsById_nichtVorhanden() {
+		when(conn.existsBy(DTOSchuelerLernabschnittsdaten.QUERY_BY_ID, DTOSchuelerLernabschnittsdaten.class, 99L)).thenReturn(false);
+
+		assertFalse(repository.existsById(99L));
+	}
 
 	@Test
 	@DisplayName("Test: Prüfe, ob getMapKlassenSchueler die Schüler-IDs anhand der Lernabschnittsdaten korrekt nach Klassen-IDs gruppiert.")

@@ -133,7 +133,7 @@ public class AnkreuzkompetenzService {
 	 */
 	public List<LongIdOperationResponse> delete(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
-				BulkDeleteUtils.deleteWithReferenceCheck(idsToDelete, repository, e -> e.id, "Ankreuzkompetenz"));
+				BulkDeleteUtils.deleteWithReferenceCheck(idsToDelete, repository, e -> e.id, "Ankreuzkompetenz", BulkDeleteUtils.LONG_ID));
 	}
 
 	private Ankreuzkompetenz toApi(

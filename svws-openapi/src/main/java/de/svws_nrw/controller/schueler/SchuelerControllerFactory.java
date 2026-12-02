@@ -4,6 +4,8 @@ import de.svws_nrw.controller.schueler.create.SchuelerCreateController;
 import de.svws_nrw.controller.schueler.create.SchuelerCreateControllerImpl;
 import de.svws_nrw.controller.schueler.einwilligung.SchuelerEinwilligungController;
 import de.svws_nrw.controller.schueler.einwilligung.SchuelerEinwilligungControllerImpl;
+import de.svws_nrw.controller.schueler.foerderempfehlung.SchuelerFoerderempfehlungController;
+import de.svws_nrw.controller.schueler.foerderempfehlung.SchuelerFoerderempfehlungControllerImpl;
 import de.svws_nrw.controller.schueler.kaoa.SchuelerKAoAController;
 import de.svws_nrw.controller.schueler.kaoa.SchuelerKAoAControllerImpl;
 import de.svws_nrw.controller.schueler.leistungsdaten.SchuelerLeistungsdatenController;
@@ -241,6 +243,15 @@ public final class SchuelerControllerFactory {
 	 */
 	public SchuelerKAoAController getSchuelerKAoAController() {
 		return new SchuelerKAoAControllerImpl(schuelerServiceFactory.getSchuelerKAoAService());
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des {@link SchuelerFoerderempfehlungController}.
+	 *
+	 * @return ein neuer {@code SchuelerFoerderempfehlungController} mit dem konfigurierten Service
+	 */
+	public SchuelerFoerderempfehlungController getSchuelerFoerderempfehlungController() {
+		return new SchuelerFoerderempfehlungControllerImpl(schuelerServiceFactory.getSchuelerFoerderempfehlungService());
 	}
 
 	/**

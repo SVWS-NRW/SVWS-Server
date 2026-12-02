@@ -120,7 +120,7 @@ public final class EinwilligungsartService {
 	 */
 	public List<LongIdOperationResponse> deleteMultiple(final List<Long> idsToDelete) {
 		return TransactionSupport.transactional(() ->
-				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, "Einwilligungsart"));
+				BulkDeleteUtils.delete(idsToDelete, repository, e -> e.id, "Einwilligungsart", BulkDeleteUtils.LONG_ID));
 	}
 
 	private PersonTyp validateCreate(final EinwilligungsartCreateRequest dto) {

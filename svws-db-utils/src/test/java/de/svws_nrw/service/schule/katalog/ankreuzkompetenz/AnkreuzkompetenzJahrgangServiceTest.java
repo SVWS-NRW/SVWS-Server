@@ -290,7 +290,8 @@ class AnkreuzkompetenzJahrgangServiceTest {
 								eq(ids),
 								eq(repository),
 								any(),
-								eq("AnkreuzkompetenzJahrgangzuordnung")
+								eq("AnkreuzkompetenzJahrgangzuordnung"),
+								eq(BulkDeleteUtils.LONG_ID)
 						))
 						.thenReturn(List.of(r1, r2));
 
@@ -301,7 +302,8 @@ class AnkreuzkompetenzJahrgangServiceTest {
 						eq(ids),
 						eq(repository),
 						any(),
-						eq("AnkreuzkompetenzJahrgangzuordnung")
+						eq("AnkreuzkompetenzJahrgangzuordnung"),
+						eq(BulkDeleteUtils.LONG_ID)
 				));
 			}
 		}

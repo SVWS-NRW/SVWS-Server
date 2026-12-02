@@ -116,7 +116,8 @@ public final class FachklasseService {
 						idsToDelete,
 						repo,
 						e -> e.id,
-						"Fachklasse"
+						"Fachklasse",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

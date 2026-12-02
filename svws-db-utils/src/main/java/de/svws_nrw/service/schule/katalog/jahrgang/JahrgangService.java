@@ -149,7 +149,8 @@ public class JahrgangService {
 						idsToDelete,
 						repository,
 						j -> j.ID,
-						"Jahrgang"
+						"Jahrgang",
+						BulkDeleteUtils.LONG_ID
 				)
 		);
 	}

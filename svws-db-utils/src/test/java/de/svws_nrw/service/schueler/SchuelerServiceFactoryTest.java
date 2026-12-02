@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.repo.DbConnectionProvider;
+import de.svws_nrw.repo.schueler.foerderempfehlung.SchuelerFoerderempfehlungRepository;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.gost.GostRepositoryFactory;
 import de.svws_nrw.repo.gost.GostSchuelerWiederholungRepository;
@@ -40,6 +41,7 @@ import de.svws_nrw.service.klassen.KlassenService;
 import de.svws_nrw.service.klassen.KlassenServiceFactory;
 import de.svws_nrw.service.kurse.KursService;
 import de.svws_nrw.service.kurse.KursServiceFactory;
+import de.svws_nrw.service.schueler.foerderempfehlung.SchuelerFoerderempfehlungService;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittListeService;
 import de.svws_nrw.service.schule.EigeneSchuleService;
@@ -159,6 +161,26 @@ class SchuelerServiceFactoryTest {
 		verify(schuelerRepositoryFactory).getSchuelerRepository();
 		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
 		verify(eigeneSchuleServiceFactory).getSchuljahresabschnittService();
+	}
+
+	@Test
+	@DisplayName("getSchuelerFoerderempfehlungService | Erstellt den Service und ruft alle benötigten Repositories ab")
+	void getSchuelerFoerderempfehlungService_success() {
+		final var foerderempfehlungRepository = mock(SchuelerFoerderempfehlungRepository.class);
+		final var lernabschnittRepository = mock(SchuelerLernabschnittRepository.class);
+		final var conn = mock(DBEntityManager.class);
+		when(schuelerRepositoryFactory.getSchuelerFoerderempfehlungRepository()).thenReturn(foerderempfehlungRepository);
+		when(schuelerRepositoryFactory.getSchuelerLernabschnittRepository()).thenReturn(lernabschnittRepository);
+
+		try (var dbConnectionProvider = mockStatic(DbConnectionProvider.class)) {
+			dbConnectionProvider.when(DbConnectionProvider::getConnection).thenReturn(conn);
+
+			final var service = factory.getSchuelerFoerderempfehlungService();
+
+			assertThat(service).isInstanceOf(SchuelerFoerderempfehlungService.class);
+		}
+		verify(schuelerRepositoryFactory).getSchuelerFoerderempfehlungRepository();
+		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
 	}
 
 	@Test

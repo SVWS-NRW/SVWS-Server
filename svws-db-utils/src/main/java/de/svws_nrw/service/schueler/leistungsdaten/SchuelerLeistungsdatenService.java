@@ -178,7 +178,7 @@ public final class SchuelerLeistungsdatenService {
 		return TransactionSupport.transactional(() -> {
 			checkKompetenzLoeschen(idsToDelete);
 
-			return BulkDeleteUtils.delete(idsToDelete, repository, e -> e.ID, ENTITY_LABEL);
+			return BulkDeleteUtils.delete(idsToDelete, repository, e -> e.ID, ENTITY_LABEL, BulkDeleteUtils.LONG_ID);
 		});
 	}
 

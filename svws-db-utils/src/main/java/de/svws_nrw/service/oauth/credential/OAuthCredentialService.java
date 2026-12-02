@@ -131,7 +131,8 @@ public class OAuthCredentialService implements CredentialStore {
 						List.of(id),
 						repository,
 						e -> e.id,
-						"OAuth-Credentials"
+						"OAuth-Credentials",
+						BulkDeleteUtils.LONG_ID
 				).getFirst());
 	}
 
