@@ -80,6 +80,9 @@ public final class SchuldateiService {
 	/** Die mit dem Server ausgelieferte Schuldatei */
 	private static final SchuldateiSource RESOURCE_SOURCE = new SchuldateiResourceSource();
 
+	/** Der Reader für einzelne Organisationseinheiten. Er ist threadsicher und wird wiederverwendet, da das Erzeugen eines ObjectMapper aufwändig ist. */
+	private static final ObjectReader READER_ORGANISATIONSEINHEIT = SchuldateiReader.createObjectMapper().readerFor(SchuldateiOrganisationseinheit.class);
+
 	/** Die Art der Organisationseinheiten, welche Schulen sind */
 	private static final long ART_SCHULE = 1L;
 
@@ -495,7 +498,7 @@ public final class SchuldateiService {
 			return null;
 		}
 		try {
-			final SchuldateiOrganisationseinheit oe = SchuldateiReader.createObjectMapper().readValue(json, SchuldateiOrganisationseinheit.class);
+			final SchuldateiOrganisationseinheit oe = READER_ORGANISATIONSEINHEIT.readValue(json);
 			if ((!String.valueOf(ART_SCHULE).equals(oe.oeart)) || (!SchulenKatalogEintragMapper.isActive(oe, schuljahr))) {
 				return null;
 			}
@@ -559,11 +562,9 @@ public final class SchuldateiService {
 	 */
 	private static @NotNull List<SchulenKatalogEintrag> createSchulenKatalog(final @NotNull List<String> jsons, final int schuljahr) throws ApiOperationException {
 		try {
-			// Der Reader wird für alle Schulen wiederverwendet, ein ObjectMapper je Schule wäre bei über 5000 Schulen aufwändig
-			final ObjectReader reader = SchuldateiReader.createObjectMapper().readerFor(SchuldateiOrganisationseinheit.class);
 			final List<SchulenKatalogEintrag> result = new ArrayList<>();
 			for (final String json : jsons) {
-				final SchuldateiOrganisationseinheit oe = reader.readValue(json);
+				final SchuldateiOrganisationseinheit oe = READER_ORGANISATIONSEINHEIT.readValue(json);
 				if (SchulenKatalogEintragMapper.isActive(oe, schuljahr)) {
 					result.add(SchulenKatalogEintragMapper.map(oe, schuljahr));
 				}
@@ -617,7 +618,7 @@ public final class SchuldateiService {
 		final String json = getJsonOrganisationseinheit(schulnummer);
 		final SchuldateiOrganisationseinheit oe;
 		try {
-			oe = SchuldateiReader.createObjectMapper().readValue(json, SchuldateiOrganisationseinheit.class);
+			oe = READER_ORGANISATIONSEINHEIT.readValue(json);
 		} catch (final IOException e) {
 			throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, "Die Organisationseinheit mit der Schulnummer " + schulnummer + " kann nicht gelesen werden.");
 		}

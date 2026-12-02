@@ -164,7 +164,7 @@ public final class SchuldateiResourceUpdater {
 	/**
 	 * Ersetzt die Dateien im Verzeichnis durch die vorbereiteten Dateien. Dazu werden zuerst alle vorhandenen Dateien gesichert und danach die neuen
 	 * eingesetzt, der Datenstand zuletzt. Schlägt ein Schritt fehl, werden die bereits eingesetzten neuen Dateien entfernt und alle vorhandenen
-	 * Dateien wiederhergestellt.
+	 * Dateien wiederhergestellt. Die Methode ist nicht privat, damit Tests das Zurückrollen ohne Abruf und Generierung der Schuldatei prüfen können.
 	 *
 	 * @param dir      das Verzeichnis mit den vorhandenen Dateien
 	 * @param dirNew   das Verzeichnis mit den vorbereiteten Dateien
@@ -175,7 +175,7 @@ public final class SchuldateiResourceUpdater {
 	 *                       {@link RollbackFailedException}, und die Sicherung bleibt erhalten. Nach einem vollständigen Zurückrollen wird
 	 *                       die Sicherung gelöscht.
 	 */
-	private static void replace(final @NotNull Path dir, final @NotNull Path dirNew, final @NotNull Path dirOld, final @NotNull Mover mover) throws IOException {
+	static void replace(final @NotNull Path dir, final @NotNull Path dirNew, final @NotNull Path dirOld, final @NotNull Mover mover) throws IOException {
 		final List<String> names = List.of(SchuldateiResourceGenerator.DIR_ORGANISATIONSEINHEITEN, SchuldateiResourceGenerator.FILE_VERWEISE,
 				fileName(SchuldateiReader.filenameSchuldateiKataloge), fileName(SchuldateiReader.filenameSchuldateiState));
 		final List<String> saved = new ArrayList<>();

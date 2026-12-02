@@ -40,6 +40,12 @@ import de.svws_nrw.schulen.v1.generator.SchuldateiConsistencyChecker;
 @DisplayName("Teste den Abruf der JSON-Dateien der Schuldatei vom Webservice.")
 class TestSchuldateiWebservice {
 
+	/**
+	 * Die Anzahl der Organisationseinheiten im verkleinerten Testdatensatz (knapp über der Mindestanzahl des Consistency-Checkers). Die
+	 * vollständigen Konten werden nur dort genutzt, wo der gesamte eingecheckte Datensatz geprüft wird.
+	 */
+	private static final int ANZAHL_OE_KLEIN = SchuldateiConsistencyChecker.MIN_ORGANISATIONSEINHEITEN + 50;
+
 	/** Der lokale HTTP-Server, der den Webservice simuliert */
 	private HttpServer server;
 
@@ -192,7 +198,7 @@ class TestSchuldateiWebservice {
 	@Test
 	@DisplayName("Prüfe, dass nicht kompatible Daten als eigene Exception und nicht als Verbindungsfehler gemeldet werden")
 	void testIncompatibleData() throws IOException {
-		startServer(serves(SchuldateiTestDaten.getKonten()), serves("{\"kataloge\": []}"));
+		startServer(serves(SchuldateiTestDaten.getKontenAusschnitt(ANZAHL_OE_KLEIN)), serves("{\"kataloge\": []}"));
 		final SchuldateiWebservice webservice = createWebservice(Duration.ofSeconds(60));
 		final SchuldateiFormatException e = assertThrows(SchuldateiFormatException.class, webservice::fetchSchuldatei);
 		assertTrue(e.getUrl().endsWith("/katalog"));
@@ -249,7 +255,7 @@ class TestSchuldateiWebservice {
 	@DisplayName("Prüfe, dass die strenge Prüfung des Live-Tests ein erweitertes Datenformat meldet")
 	void testStrictCheckReportsExtendedFormat() throws Exception {
 		final ObjectMapper mapper = new ObjectMapper();
-		final ObjectNode konten = (ObjectNode) mapper.readTree(SchuldateiTestDaten.getKonten());
+		final ObjectNode konten = (ObjectNode) mapper.readTree(SchuldateiTestDaten.getKontenAusschnitt(ANZAHL_OE_KLEIN));
 		((ObjectNode) konten.get("organisationseinheit").get(0)).put("neuesFeldKonten", "x");
 		final ObjectNode katalog = (ObjectNode) mapper.readTree(SchuldateiTestDaten.getKataloge());
 		((ObjectNode) katalog.get("katalog").get(0)).put("neuesFeldKatalog", "y");

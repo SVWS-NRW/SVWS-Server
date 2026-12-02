@@ -135,6 +135,37 @@ class TestSchuldateiResourceUpdater {
 		return SchuldateiResourceUpdater.update(webservice, dir, work, new PrintStream(log, true, StandardCharsets.UTF_8), mover);
 	}
 
+	/**
+	 * Ersetzt die Dateien direkt durch die vorbereiteten Dateien, ohne die Schuldatei abzurufen, zu prüfen und zu generieren.
+	 *
+	 * @param dirNew   das Verzeichnis mit den vorbereiteten Dateien
+	 * @param mover    das Verschieben von Dateien
+	 *
+	 * @throws IOException   falls die Dateien nicht ersetzt werden können
+	 */
+	private void replace(final Path dirNew, final SchuldateiResourceUpdater.Mover mover) throws IOException {
+		SchuldateiResourceUpdater.replace(dir, dirNew, work.resolve(SchuldateiResourceUpdater.DIR_OLD), mover);
+	}
+
+	/**
+	 * Legt neue Dateien in einem eigenen Verzeichnis im Arbeitsverzeichnis ab, als wären sie aus der abgerufenen Schuldatei vorbereitet.
+	 *
+	 * @param name   der Name des Verzeichnisses im Arbeitsverzeichnis
+	 *
+	 * @return das Verzeichnis mit den neuen Dateien
+	 *
+	 * @throws IOException   falls die Dateien nicht geschrieben werden können
+	 */
+	private Path writeNewFiles(final String name) throws IOException {
+		final var dirNew = work.resolve(name);
+		Files.createDirectories(dirNew.resolve(DIR_OE));
+		Files.writeString(dirNew.resolve(DIR_OE).resolve("2.json"), "neu oe", StandardCharsets.UTF_8);
+		Files.writeString(dirNew.resolve(FILE_VERWEISE), "neu verweise", StandardCharsets.UTF_8);
+		Files.writeString(dirNew.resolve(FILE_KATALOGE), "neu kataloge", StandardCharsets.UTF_8);
+		Files.writeString(dirNew.resolve(FILE_STATE), "{\"hashSchuldatei\":\"neu\"}", StandardCharsets.UTF_8);
+		return dirNew;
+	}
+
 	/** Prüft, dass im Arbeitsverzeichnis keine Dateien zurückbleiben */
 	private void assertWorkEmpty() throws IOException {
 		try (var files = Files.walk(work)) {
@@ -152,6 +183,12 @@ class TestSchuldateiResourceUpdater {
 	}
 
 	private void assertOldFiles() throws IOException {
+		assertOldFilesInDir();
+		assertWorkEmpty();
+	}
+
+	/** Prüft, dass im Verzeichnis wieder genau die veralteten Dateien liegen. Das Arbeitsverzeichnis wird dabei nicht geprüft. */
+	private void assertOldFilesInDir() throws IOException {
 		assertEquals("alt oe", Files.readString(dir.resolve(DIR_OE).resolve("1.json"), StandardCharsets.UTF_8));
 		assertEquals("alt verweise", Files.readString(dir.resolve(FILE_VERWEISE), StandardCharsets.UTF_8));
 		assertEquals("alt kataloge", Files.readString(dir.resolve(FILE_KATALOGE), StandardCharsets.UTF_8));
@@ -160,7 +197,6 @@ class TestSchuldateiResourceUpdater {
 		try (var files = Files.list(dir.resolve(DIR_OE))) {
 			assertEquals(1, files.count());
 		}
-		assertWorkEmpty();
 	}
 
 	private Set<String> fileNames() throws IOException {
@@ -289,14 +325,13 @@ class TestSchuldateiResourceUpdater {
 				}
 				Files.move(from, to);
 			};
-			final SchuldateiWebservice webservice = startServer(konten, katalog);
+			final Path dirNew = writeNewFiles(SchuldateiResourceUpdater.DIR_NEW + schritt);
 
-			final IOException e = assertThrows(IOException.class, () -> update(webservice, mover), "Fehler im Schritt " + schritt);
+			final IOException e = assertThrows(IOException.class, () -> replace(dirNew, mover), "Fehler im Schritt " + schritt);
 
 			assertTrue(e.getMessage().contains("simulierter Fehler"), "Die Ursache bleibt erhalten: " + e);
-			assertOldFiles();
-			server.stop(0);
-			server = null;
+			assertOldFilesInDir();
+			assertFalse(Files.exists(work.resolve(SchuldateiResourceUpdater.DIR_OLD)), "Nach dem Zurückrollen im Schritt " + schritt + " wird die Sicherung gelöscht");
 		}
 	}
 
@@ -338,9 +373,9 @@ class TestSchuldateiResourceUpdater {
 				throw new IOException("simulierter Fehler");
 			}
 		};
-		final SchuldateiWebservice webservice = startServer(konten, katalog);
+		final Path dirNew = writeNewFiles(SchuldateiResourceUpdater.DIR_NEW);
 
-		final IOException e = assertThrows(IOException.class, () -> update(webservice, mover));
+		final IOException e = assertThrows(IOException.class, () -> replace(dirNew, mover));
 
 		assertTrue(e.getMessage().contains("Zurückrollen"), e.getMessage());
 		assertTrue(Files.exists(work.resolve(SchuldateiResourceUpdater.DIR_OLD).resolve(DIR_OE).resolve("1.json")), "Die Sicherung bleibt erhalten");
