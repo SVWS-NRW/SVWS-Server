@@ -19,6 +19,7 @@ import type { GenericAuswahlState } from "../GenericAuswahlState";
 
 import type { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
 import type { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
+import type { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechtigteState";
 import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import type { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
@@ -142,6 +143,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get vermerke(): SchuelerVermerkeState;
 
 	/**
+	 * Gibt den State für die Erziehungsberechtigten der Schüler zurück.
+	 *
+	 * @returns der State für die Erziehungsberechtigten
+	 */
+	get erziehungsberechtigte(): SchuelerErziehungsberechtigteState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -238,6 +246,21 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns eine leere Promise
 	 */
 	unloadVermerke(): Promise<void>;
+
+	/**
+	 * Lädt die Erziehungsberechtigten des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadErziehungsberechtigte} aufgerufen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadErziehungsberechtigte(): Promise<void>;
+
+	/**
+	 * Verwirft die Erziehungsberechtigten, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadErziehungsberechtigte(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Schülers

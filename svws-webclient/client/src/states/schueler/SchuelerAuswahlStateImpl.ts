@@ -40,6 +40,7 @@ import { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
 import type { SchuelerAuswahlState } from "./SchuelerAuswahlState";
 import { schuelerAuswahlStateRoutingAdapter } from "./SchuelerAuswahlStateRoutingAdapter";
 import { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
+import { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechtigteState";
 import { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
@@ -91,6 +92,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	/** Der State für die Vermerke */
 	private readonly _vermerke = new SchuelerVermerkeState(this);
+
+	/** Der State für die Erziehungsberechtigten */
+	private readonly _erziehungsberechtigte = new SchuelerErziehungsberechtigteState(this);
 
 
 	/** Der Filter der Auswahlliste */
@@ -150,6 +154,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		return this._vermerke;
 	}
 
+	public get erziehungsberechtigte(): SchuelerErziehungsberechtigteState {
+		return this._erziehungsberechtigte;
+	}
+
 
 	public schuelerIstImSchuljahresabschnitt(idSchueler: number): boolean {
 		const schueler = this.liste.get(idSchueler);
@@ -203,6 +211,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		this._einwilligungen.reset();
 		this._lernplattformen.reset();
 		this._vermerke.reset();
+		this._erziehungsberechtigte.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._klassen.reset();
@@ -352,6 +361,14 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	public async unloadVermerke(): Promise<void> {
 		this._vermerke.deactivate();
+	}
+
+	public async loadErziehungsberechtigte(): Promise<void> {
+		await this.loadDetails(this._erziehungsberechtigte);
+	}
+
+	public async unloadErziehungsberechtigte(): Promise<void> {
+		this._erziehungsberechtigte.deactivate();
 	}
 
 	/**
