@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAso02SchuleStammdatenOffenerGanztag",
+    "historie" : [ {
+        "praefix" : "ASO02",
+        "altes_kuerzel" : "",
+        "zweig" : "Schule-Stammdaten-OffenerGanztag",
+        "dtos" : "SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+        "anzeigebereich_ui" : "Feld 'Form des offenen Ganztags'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : ["ASO01"],
+        "muss" : ["G", "V", "S", "KS", "PS", "FW", "HI", "WF"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+      "text" : "Offener Ganztag: Der eingetragene Wert für das Feld 'Form des offenen Ganztags' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog.",
+      "bedingung" : "SchuleStammdaten.idFormOffenerGanztag ≠ einem zeitlich gültigen Historieneintrag in FormOffenerGanztag.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }

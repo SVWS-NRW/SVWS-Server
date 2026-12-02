@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAso01SchuleStammdatenOffenerGanztag",
+    "historie" : [ {
+        "praefix" : "ASO01",
+        "altes_kuerzel" : "",
+        "zweig" : "Schule-Stammdaten-OffenerGanztag",
+        "dtos" : "SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+        "anzeigebereich_ui" : "Feld 'Form des offenen Ganztags'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : ["ASO00"],
+        "muss" : ["G", "V", "S", "KS", "PS", "FW", "HI", "WF"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+      "text" : "Offener Ganztag: Das Feld 'Form des offenen Ganztags' muss zulässig sein.",
+      "erlaeuterung" : "",
+      "bedingung" : "SchuleStammdaten.idFormOffenerGanztag ≠ einer id eines Eintrages in FormOffenerGanztag.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
