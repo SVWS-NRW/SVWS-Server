@@ -13,6 +13,9 @@ import de.svws_nrw.asd.data.statistik.KlassenStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerLernabschnittStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerStatistikGesamt;
 import de.svws_nrw.asd.types.klassen.Klassenart;
+import de.svws_nrw.asd.types.schueler.HerkunftSchulform;
+import de.svws_nrw.asd.types.schueler.HerkunftSonstige;
+import de.svws_nrw.asd.types.schueler.Uebergangsempfehlung;
 import de.svws_nrw.asd.types.schule.Fachklasse;
 import de.svws_nrw.asd.types.schule.Foerderschwerpunkt;
 import de.svws_nrw.asd.types.schule.Nationalitaeten;
@@ -261,6 +264,43 @@ public final class AggregationUtils {
 			}
 		}
 		return schulgliederung;
+	}
+
+	/**
+	 * Holt den Schlüsselwert aus dem zugehörigen Katalog oder gibt einen Leerstring zurück, falls zu der ID kein Eintrag gefunden wird.
+	 *
+	 * @param idKuerzelGrundschuleUebergangsempfehlung - ID der KuerzelGrundschuleUebergangsempfehlung
+	 * @return kuerzelGrundschuleUebergangsempfehlung
+	 */
+	public static String getKuerzelGrundschuleUebergangsempfehlungById(final Long idKuerzelGrundschuleUebergangsempfehlung) {
+		final String kuerzelGrundschuleUebergangsempfehlung =
+				ersetzeNullDurchLeer(Uebergangsempfehlung.data().getSchluesselByIDOrNull(idKuerzelGrundschuleUebergangsempfehlung));
+
+		return kuerzelGrundschuleUebergangsempfehlung.equals("****") ? "" : kuerzelGrundschuleUebergangsempfehlung;
+	}
+
+	/**
+	 * Holt den Schlüsselwert aus dem zugehörigen Katalog oder gibt einen Leerstring zurück, falls zu der ID kein Eintrag gefunden wird.
+	 *
+	 * @param idHerkunftSonstigeVorherigeSchule - ID der HerkunftSonstigeVorherigeSchule
+	 * @return herkunftSonstigeVorherigeSchule
+	 */
+	public static String getHerkunftSonstigeVorherigeSchuleById(final Long idHerkunftSonstigeVorherigeSchule) {
+		final HerkunftSonstige herkunftSonstige = HerkunftSonstige.data().getWertByIDOrNull(idHerkunftSonstigeVorherigeSchule);
+		final String herkunftSonstigeVorherigeSchule = herkunftSonstige == null ? "" : herkunftSonstige.name();
+		return herkunftSonstigeVorherigeSchule;
+	}
+
+	/**
+	 * Holt den Schlüsselwert aus dem zugehörigen Katalog oder gibt einen Leerstring zurück, falls zu der ID kein Eintrag gefunden wird.
+	 *
+	 * @param idHerkunftSchulformVorherigeSchule - ID der HerkunftSchulformVorherigeSchule
+	 * @return herkunftSchulformVorherigeSchule
+	 */
+	public static String getHerkunftSchulformVorherigeSchuleById(final Long idHerkunftSchulformVorherigeSchule) {
+		final HerkunftSchulform herkunftSchulform = HerkunftSchulform.data().getWertByIDOrNull(idHerkunftSchulformVorherigeSchule);
+		final String herkunftSchulformVorherigeSchule = herkunftSchulform == null ? "" : herkunftSchulform.name();
+		return herkunftSchulformVorherigeSchule;
 	}
 
 	/**

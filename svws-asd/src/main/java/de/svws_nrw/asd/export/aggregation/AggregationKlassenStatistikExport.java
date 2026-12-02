@@ -592,18 +592,11 @@ public class AggregationKlassenStatistikExport {
 			String herkunftsschulform = "";
 			String herkunftsSchulNr = "";
 			String kuerzelGrundschuleUebergangsempfehlung = "";
-			String herkunftSonstigeVorherigeSchule = "";
-
 			final SchuelerLernabschnittStatistikGesamt lernabschnitt = schueler.lernabschnitte.getLast();
 			final SchuelerStatus schuelerStatus = SchuelerStatus.data().getWertByIDOrNull((long) schueler.status);
-			if (schueler.idHerkunftSonstigeVorherigeSchule == null) {
-				fehlermeldungen.add(this.getClass().getSimpleName()
-						+ ": Der SchuelerStatistikGesamt-Satz mit folgender ID hat eine idHerkunftSonstigeVorherigeSchule von Null: " + schueler.id);
-			} else {
-				herkunftSonstigeVorherigeSchule = HerkunftSonstige.data().getWertByIDOrNull(schueler.idHerkunftSonstigeVorherigeSchule).name();
-			}
 			final SchuelerLernabschnittStatistikGesamt vorjahresLernabschnitt =
 					AggregationUtils.ermittelnLernabschnitt(schueler, vorjahresAbschnitte);
+			final String herkunftSonstigeVorherigeSchule = AggregationUtils.getHerkunftSonstigeVorherigeSchuleById(schueler.idHerkunftSonstigeVorherigeSchule);
 
 			if (SchuelerStatus.AKTIV == schuelerStatus) {
 
@@ -734,7 +727,7 @@ public class AggregationKlassenStatistikExport {
 						if (Schulform.WB.equals(schulform)) {
 							herkunftsSchulNr = "";
 						} else {
-							herkunftsSchulNr = schueler.vorherigeSchuleSchulnummerStatistik;
+							herkunftsSchulNr = schueler.vorherigeSchuleSchulnummerStatistik == null ? "" : schueler.vorherigeSchuleSchulnummerStatistik;
 						}
 
 						/*
@@ -807,75 +800,64 @@ public class AggregationKlassenStatistikExport {
 							}
 
 						} else if ((schueler.idHerkunftSchulformVorherigeSchule == null) && (schueler.idVorherigeSchule != null)) {
+
 							final Long idSchulform = schueler.idVorherigeSchule == null ? null : statistikGesamt.schulkatalog.stream()
 									.filter(schule -> schule.id == schueler.idVorherigeSchule)
 									.findFirst()
 									.map(schule -> schule.idSchulform)
 									.orElse(null);
-							if (idSchulform != null) {
-								final String schulform_Bezeichner =
-										Schulform.data().getWertByIDOrNull(idSchulform) == null ? null
-												: Schulform.data().getWertByIDOrNull(idSchulform).name();
-								if (schulform_Bezeichner != null) {
-									if ("HI".equals(schulform_Bezeichner) || "WF".equals(schulform_Bezeichner)) {
-										herkunftsschulform = "FW";
-									} else if ("KS".equals(schulform_Bezeichner) || "SR".equals(schulform_Bezeichner) || "SG".equals(schulform_Bezeichner)) {
-										herkunftsschulform = "S";
-									} else if ("SK".equals(schulform_Bezeichner)) {
-										herkunftsschulform = "SE";
-									} else if ("V".equals(schulform_Bezeichner)) {
 
-										final String[] vorigeEntlassjahrgang_List = { "01", "02", "03", "04" };
-										if (Arrays.asList(vorigeEntlassjahrgang_List).contains(schueler.vorigeEntlassjahrgang)) {
-											herkunftsschulform = "G";
-										} else {
-											herkunftsschulform = "H";
-										}
-									} else if (("BK".equals(statistikGesamt.schule.schulform) || "SB".equals(statistikGesamt.schule.schulform))
-											&& ("BK".equals(schulform_Bezeichner) || "SB".equals(schulform_Bezeichner))) {
-										herkunftsschulform = HerkunftBildungsgang.data().getSchluesselByIDOrNull(schueler.idSchulgliederungVorherigeSchule);
-									} else if ("WB".equals(statistikGesamt.schule.schulform)
-											&& ("BK".equals(schulform_Bezeichner) || "SB".equals(schulform_Bezeichner))) {
+							final String schulform_Bezeichner =
+									Schulform.data().getWertByIDOrNull(idSchulform) == null ? ""
+											: Schulform.data().getWertByIDOrNull(idSchulform).name();
 
-										final String sgl = Schulgliederung.data().getWertByIDOrNull(schueler.idSchulgliederungVorherigeSchule).name();
-										if ("A01".equals(sgl) || "A02".equals(sgl) || "A03".equals(sgl) || "A04".equals(sgl) || "A12".equals(sgl)
-												|| "A13".equals(sgl) || "A14".equals(sgl) || "A15".equals(sgl) || "A16".equals(sgl) || "A17".equals(sgl)
-												|| "A18".equals(sgl) || "A19".equals(sgl)) {
-											herkunftsschulform = "BS";
-										} else if ("B06".equals(sgl) || "B07".equals(sgl) || "B08".equals(sgl) || "B09".equals(sgl) || "B10".equals(sgl)
-												|| "C01".equals(sgl) || "C02".equals(sgl) || "C03".equals(sgl) || "C12".equals(sgl) || "C13".equals(sgl)) {
-											herkunftsschulform = "BF";
-										} else if ("C05".equals(sgl) || "C06".equals(sgl) || "C07".equals(sgl) || "C08".equals(sgl) || "C11".equals(sgl)
-												|| "D05".equals(sgl) || "D06".equals(sgl)) {
-											herkunftsschulform = "FO";
-										} else if ("D01".equals(sgl) || "D02".equals(sgl)) {
-											herkunftsschulform = "BY";
-										} else if ("E01".equals(sgl) || "E02".equals(sgl) || "E03".equals(sgl) || "E04".equals(sgl) || "E05".equals(sgl)
-												|| "E07".equals(sgl) || "E13".equals(sgl)) {
-											herkunftsschulform = "FS";
-										} else {
-											herkunftsschulform = "";
-										}
-									} else if ("WB".equals(statistikGesamt.schule.schulform) && "WB".equals(schulform_Bezeichner)) {
-										herkunftsschulform = HerkunftBildungsgang.data().getSchluesselByIDOrNull(schueler.idSchulgliederungVorherigeSchule);
-										if (schueler.idSchulgliederungVorherigeSchule == null) {
-											herkunftsschulform = "";
-										}
-									} else {
-										herkunftsschulform = Schulform.data().getEintragByID(idSchulform).kuerzel;
-									}
+							if ("HI".equals(schulform_Bezeichner) || "WF".equals(schulform_Bezeichner)) {
+								herkunftsschulform = "FW";
+							} else if ("KS".equals(schulform_Bezeichner) || "SR".equals(schulform_Bezeichner) || "SG".equals(schulform_Bezeichner)) {
+								herkunftsschulform = "S";
+							} else if ("SK".equals(schulform_Bezeichner)) {
+								herkunftsschulform = "SE";
+							} else if ("V".equals(schulform_Bezeichner)) {
+
+								final String[] vorigeEntlassjahrgang_List = { "01", "02", "03", "04" };
+								if (Arrays.asList(vorigeEntlassjahrgang_List).contains(schueler.vorigeEntlassjahrgang)) {
+									herkunftsschulform = "G";
+								} else {
+									herkunftsschulform = "H";
+								}
+							} else if (("BK".equals(statistikGesamt.schule.schulform) || "SB".equals(statistikGesamt.schule.schulform))
+									&& ("BK".equals(schulform_Bezeichner) || "SB".equals(schulform_Bezeichner))) {
+								herkunftsschulform = HerkunftBildungsgang.data().getSchluesselByIDOrNull(schueler.idSchulgliederungVorherigeSchule);
+							} else if ("WB".equals(statistikGesamt.schule.schulform)
+									&& ("BK".equals(schulform_Bezeichner) || "SB".equals(schulform_Bezeichner))) {
+
+								final String sgl = Schulgliederung.data().getWertByIDOrNull(schueler.idSchulgliederungVorherigeSchule).name();
+								if ("A01".equals(sgl) || "A02".equals(sgl) || "A03".equals(sgl) || "A04".equals(sgl) || "A12".equals(sgl)
+										|| "A13".equals(sgl) || "A14".equals(sgl) || "A15".equals(sgl) || "A16".equals(sgl) || "A17".equals(sgl)
+										|| "A18".equals(sgl) || "A19".equals(sgl)) {
+									herkunftsschulform = "BS";
+								} else if ("B06".equals(sgl) || "B07".equals(sgl) || "B08".equals(sgl) || "B09".equals(sgl) || "B10".equals(sgl)
+										|| "C01".equals(sgl) || "C02".equals(sgl) || "C03".equals(sgl) || "C12".equals(sgl) || "C13".equals(sgl)) {
+									herkunftsschulform = "BF";
+								} else if ("C05".equals(sgl) || "C06".equals(sgl) || "C07".equals(sgl) || "C08".equals(sgl) || "C11".equals(sgl)
+										|| "D05".equals(sgl) || "D06".equals(sgl)) {
+									herkunftsschulform = "FO";
+								} else if ("D01".equals(sgl) || "D02".equals(sgl)) {
+									herkunftsschulform = "BY";
+								} else if ("E01".equals(sgl) || "E02".equals(sgl) || "E03".equals(sgl) || "E04".equals(sgl) || "E05".equals(sgl)
+										|| "E07".equals(sgl) || "E13".equals(sgl)) {
+									herkunftsschulform = "FS";
 								} else {
 									herkunftsschulform = "";
-									fehlermeldungen.add(this.getClass().getSimpleName()
-											+ ": Der SchuelerStatistikGesamt-Satz mit folgender ID hat eine HerkunftSchulform von Null: " + schueler.id);
 								}
-
+							} else if ("WB".equals(statistikGesamt.schule.schulform) && "WB".equals(schulform_Bezeichner)) {
+								herkunftsschulform = HerkunftBildungsgang.data().getSchluesselByIDOrNull(schueler.idSchulgliederungVorherigeSchule);
+								if (schueler.idSchulgliederungVorherigeSchule == null) {
+									herkunftsschulform = "";
+								}
 							} else {
-								herkunftsschulform = "";
-								fehlermeldungen.add(this.getClass().getSimpleName()
-										+ ": Der SchuelerStatistikGesamt-Satz mit folgender ID hat eine Schulkatalog-idSchulform von Null: " + schueler.id);
+								herkunftsschulform = Schulform.data().getEintragByID(idSchulform).kuerzel;
 							}
-
 
 						}
 
@@ -903,14 +885,19 @@ public class AggregationKlassenStatistikExport {
 						final String[] schulformen = { "H", "V", "R", "PS", "SK", "GE", "FW", "GY" };
 
 						if (Arrays.asList(schulformen).contains(schulform.name())) {
+							final String herkunftSchulformVorherigeSchule =
+									AggregationUtils.getHerkunftSchulformVorherigeSchuleById(schueler.idHerkunftSchulformVorherigeSchule);
+
 							final String[] herkunftSchulformen = { "G", "V", "PS" };
 							final String jahrgangBezeichner = Jahrgaenge.data().getWertByID(jahrgangIdMap.get(lernabschnitt.idJahrgang)).name();
 							final boolean jahrgang05 = Jahrgaenge.JAHRGANG_05.name().equals(jahrgangBezeichner);
 							final boolean jahrgang06 = Jahrgaenge.JAHRGANG_06.name().equals(jahrgangBezeichner);
-							final boolean relevanteHerkunft = Arrays.asList(herkunftSchulformen).contains(herkunftSonstigeVorherigeSchule);
-							final String vorigeArtLetzteVersetzung = schueler.vorigeArtLetzteVersetzung;
-							final boolean versetzt = "VERSETZT".equals(vorigeArtLetzteVersetzung);
-							final boolean vorversetzt = "VORVERSETZT".equals(vorigeArtLetzteVersetzung);
+							final boolean relevanteHerkunft = Arrays.asList(herkunftSchulformen).contains(herkunftSchulformVorherigeSchule);
+							final String vorigeArtLetzteVersetzung = Herkunftsarten.data()
+									.getWertByIDOrNull(Long.valueOf(schueler.vorigeArtLetzteVersetzung == null ? "0" : schueler.vorigeArtLetzteVersetzung))
+									.name();
+							final boolean versetzt = "VERSETZUNG".equals(vorigeArtLetzteVersetzung);
+							final boolean vorversetzt = "VORVERSETZUNG".equals(vorigeArtLetzteVersetzung);
 							String schulform_Bezeichner = "";
 							final Long idSchulform = schueler.idVorherigeSchule == null ? null : statistikGesamt.schulkatalog.stream()
 									.filter(schule -> schule.id == schueler.idVorherigeSchule)
@@ -925,34 +912,14 @@ public class AggregationKlassenStatistikExport {
 
 							if ((relevanteHerkunft || Arrays.asList(herkunftSchulformen).contains(schulform_Bezeichner)) && jahrgang05
 									&& (versetzt || vorversetzt)) {
-								if (schueler.idKuerzelGrundschuleUebergangsempfehlung != null) {
-									kuerzelGrundschuleUebergangsempfehlung =
-											Uebergangsempfehlung.data().getSchluesselByIDOrNull(schueler.idKuerzelGrundschuleUebergangsempfehlung)
-													.equals("****") ? ""
-															: Uebergangsempfehlung.data()
-																	.getSchluesselByIDOrNull(schueler.idKuerzelGrundschuleUebergangsempfehlung);
-								} else {
-									kuerzelGrundschuleUebergangsempfehlung = "";
-									fehlermeldungen.add(this.getClass().getSimpleName()
-											+ ": Der SchuelerStatistikGesamt-Satz mit folgender ID hat eine idKuerzelGrundschuleUebergangsempfehlung von Null: "
-											+ schueler.id);
-								}
+
+								kuerzelGrundschuleUebergangsempfehlung =
+										AggregationUtils.getKuerzelGrundschuleUebergangsempfehlungById(schueler.idKuerzelGrundschuleUebergangsempfehlung);
 
 
 							} else if ((relevanteHerkunft || Arrays.asList(herkunftSchulformen).contains(schulform_Bezeichner)) && jahrgang06 && vorversetzt) {
-
-								if (schueler.idKuerzelGrundschuleUebergangsempfehlung != null) {
-									kuerzelGrundschuleUebergangsempfehlung =
-											Uebergangsempfehlung.data().getSchluesselByIDOrNull(schueler.idKuerzelGrundschuleUebergangsempfehlung)
-													.equals("****") ? ""
-															: Uebergangsempfehlung.data()
-																	.getSchluesselByIDOrNull(schueler.idKuerzelGrundschuleUebergangsempfehlung);
-								} else {
-									kuerzelGrundschuleUebergangsempfehlung = "";
-									fehlermeldungen.add(this.getClass().getSimpleName()
-											+ ": Der SchuelerStatistikGesamt-Satz mit folgender ID hat eine idKuerzelGrundschuleUebergangsempfehlung von Null: "
-											+ schueler.id);
-								}
+								kuerzelGrundschuleUebergangsempfehlung =
+										AggregationUtils.getKuerzelGrundschuleUebergangsempfehlungById(schueler.idKuerzelGrundschuleUebergangsempfehlung);
 
 							}
 
