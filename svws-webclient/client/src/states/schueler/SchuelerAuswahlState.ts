@@ -21,6 +21,7 @@ import type { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
 import type { SchuelerBetriebeState } from "./SchuelerBetriebeState";
 import type { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
 import type { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechtigteState";
+import type { SchuelerKAoAState } from "./SchuelerKAoAState";
 import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import type { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
@@ -166,6 +167,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get betriebe(): SchuelerBetriebeState;
 
 	/**
+	 * Gibt den State für die KAoA-Daten der Schüler zurück.
+	 *
+	 * @returns der State für die KAoA-Daten
+	 */
+	get kaoa(): SchuelerKAoAState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -307,6 +315,21 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns eine leere Promise
 	 */
 	unloadBetriebe(): Promise<void>;
+
+	/**
+	 * Lädt die KAoA-Daten des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadKAoA} aufgerufen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadKAoA(): Promise<void>;
+
+	/**
+	 * Verwirft die KAoA-Daten, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadKAoA(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Schülers

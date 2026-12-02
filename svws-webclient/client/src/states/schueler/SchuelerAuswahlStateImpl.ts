@@ -42,6 +42,7 @@ import { schuelerAuswahlStateRoutingAdapter } from "./SchuelerAuswahlStateRoutin
 import { SchuelerBetriebeState } from "./SchuelerBetriebeState";
 import { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
 import { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechtigteState";
+import { SchuelerKAoAState } from "./SchuelerKAoAState";
 import { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
@@ -103,6 +104,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	/** Der State für die Betriebe */
 	private readonly _betriebe = new SchuelerBetriebeState(this, this._lehrer);
+
+	/** Der State für die KAoA-Daten */
+	private readonly _kaoa = new SchuelerKAoAState(this);
 
 
 	/** Der Filter der Auswahlliste */
@@ -174,6 +178,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		return this._betriebe;
 	}
 
+	public get kaoa(): SchuelerKAoAState {
+		return this._kaoa;
+	}
+
 
 	public schuelerIstImSchuljahresabschnitt(idSchueler: number): boolean {
 		const schueler = this.liste.get(idSchueler);
@@ -230,6 +238,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		this._erziehungsberechtigte.reset();
 		this._sprachen.reset();
 		this._betriebe.reset();
+		this._kaoa.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._klassen.reset();
@@ -403,6 +412,14 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	public async unloadBetriebe(): Promise<void> {
 		this._betriebe.deactivate();
+	}
+
+	public async loadKAoA(): Promise<void> {
+		await this.loadDetails(this._kaoa);
+	}
+
+	public async unloadKAoA(): Promise<void> {
+		this._kaoa.deactivate();
 	}
 
 	/**

@@ -62,22 +62,21 @@
 	import { KAOAKategorie } from "@core/asd/types/kaoa/KAOAKategorie";
 	import { KAOAMerkmal } from "@core/asd/types/kaoa/KAOAMerkmal";
 	import { KAOAZusatzmerkmal } from "@core/asd/types/kaoa/KAOAZusatzmerkmal";
-	import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
-	import type { SchuelerKAoAManager } from "@ui/ui/manager/schueler/SchuelerKAoAManager";
+
+	import type { SchuelerKAoAState } from "~/states/schueler/SchuelerKAoAState";
 
 	import type { SchuelerKaoaModelProxy } from "./modelproxy/SchuelerKaoaModelProxy";
 
 	const props = defineProps<{
 		model: SchuelerKaoaModelProxy;
-		manager: () => SchuelerKAoAManager;
-		auswahl: () => SchuelerListeEintrag;
+		kaoa: SchuelerKAoAState;
 		readonly: boolean;
 	}>();
 
-	const schuljahresabschnitteFiltered = computed(() => props.manager().schuljahresabschnitteFiltered);
-	const schuljahr = computed<number>(() => props.manager().schuljahresabschnitteById.get(props.model.proxy.idSchuljahresabschnitt)?.schuljahr ?? -1);
+	const schuljahresabschnitteFiltered = computed(() => props.kaoa.schuljahresabschnitteFiltered);
+	const schuljahr = computed<number>(() => props.kaoa.schuljahresabschnitteById.get(props.model.proxy.idSchuljahresabschnitt)?.schuljahr ?? -1);
 	const showEbene4 = computed<boolean>(() => props.model.selectedZusatzmerkmal.value?.optionsart === 'SBO_EBENE_4');
 	const showAnschlussoption = computed<boolean>(() => props.model.selectedZusatzmerkmal.value?.optionsart === 'ANSCHLUSSOPTION');
 	const showBerufsfeld = computed<boolean>(() => props.model.selectedZusatzmerkmal.value?.optionsart === 'BERUFSFELD');

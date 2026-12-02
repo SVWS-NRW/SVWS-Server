@@ -17,22 +17,23 @@ import { KAOAMerkmal } from "@core/asd/types/kaoa/KAOAMerkmal";
 import { KAOAZusatzmerkmal } from "@core/asd/types/kaoa/KAOAZusatzmerkmal";
 import type { SchuelerKAoADaten } from "@core/core/data/schueler/SchuelerKAoADaten";
 import { ModelProxy } from "@ui/model/ModelProxy";
-import type { SchuelerKAoAManager } from "@ui/ui/manager/schueler/SchuelerKAoAManager";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
 
+import type { SchuelerKAoAState } from "~/states/schueler/SchuelerKAoAState";
+
 export class SchuelerKaoaModelProxy extends ModelProxy<SchuelerKAoADaten> {
 
-	private readonly manager: () => SchuelerKAoAManager;
+	private readonly kaoa: SchuelerKAoAState;
 
 	constructor(
 		data: () => SchuelerKAoADaten,
-		manager: () => SchuelerKAoAManager,
+		kaoa: SchuelerKAoAState,
 		patch?: (data: Partial<SchuelerKAoADaten>) => Promise<boolean>
 	) {
 		super({ data, patch });
-		this.manager = manager;
+		this.kaoa = kaoa;
 		this.addValidatoren();
 		this.validate();
 	}
@@ -51,7 +52,7 @@ export class SchuelerKaoaModelProxy extends ModelProxy<SchuelerKAoADaten> {
 	}
 
 	selectedSchuljahresabschnitt = computed<Schuljahresabschnitt | null>({
-		get: () => this.manager().schuljahresabschnitteById.get(this.proxy.idSchuljahresabschnitt) ?? null,
+		get: () => this.kaoa.schuljahresabschnitteById.get(this.proxy.idSchuljahresabschnitt) ?? null,
 		set: (v: Schuljahresabschnitt | null) => this.updateModel(1, v?.id ?? -1),
 	});
 
@@ -86,8 +87,8 @@ export class SchuelerKaoaModelProxy extends ModelProxy<SchuelerKAoADaten> {
 	});
 
 	jahrgang = computed<JahrgaengeKatalogEintrag | null>(() => {
-		const kuerzelJahrgang = this.manager().lernabschnitteBySchuljahr.get(this.manager().schuljahr)?.jahrgang ?? '';
-		return Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang)?.daten(this.manager().schuljahr) ?? null;
+		const kuerzelJahrgang = this.kaoa.lernabschnitteBySchuljahr.get(this.kaoa.schuljahr)?.jahrgang ?? '';
+		return Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang)?.daten(this.kaoa.schuljahr) ?? null;
 	});
 
 	// setzt die selektierten Felder abhängig vom Ziellevel zurück

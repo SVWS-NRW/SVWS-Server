@@ -6,7 +6,8 @@
 	</Teleport>
 
 
-	<div class="w-full overflow-y-auto">
+	<!-- Ohne geladene KAoA-Daten, z.B. beim Verlassen der Ansicht nach dem Verwerfen der Daten, wird nichts angezeigt -->
+	<div v-if="kaoa.hasDaten" class="w-full overflow-y-auto">
 		<div class="page page-grid-cards">
 			<svws-ui-input-wrapper :grid="1">
 				<svws-ui-content-card class="col-span-full">
@@ -29,8 +30,7 @@
 								{{ schuljahresabschnittText(abschnittState.auswahl) }}
 							</template>
 							<kaoa-form :model="createKaoaModel"
-								:manager
-								:auswahl
+								:kaoa
 								:readonly="!hatKompetenzUpdate" />
 							<template #buttonFooterRight>
 								<div class="mt-7 flex flex-row gap-4 justify-end">
@@ -53,8 +53,7 @@
 							:title="cardTitle(kaoaModel)"
 							:info="schuljahresabschnittText(kaoaModel.selectedSchuljahresabschnitt.value)">
 							<kaoa-form :model="kaoaModel"
-								:manager
-								:auswahl
+								:kaoa
 								:readonly="!hatKompetenzUpdate" />
 							<template #buttonFooterRight>
 								<div class="mt-7 flex flex-row gap-4 justify-end">
@@ -69,7 +68,7 @@
 										Abbrechen
 									</svws-ui-button>
 									<svws-ui-button type="danger"
-										@click="props.delete(auswahl().id, kaoaModel.proxy.id)" :disabled="!hatKompetenzUpdate">
+										@click="kaoa.daten.remove(kaoaModel.proxy.id)" :disabled="!hatKompetenzUpdate">
 										Löschen
 									</svws-ui-button>
 								</div>
@@ -94,28 +93,29 @@
 	import { useAbschnittState } from '@ui/states/AbschnittState';
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 
-	import { SchuelerKaoaModelProxy } from "./modelproxy/SchuelerKaoaModelProxy";
-	import type { SchuelerKAoAProps } from './SchuelerKaoaProps';
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerKAoAProps>();
+	import { SchuelerKaoaModelProxy } from "./modelproxy/SchuelerKaoaModelProxy";
+
+	const kaoa = useSchuelerAuswahlState().kaoa;
 	const benutzerState = useBenutzerState();
 	const abschnittState = useAbschnittState();
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_KAOA_DATEN_AENDERN));
 
 	const createKaoaModel = shallowRef<SchuelerKaoaModelProxy>();
 	const patchKaoaModels = useModelProxyList(
-		() => props.manager().kAoADatenById.values(),
-		(kaoa) => kaoa.id,
-		(kaoa) => new SchuelerKaoaModelProxy(() => kaoa, props.manager, (data) => props.patch(data, kaoa.id))
+		() => kaoa.daten.entries,
+		(eintrag) => eintrag.id,
+		(eintrag) => new SchuelerKaoaModelProxy(() => eintrag, kaoa, (data) => kaoa.daten.patch(data, eintrag.id))
 	);
 
 	function createAddModel() {
 		const kaoaDaten = new SchuelerKAoADaten();
-		const kuerzelJahrgang = props.manager().lernabschnitteBySchuljahr.get(abschnittState.auswahl.schuljahr)?.jahrgang ?? '';
+		const kuerzelJahrgang = kaoa.lernabschnitteBySchuljahr.get(abschnittState.auswahl.schuljahr)?.jahrgang ?? '';
 		kaoaDaten.idJahrgang = Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang)?.daten(abschnittState.auswahl.schuljahr)?.id ?? -1;
 		kaoaDaten.idSchuljahresabschnitt = abschnittState.auswahl.id;
 
-		createKaoaModel.value = new SchuelerKaoaModelProxy(() => kaoaDaten, () => props.manager());
+		createKaoaModel.value = new SchuelerKaoaModelProxy(() => kaoaDaten, kaoa);
 	}
 
 	// --- header ---
@@ -149,7 +149,7 @@
 			return;
 		}
 		const { id, ...partialData } = createKaoaModel.value.proxy;
-		await props.add(partialData, props.auswahl().id);
+		await kaoa.daten.add(partialData);
 		resetCreateModel();
 	}
 
