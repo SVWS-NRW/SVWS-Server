@@ -3,15 +3,15 @@ package de.svws_nrw.service.schule.teilstandort;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.StringIdOperationResponse;
 import de.svws_nrw.core.data.schule.Teilstandort;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schule.DTOTeilstandorte;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schule.teilstandort.TeilstandortMapper;
 import de.svws_nrw.repo.schule.teilstandort.TeilstandortRepository;
+import de.svws_nrw.service.utils.BulkDeleteUtils;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -22,10 +22,9 @@ public final class TeilstandortService {
 	private final TeilstandortRepository repository;
 	private final TeilstandortMapper mapper;
 
+	private static final String ENTITY_LABEL = "Teilstandort";
 	private static final String ADR_MERKMAL_EXISTIERT_BEREITS = "Ein Teilstandort mit dem AdrMerkmal %s existiert bereits.";
 	private static final String TEILSTANDORT_NICHT_GEFUNDEN = "Ein Teilstandort mit dem AdrMerkmal %s existiert nicht.";
-	private static final String TEILSTANDORT_REFERENZIERT =
-			"Der Teilstandort mit dem AdrMerkmal %s kann nicht gelöscht werden, da er in einer Klasse referenziert wird.";
 	private static final String ADR_MERKMALE_FEHLEN = "Für das Löschen müssen Adressmerkmale angegeben werden. Null ist nicht zulässig.";
 
 	/**
@@ -56,11 +55,12 @@ public final class TeilstandortService {
 				.toList();
 	}
 
-	private static Set<String> mapToIds(final List<DTOTeilstandorte> teilstandorte) {
+	private static List<String> mapToIds(final List<DTOTeilstandorte> teilstandorte) {
 		return teilstandorte
 				.stream()
 				.map(t -> t.AdrMerkmal)
-				.collect(Collectors.toSet());
+				.distinct()
+				.toList();
 	}
 
 	private static Teilstandort setReferenceFlag(final Teilstandort teilstandort, final Set<String> idsOfReferencedTeilstandorte) {
@@ -108,50 +108,32 @@ public final class TeilstandortService {
 	/**
 	 * Löscht die Teilstandorte mit den angegebenen Adressmerkmalen. Referenzierte und nicht gefundene
 	 * Teilstandorte werden nicht gelöscht, sondern mit einer Meldung im Log der Antwort markiert.
-	 * Mehrfach übergebene Adressmerkmale werden nur einmal verarbeitet. Die Antworten werden in der Reihenfolge
-	 * des ersten Auftretens der Adressmerkmale zurückgegeben.
+	 * Mehrfach übergebene Adressmerkmale werden nur einmal verarbeitet. Jede Antwort trägt das Adressmerkmal als ID,
+	 * die Antworten sind aufsteigend nach Adressmerkmal sortiert. Ist die Liste {@code null}, wird mit
+	 * {@code 400 BAD_REQUEST} abgebrochen. Die Teilstandorte werden mit einer Datenbank-Abfrage geladen und gesammelt gelöscht.
 	 *
 	 * @param idsToDelete   die Adressmerkmale der zu löschenden Teilstandorte
 	 *
-	 * @return die Liste der {@link LongIdOperationResponse}-Einträge, je einer pro eindeutigem Adressmerkmal
-	 *
-	 * @throws ApiOperationException mit {@code 400 BAD_REQUEST}, wenn die Liste {@code null} ist
+	 * @return die Liste der {@link StringIdOperationResponse}-Einträge, je einer pro eindeutigem Adressmerkmal
 	 */
-	public List<LongIdOperationResponse> deleteMultiple(final List<String> idsToDelete) {
+	public List<StringIdOperationResponse> deleteMultiple(final List<String> idsToDelete) {
 		if (idsToDelete == null) {
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, ADR_MERKMALE_FEHLEN);
 		}
 		if (idsToDelete.isEmpty()) {
 			return Collections.emptyList();
 		}
-		final List<String> uniqueIds = idsToDelete.stream().distinct().toList();
+		final var uniqueIds = idsToDelete.stream()
+				.distinct()
+				.toList();
 
-		return TransactionSupport.transactional(() -> {
-			final Set<String> referencedIds = this.repository.getReferencedIds(uniqueIds);
-			return uniqueIds.stream()
-					.map(id -> deleteTeilstandort(id, referencedIds))
-					.toList();
-		});
-
-	}
-
-	private LongIdOperationResponse deleteTeilstandort(final String adrMerkmal, final Set<String> referencedIds) {
-		final LongIdOperationResponse operationResponse = new LongIdOperationResponse();
-		operationResponse.success = false;
-
-		if (referencedIds.contains(adrMerkmal)) {
-			operationResponse.log.add(TEILSTANDORT_REFERENZIERT.formatted(adrMerkmal));
-			return operationResponse;
-		}
-
-		final DTOTeilstandorte entity = repository.findById(adrMerkmal).orElse(null);
-		if (entity == null) {
-			operationResponse.log.add(TEILSTANDORT_NICHT_GEFUNDEN.formatted(adrMerkmal));
-			return operationResponse;
-		}
-
-		repository.delete(entity);
-		operationResponse.success = true;
-		return operationResponse;
+		return TransactionSupport.transactional(
+				() -> BulkDeleteUtils.deleteWithReferenceCheck(
+						uniqueIds,
+						repository,
+						e -> e.AdrMerkmal,
+						ENTITY_LABEL,
+						BulkDeleteUtils.STRING_ID)
+		);
 	}
 }

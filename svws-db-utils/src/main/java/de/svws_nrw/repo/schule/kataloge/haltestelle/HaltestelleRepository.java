@@ -5,11 +5,12 @@ import java.util.Set;
 
 import de.svws_nrw.db.dto.current.schild.katalog.DTOHaltestellen;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf die Haltestellen-Tabelle der SVWS-Datenbank.
  */
-public interface HaltestelleRepository extends ReferencedBulkDeletionRepository<DTOHaltestellen> {
+public interface HaltestelleRepository extends Repository<DTOHaltestellen>, ReferencedBulkDeletionRepository<DTOHaltestellen, Long> {
 
 	/**
 	 * Prüft, ob eine Haltestelle mit der angegebenen Bezeichnung bereits in der Datenbank existiert.

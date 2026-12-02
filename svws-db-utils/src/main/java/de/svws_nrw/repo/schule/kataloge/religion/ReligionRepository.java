@@ -5,11 +5,12 @@ import java.util.Set;
 
 import de.svws_nrw.db.dto.current.schild.katalog.DTOReligion;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf die Religions-Tabelle der SVWS-Datenbank
  */
-public interface ReligionRepository extends ReferencedBulkDeletionRepository<DTOReligion> {
+public interface ReligionRepository extends Repository<DTOReligion>, ReferencedBulkDeletionRepository<DTOReligion, Long> {
 
 	/**
 	 * Prüft, ob eine Religion mit der angegeben Bezeichnung bereits in der Datenbank existiert.

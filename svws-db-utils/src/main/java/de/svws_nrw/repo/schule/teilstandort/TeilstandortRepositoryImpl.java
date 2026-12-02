@@ -3,6 +3,7 @@ package de.svws_nrw.repo.schule.teilstandort;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import de.svws_nrw.db.DBEntityManager;
@@ -39,7 +40,7 @@ public final class TeilstandortRepositoryImpl extends RepositoryBaseImpl<DTOTeil
 	}
 
 	@Override
-	public Set<String> getReferencedIds(final Collection<String> adrMerkmale) {
+	public Set<String> getReferencedIds(final List<String> adrMerkmale) {
 		if ((adrMerkmale == null) || (adrMerkmale.isEmpty())) {
 			return Collections.emptySet();
 		}
@@ -53,5 +54,10 @@ public final class TeilstandortRepositoryImpl extends RepositoryBaseImpl<DTOTeil
 	@Override
 	public boolean existsById(final String adrMerkmal) {
 		return conn.existsBy(DTOTeilstandorte.QUERY_BY_ADRMERKMAL, DTOTeilstandorte.class, adrMerkmal);
+	}
+
+	@Override
+	public List<DTOTeilstandorte> findListByIds(final Collection<String> adrMerkmale) {
+		return conn.queryByKeyList(entityClass, adrMerkmale);
 	}
 }

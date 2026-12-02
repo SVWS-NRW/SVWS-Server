@@ -2,11 +2,12 @@ package de.svws_nrw.repo.schule.kataloge.teilleistungsart;
 
 import de.svws_nrw.db.dto.current.schild.schueler.DTOTeilleistungsarten;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository der SVWS-Datenbank zum Zugriff auf die Arten von Teilleistungen
  */
-public interface TeilleistungsartRepository extends ReferencedBulkDeletionRepository<DTOTeilleistungsarten> {
+public interface TeilleistungsartRepository extends Repository<DTOTeilleistungsarten>, ReferencedBulkDeletionRepository<DTOTeilleistungsarten, Long> {
 
 
 	/**

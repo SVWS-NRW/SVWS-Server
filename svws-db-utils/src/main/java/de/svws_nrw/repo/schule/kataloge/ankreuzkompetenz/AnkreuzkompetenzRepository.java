@@ -2,11 +2,12 @@ package de.svws_nrw.repo.schule.kataloge.ankreuzkompetenz;
 
 import de.svws_nrw.db.dto.current.schild.grundschule.DTOAnkreuzkompetenz;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf den Katalog der Ankreuzkompetenzen der SVWS-Datenbank
  */
-public interface AnkreuzkompetenzRepository extends ReferencedBulkDeletionRepository<DTOAnkreuzkompetenz> {
+public interface AnkreuzkompetenzRepository extends Repository<DTOAnkreuzkompetenz>, ReferencedBulkDeletionRepository<DTOAnkreuzkompetenz, Long> {
 
 	/**
 	 * @param idAnkreuzkompetenz {@link Long}

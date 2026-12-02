@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.teilstandort;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.StringIdOperationResponse;
 import de.svws_nrw.core.data.schule.Teilstandort;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.schule.teilstandort.TeilstandortCreateRequest;
@@ -193,7 +193,7 @@ class TeilstandortControllerImplTest {
 	@DisplayName("delete | Erfolg - liefert 200 und die Ergebnisse der Löschvorgänge")
 	void delete() {
 		final List<String> ids = List.of("A", "B");
-		final var responses = List.of(LongIdOperationResponse.ofSuccess(1L), LongIdOperationResponse.ofSuccess(2L));
+		final var responses = List.of(StringIdOperationResponse.ofSuccess("A"), StringIdOperationResponse.ofSuccess("B"));
 		when(teilstandortService.deleteMultiple(ids)).thenReturn(responses);
 
 		try (var result = teilstandortControllerImpl.delete(ids)) {

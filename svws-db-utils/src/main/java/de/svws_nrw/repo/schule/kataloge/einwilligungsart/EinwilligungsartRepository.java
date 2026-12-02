@@ -5,11 +5,12 @@ import java.util.List;
 import de.svws_nrw.core.types.schule.PersonTyp;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOEinwilligungsart;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf den Einwilligungsarten-Katalog der SVWS-Datenbank
  */
-public interface EinwilligungsartRepository extends ReferencedBulkDeletionRepository<DTOEinwilligungsart> {
+public interface EinwilligungsartRepository extends Repository<DTOEinwilligungsart>, ReferencedBulkDeletionRepository<DTOEinwilligungsart, Long> {
 
 	/**
 	 * Bestimmt die IDs aller Einwilligungsarten, die für den übergebenen Personentyp gelten.

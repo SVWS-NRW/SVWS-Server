@@ -228,6 +228,7 @@ import { Sprachpruefung } from '../asd/data/schueler/Sprachpruefung';
 import { SprachpruefungsniveauKatalogEintrag } from '../core/data/fach/SprachpruefungsniveauKatalogEintrag';
 import { SprachreferenzniveauKatalogEintrag } from '../asd/data/fach/SprachreferenzniveauKatalogEintrag';
 import { StatistikGesamt } from '../asd/data/statistik/StatistikGesamt';
+import { StringIdOperationResponse } from '../core/data/StringIdOperationResponse';
 import { Stundenplan } from '../core/data/stundenplan/Stundenplan';
 import { StundenplanAufsichtsbereich } from '../core/data/stundenplan/StundenplanAufsichtsbereich';
 import { StundenplanKalenderwochenzuordnung } from '../core/data/stundenplan/StundenplanKalenderwochenzuordnung';
@@ -20068,7 +20069,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *     - Rückgabe-Typ: List<StringIdOperationResponse>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Teilstandorte zu entfernen.
 	 *   Code 404: Teilstandorte nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -20078,16 +20079,16 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteTeilstandorte(data: List<string>, schema: string): Promise<List<LongIdOperationResponse>> {
+	public async deleteTeilstandorte(data: List<string>, schema: string): Promise<List<StringIdOperationResponse>> {
 		const path = "/db/{schema}/schule/teilstandorte/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<string>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<LongIdOperationResponse>();
+		const ret = new ArrayList<StringIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
+			ret.add(StringIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}

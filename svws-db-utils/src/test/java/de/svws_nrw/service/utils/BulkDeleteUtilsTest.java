@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.StringIdOperationResponse;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
 import de.svws_nrw.repo.Repository;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,16 +26,23 @@ class BulkDeleteUtilsTest {
 	private record TestEntity(long id) {
 	}
 
+	private record StringTestEntity(String id) {
+	}
+
 	private static final Function<TestEntity, Long> GET_ID = TestEntity::id;
+	private static final Function<StringTestEntity, String> GET_STRING_ID = StringTestEntity::id;
 	private static final String LABEL = "Testobjekt";
 
 	@Mock
 	private Repository<TestEntity> repository;
 
 	@Mock
-	private ReferencedBulkDeletionRepository<TestEntity> referencedRepository;
+	private ReferencedBulkDeletionRepository<TestEntity, Long> referencedRepository;
 
-	// --- Repository-Variante ---
+	@Mock
+	private ReferencedBulkDeletionRepository<StringTestEntity, String> stringIdRepository;
+
+	// --- delete ohne Referenzprüfung ---
 
 	@Test
 	void delete_repository_alleGefundenUndGeloescht_alleSuccess() {
@@ -102,7 +111,7 @@ class BulkDeleteUtilsTest {
 		assertThat(ergebnisFuer(result, 3L).success).isTrue();
 	}
 
-	// --- ReferencedBulkDeletionRepository-Variante ---
+	// --- deleteWithReferenceCheck mit numerischer ID ---
 
 	@Test
 	void delete_referenced_alleGefundenKeineReferenzAlleGeloescht_alleSuccess() {
@@ -207,11 +216,133 @@ class BulkDeleteUtilsTest {
 		assertThat(result).isEmpty();
 	}
 
-	// --- Hilfsmethode ---
+	@Test
+	void delete_referenced_idNichtGefunden_vollstaendigeMeldung() {
+		final var ids = List.of(2L);
+		when(referencedRepository.getReferencedIds(ids)).thenReturn(Set.of());
+		when(referencedRepository.findListByIds(ids)).thenReturn(List.of());
+		when(referencedRepository.delete(List.of())).thenReturn(List.of());
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, referencedRepository, GET_ID, LABEL);
+
+		assertThat(result).singleElement()
+				.satisfies(r -> assertThat(r.log).containsExactly("Testobjekt mit ID 2 wurde nicht gefunden."));
+	}
+
+	// --- deleteWithReferenceCheck mit Zeichenkette als ID ---
+
+	@Test
+	void delete_referencedStringId_alleGefundenKeineReferenzAlleGeloescht_alleSuccess() {
+		final var ids = List.of("A", "B");
+		final var entities = List.of(new StringTestEntity("A"), new StringTestEntity("B"));
+		when(stringIdRepository.getReferencedIds(ids)).thenReturn(Set.of());
+		when(stringIdRepository.findListByIds(ids)).thenReturn(entities);
+		when(stringIdRepository.delete(entities)).thenReturn(entities);
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, stringIdRepository, GET_STRING_ID, LABEL, BulkDeleteUtils.STRING_ID);
+
+		assertThat(result)
+				.hasSize(2)
+				.allMatch(r -> r.success && r.log.isEmpty())
+				.extracting(r -> r.id)
+				.containsExactly("A", "B");
+	}
+
+	@Test
+	void delete_referencedStringId_idReferenziert_errorUndNichtAnDeleteWeitergegeben() {
+		final var ids = List.of("A", "B");
+		final var entities = List.of(new StringTestEntity("A"), new StringTestEntity("B"));
+		final var unreferenced = List.of(new StringTestEntity("A"));
+		when(stringIdRepository.getReferencedIds(ids)).thenReturn(Set.of("B"));
+		when(stringIdRepository.findListByIds(ids)).thenReturn(entities);
+		when(stringIdRepository.delete(unreferenced)).thenReturn(unreferenced);
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, stringIdRepository, GET_STRING_ID, LABEL, BulkDeleteUtils.STRING_ID);
+
+		assertThat(stringErgebnisFuer(result, "A").success).isTrue();
+		assertThat(stringErgebnisFuer(result, "B"))
+				.satisfies(r -> {
+					assertThat(r.success).isFalse();
+					assertThat(r.log).containsExactly("Testobjekt mit ID B ist referenziert und kann nicht gelöscht werden.");
+				});
+		verify(stringIdRepository, never()).delete(entities);
+	}
+
+	@Test
+	void delete_referencedStringId_idNichtGefunden_error() {
+		final var ids = List.of("A", "Z");
+		final var entities = List.of(new StringTestEntity("A"));
+		when(stringIdRepository.getReferencedIds(ids)).thenReturn(Set.of());
+		when(stringIdRepository.findListByIds(ids)).thenReturn(entities);
+		when(stringIdRepository.delete(entities)).thenReturn(entities);
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, stringIdRepository, GET_STRING_ID, LABEL, BulkDeleteUtils.STRING_ID);
+
+		assertThat(stringErgebnisFuer(result, "A").success).isTrue();
+		assertThat(stringErgebnisFuer(result, "Z"))
+				.satisfies(r -> {
+					assertThat(r.success).isFalse();
+					assertThat(r.log).containsExactly("Testobjekt mit ID Z wurde nicht gefunden.");
+				});
+	}
+
+	@Test
+	void delete_referencedStringId_gefundenNichtReferenziertAberNichtGeloescht_error() {
+		final var ids = List.of("A");
+		final var entities = List.of(new StringTestEntity("A"));
+		when(stringIdRepository.getReferencedIds(ids)).thenReturn(Set.of());
+		when(stringIdRepository.findListByIds(ids)).thenReturn(entities);
+		when(stringIdRepository.delete(entities)).thenReturn(Collections.emptyList());
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, stringIdRepository, GET_STRING_ID, LABEL, BulkDeleteUtils.STRING_ID);
+
+		assertThat(result).singleElement()
+				.satisfies(r -> {
+					assertThat(r.id).isEqualTo("A");
+					assertThat(r.success).isFalse();
+					assertThat(r.log).containsExactly("Testobjekt mit ID A konnte nicht gelöscht werden.");
+				});
+	}
+
+	@Test
+	void delete_referencedStringId_gemischt_aufsteigendNachIdSortiert() {
+		final var ids = List.of("C", "A", "B");
+		final var entities = List.of(new StringTestEntity("C"), new StringTestEntity("A"), new StringTestEntity("B"));
+		final var unreferenced = List.of(new StringTestEntity("A"), new StringTestEntity("B"));
+		when(stringIdRepository.getReferencedIds(ids)).thenReturn(Set.of("C"));
+		when(stringIdRepository.findListByIds(ids)).thenReturn(entities);
+		when(stringIdRepository.delete(unreferenced)).thenReturn(unreferenced);
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, stringIdRepository, GET_STRING_ID, LABEL, BulkDeleteUtils.STRING_ID);
+
+		assertThat(result)
+				.extracting(r -> r.id, r -> r.success)
+				.containsExactly(tuple("A", true), tuple("B", true), tuple("C", false));
+	}
+
+	@Test
+	void delete_referencedStringId_leereIdListe_leereRueckgabe() {
+		when(stringIdRepository.getReferencedIds(List.of())).thenReturn(Set.of());
+		when(stringIdRepository.findListByIds(List.of())).thenReturn(List.of());
+		when(stringIdRepository.delete(List.of())).thenReturn(List.of());
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(List.of(), stringIdRepository, GET_STRING_ID, LABEL, BulkDeleteUtils.STRING_ID);
+
+		assertThat(result).isEmpty();
+	}
+
+	// --- Hilfsmethoden ---
 
 	private static LongIdOperationResponse ergebnisFuer(final List<LongIdOperationResponse> result, final long id) {
 		return result.stream()
 				.filter(r -> r.id == id)
+				.findFirst()
+				.orElseThrow(() -> new AssertionError("Kein Ergebnis für ID " + id));
+	}
+
+	private static StringIdOperationResponse stringErgebnisFuer(final List<StringIdOperationResponse> result, final String id) {
+		return result.stream()
+				.filter(r -> id.equals(r.id))
 				.findFirst()
 				.orElseThrow(() -> new AssertionError("Kein Ergebnis für ID " + id));
 	}

@@ -1,5 +1,6 @@
 package de.svws_nrw.service.schule.teilstandort;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,8 +27,11 @@ import org.openapitools.jackson.nullable.JsonNullable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatException;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -87,6 +91,7 @@ class TeilstandortServiceTest {
 		request.adrMerkmal = "A";
 		request.plz = "53840";
 		request.ort = "Troisdorf";
+
 		return request;
 	}
 
@@ -98,7 +103,7 @@ class TeilstandortServiceTest {
 		@DisplayName("Gibt leere Liste zurück wenn keine Teilstandorte vorhanden")
 		void getAll_leer() {
 			when(repository.getAll()).thenReturn(List.of());
-			when(repository.getReferencedIds(Set.of())).thenReturn(Set.of());
+			when(repository.getReferencedIds(List.of())).thenReturn(Set.of());
 
 			assertThat(service.getAll()).isEmpty();
 			verify(mapper, never()).toApi(any());
@@ -108,7 +113,7 @@ class TeilstandortServiceTest {
 		@DisplayName("Gibt alle Teilstandorte gemappt zurück und setzt referenziertInAnderenTabellen korrekt")
 		void getAll() {
 			when(repository.getAll()).thenReturn(List.of(entityA, entityB));
-			when(repository.getReferencedIds(Set.of("A", "B"))).thenReturn(Set.of("B"));
+			when(repository.getReferencedIds(List.of("A", "B"))).thenReturn(Set.of("B"));
 			when(mapper.toApi(entityA)).thenReturn(apiModelA);
 			when(mapper.toApi(entityB)).thenReturn(apiModelB);
 
@@ -123,13 +128,13 @@ class TeilstandortServiceTest {
 		@DisplayName("Fragt die Referenzen nur einmal ab, unabhängig von der Anzahl der Teilstandorte")
 		void getAll_einmaligeReferenzabfrage() {
 			when(repository.getAll()).thenReturn(List.of(entityA, entityB));
-			when(repository.getReferencedIds(Set.of("A", "B"))).thenReturn(Set.of());
+			when(repository.getReferencedIds(List.of("A", "B"))).thenReturn(Set.of());
 			when(mapper.toApi(entityA)).thenReturn(apiModelA);
 			when(mapper.toApi(entityB)).thenReturn(apiModelB);
 
 			service.getAll();
 
-			verify(repository, times(1)).getReferencedIds(anyCollection());
+			verify(repository, times(1)).getReferencedIds(anyList());
 		}
 	}
 
@@ -270,7 +275,7 @@ class TeilstandortServiceTest {
 			final var result = service.patch("A", request);
 
 			assertThat(result.referenziertInAnderenTabellen).isFalse();
-			verify(repository, never()).getReferencedIds(anyCollection());
+			verify(repository, never()).getReferencedIds(anyList());
 		}
 
 		@Test
@@ -298,19 +303,20 @@ class TeilstandortServiceTest {
 			final var adrMerkmale = List.of("A", "B");
 
 			when(repository.getReferencedIds(adrMerkmale)).thenReturn(Set.of());
-			when(repository.findById("A")).thenReturn(Optional.of(entityA));
-			when(repository.findById("B")).thenReturn(Optional.of(entityB));
+			when(repository.findListByIds(adrMerkmale)).thenReturn(List.of(entityA, entityB));
+			stubDeleteReturnsArgument();
 
 			final var result = service.deleteMultiple(adrMerkmale);
 
-			assertThat(result).hasSize(2);
-			assertThat(result).allSatisfy(response -> {
-				assertThat(response.success).isTrue();
-				assertThat(response.log).isEmpty();
-				assertThat(response.id).isNull();
-			});
-			verify(repository).delete(entityA);
-			verify(repository).delete(entityB);
+			assertThat(result)
+					.hasSize(2)
+					.allSatisfy(response -> {
+						assertThat(response.success).isTrue();
+						assertThat(response.log).isEmpty();
+					})
+					.extracting(response -> response.id)
+					.containsExactly("A", "B");
+			verify(repository).delete(argThat((final Collection<DTOTeilstandorte> c) -> (c.size() == 2) && c.containsAll(List.of(entityA, entityB))));
 		}
 
 		@Test
@@ -319,15 +325,16 @@ class TeilstandortServiceTest {
 			final var adrMerkmale = List.of("A");
 
 			when(repository.getReferencedIds(adrMerkmale)).thenReturn(Set.of("A"));
+			when(repository.findListByIds(adrMerkmale)).thenReturn(List.of(entityA));
 
 			final var result = service.deleteMultiple(adrMerkmale);
 
-			assertThat(result).hasSize(1);
-			assertThat(result.get(0).success).isFalse();
-			assertThat(result.get(0).log)
-					.containsExactly("Der Teilstandort mit dem AdrMerkmal A kann nicht gelöscht werden, da er in einer Klasse referenziert wird.");
-			verify(repository, never()).findById(any());
-			verify(repository, never()).delete(any(DTOTeilstandorte.class));
+			assertThat(result).singleElement().satisfies(response -> {
+				assertThat(response.id).isEqualTo("A");
+				assertThat(response.success).isFalse();
+				assertThat(response.log).containsExactly("Teilstandort mit ID A ist referenziert und kann nicht gelöscht werden.");
+			});
+			verify(repository).delete(ArgumentMatchers.<Collection<DTOTeilstandorte>>argThat(Collection::isEmpty));
 		}
 
 		@Test
@@ -336,44 +343,65 @@ class TeilstandortServiceTest {
 			final var adrMerkmale = List.of("Z");
 
 			when(repository.getReferencedIds(adrMerkmale)).thenReturn(Set.of());
-			when(repository.findById("Z")).thenReturn(Optional.empty());
+			when(repository.findListByIds(adrMerkmale)).thenReturn(List.of());
 
 			final var result = service.deleteMultiple(adrMerkmale);
 
-			assertThat(result).hasSize(1);
-			assertThat(result.get(0).success).isFalse();
-			assertThat(result.get(0).log).containsExactly("Ein Teilstandort mit dem AdrMerkmal Z existiert nicht.");
-			verify(repository, never()).delete(any(DTOTeilstandorte.class));
+			assertThat(result).singleElement().satisfies(response -> {
+				assertThat(response.id).isEqualTo("Z");
+				assertThat(response.success).isFalse();
+				assertThat(response.log).containsExactly("Teilstandort mit ID Z wurde nicht gefunden.");
+			});
+			verify(repository).delete(ArgumentMatchers.<Collection<DTOTeilstandorte>>argThat(Collection::isEmpty));
 		}
 
 		@Test
-		@DisplayName("Behandelt jeden Eintrag einzeln und liefert die Antworten in der Reihenfolge der Eingabe")
+		@DisplayName("Behandelt jeden Eintrag einzeln und liefert die Antworten aufsteigend nach Adressmerkmal")
 		void deleteMultiple_gemischteListe() {
-			final var adrMerkmale = List.of("A", "B", "Z");
+			final var adrMerkmale = List.of("Z", "B", "A");
 
 			when(repository.getReferencedIds(adrMerkmale)).thenReturn(Set.of("A"));
-			when(repository.findById("B")).thenReturn(Optional.of(entityB));
-			when(repository.findById("Z")).thenReturn(Optional.empty());
+			when(repository.findListByIds(adrMerkmale)).thenReturn(List.of(entityB, entityA));
+			stubDeleteReturnsArgument();
 
 			final var result = service.deleteMultiple(adrMerkmale);
 
-			assertThat(result).extracting(response -> response.success).containsExactly(false, true, false);
-			verify(repository).delete(entityB);
-			verify(repository, never()).delete(entityA);
+			assertThat(result)
+					.extracting(response -> response.id, response -> response.success)
+					.containsExactly(tuple("A", false), tuple("B", true), tuple("Z", false));
+			verify(repository).delete(argThat((final Collection<DTOTeilstandorte> c) -> (c.size() == 1) && c.contains(entityB)));
 		}
 
 		@Test
-		@DisplayName("Fragt die Referenzen nur einmal ab, unabhängig von der Anzahl der Adressmerkmale")
+		@DisplayName("Verarbeitet mehrfach übergebene Adressmerkmale nur einmal")
+		void deleteMultiple_doppelteAdressmerkmale() {
+			final var eindeutig = List.of("A");
+
+			when(repository.getReferencedIds(eindeutig)).thenReturn(Set.of());
+			when(repository.findListByIds(eindeutig)).thenReturn(List.of(entityA));
+			stubDeleteReturnsArgument();
+
+			final var result = service.deleteMultiple(List.of("A", "A"));
+
+			assertThat(result).singleElement().satisfies(response -> {
+				assertThat(response.id).isEqualTo("A");
+				assertThat(response.success).isTrue();
+			});
+		}
+
+		@Test
+		@DisplayName("Fragt Referenzen und Teilstandorte je nur einmal ab, unabhängig von der Anzahl der Adressmerkmale")
 		void deleteMultiple_einmaligeReferenzabfrage() {
 			final var adrMerkmale = List.of("A", "B");
 
 			when(repository.getReferencedIds(adrMerkmale)).thenReturn(Set.of());
-			when(repository.findById("A")).thenReturn(Optional.of(entityA));
-			when(repository.findById("B")).thenReturn(Optional.of(entityB));
+			when(repository.findListByIds(adrMerkmale)).thenReturn(List.of(entityA, entityB));
 
 			service.deleteMultiple(adrMerkmale);
 
-			verify(repository, times(1)).getReferencedIds(anyCollection());
+			verify(repository, times(1)).getReferencedIds(anyList());
+			verify(repository, times(1)).findListByIds(anyCollection());
+			verify(repository, never()).findById(any());
 		}
 
 		@Test
@@ -394,6 +422,10 @@ class TeilstandortServiceTest {
 					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
 
 			verifyNoInteractions(repository);
+		}
+
+		private void stubDeleteReturnsArgument() {
+			when(repository.delete(ArgumentMatchers.<Collection<DTOTeilstandorte>>any())).thenAnswer(invocation -> invocation.getArgument(0));
 		}
 	}
 }

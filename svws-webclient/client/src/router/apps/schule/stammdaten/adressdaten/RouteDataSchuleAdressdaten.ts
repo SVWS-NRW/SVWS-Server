@@ -91,9 +91,15 @@ export class RouteDataSchuleAdressdaten extends RouteData<RouteStateSchuleAdress
 	};
 
 	deleteTeilstandorteintraege = async (adrMermale: List<string>): Promise<void> => {
-		await api.server.deleteTeilstandorte(adrMermale, api.schema);
+		const responses = await api.server.deleteTeilstandorte(adrMermale, api.schema);
+		const deletedAdrMerkmale = new Set<string>();
+		for (const response of responses) {
+			if (response.success && (response.id !== null)) {
+				deletedAdrMerkmale.add(response.id);
+			}
+		}
 		const listTeilstandorte = this.getListTeilstandorte;
-		for (const adrMerkmal of adrMermale) {
+		for (const adrMerkmal of deletedAdrMerkmale) {
 			for (let i = 0; i < listTeilstandorte.size(); i++) {
 				const eintrag = listTeilstandorte.get(i);
 				if (eintrag.adrMerkmal === adrMerkmal) {

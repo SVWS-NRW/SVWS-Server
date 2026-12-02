@@ -2,11 +2,12 @@ package de.svws_nrw.repo.schule.kataloge.jahrgang;
 
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf die Jahrgangs-Tabelle der SVWS-Datenbank
  */
-public interface JahrgangRepository extends ReferencedBulkDeletionRepository<DTOJahrgang> {
+public interface JahrgangRepository extends Repository<DTOJahrgang>, ReferencedBulkDeletionRepository<DTOJahrgang, Long> {
 
 	/**
 	 * @param idJahrgang {@link Long}

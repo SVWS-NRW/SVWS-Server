@@ -6,12 +6,13 @@ import java.util.Set;
 
 import de.svws_nrw.db.dto.current.schild.lehrer.DTOLehrer;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf die Lehrer-Tabelle der SVWS-Datenbank. Die Referenzprüfung
  * für das Löschen von Lehrern erstreckt sich über die Tabellen, in denen Lehrer-IDs verwendet werden.
  */
-public interface LehrerRepository extends ReferencedBulkDeletionRepository<DTOLehrer> {
+public interface LehrerRepository extends Repository<DTOLehrer>, ReferencedBulkDeletionRepository<DTOLehrer, Long> {
 
 	/**
 	 * Gibt eine Liste aller Statistik-relevanten Lehrer zurück.

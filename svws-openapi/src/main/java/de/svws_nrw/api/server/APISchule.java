@@ -27,6 +27,7 @@ import de.svws_nrw.controller.schule.schuljahresabschnitt.SchuljahresabschnittCo
 import de.svws_nrw.controller.schule.schulleitung.SchulleitungControllerFactory;
 import de.svws_nrw.controller.schule.teilstandort.TeilstandortControllerFactory;
 import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.StringIdOperationResponse;
 import de.svws_nrw.core.data.erzieher.Erzieherart;
 import de.svws_nrw.core.data.kataloge.SchulEintrag;
 import de.svws_nrw.core.data.schueler.SchuelerVermerkartZusammenfassung;
@@ -3460,7 +3461,7 @@ public class APISchule {
 	@Operation(summary = "Entfernt mehrere Teilstandorte.",
 			description = "Entfernt mehrere Teilstandorte, insofern die notwendigen Berechtigungen vorhanden sind.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = StringIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Teilstandorte zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Teilstandorte nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")

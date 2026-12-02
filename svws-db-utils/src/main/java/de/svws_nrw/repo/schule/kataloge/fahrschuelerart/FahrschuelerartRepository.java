@@ -5,11 +5,12 @@ import java.util.Set;
 
 import de.svws_nrw.db.dto.current.schild.katalog.DTOFahrschuelerart;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf die Fahrschuelerart-Tabelle der SVWS-Datenbank.
  */
-public interface FahrschuelerartRepository extends ReferencedBulkDeletionRepository<DTOFahrschuelerart> {
+public interface FahrschuelerartRepository extends Repository<DTOFahrschuelerart>, ReferencedBulkDeletionRepository<DTOFahrschuelerart, Long> {
 
 	/**
 	 * Prüft, ob eine Fahrschülerart mit der angegebenen Bezeichnung bereits in der Datenbank existiert.

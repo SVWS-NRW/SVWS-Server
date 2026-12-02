@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 import de.svws_nrw.db.DBEntityManager;
+import de.svws_nrw.db.dto.current.schild.schule.DTOTeilstandorte;
 import jakarta.persistence.TypedQuery;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -56,6 +57,20 @@ class TeilstandortRepositoryImplTest {
 		final var result = repository.mapIdToParameter("A");
 
 		assertThat(result).containsExactly("A");
+	}
+
+	// -------------------------------------------------------------------------
+	// findListByIds
+	// -------------------------------------------------------------------------
+
+	@Test
+	@DisplayName("findListByIds | Bestimmt die Teilstandorte zu den Adressmerkmalen mit einer Abfrage")
+	void findListByIds_success() {
+		final var adrMerkmale = List.of("A", "B");
+		final var entities = List.of(new DTOTeilstandorte("A"));
+		when(conn.queryByKeyList(DTOTeilstandorte.class, adrMerkmale)).thenReturn(entities);
+
+		assertThat(repository.findListByIds(adrMerkmale)).containsExactlyElementsOf(entities);
 	}
 
 	// -------------------------------------------------------------------------

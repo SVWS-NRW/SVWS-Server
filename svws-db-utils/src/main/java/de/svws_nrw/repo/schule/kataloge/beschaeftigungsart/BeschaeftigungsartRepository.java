@@ -2,11 +2,12 @@ package de.svws_nrw.repo.schule.kataloge.beschaeftigungsart;
 
 import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOBeschaeftigungsart;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf die Beschäftigungsarten-Tabelle der SVWS-Datenbank.
  */
-public interface BeschaeftigungsartRepository extends ReferencedBulkDeletionRepository<DTOBeschaeftigungsart> {
+public interface BeschaeftigungsartRepository extends Repository<DTOBeschaeftigungsart>, ReferencedBulkDeletionRepository<DTOBeschaeftigungsart, Long> {
 
 	/**
 	 * Prüft, ob eine Beschäftigungsart mit der angegebenen Bezeichnung bereits in der Datenbank existiert.

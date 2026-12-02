@@ -4,11 +4,12 @@ import java.util.List;
 
 import de.svws_nrw.db.dto.current.svws.auth.DTOLernplattformen;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import de.svws_nrw.repo.Repository;
 
 /**
  * Das Interface für ein Repository zum Zugriff auf den Lernplattformen-Katalog der SVWS-Datenbank
  */
-public interface LernplattformRepository extends ReferencedBulkDeletionRepository<DTOLernplattformen> {
+public interface LernplattformRepository extends Repository<DTOLernplattformen>, ReferencedBulkDeletionRepository<DTOLernplattformen, Long> {
 
 	/**
 	 * Bestimmt die IDs aller Lernplattformen des Katalogs.

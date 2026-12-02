@@ -2,7 +2,7 @@ package de.svws_nrw.controller.schule.teilstandort;
 
 import java.util.List;
 
-import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.StringIdOperationResponse;
 import de.svws_nrw.core.data.schule.Teilstandort;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schule.teilstandort.TeilstandortCreateRequest;
@@ -58,7 +58,7 @@ public final class TeilstandortControllerImpl implements TeilstandortController 
 
 	@Override
 	public Response delete(final List<String> ids) {
-		final List<LongIdOperationResponse> deleted = service.deleteMultiple(ids);
+		final List<StringIdOperationResponse> deleted = service.deleteMultiple(ids);
 
 		return Responses.ok(deleted);
 	}
