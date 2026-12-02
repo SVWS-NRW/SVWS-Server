@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyFactory;
@@ -18,6 +20,7 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
@@ -36,17 +39,46 @@ class RSATest {
 
 	private static final String PFAD_DATEN = "de/svws_nrw/base/crypto/";
 
+	/** Der öffentliche Testschlüssel mit der Standard-Schlüssellänge, Base64-kodiert im X.509-Format */
+	private static final String DATEI_PUBLIC_KEY = PFAD_DATEN + "rsa-testschluessel-8192-public.b64";
+
+	/** Der private Testschlüssel mit der Standard-Schlüssellänge, Base64-kodiert im PKCS#8-Format */
+	private static final String DATEI_PRIVATE_KEY = PFAD_DATEN + "rsa-testschluessel-8192-private.b64";
+
 	private static KeyPair keypair = null;
 
 	/**
-	 * Generiert ein Schlüsselpaar für die weiteren Tests
+	 * Lädt das Schlüsselpaar für die weiteren Tests. Es wird nicht mit {@link RSA#createKey()} erzeugt, da das Erzeugen eines
+	 * Schlüssels mit der Standard-Schlüssellänge von 8192 Bit mehrere Sekunden bis Minuten dauert. Der private Schlüssel wird
+	 * über PKCS#8 gelesen, da {@link RSA#decodePrivateKey(String)} private Schlüssel derzeit nicht dekodieren kann.
 	 *
-	 * @throws RSAException falls ein Fehler beim Erzeugen des Schlüsselpaares auftritt
+	 * @throws Exception falls das Schlüsselpaar nicht geladen werden kann
 	 */
 	@BeforeAll
-	static void setup() throws RSAException {
-		keypair = RSA.createKey();
+	static void setup() throws Exception {
+		final var publicKey = RSA.decodePublicKey(readResource(DATEI_PUBLIC_KEY));
+		final var privateKeyBytes = Base64.getDecoder().decode(readResource(DATEI_PRIVATE_KEY));
+		final var privateKey = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(privateKeyBytes));
+		keypair = new KeyPair(publicKey, privateKey);
 		assertNotNull(keypair);
+	}
+
+	private static String readResource(final String dateiname) throws IOException {
+		return Files.readString(ResourceUtils.getFile(dateiname)).strip();
+	}
+
+	@Test
+	@DisplayName("createKey erzeugt das Schlüsselpaar mit der Standard-Schlüssellänge")
+	void createKey_Erfolgreich() throws Exception {
+		final var generator = mock(KeyPairGenerator.class);
+		when(generator.generateKeyPair()).thenReturn(keypair);
+
+		try (MockedStatic<KeyPairGenerator> mockedGenerator = mockStatic(KeyPairGenerator.class)) {
+			mockedGenerator.when(() -> KeyPairGenerator.getInstance("RSA")).thenReturn(generator);
+
+			assertThat(RSA.createKey()).isSameAs(keypair);
+		}
+		verify(generator).initialize(RSA.DEFAULT_KEY_LENGTH);
 	}
 
 

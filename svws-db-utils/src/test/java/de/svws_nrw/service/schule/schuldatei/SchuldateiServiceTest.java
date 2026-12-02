@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -32,6 +33,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -84,6 +87,9 @@ class SchuldateiServiceTest {
 
 	/** Die Anzahl der Organisationseinheiten im verkürzten Testdatensatz */
 	private static final int ANZAHL_OE = 5;
+
+	/** Die Schulnummern der Organisationseinheiten, die in den Tests einzeln genutzt werden */
+	private static final List<String> EINZELN_GENUTZTE_SCHULNUMMERN = List.of("2501", "3001", "100000");
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -142,14 +148,33 @@ class SchuldateiServiceTest {
 
 	@BeforeAll
 	static void loadResources() throws IOException {
-		final String json = SchuldateiResources.readKonten();
-		final Map<String, SchuldateiJsonSplitter.Part> all = SchuldateiJsonSplitter.split(json);
+		final Map<String, SchuldateiJsonSplitter.Part> all = SchuldateiJsonSplitter.split(readKontenAusschnitt());
 		jsonKonten = SchuldateiJsonSplitter.assemble(all.values().stream().limit(ANZAHL_OE).map(SchuldateiJsonSplitter.Part::json).toList());
 		json2501 = all.get("2501").json();
 		json3001 = all.get("3001").json();
 		json100000 = all.get("100000").json();
 		jsonKatalog = ResourceUtils.text(SchuldateiReader.filenameSchuldateiKataloge);
 		resourceState = SchuldateiReader.getLocalState();
+	}
+
+	/**
+	 * Setzt die Konten nur aus den ersten Organisationseinheiten des Verweis-Index und den in den Tests einzeln genutzten
+	 * Organisationseinheiten zusammen. Die vollständigen Konten aus über 8000 Ressourcen werden für die Tests nicht benötigt.
+	 *
+	 * @return der JSON-Text der Konten
+	 *
+	 * @throws IOException   falls der Verweis-Index nicht gelesen werden kann
+	 */
+	private static String readKontenAusschnitt() throws IOException {
+		final var ersteSchulnummern = SchuldateiResources.readVerweise().stream()
+				.limit(ANZAHL_OE)
+				.map(SchuldateiResources.Verweis::schulnummer);
+		final var organisationseinheiten = Stream.concat(ersteSchulnummern, EINZELN_GENUTZTE_SCHULNUMMERN.stream())
+				.distinct()
+				.map(schulnummer -> Objects.requireNonNull(SchuldateiResources.readOrganisationseinheit(schulnummer),
+						() -> "Die Organisationseinheit " + schulnummer + " der Schuldatei ist nicht vorhanden."))
+				.collect(Collectors.joining(","));
+		return "{\"organisationseinheit\":[" + organisationseinheiten + "]}";
 	}
 
 	/**

@@ -51,7 +51,8 @@ class TestGostZulassungSimulationUtils {
 
 	private static final ObjectMapper mapper = new ObjectMapper();
 
-	private static final String packageTests = "de.svws_nrw.abschluesse.gost.test";
+	/** Der Pfad der Testfälle vor Abitur 2030. Die Dateien werden einzeln gelesen, das Paket enthält über 2000 Dateien. */
+	private static final String PFAD_TESTS = "de/svws_nrw/abschluesse/gost/test/";
 
 	private static final String packageTestsAbi2030 = "de.svws_nrw.core.abschluss.gost.belegpruefung.abi2030";
 
@@ -71,12 +72,16 @@ class TestGostZulassungSimulationUtils {
 		ASDCoreTypeUtils.initAll();
 	}
 
+	private static <T> T readTestdatei(final String dateiname, final Class<T> clazz) throws IOException {
+		return mapper.readValue(Files.readString(ResourceUtils.getFile(PFAD_TESTS + dateiname)), clazz);
+	}
+
 	private static Testfall ladeVor2030() throws IOException {
-		final Abiturdaten daten = ResourceUtils.json2Classes(packageTests, "Jahrgang_", "_Abiturdaten", Abiturdaten.class).get("01_1001");
-		final GostJahrgangsdaten jahrgangsdaten = ResourceUtils.json2Classes(packageTests, "Jahrgang_", "_GostJahrgangsdaten", GostJahrgangsdaten.class).get("01");
-		final List<GostFach> faecher = Arrays.asList(ResourceUtils.json2Classes(packageTests, "Jahrgang_", "_GostFaecher", GostFach[].class).get("01"));
+		final Abiturdaten daten = readTestdatei("Jahrgang_01_1001_Abiturdaten.json", Abiturdaten.class);
+		final GostJahrgangsdaten jahrgangsdaten = readTestdatei("Jahrgang_01_GostJahrgangsdaten.json", GostJahrgangsdaten.class);
+		final List<GostFach> faecher = Arrays.asList(readTestdatei("Jahrgang_01_GostFaecher.json", GostFach[].class));
 		final List<GostJahrgangFachkombination> kombinationen =
-				Arrays.asList(ResourceUtils.json2Classes(packageTests, "Jahrgang_", "_GostJahrgangFachkombination", GostJahrgangFachkombination[].class).get("01"));
+				Arrays.asList(readTestdatei("Jahrgang_01_GostJahrgangFachkombination.json", GostJahrgangFachkombination[].class));
 		return new Testfall(daten, jahrgangsdaten, new GostFaecherManager(jahrgangsdaten.abiturjahr - 1, faecher, kombinationen));
 	}
 
@@ -447,7 +452,7 @@ class TestGostZulassungSimulationUtils {
 	void testBerechneVor2030() throws Exception {
 		final Testfall testfall = ladeVor2030();
 		final GostAbiturMarkierungsalgorithmusErgebnis erwartet =
-				ResourceUtils.json2Classes(packageTests, "Jahrgang_", "_Markierungsalgorithmus", GostAbiturMarkierungsalgorithmusErgebnis.class).get("01_1001");
+				readTestdatei("Jahrgang_01_1001_Markierungsalgorithmus.json", GostAbiturMarkierungsalgorithmusErgebnis.class);
 		final Abiturdaten daten = testfall.daten();
 		combine(daten, new GostZulassungSimulation(), true);
 

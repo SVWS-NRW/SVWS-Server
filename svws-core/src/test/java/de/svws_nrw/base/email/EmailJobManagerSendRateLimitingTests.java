@@ -8,11 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmailJobManagerSendRateLimitingTests extends AbstractEmailJobManagerSendTestBase {
 
+	/** Das Zeitfenster des Rate-Limits. Es ist das kleinste, das der Kontext zulässt, damit die Tests nicht unnötig lange warten. */
+	private static final long ZEITFENSTER_MS = 2000;
+
 	@Test
 	@DisplayName("Ein Jobs respektiert alleine das Rate-Limit")
 	void testOneJobRateLimiting() {
-		// Setze ein Rate-Limit: 2 E-Mails pro 6 Sekunden
-		context.withRateLimitTimeframeMs(5000).withMaxEmailsPerMinute(2);
+		// Setze ein Rate-Limit: 2 E-Mails pro Zeitfenster
+		context.withRateLimitTimeframeMs(ZEITFENSTER_MS).withMaxEmailsPerMinute(2);
 
 		// Erstelle drei Jobs mit je einem Empfänger (mehr als das Limit!)
 		final EmailJob job1 = createSimpleJob("to_a@example.org", "to_b@example.org", "to_c@example.org");
@@ -33,16 +36,16 @@ class EmailJobManagerSendRateLimitingTests extends AbstractEmailJobManagerSendTe
 		// Alle 3 E-Mails sollten versendet worden sein
 		assertSmtpSentMailCount(3);
 
-		// Die dritte E-Mail sollte durch das Rate-Limit verzögert worden sein, sodass mindestens 5 Sekunden vergangen sein sollten.
-		assertTrue(duration >= 5000,
-				"Der Versand sollte durch das Rate-Limit verzögert worden sein (mind. 5s), aber dauerte nur " + duration + "ms.");
+		// Die dritte E-Mail sollte durch das Rate-Limit verzögert worden sein, sodass mindestens ein Zeitfenster vergangen sein sollte.
+		assertTrue(duration >= ZEITFENSTER_MS,
+				"Der Versand sollte durch das Rate-Limit verzögert worden sein (mind. " + ZEITFENSTER_MS + "ms), aber dauerte nur " + duration + "ms.");
 	}
 
 	@Test
 	@DisplayName("Mehrere Jobs respektieren gemeinsam das Rate-Limit")
 	void testMultipleJobsRateLimiting() {
-		// Setze ein Rate-Limit: 2 E-Mails pro 6 Sekunden
-		context.withRateLimitTimeframeMs(5000).withMaxEmailsPerMinute(2);
+		// Setze ein Rate-Limit: 2 E-Mails pro Zeitfenster
+		context.withRateLimitTimeframeMs(ZEITFENSTER_MS).withMaxEmailsPerMinute(2);
 
 		// Erstelle drei Jobs mit je einem Empfänger (mehr als das Limit!)
 		final EmailJob job1 = createSimpleJob("to_a@example.org");
@@ -69,8 +72,8 @@ class EmailJobManagerSendRateLimitingTests extends AbstractEmailJobManagerSendTe
 		// Alle 3 E-Mails sollten versendet worden sein
 		assertSmtpSentMailCount(3);
 
-		// Die dritte E-Mail sollte durch das Rate-Limit verzögert worden sein, sodass mindestens 5 Sekunden vergangen sein sollten.
-		assertTrue(duration >= 5000,
-				"Der Versand sollte durch das Rate-Limit verzögert worden sein (mind. 5s), aber dauerte nur " + duration + "ms.");
+		// Die dritte E-Mail sollte durch das Rate-Limit verzögert worden sein, sodass mindestens ein Zeitfenster vergangen sein sollte.
+		assertTrue(duration >= ZEITFENSTER_MS,
+				"Der Versand sollte durch das Rate-Limit verzögert worden sein (mind. " + ZEITFENSTER_MS + "ms), aber dauerte nur " + duration + "ms.");
 	}
 }
