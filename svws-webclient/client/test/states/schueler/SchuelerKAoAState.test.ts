@@ -38,9 +38,9 @@ vi.mock("~/states/AbschnittStateImpl", () => ({
 	abschnittStateImpl: { alle: [abschnitt(1, 2020, 1), abschnitt(2, 2020, 2), abschnitt(3, 2021, 1), abschnitt(4, 2021, 2)] },
 }));
 
-/** Eine KAoA-Kategorie für die Jahrgänge 08 und 09, damit die Filterung nicht vom Katalog abhängt */
+/** Eine KAoA-Kategorie für die Jahrgänge 07 und 08, die erst ab 2021 gilt, damit die Filterung nicht vom Katalog abhängt */
 vi.mock("@core/asd/types/kaoa/KAOAKategorie", () => ({
-	KAOAKategorie: { data: () => ({ getWerteBySchuljahr: () => [{ daten: () => ({ jahrgaenge: ["08", "09"] }) }] }) },
+	KAOAKategorie: { data: () => ({ getWerteBySchuljahr: () => [{ daten: (schuljahr: number) => ({ jahrgaenge: (schuljahr >= 2021) ? ["07", "08"] : [] }) }] }) },
 }));
 
 /** Jahrgang 08 ist nur ab 2021 im Katalog, damit die Prüfung das Schuljahr des gewählten Abschnitts erkennt */
@@ -83,14 +83,9 @@ describe("Tests für SchuelerKAoAState", () => {
 		await expect(state.activate(42)).rejects.toThrow("Die KAoA-Daten konnten nicht eingeholt werden");
 	});
 
-	test("Lernabschnitte je Schuljahr | Bei mehreren Lernabschnitten im Schuljahr zählt der zuletzt geladene", async () => {
+	test("Auswählbare Schuljahresabschnitte | Alle Abschnitte der Lernabschnitte, deren Jahrgang im Schuljahr des Abschnitts bei einer KAoA-Kategorie vorkommt", async () => {
 		const state = await aktiverState();
-		expect([...state.lernabschnitteBySchuljahr.entries()].map(([schuljahr, l]) => [schuljahr, l.id])).toEqual([[2020, 12], [2021, 14]]);
-	});
-
-	test("Auswählbare Schuljahresabschnitte | Nur die der Lernabschnitte mit Jahrgang einer KAoA-Kategorie", async () => {
-		const state = await aktiverState();
-		expect([...state.schuljahresabschnitteFiltered].map(a => a.id)).toEqual([4]);
+		expect([...state.schuljahresabschnitteFiltered].map(a => a.id)).toEqual([3, 4]);
 		expect(state.schuljahresabschnitteById.get(3)?.schuljahr).toBe(2021);
 	});
 

@@ -2,7 +2,6 @@ import type { JahrgaengeKatalogEintrag } from "@core/asd/data/jahrgang/Jahrgaeng
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { KAOAKategorie } from "@core/asd/types/kaoa/KAOAKategorie";
-import type { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { HashSet } from "@core/java/util/HashSet";
 import type { JavaSet } from "@core/java/util/JavaSet";
@@ -36,16 +35,6 @@ export class SchuelerKAoAState extends GenericDetailHostStateImpl<SchuelerListeE
 		super(auswahl);
 		this.registerChild(this.daten);
 		this.registerChild(this.lernabschnitte);
-	}
-
-	/**
-	 * Das Schuljahr, mit dem die Jahrgänge der KAoA-Kategorien für die auswählbaren Schuljahresabschnitte bestimmt
-	 * werden. Es wird bisher aus keiner Auswahl bestimmt und ist daher immer -1.
-	 *
-	 * @returns das Schuljahr
-	 */
-	public get schuljahr(): number {
-		return -1;
 	}
 
 	/**
@@ -83,37 +72,20 @@ export class SchuelerKAoAState extends GenericDetailHostStateImpl<SchuelerListeE
 	}
 
 	/**
-	 * Gibt die Lernabschnitte des Schülers nach dem Schuljahr zurück. Bei mehreren Lernabschnitten in einem
-	 * Schuljahr ist dies der zuletzt geladene.
-	 *
-	 * @returns die Map der Lernabschnitte
-	 */
-	public get lernabschnitteBySchuljahr(): Map<number, SchuelerLernabschnittListeEintrag> {
-		const result = new Map<number, SchuelerLernabschnittListeEintrag>();
-		for (const lernabschnitt of this.lernabschnitte.entries) {
-			result.set(lernabschnitt.schuljahr, lernabschnitt);
-		}
-		return result;
-	}
-
-	/**
 	 * Gibt die Schuljahresabschnitte zurück, die für einen KAoA-Eintrag ausgewählt werden können. Dies sind die
-	 * Schuljahresabschnitte der Lernabschnitte, deren Jahrgang bei einer KAoA-Kategorie vorkommt.
+	 * Schuljahresabschnitte der Lernabschnitte, deren Jahrgang im Schuljahr des Abschnitts bei einer KAoA-Kategorie
+	 * vorkommt.
 	 *
 	 * @returns die auswählbaren Schuljahresabschnitte
 	 */
 	public get schuljahresabschnitteFiltered(): JavaSet<Schuljahresabschnitt> {
-		const result = new HashSet<Schuljahresabschnitt>();
-		const availableJahrgaenge = this.getAvailableJahrgaenge();
-		if (availableJahrgaenge.isEmpty()) {
-			return result;
-		}
 		const idsSchuljahresabschnitte = new HashSet<number>();
-		for (const lernabschnitt of this.lernabschnitteBySchuljahr.values()) {
-			if (availableJahrgaenge.contains(lernabschnitt.jahrgang)) {
+		for (const lernabschnitt of this.lernabschnitte.entries) {
+			if (this.getAvailableJahrgaenge(lernabschnitt.schuljahr).contains(lernabschnitt.jahrgang)) {
 				idsSchuljahresabschnitte.add(lernabschnitt.schuljahresabschnitt);
 			}
 		}
+		const result = new HashSet<Schuljahresabschnitt>();
 		for (const schuljahresabschnitt of this.schuljahresabschnitteById.values()) {
 			if (idsSchuljahresabschnitte.contains(schuljahresabschnitt.id)) {
 				result.add(schuljahresabschnitt);
@@ -125,12 +97,14 @@ export class SchuelerKAoAState extends GenericDetailHostStateImpl<SchuelerListeE
 	/**
 	 * Bestimmt die Kürzel der Jahrgänge, für welche es im Schuljahr KAoA-Kategorien gibt.
 	 *
+	 * @param schuljahr   das Schuljahr
+	 *
 	 * @returns die Menge der Jahrgangskürzel
 	 */
-	private getAvailableJahrgaenge(): JavaSet<string> {
+	private getAvailableJahrgaenge(schuljahr: number): JavaSet<string> {
 		const availableJahrgaenge = new HashSet<string>();
-		for (const kategorie of KAOAKategorie.data().getWerteBySchuljahr(this.schuljahr)) {
-			const kategorieEintrag = kategorie.daten(this.schuljahr);
+		for (const kategorie of KAOAKategorie.data().getWerteBySchuljahr(schuljahr)) {
+			const kategorieEintrag = kategorie.daten(schuljahr);
 			if (kategorieEintrag === null) {
 				return availableJahrgaenge;
 			}
