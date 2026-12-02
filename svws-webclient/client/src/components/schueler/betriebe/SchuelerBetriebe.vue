@@ -1,16 +1,17 @@
 <template>
-	<div class="page page-grid-cards">
+	<!-- Ohne geladene Betriebe, z.B. beim Verlassen der Ansicht nach dem Verwerfen der Daten, wird nichts angezeigt -->
+	<div v-if="schuelerBetriebe.hasDaten" class="page page-grid-cards">
 		<svws-ui-content-card title="Betriebe" class="col-span-full">
-			<schueler-betriebe-table :manager
+			<schueler-betriebe-table :schueler-betriebe
 				:delete-betriebe
 				v-model:selected-betrieb="selectedBetrieb"
 				@create="openModal()" />
-			<schueler-betriebe-create-form :manager
+			<schueler-betriebe-create-form :schueler-betriebe
 				:create-modal-is-open
 				:add
 				@close-modal="closeModal()" />
 			<schueler-betriebe-patch-form v-if="(selectedBetrieb !== null) && !createModalIsOpen"
-				:manager
+				:schueler-betriebe
 				:selected-betrieb
 				:patch
 				:go-to-betrieb />
@@ -23,12 +24,18 @@
 	import { computed, ref, watch } from 'vue';
 
 	import type { SchuelerBetrieb } from "@core/asd/data/schueler/SchuelerBetrieb";
+	import type { List } from "@core/java/util/List";
 
-	import type { SchuelerBetriebeProps } from "~/components/schueler/betriebe/SchuelerBetriebeProps";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerBetriebeProps>();
+	const schuelerBetriebe = useSchuelerAuswahlState().betriebe;
 
-	const betriebe = computed(() => [...props.manager().schuelerBetriebeById.values()]);
+	const add = (data: Partial<SchuelerBetrieb>) => schuelerBetriebe.liste.add(data);
+	const patch = (idSchuelerBetrieb: number, data: Partial<SchuelerBetrieb>) => schuelerBetriebe.liste.patch(idSchuelerBetrieb, data);
+	const deleteBetriebe = (idsSchuelerBetriebe: List<number>) => schuelerBetriebe.liste.remove(idsSchuelerBetriebe);
+	const goToBetrieb = schuelerBetriebe.goToBetrieb;
+
+	const betriebe = computed(() => [...schuelerBetriebe.liste.entries]);
 	const selectedBetrieb = ref<SchuelerBetrieb | null>(null);
 
 	// --- create modal---

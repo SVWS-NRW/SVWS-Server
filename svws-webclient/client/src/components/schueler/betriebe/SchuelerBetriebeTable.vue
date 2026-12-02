@@ -79,12 +79,12 @@
 	import { useBetriebeState } from "@ui/states/kataloge/BetriebeState";
 	import { useSchuleState } from '@ui/states/SchuleState';
 	import type { DataTableColumn } from '@ui/types';
-	import type { SchuelerBetriebeManager } from '@ui/ui/manager/schueler/SchuelerBetriebeManager';
 
+	import type { SchuelerBetriebeState } from "~/states/schueler/SchuelerBetriebeState";
 	import { formatToLocalDate } from "~/utils/date";
 
 	const props = defineProps<{
-		manager: () => SchuelerBetriebeManager,
+		schuelerBetriebe: SchuelerBetriebeState,
 		selectedBetrieb: SchuelerBetrieb | null,
 		deleteBetriebe: (idsSchuelerBetriebe: List<number>) => Promise<boolean>,
 	}>();
@@ -103,7 +103,7 @@
 		const erlaubteSchulformen = [Schulform.BK, Schulform.SB, Schulform.WB];
 		return erlaubteSchulformen.includes(schuleState.schulform);
 	});
-	const betriebe = computed(() => props.manager().schuelerBetriebeById.values());
+	const betriebe = computed(() => props.schuelerBetriebe.liste.entries);
 	const selectedBetriebe = ref<SchuelerBetrieb[]>([]);
 	const hasSelectedEntries = computed(() => selectedBetriebe.value.length > 0);
 
@@ -151,13 +151,13 @@
 	// --- util ---
 
 	function lehrerName(id: number) {
-		const lehrer = props.manager().lehrerById.get(id);
-		return (lehrer === undefined) ? '' : `${lehrer.nachname}, ${lehrer.vorname}`;
+		const lehrer = props.schuelerBetriebe.lehrer.get(id);
+		return (lehrer === null) ? '' : `${lehrer.nachname}, ${lehrer.vorname}`;
 	}
 
 	function ansprechpartnerName(id: number) {
-		const ansprechpartner = props.manager().ansprechpartnerById.get(id);
-		return (ansprechpartner === undefined) ? '' : `${ansprechpartner.name}, ${ansprechpartner.rufname}`;
+		const ansprechpartner = props.schuelerBetriebe.ansprechpartner.get(id);
+		return (ansprechpartner === null) ? '' : `${ansprechpartner.name}, ${ansprechpartner.rufname}`;
 	}
 
 </script>

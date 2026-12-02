@@ -39,6 +39,7 @@ import { schuleStateImpl } from "~/states/SchuleStateImpl";
 import { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
 import type { SchuelerAuswahlState } from "./SchuelerAuswahlState";
 import { schuelerAuswahlStateRoutingAdapter } from "./SchuelerAuswahlStateRoutingAdapter";
+import { SchuelerBetriebeState } from "./SchuelerBetriebeState";
 import { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
 import { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechtigteState";
 import { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
@@ -99,6 +100,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	/** Der State für die Sprachen */
 	private readonly _sprachen = new SchuelerSprachenState(this);
+
+	/** Der State für die Betriebe */
+	private readonly _betriebe = new SchuelerBetriebeState(this, this._lehrer);
 
 
 	/** Der Filter der Auswahlliste */
@@ -166,6 +170,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		return this._sprachen;
 	}
 
+	public get betriebe(): SchuelerBetriebeState {
+		return this._betriebe;
+	}
+
 
 	public schuelerIstImSchuljahresabschnitt(idSchueler: number): boolean {
 		const schueler = this.liste.get(idSchueler);
@@ -221,6 +229,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		this._vermerke.reset();
 		this._erziehungsberechtigte.reset();
 		this._sprachen.reset();
+		this._betriebe.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._klassen.reset();
@@ -386,6 +395,14 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	public async unloadSprachen(): Promise<void> {
 		this._sprachen.deactivate();
+	}
+
+	public async loadBetriebe(): Promise<void> {
+		await this.loadDetails(this._betriebe);
+	}
+
+	public async unloadBetriebe(): Promise<void> {
+		this._betriebe.deactivate();
 	}
 
 	/**

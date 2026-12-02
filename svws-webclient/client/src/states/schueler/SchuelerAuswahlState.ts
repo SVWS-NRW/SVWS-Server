@@ -18,6 +18,7 @@ import type { AuswahlStateMitStundenplaenen } from "../AuswahlStateMitStundenpla
 import type { GenericAuswahlState } from "../GenericAuswahlState";
 
 import type { SchuelerAuswahlFilter } from "./SchuelerAuswahlFilter";
+import type { SchuelerBetriebeState } from "./SchuelerBetriebeState";
 import type { SchuelerEinwilligungenState } from "./SchuelerEinwilligungenState";
 import type { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechtigteState";
 import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
@@ -158,6 +159,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get sprachen(): SchuelerSprachenState;
 
 	/**
+	 * Gibt den State für die Betriebe der Schüler zurück.
+	 *
+	 * @returns der State für die Betriebe
+	 */
+	get betriebe(): SchuelerBetriebeState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -284,6 +292,21 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns eine leere Promise
 	 */
 	unloadSprachen(): Promise<void>;
+
+	/**
+	 * Lädt die Betriebe des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadBetriebe} aufgerufen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadBetriebe(): Promise<void>;
+
+	/**
+	 * Verwirft die Betriebe, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadBetriebe(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Schülers

@@ -10,27 +10,28 @@ import { ModelProxy } from "@ui/model/ModelProxy";
 import { useBeschaeftigungsartenState } from "@ui/states/kataloge/BeschaeftigungsartenState";
 import { useBetriebeState } from "@ui/states/kataloge/BetriebeState";
 import { useOrteState } from "@ui/states/kataloge/OrteState";
-import type { SchuelerBetriebeManager } from "@ui/ui/manager/schueler/SchuelerBetriebeManager";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
+
+import type { SchuelerBetriebeState } from "~/states/schueler/SchuelerBetriebeState";
 
 export class SchuelerBetriebeModelProxy extends ModelProxy<SchuelerBetrieb> {
 
 	private readonly _orteState = useOrteState();
 	private readonly _betriebeState = useBetriebeState();
 	private readonly _beschaeftigungsartState = useBeschaeftigungsartenState();
-	private readonly manager: () => SchuelerBetriebeManager;
+	private readonly schuelerBetriebe: SchuelerBetriebeState;
 
 	constructor(
 		data: () => SchuelerBetrieb,
-		manager: () => SchuelerBetriebeManager,
+		schuelerBetriebe: SchuelerBetriebeState,
 		patch?: (data: Partial<SchuelerBetrieb>) => Promise<boolean>
 	) {
 		const listOfAutopatchProps: Iterable<keyof SchuelerBetrieb> =
 			["id", "idBetrieb", "erhaeltAnschreiben", "istPraktikum", "idBeschaeftigungsart", "idBetreuungslehrer", "idAnsprechpartner"];
 		super({ data, patch, listOfAutopatchProps });
-		this.manager = manager;
+		this.schuelerBetriebe = schuelerBetriebe;
 		this.addValidatoren();
 		this.validate();
 	}
@@ -54,12 +55,12 @@ export class SchuelerBetriebeModelProxy extends ModelProxy<SchuelerBetrieb> {
 	});
 
 	betreuendeLehrkraft = computed<LehrerListeEintrag | null>({
-		get: () => this.manager().lehrerById.get(this.proxy.idBetreuungslehrer ?? -1) ?? null,
+		get: () => this.schuelerBetriebe.lehrer.get(this.proxy.idBetreuungslehrer ?? -1),
 		set: (v: LehrerListeEintrag | null) => this.proxy.idBetreuungslehrer = v?.id ?? null,
 	});
 
 	ansprechpartner = computed<BetriebeAnsprechpartner | null>({
-		get: () => this.manager().ansprechpartnerById.get(this.proxy.idAnsprechpartner ?? -1) ?? null,
+		get: () => this.schuelerBetriebe.ansprechpartner.get(this.proxy.idAnsprechpartner ?? -1),
 		set: (v: BetriebeAnsprechpartner | null) => this.proxy.idAnsprechpartner = v?.id ?? null,
 	});
 

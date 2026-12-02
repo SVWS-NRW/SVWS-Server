@@ -72,13 +72,14 @@
 	import { useBetriebeState } from "@ui/states/kataloge/BetriebeState";
 	import { useSchuleState } from '@ui/states/SchuleState';
 	import { SelectManager } from '@ui/ui/controls/select/manager/SelectManager';
-	import type { SchuelerBetriebeManager } from '@ui/ui/manager/schueler/SchuelerBetriebeManager';
+
+	import type { SchuelerBetriebeState } from "~/states/schueler/SchuelerBetriebeState";
 
 	import { SchuelerBetriebeModelProxy } from "./modelproxy/SchuelerBetriebeModelProxy";
 
 	const props = defineProps<{
 		add: (data: Partial<SchuelerBetrieb>) => Promise<SchuelerBetrieb>,
-		manager: () => SchuelerBetriebeManager;
+		schuelerBetriebe: SchuelerBetriebeState;
 		createModalIsOpen: boolean;
 	}>();
 	const schuleState = useSchuleState();
@@ -90,16 +91,16 @@
 		return erlaubteSchulformen.includes(schuleState.schulform);
 	});
 	const emit = defineEmits<(e: 'closeModal') => void>();
-	const idSchueler = computed(() => props.manager().idSchueler);
+	const idSchueler = computed(() => props.schuelerBetriebe.idOrException());
 	const model = shallowRef<SchuelerBetriebeModelProxy>(createModel());
 	const formIsValid = computed(() => model.value.getAlleFehler().isEmpty());
 	const beschaeftigungsarten = computed(() => beschaeftigungsartState.beschaeftigungsarten.list);
-	const lehrer = computed(() => props.manager().lehrerById.values());
-	const ansprechpartner = computed(() => props.manager().ansprechpartnerById.values());
+	const lehrer = computed(() => props.schuelerBetriebe.lehrer.list());
+	const ansprechpartner = computed(() => props.schuelerBetriebe.ansprechpartner.entries);
 
 	function createModel() {
 		return new SchuelerBetriebeModelProxy(
-			() => Object.assign(new SchuelerBetrieb(), { idSchueler: idSchueler.value, sortierung: 32000 }), props.manager
+			() => Object.assign(new SchuelerBetrieb(), { idSchueler: idSchueler.value, sortierung: 32000 }), props.schuelerBetriebe
 		);
 	}
 

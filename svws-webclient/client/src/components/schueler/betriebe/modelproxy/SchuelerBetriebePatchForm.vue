@@ -82,13 +82,13 @@
 	import { useBeschaeftigungsartenState } from "@ui/states/kataloge/BeschaeftigungsartenState";
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
-	import type { SchuelerBetriebeManager } from "@ui/ui/manager/schueler/SchuelerBetriebeManager";
 
 	import { SchuelerBetriebeModelProxy } from "~/components/schueler/betriebe/modelproxy/SchuelerBetriebeModelProxy";
+	import type { SchuelerBetriebeState } from "~/states/schueler/SchuelerBetriebeState";
 
 	const props = defineProps<{
 		selectedBetrieb: SchuelerBetrieb;
-		manager: () => SchuelerBetriebeManager;
+		schuelerBetriebe: SchuelerBetriebeState;
 		patch: (id: number, data: Partial<SchuelerBetrieb>) => Promise<boolean>;
 		goToBetrieb: (idBetrieb: number) => Promise<void>;
 	}>();
@@ -102,10 +102,10 @@
 	});
 	const hatKatalogeAnsehenKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_ANSEHEN));
 	const hatKompetenzBearbeiten = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
-	const lehrer = computed(() => props.manager().lehrerById.values());
+	const lehrer = computed(() => props.schuelerBetriebe.lehrer.list());
 	const beschaeftigungsarten = computed(() => beschaeftigungsartState.beschaeftigungsarten.list);
-	const ansprechpartner = computed(() => props.manager().ansprechpartnerById.values());
-	const model = new SchuelerBetriebeModelProxy(() => props.selectedBetrieb, props.manager, (data) => props.patch(props.selectedBetrieb.id, data));
+	const ansprechpartner = computed(() => props.schuelerBetriebe.ansprechpartner.entries);
+	const model = new SchuelerBetriebeModelProxy(() => props.selectedBetrieb, props.schuelerBetriebe, (data) => props.patch(props.selectedBetrieb.id, data));
 
 	const adresse = computed(() => AdressenUtils.combineStrasse(
 		model.betrieb.value?.strasse ?? null,
