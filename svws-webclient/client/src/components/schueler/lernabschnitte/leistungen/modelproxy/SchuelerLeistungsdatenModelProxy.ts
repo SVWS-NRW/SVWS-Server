@@ -10,34 +10,34 @@ import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintr
 import type { List } from "@core/java/util/List";
 import { ModelProxy } from "@ui/model/ModelProxy";
 
-import type { SchuelerLernabschnittManager } from "~/components/schueler/lernabschnitte/SchuelerLernabschnittManager";
+import type { SchuelerLernabschnitteState } from "~/states/schueler/SchuelerLernabschnitteState";
 
 export class SchuelerLeistungsdatenModelProxy extends ModelProxy<SchuelerLeistungsdaten> {
 
-	private readonly schuelerLernabschnittManager: () => SchuelerLernabschnittManager;
+	private readonly lernabschnitte: () => SchuelerLernabschnitteState;
 	private readonly schuljahr: () => number;
 
 	constructor(
 		data: () => SchuelerLeistungsdaten,
-		schuelerLernabschnittManager: () => SchuelerLernabschnittManager,
+		lernabschnitte: () => SchuelerLernabschnitteState,
 		schuljahr: () => number,
 		patchLeistung?: (data: Partial<SchuelerLeistungsdaten>) => Promise<boolean>
 	) {
 		const listOfAutopatchProps: Iterable<keyof SchuelerLeistungsdaten> = ['lehrerID', 'note', 'noteQuartal', 'wochenstunden'];
 		super({ data, patch: patchLeistung, listOfAutopatchProps });
-		this.schuelerLernabschnittManager = schuelerLernabschnittManager;
+		this.lernabschnitte = lernabschnitte;
 		this.schuljahr = schuljahr;
 
 		this.validate();
 	}
 
 	fach = computed<FachDaten | undefined>({
-		get: () => this.schuelerLernabschnittManager().fachGetByLeistungId(this.proxy.id) ?? undefined,
+		get: () => this.lernabschnitte().getFachByLeistung(this.proxy.id) ?? undefined,
 		set: (value: FachDaten | undefined) => void this.patchFach(value, this.proxy),
 	});
 
 	kurs = computed<KursDaten | undefined>({
-		get: () => this.schuelerLernabschnittManager().kursGetByLeistungIdOrNull(this.proxy.id) ?? undefined,
+		get: () => this.lernabschnitte().getKursByLeistungOrNull(this.proxy.id) ?? undefined,
 		set: (value: KursDaten | undefined) => void this.patchKurs(value, this.proxy),
 	});
 
@@ -47,7 +47,7 @@ export class SchuelerLeistungsdatenModelProxy extends ModelProxy<SchuelerLeistun
 	});
 
 	lehrer = computed<LehrerListeEintrag | undefined>({
-		get: () => this.schuelerLernabschnittManager().lehrerGetByLeistungIdOrNull(this.proxy.id) ?? undefined,
+		get: () => this.lernabschnitte().getLehrerByLeistungOrNull(this.proxy.id) ?? undefined,
 		set: (value: LehrerListeEintrag | undefined) => this.proxy.lehrerID = value?.id ?? null,
 	});
 
@@ -120,21 +120,24 @@ export class SchuelerLeistungsdatenModelProxy extends ModelProxy<SchuelerLeistun
 			return;
 		}
 
+		const aenderungen: Partial<SchuelerLeistungsdaten> = { kursID: kurs.id, lehrerID: kurs.idLehrer };
 		const kursart = (leistung.kursart === null) ? ZulaessigeKursart.PUK : ZulaessigeKursart.data().getWertByKuerzel(leistung.kursart);
 		if (kurs.kursartAllg !== kursart?.daten(this.schuljahr())?.kuerzelAllg) {
 			const { kursart, abifach } = this.bestimmeKursartUndAbifach(kurs, leistung);
-			this.proxy.kursID = kurs.id;
-			this.proxy.lehrerID = kurs.idLehrer;
-			this.proxy.kursart = kursart?.daten(this.schuljahr())?.kuerzel ?? null;
-			this.proxy.abifach = abifach;
-			this.proxy.wochenstunden = kurs.wochenstunden;
-		} else {
-			this.proxy.kursID = kurs.id;
-			this.proxy.lehrerID = kurs.idLehrer;
-			this.proxy.wochenstunden = kurs.wochenstunden;
+			aenderungen.kursart = kursart?.daten(this.schuljahr())?.kuerzel ?? null;
+			aenderungen.abifach = abifach;
 		}
+		aenderungen.wochenstunden = kurs.wochenstunden;
 
-		await this.patch();
+		// Die Änderungen werden gemeinsam übernommen. Einzeln über den Proxy gesetzt, würden die Autopatch-Attribute (Lehrer,
+		// Wochenstunden) jeweils einen eigenen, unvollständigen Patch auslösen.
+		const geaendert: Partial<SchuelerLeistungsdaten> = {};
+		for (const key of Object.keys(aenderungen) as Array<keyof SchuelerLeistungsdaten>) {
+			if (this.proxy[key] !== aenderungen[key]) {
+				Object.assign(geaendert, { [key]: aenderungen[key] });
+			}
+		}
+		await this.applyToPending(geaendert);
 	};
 
 	bestimmeKursartUndAbifach = (kurs: KursDaten, leistung: SchuelerLeistungsdaten) => {
@@ -160,13 +163,9 @@ export class SchuelerLeistungsdatenModelProxy extends ModelProxy<SchuelerLeistun
 			}
 		} else if (kurs.kursartAllg === ZulaessigeKursart.LK1.daten(this.schuljahr())?.kuerzelAllg) { // Spezialfall Gymnasiale Oberstufe LK -> Berücksichtige Abiturfach, Default LK1
 			// TODO Prüfen, ob das Fach für LK1 zulässig ist -> wenn nicht immer LK2, ansonsten prüfen, ob LK1 bereits bei den Lernabschnittsdaten zugeordnet ist und LK2 nicht. Ist dies der Fall -> LK2, sonst LK1
-			kursart = ZulaessigeKursart.LK1;
-			if (leistung.abifach === 2) {
-				kursart = ZulaessigeKursart.LK2;
-			}
-			if (leistung.abifach === null) {
-				abifach = 1;
-			}
+			// Die Kursart LK1 bedeutet Abiturfach 1, die Kursart LK2 Abiturfach 2
+			kursart = (leistung.abifach === 2) ? ZulaessigeKursart.LK2 : ZulaessigeKursart.LK1;
+			abifach = (kursart === ZulaessigeKursart.LK2) ? 2 : 1;
 		} else {
 			kursart = kursarten.isEmpty() ? null : kursarten.get(0);
 		}

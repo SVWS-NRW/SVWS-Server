@@ -6,11 +6,11 @@
 		<schueler-lernabschnitt-foerderempfehlungen-tabelle @open-modal="modalIsShown = true"
 			:foerderempfehlungen="sortedFoerderempfehlungen"
 			v-model:selected-foerderempfehlung="selectedFoerderempfehlung"
-			:delete="props.delete" />
+			:delete="foerderempfehlungen.remove" />
 		<schueler-lernabschnitt-foerderempfehlungen-neu-modal v-model:is-open="modalIsShown"
-			:lehrer="props.lehrer" :add="props.add" />
+			:lehrer :add="foerderempfehlungen.add" />
 		<schueler-lernabschnitt-foerderempfehlungen-daten v-if="selectedFoerderempfehlung !== undefined"
-			:selected-foerderempfehlung :lehrer="props.lehrer" :patch />
+			:selected-foerderempfehlung :lehrer :patch="foerderempfehlungen.patch" />
 	</svws-ui-content-card>
 </template>
 
@@ -22,9 +22,11 @@
 	import { ArrayList } from '@core/java/util/ArrayList';
 	import type { Comparator } from '@core/java/util/Comparator';
 
-	import type { SchuelerLernabschnittFoerderempfehlungenProps } from './SchuelerLernabschnittFoerderempfehlungenProps';
+	import { useSchuelerAuswahlState } from '~/states/schueler/SchuelerAuswahlState';
 
-	const props = defineProps<SchuelerLernabschnittFoerderempfehlungenProps>();
+	const schuelerAuswahlState = useSchuelerAuswahlState();
+	const foerderempfehlungen = schuelerAuswahlState.lernabschnitte.foerderempfehlungen;
+	const lehrer = () => schuelerAuswahlState.lehrer.list();
 	const selectedFoerderempfehlung = ref<SchuelerFoerderempfehlung | undefined>(undefined);
 	const modalIsShown = ref<boolean>(false);
 
@@ -38,7 +40,7 @@
 
 	const sortedFoerderempfehlungen = computed(() => {
 		const list = new ArrayList<SchuelerFoerderempfehlung>();
-		list.addAll(props.foerderempfehlungen());
+		list.addAll(foerderempfehlungen.entries);
 		list.sort(vergleicheNachDatumAngelegtAbsteigend);
 		return list;
 	});

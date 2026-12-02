@@ -1,6 +1,7 @@
 import type { RouteLocationNormalized, RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
+import type { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
@@ -18,6 +19,7 @@ import { type RouteSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { routeError } from "~/router/error/RouteError";
 import { RouteManager } from "~/router/RouteManager";
 import { RouteNode } from "~/router/RouteNode";
+import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 import { routeSchuelerLernabschnittFoerderempfehlungen } from "./RouteSchuelerLernabschnittFoerderempfehlungen";
 import { routeSchuelerLernabschnittGostKlausuren } from "./RouteSchuelerLernabschnittGostKlausuren";
@@ -51,11 +53,14 @@ export class RouteSchuelerLernabschnitte extends RouteNode<RouteDataSchuelerLern
 			if (id === undefined) {
 				throw new DeveloperNotificationException("Fehler: Keine Schüler-ID in der URL angegeben.");
 			}
-			await this.data.setSchueler(id, isEntering);
-			if (idSchuljahresabschnitt !== undefined) {
-				await routeSchuelerLernabschnitte.data.setLernabschnitt(idSchuljahresabschnitt, wechselNr ?? 0);
+			const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
+			if (isEntering || (lernabschnitte.id !== id)) {
+				await useSchuelerAuswahlState().loadLernabschnitte();
 			}
-			if ((to === this) && (this.data.hatAuswahl)) {
+			if (idSchuljahresabschnitt !== undefined) {
+				await lernabschnitte.setLernabschnitt(idSchuljahresabschnitt, wechselNr ?? 0);
+			}
+			if ((to === this) && (useSchuelerAuswahlState().lernabschnitte.hatAuswahl)) {
 				return this.getRouteView(this.data.view);
 			}
 			if (!to.name.startsWith(this.data.view.name)) {
@@ -70,24 +75,32 @@ export class RouteSchuelerLernabschnitte extends RouteNode<RouteDataSchuelerLern
 		}
 	}
 
+	protected async leaveBefore(from: RouteNode<any, any>, from_params: RouteParams, to: RouteNode<any, any>, to_params: RouteParams): Promise<void | Error | RouteLocationRaw> {
+		// Die Lernabschnitte werden verworfen, bevor die Zielroute aktualisiert wird, damit sie beim Wechsel der Auswahl nicht mitgeladen werden
+		await useSchuelerAuswahlState().unloadLernabschnitte();
+	}
+
 	public async leave(from: RouteNode<any, any>, from_params: RouteParams): Promise<void> {
 		this.data.reset();
 	}
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {
-		const abschnitt = this.data.hatAuswahl ? this.data.auswahl.schuljahresabschnitt : undefined;
-		const wechselNr = this.data.hatAuswahl ? this.data.auswahl.wechselNr : undefined;
+		const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
+		const abschnitt = lernabschnitte.hatAuswahl ? lernabschnitte.eintrag.schuljahresabschnitt : undefined;
+		const wechselNr = lernabschnitte.hatAuswahl ? lernabschnitte.eintrag.wechselNr : undefined;
 		return { abschnitt, wechselNr };
 	}
 
 	public getProps(to: RouteLocationNormalized): SchuelerLernabschnitteProps {
 		return {
-			lernabschnitt: routeSchuelerLernabschnitte.data.auswahl,
-			lernabschnitte: routeSchuelerLernabschnitte.data.listAbschnitte,
-			gotoLernabschnitt: routeSchuelerLernabschnitte.data.gotoLernabschnitt,
+			gotoLernabschnitt: this.gotoLernabschnitt,
 			tabManager: () => this.createTabManagerByChildren(this.data.view.name, this.setTab),
 		};
 	}
+
+	private gotoLernabschnitt = async (value: SchuelerLernabschnittListeEintrag): Promise<void> => {
+		await RouteManager.doRoute(this.data.view.getRoute({ id: value.schuelerID, abschnitt: value.schuljahresabschnitt, wechselNr: value.wechselNr }));
+	};
 
 	private setTab = async (value: TabData) => {
 		if (value.name === this.data.view.name) {

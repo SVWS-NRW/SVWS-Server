@@ -78,6 +78,7 @@ test('Admins können entsprechende Schüler Tabs im DEV Mode einsehen', async ({
 	await expect(page.getByText('Fehlstunden (Summe)')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Klausuren' }).click();
+	await page.waitForURL('**/#/**/schueler/1010/lernabschnitt/**/**/gostklausuren', { timeout: 20_000 });
 	await expect(page.getByText('Abschnitt', { exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Versetzung/Abschluss' }).click();

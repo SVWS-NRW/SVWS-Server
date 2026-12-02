@@ -64,8 +64,8 @@
 				</td>
 				<td :style="getCellStyle(leistungModel.proxy)">
 					<!-- TODO In Gesamtschulen kann bei Klassenunterricht neben PUK noch E oder G als Kursart vorkommen -->
-					<span v-if="(manager().kursGetByLeistungIdOrNull(leistungModel.proxy.id) === null)
-							|| ZulaessigeKursart.getByAllgemeinerKursart(schuljahr, manager().kursGetByLeistungIdOrNull(leistungModel.proxy.id)!.kursartAllg).size() === 1"
+					<span v-if="(lernabschnitte.getKursByLeistungOrNull(leistungModel.proxy.id) === null)
+							|| ZulaessigeKursart.getByAllgemeinerKursart(schuljahr, lernabschnitte.getKursByLeistungOrNull(leistungModel.proxy.id)!.kursartAllg).size() === 1"
 						class="text-uistatic">
 						{{ leistungModel.proxy.kursart }}
 					</span>
@@ -173,7 +173,6 @@
 	import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
 	import type { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistungsdaten";
 	import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLernabschnittsdaten";
-	import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 	import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 	import { Note } from "@core/asd/types/Note";
 	import type { Schulform } from "@core/asd/types/schule/Schulform";
@@ -181,10 +180,7 @@
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { BenutzerTyp } from "@core/core/types/benutzer/BenutzerTyp";
-	import { JavaLong } from "@core/java/lang/JavaLong";
-	import { JavaString } from "@core/java/lang/JavaString";
 	import { ArrayList } from "@core/java/util/ArrayList";
-	import type { Comparator } from "@core/java/util/Comparator";
 	import type { List } from "@core/java/util/List";
 	import { useModelProxyList } from "@ui/model/useModelProxyList";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -192,33 +188,34 @@
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
+	import { FaecherListeManager } from "@ui/ui/manager/kataloge/FaecherListeManager";
 
 	import { SchuelerLernabschnittAllgemeinModelProxy } from "~/components/schueler/lernabschnitte/allgemein/modelproxy/SchuelerLernabschnittAllgemeinModelProxy";
 	import { SchuelerLeistungsdatenModelProxy } from "~/components/schueler/lernabschnitte/leistungen/modelproxy/SchuelerLeistungsdatenModelProxy";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	import type { SchuelerLernabschnittLeistungenProps } from "./SchuelerLernabschnittLeistungenProps";
-
-	const props = defineProps<SchuelerLernabschnittLeistungenProps>();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 	const schuelerAuswahlState = useSchuelerAuswahlState();
+	const lernabschnitte = schuelerAuswahlState.lernabschnitte;
 	const faecherState = useFaecherState();
 
 	const selectedLeistungenIds = ref<Set<number>>(new Set());
-	const lernabschnittsdaten = computed<SchuelerLernabschnittsdaten>(() => props.manager().lernabschnittGet());
+	const lernabschnittsdaten = computed<SchuelerLernabschnittsdaten>(() => lernabschnitte.lernabschnitt);
 	/// Das Schuljahr der ausgewählten Lernabschnittsdaten
-	const schuljahr = computed<number>(() => props.manager().schuljahrGet());
+	const schuljahr = computed<number>(() => lernabschnitte.schuljahr);
 	const schulform = computed<Schulform>(() => schuleState.schulform);
-	const leistungen = computed<List<SchuelerLeistungsdaten>>(() => props.manager().leistungGetMengeAsListSortedByFach());
-	const istGymOb = computed<boolean>(() => Jahrgaenge.data().getWertBySchluessel(schuelerAuswahlState.selected.jahrgang)?.istGymOb() ?? false);
-	const lernbereichsnote1Bezeichnung = computed<string | null>(() => props.manager().lernabschnittGetLernbereichsnote1Bezeichnung());
-	const lernbereichsnote2Bezeichnung = computed<string | null>(() => props.manager().lernabschnittGetLernbereichsnote2Bezeichnung());
+	const leistungen = computed<List<SchuelerLeistungsdaten>>(() => lernabschnitte.leistungenSortiertNachFach);
+	/// Gibt an, ob der angezeigte Lernabschnitt in der gymnasialen Oberstufe liegt (maßgeblich ist sein Jahrgang, nicht der aktuelle des Schülers)
+	const istGymOb = computed<boolean>(() => lernabschnitte.statistikJahrgang?.istGymOb() ?? false);
+	const lernbereichsnote1Bezeichnung = computed<string | null>(() => lernabschnitte.lernbereichsnote1Bezeichnung);
+	const lernbereichsnote2Bezeichnung = computed<string | null>(() => lernabschnitte.lernbereichsnote2Bezeichnung);
 	const hatLernbereichsnote = computed<boolean>(() => (lernbereichsnote1Bezeichnung.value !== null) || (lernbereichsnote2Bezeichnung.value !== null));
 	const hatLernabschnittFaecher = computed<boolean>(() => faecherState.faecher.list.size() > 0);
+	/// Die Fächer in sortierter Reihenfolge, ohne die Liste des Katalog-States zu verändern
 	const sortedFaecher = computed<List<FachDaten>>(() => {
-		const faecher = faecherState.faecher.list;
-		faecher.sort(compFach);
+		const faecher = new ArrayList<FachDaten>(faecherState.faecher.list);
+		faecher.sort(FaecherListeManager.comparator);
 		return faecher;
 	});
 	const someSelected = computed<boolean>(() => (selectedLeistungenIds.value.size > 0) && (selectedLeistungenIds.value.size < leistungen.value.size()));
@@ -233,7 +230,7 @@
 			},
 			{
 				label: "Neue Leistungsdaten hinzufügen",
-				action: () => props.addLeistung(sortedFaecher.value.get(0).id),
+				action: () => lernabschnitte.addLeistung(sortedFaecher.value.get(0).id),
 				disabled: !hatLernabschnittFaecher.value,
 				iconClasses: "i-ri-add-line",
 			},
@@ -253,13 +250,13 @@
 	const headerCount = computed<number>(() => istGymOb.value ? 2 : 1);
 
 	const allgemeinModel = new SchuelerLernabschnittAllgemeinModelProxy(
-		() => props.manager().lernabschnittGet(),
-		() => [...props.manager().lehrerGetMenge()],
-		() => [...props.manager().klasseGetMenge()],
-		() => [...props.manager().jahrgangGetMenge()],
-		() => [...props.manager().foerderschwerpunktGetMenge()],
+		() => lernabschnitte.lernabschnitt,
+		() => [...lernabschnitte.lehrer],
+		() => [...lernabschnitte.klassen],
+		() => [...lernabschnitte.jahrgaenge],
+		() => [...lernabschnitte.foerderschwerpunkte],
 		async (data: Partial<SchuelerLernabschnittsdaten>) => {
-			await props.patch(data);
+			await lernabschnitte.patchLernabschnitt(data);
 			return true;
 		}
 	);
@@ -269,10 +266,10 @@
 		leistung => leistung.id,
 		leistung => new SchuelerLeistungsdatenModelProxy(
 			() => leistung,
-			props.manager,
+			() => lernabschnitte,
 			() => schuljahr.value,
 			async (data: Partial<SchuelerLeistungsdaten>) => {
-				await props.patchLeistung(data, leistung.id);
+				await lernabschnitte.patchLeistung(data, leistung.id);
 				return true;
 			})
 	);
@@ -297,7 +294,7 @@
 	});
 
 	const getCellStyle = (leistung: SchuelerLeistungsdaten) => {
-		return `border-color: var(--color-border-uistatic); background-color: ${props.manager().fachFarbeGetByLeistungsIdOrDefault(leistung.id)}`;
+		return `border-color: var(--color-border-uistatic); background-color: ${lernabschnitte.getFachfarbeByLeistung(leistung.id)}`;
 	};
 
 	/**
@@ -320,17 +317,15 @@
 		}
 		// Wenn der Lernabschnitt nicht der aktuelle der Schule ist oder in der Zukunft liegt, dann hat er keine allgemeine Update-Kompetenz
 		const schuleSchuljahresabschnitt = schuleState.abschnitt;
-		const leistungSchuljahresabschnitt = props.manager().schuljahresabschnittGet();
+		const leistungSchuljahresabschnitt = lernabschnitte.schuljahresabschnitt;
 		return (schuleSchuljahresabschnitt.schuljahr < leistungSchuljahresabschnitt.schuljahr)
 			|| ((schuleSchuljahresabschnitt.schuljahr === leistungSchuljahresabschnitt.schuljahr)
 				&& (schuleSchuljahresabschnitt.abschnitt <= leistungSchuljahresabschnitt.abschnitt));
 	});
 
-
-
 	const lernbereichsnoten = computed<Note[]>(() => [Note.SEHR_GUT, Note.GUT, Note.BEFRIEDIGEND, Note.AUSREICHEND, Note.MANGELHAFT, Note.UNGENUEGEND]);
-	const lehrer = computed<Iterable<LehrerListeEintrag>>(() => props.manager().lehrerGetMengeAktiv());
-	const faecher = computed<Iterable<FachDaten>>(() => faecherState.faecher.list);
+	const lehrer = computed<Iterable<LehrerListeEintrag>>(() => lernabschnitte.lehrerAktiv);
+	const faecher = computed<Iterable<FachDaten>>(() => sortedFaecher.value);
 
 	const lernbereichsnotenSelectManager = new SelectManager({
 		options: lernbereichsnoten,
@@ -359,7 +354,6 @@
 	const kursartSelectManagerCache = new Map<number, SelectManager<ZulaessigeKursart>>();
 	const kursSelectManagerCache = new Map<number, SelectManager<KursDaten>>();
 
-
 	function getKursartSelectManagerByIdLeistung(idLeistung: number) {
 		let selectManager = kursartSelectManagerCache.get(idLeistung);
 		if (selectManager === undefined) {
@@ -368,7 +362,6 @@
 		}
 		return selectManager;
 	}
-
 
 	function getKursSelectManagerByIdLeistung(idLeistung: number) {
 		let selectManager = kursSelectManagerCache.get(idLeistung);
@@ -383,17 +376,16 @@
 		return new SelectManager({
 			options: ZulaessigeKursart.getByAllgemeinerKursart(
 				schuljahr.value,
-				props.manager().kursGetByLeistungIdOrNull(idLeistung)!.kursartAllg
+				lernabschnitte.getKursByLeistungOrNull(idLeistung)!.kursartAllg
 			),
 			optionDisplayText: kursart => kursart.daten(schuljahr.value)?.kuerzel ?? '—',
 			selectionDisplayText: kursart => kursart.daten(schuljahr.value)?.kuerzel ?? '—',
 		});
 	}
 
-
 	function createKursSelectManager(idLeistung: number) {
 		return new SelectManager({
-			options: props.manager().kursGetMengeFilteredByLeistung(idLeistung),
+			options: lernabschnitte.getKurseByLeistung(idLeistung),
 			optionDisplayText: kurs => kurs.kuerzel,
 			selectionDisplayText: kurs => kurs.kuerzel,
 		});
@@ -411,7 +403,7 @@
 			return true;
 		}
 		// Prüfe, ob es sich um das aktuelle Schuljahr handelt. Wenn nicht, so hat ein Fachlehrer keine besonderen Kompetenzen
-		if (schuleState.abschnitt.id !== props.manager().lernabschnittGet().schuljahresabschnitt) {
+		if (schuleState.abschnitt.id !== lernabschnitte.lernabschnitt.schuljahresabschnitt) {
 			return false;
 		}
 		// Prüfe, ob der aktuelle Benutzer der Fachlehrer mit der übergebenen ID ist
@@ -439,7 +431,7 @@
 			leistungenIDs.add(idLeistung);
 		}
 
-		await props.deleteLeistungen(leistungenIDs);
+		await lernabschnitte.deleteLeistungen(leistungenIDs);
 	};
 
 	watch(leistungen, (newLeistungen, oldLeistungen) => {
@@ -461,15 +453,6 @@
 		}
 		selectedLeistungenIds.value.clear();
 	});
-
-	const compFach: Comparator<FachDaten> = { compare: (a: FachDaten, b: FachDaten) => {
-		let cmp: number = a.sortierung - b.sortierung;
-		if (cmp !== 0) {
-			return cmp;
-		}
-		cmp = JavaString.compareTo(a.kuerzel, b.kuerzel);
-		return (cmp === 0) ? JavaLong.compare(a.id, b.id) : cmp;
-	} };
 
 	function inputWochenstunden(row: SchuelerLeistungsdatenModelProxy, col: number, index: number) {
 		const key = `WS_${row.data.id}`;

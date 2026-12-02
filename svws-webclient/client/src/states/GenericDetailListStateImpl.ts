@@ -15,18 +15,19 @@ export interface GenericDetailListReactiveState<TEintrag> {
  * ausgelöst wird.
  *
  * @typeParam TEintrag   der Typ der Detail-Einträge
+ * @typeParam TId        der Typ der ID der Detail-Einträge (z.B. eine GUID statt einer numerischen ID)
  */
-export abstract class GenericDetailListStateImpl<TEintrag extends object> extends StateManager<GenericDetailListReactiveState<TEintrag>> implements GenericDetailState {
+export abstract class GenericDetailListStateImpl<TEintrag extends object, TId = number> extends StateManager<GenericDetailListReactiveState<TEintrag>> implements GenericDetailState {
 
 	/** Die Funktion, welche die ID eines Detail-Eintrags liefert */
-	private readonly _getId: (entry: TEintrag) => number;
+	private readonly _getId: (entry: TEintrag) => TId;
 
 	/**
 	 * Erzeugt einen neuen State für Detail-Einträge.
 	 *
 	 * @param getId   die Funktion, welche die ID eines Detail-Eintrags liefert
 	 */
-	protected constructor(getId: (entry: TEintrag) => number) {
+	protected constructor(getId: (entry: TEintrag) => TId) {
 		super({ entries: new ArrayList<TEintrag>() });
 		this._getId = getId;
 	}
@@ -80,7 +81,7 @@ export abstract class GenericDetailListStateImpl<TEintrag extends object> extend
 	 * @param id      die ID des Eintrags
 	 * @param patch   die Änderung
 	 */
-	protected applyPatch(id: number, patch: Partial<TEintrag>): void {
+	protected applyPatch(id: TId, patch: Partial<TEintrag>): void {
 		const entries = new ArrayList<TEintrag>(this._state.value.entries);
 		for (const entry of entries) {
 			if (this._getId(entry) === id) {
@@ -96,8 +97,8 @@ export abstract class GenericDetailListStateImpl<TEintrag extends object> extend
 	 *
 	 * @param ids   die IDs der Einträge
 	 */
-	protected applyRemove(ids: Iterable<number>): void {
-		const toRemove = new Set<number>(ids);
+	protected applyRemove(ids: Iterable<TId>): void {
+		const toRemove = new Set<TId>(ids);
 		const entries = new ArrayList<TEintrag>();
 		for (const entry of this._state.value.entries) {
 			if (!toRemove.has(this._getId(entry))) {

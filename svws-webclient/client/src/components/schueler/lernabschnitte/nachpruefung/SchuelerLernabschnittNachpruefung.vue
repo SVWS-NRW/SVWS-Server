@@ -2,13 +2,13 @@
 	<div class="page page-grid-cards">
 		<svws-ui-content-card>
 			<svws-ui-todo />
-			<div v-if="manager().lernabschnittGet().nachpruefungen !== null">
+			<div v-if="lernabschnitte.lernabschnitt.nachpruefungen !== null">
 				<div>mögliche Nachprüfungsfächer</div>
-				<div v-for="fach in manager().lernabschnittGet().nachpruefungen!.moegliche" :key="fach">
+				<div v-for="fach in lernabschnitte.lernabschnitt.nachpruefungen!.moegliche" :key="fach">
 					{{ fach }}
 				</div>
 				<div>Nachprüfungen</div>
-				<div v-for="pruefung in manager().lernabschnittGet().nachpruefungen!.pruefungen" :key="pruefung.fachID">
+				<div v-for="pruefung in lernabschnitte.lernabschnitt.nachpruefungen!.pruefungen" :key="pruefung.fachID">
 					{{ `${pruefung.grund} ${pruefung.datum} ${pruefung.fachID} ${pruefung.note}` }}
 				</div>
 			</div>
@@ -18,8 +18,8 @@
 
 <script setup lang="ts">
 
-	import type { SchuelerLernabschnittNachpruefungProps } from "./SchuelerLernabschnittNachpruefungProps";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerLernabschnittNachpruefungProps>();
+	const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
 
 </script>

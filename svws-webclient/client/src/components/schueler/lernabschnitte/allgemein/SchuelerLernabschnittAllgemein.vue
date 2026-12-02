@@ -123,30 +123,31 @@
 	import { CoreTypeSelectManager } from '@ui/ui/controls/select/manager/CoreTypeSelectManager';
 	import { SelectManager } from '@ui/ui/controls/select/manager/SelectManager';
 
-	import { SchuelerLernabschnittAllgemeinModelProxy } from "./modelproxy/SchuelerLernabschnittAllgemeinModelProxy";
-	import type { SchuelerLernabschnittAllgemeinProps } from "./SchuelerLernabschnittAllgemeinProps";
+	import { useSchuelerAuswahlState } from '~/states/schueler/SchuelerAuswahlState';
 
-	const props = defineProps<SchuelerLernabschnittAllgemeinProps>();
+	import { SchuelerLernabschnittAllgemeinModelProxy } from "./modelproxy/SchuelerLernabschnittAllgemeinModelProxy";
+
+	const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
 	const hatUpdateKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN)
 		|| ((benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN))
-			&& benutzerState.kompetenzenKlasse.has(props.manager().schuelerGet().idKlasse))
+			&& benutzerState.kompetenzenKlasse.has(lernabschnitte.schueler.idKlasse))
 	);
 	const schulform = computed<Schulform>(() => schuleState.schulform);
 	const istPrimarSchulform = computed<boolean>(() => schulform.value.hatPrimarbereich());
 	/** Die EP-Jahre sind nur in den Jahrgängen 1 und 2 änderbar, ab Jahrgang 3 werden sie vom Server fortgeschrieben. */
 	const epJahreSchreibgeschuetzt = computed<boolean>(() => {
-		const jahrgang = props.manager().lernabschnittGetStatistikJahrgang();
+		const jahrgang = lernabschnitte.statistikJahrgang;
 		return (jahrgang !== Jahrgaenge.JAHRGANG_01) && (jahrgang !== Jahrgaenge.JAHRGANG_02);
 	});
 	const epJahreReadonly = computed(() => !hatUpdateKompetenz.value || epJahreSchreibgeschuetzt.value);
 	const schuljahr = computed<number>(() => schuleState.abschnitt.schuljahr);
-	const klassen = computed<Iterable<KlassenDaten>>(() => props.manager().klasseGetMenge());
-	const jahrgaenge = computed<Iterable<JahrgangsDaten>>(() => props.manager().jahrgangGetMenge());
-	const lehrer = computed<Iterable<LehrerListeEintrag>>(() => props.manager().lehrerGetMenge());
-	const foerderschwerpunkte = computed<Iterable<FoerderschwerpunktEintrag>>(() => props.manager().foerderschwerpunktGetMenge());
+	const klassen = computed<Iterable<KlassenDaten>>(() => lernabschnitte.klassen);
+	const jahrgaenge = computed<Iterable<JahrgangsDaten>>(() => lernabschnitte.jahrgaenge);
+	const lehrer = computed<Iterable<LehrerListeEintrag>>(() => lernabschnitte.lehrer);
+	const foerderschwerpunkte = computed<Iterable<FoerderschwerpunktEintrag>>(() => lernabschnitte.foerderschwerpunkte);
 
 	const klassenlehrer = computed<LehrerListeEintrag[]>(() => {
 		if (model.klasse.value === null) {
@@ -154,19 +155,19 @@
 		}
 		const klassenleitungen: LehrerListeEintrag[] = [];
 		for (const idLehrer of model.klasse.value.klassenLeitungen) {
-			klassenleitungen.push(props.manager().lehrerGetByIdOrException(idLehrer));
+			klassenleitungen.push(lernabschnitte.getLehrerOrException(idLehrer));
 		}
 		return klassenleitungen;
 	});
 
 	const model = new SchuelerLernabschnittAllgemeinModelProxy(
-		() => props.manager().lernabschnittGet(),
-		() => [...props.manager().lehrerGetMenge()],
-		() => [...props.manager().klasseGetMenge()],
-		() => [...props.manager().jahrgangGetMenge()],
-		() => [...props.manager().foerderschwerpunktGetMenge()],
+		() => lernabschnitte.lernabschnitt,
+		() => [...lernabschnitte.lehrer],
+		() => [...lernabschnitte.klassen],
+		() => [...lernabschnitte.jahrgaenge],
+		() => [...lernabschnitte.foerderschwerpunkte],
 		async (data: Partial<SchuelerLernabschnittsdaten>) => {
-			await props.patch(data);
+			await lernabschnitte.patchLernabschnitt(data);
 			return true;
 		}
 	);

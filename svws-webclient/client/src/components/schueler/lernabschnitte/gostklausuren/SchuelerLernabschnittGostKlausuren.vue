@@ -12,12 +12,12 @@
 				<svws-ui-button type="primary" @click="createTermin(true)"> Nachschreibtermin erstellen </svws-ui-button>
 			</template>
 		</svws-ui-modal>
-		<svws-ui-content-card v-if="hatKlausurManager()">
-			<svws-ui-table :items="kMan().schuelerklausurGetMengeAsListSortedByDatumHT()" :columns="colsKlausuren">
+		<svws-ui-content-card v-if="klausuren.hatManager">
+			<svws-ui-table :items="klausuren.manager.schuelerklausurGetMengeAsListSortedByDatumHT()" :columns="colsKlausuren">
 				<!-- Quartal -->
 				<template #cell(quartal)="{ rowData }">
 					<div class="flex items-center min-h-12 font-medium">
-						{{ kMan().vorgabeBySchuelerklausur(rowData).quartal }}
+						{{ klausuren.manager.vorgabeBySchuelerklausur(rowData).quartal }}
 					</div>
 				</template>
 				<!-- Aktiv-Toggle -->
@@ -35,19 +35,19 @@
 				</template>
 				<!-- Termin(e) -->
 				<template #cell(termin)="{ rowData }">
-					<div v-if="kMan().terminKursklausurBySchuelerklausur(rowData) !== null && kMan().terminKursklausurBySchuelerklausur(rowData)!.datum !== null" class="pl-4 border-l border-slate-300 space-y-2">
-						<svws-ui-table :items="kMan().schuelerklausurterminGetMengeBySchuelerklausur(rowData)"
+					<div v-if="klausuren.manager.terminKursklausurBySchuelerklausur(rowData) !== null && klausuren.manager.terminKursklausurBySchuelerklausur(rowData)!.datum !== null" class="pl-4 border-l border-slate-300 space-y-2">
+						<svws-ui-table :items="klausuren.manager.schuelerklausurterminGetMengeBySchuelerklausur(rowData)"
 							:columns="colsTermine"
 							disable-header
 							class="bg-transparent [&_.svws-ui-td]:items-center! [&_.svws-ui-td]:py-1!">
 							<!-- Datum -->
 							<template #cell(datum)="{ rowData: termin }">
 								<span class="text-sm font-mono text-slate-600">
-									{{ kMan().terminOrNullBySchuelerklausurtermin(termin) !== null
+									{{ klausuren.manager.terminOrNullBySchuelerklausurtermin(termin) !== null
 										? (
-											kMan().terminOrExceptionBySchuelerklausurtermin(termin).datum !== null
+											klausuren.manager.terminOrExceptionBySchuelerklausurtermin(termin).datum !== null
 												? DateUtils.gibDatumGermanFormat(
-													kMan().terminOrExceptionBySchuelerklausurtermin(termin).datum!
+													klausuren.manager.terminOrExceptionBySchuelerklausurtermin(termin).datum!
 												)
 												: 'N.N.'
 										)
@@ -56,8 +56,8 @@
 							</template>
 							<!-- Aktionen / Bemerkung -->
 							<template #cell(button)="{ rowData: termin }">
-								<div v-if="kMan().istSchuelerklausurterminAktuell(termin)" class="flex gap-1">
-									<svws-ui-button v-if="kMan().terminOrNullBySchuelerklausurtermin(termin) !== null && kMan().terminOrExceptionBySchuelerklausurtermin(termin).datum !== null" :disabled="!rowData.aktiv" @click="terminSelected = termin; showModalTerminGrund = true">
+								<div v-if="klausuren.manager.istSchuelerklausurterminAktuell(termin)" class="flex gap-1">
+									<svws-ui-button v-if="klausuren.manager.terminOrNullBySchuelerklausurtermin(termin) !== null && klausuren.manager.terminOrExceptionBySchuelerklausurtermin(termin).datum !== null" :disabled="!rowData.aktiv" @click="terminSelected = termin; showModalTerminGrund = true">
 										<svws-ui-tooltip>
 											<template #content>
 												Klausur nicht mitgeschrieben
@@ -66,7 +66,7 @@
 										</svws-ui-tooltip>
 									</svws-ui-button>
 
-									<svws-ui-button type="danger" v-if="kMan().schuelerklausurterminGetMengeBySchuelerklausur(rowData).size() > 1" @click="deleteSchuelerklausurtermin(termin)">
+									<svws-ui-button type="danger" v-if="klausuren.manager.schuelerklausurterminGetMengeBySchuelerklausur(rowData).size() > 1" @click="klausuren.deleteSchuelerklausurtermin(termin)">
 										<svws-ui-tooltip>
 											<template #content>
 												Nachschreibtermin löschen
@@ -76,7 +76,7 @@
 									</svws-ui-button>
 								</div>
 								<div v-else class="max-w-sm">
-									<svws-ui-textarea-input class="-mt-1 -mb-1" size="small" :disabled="!patchSchuelerklausurtermin" :rows="1" resizeable="none" autoresize :placeholder=" (termin.bemerkung === null || termin.bemerkung!.trim().length === 0) ? 'Kein Grund angegeben' : ''" :model-value="termin.bemerkung" @change="bemerkung => patchSchuelerklausurtermin(termin.id, { bemerkung })" />
+									<svws-ui-textarea-input class="-mt-1 -mb-1" size="small" :disabled="!klausuren.patchSchuelerklausurtermin" :rows="1" resizeable="none" autoresize :placeholder=" (termin.bemerkung === null || termin.bemerkung!.trim().length === 0) ? 'Kein Grund angegeben' : ''" :model-value="termin.bemerkung" @change="bemerkung => klausuren.patchSchuelerklausurtermin(termin.id, { bemerkung })" />
 								</div>
 							</template>
 						</svws-ui-table>
@@ -88,18 +88,18 @@
 				<!-- Kurs -->
 				<template #cell(kurs)="{ rowData }">
 					<div class="flex items-center min-h-12">
-						{{ kMan().kursKurzbezeichnungByKursklausur(kMan().kursklausurBySchuelerklausur(rowData)) }}
+						{{ klausuren.manager.kursKurzbezeichnungByKursklausur(klausuren.manager.kursklausurBySchuelerklausur(rowData)) }}
 					</div>
 				</template>
 				<!-- Lehrer -->
 				<template #cell(lehrer)="{ rowData }">
 					<div class="flex items-center min-h-12 text-slate-600">
-						{{ kMan().kursLehrerKuerzelByKursklausur(kMan().kursklausurBySchuelerklausur(rowData)) }}
+						{{ klausuren.manager.kursLehrerKuerzelByKursklausur(klausuren.manager.kursklausurBySchuelerklausur(rowData)) }}
 					</div>
 				</template>
 			</svws-ui-table>
-			<div v-if="GostHalbjahr.fromAbiturjahrSchuljahrUndHalbjahr(manager().schuelerGet().abiturjahrgang!, manager().schuljahresabschnittGet().schuljahr, manager().schuljahresabschnittGet().abschnitt) !== null" class="mt-3 flex">
-				<svws-ui-button type="transparent" size="small" @click="gotoPlanung">
+			<div v-if="GostHalbjahr.fromAbiturjahrSchuljahrUndHalbjahr(lernabschnitte.schueler.abiturjahrgang!, lernabschnitte.schuljahresabschnitt.schuljahr, lernabschnitte.schuljahresabschnitt.abschnitt) !== null" class="mt-3 flex">
+				<svws-ui-button type="transparent" size="small" @click="klausuren.gotoPlanung">
 					<span class="icon i-ri-link" />
 					Planung öffnen
 				</svws-ui-button>
@@ -121,9 +121,10 @@
 	import { DateUtils } from "@core/core/utils/DateUtils";
 	import type { DataTableColumn } from "@ui/types";
 
-	import type { SchuelerLernabschnittGostKlausurenProps } from "./SchuelerLernabschnittGostKlausurenProps";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerLernabschnittGostKlausurenProps>();
+	const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
+	const klausuren = lernabschnitte.klausuren;
 
 	const showModalTerminGrund = ref<boolean>(false);
 
@@ -131,17 +132,17 @@
 
 	const createTermin = async (create: boolean) => {
 		if (create) {
-			await props.patchSchuelerklausurtermin(terminSelected.value.id, { bemerkung: terminSelected.value.bemerkung });
+			await klausuren.patchSchuelerklausurtermin(terminSelected.value.id, { bemerkung: terminSelected.value.bemerkung });
 			const sktNeu = new GostSchuelerklausurtermin();
 			sktNeu.idSchuelerklausur = terminSelected.value.idSchuelerklausur;
-			await props.createSchuelerklausurtermin(sktNeu);
+			await klausuren.createSchuelerklausurtermin(sktNeu);
 		}
 		showModalTerminGrund.value = false;
 		terminSelected.value = new GostSchuelerklausurtermin();
 	};
 
 	const toggleAktiv = async (sk: GostSchuelerklausur) => {
-		await props.patchSchuelerklausur(sk.id, { aktiv: !sk.aktiv });
+		await klausuren.patchSchuelerklausur(sk.id, { aktiv: !sk.aktiv });
 	};
 
 	const colsKlausuren: Array<DataTableColumn> = [

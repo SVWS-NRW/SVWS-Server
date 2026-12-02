@@ -1,7 +1,8 @@
 <template>
 	<div class="page page-flex-row pt-0">
-		<div class="flex-none w-28 h-full overflow-y-auto pr-4">
-			<svws-ui-table :clicked="lernabschnitt" @update:clicked="gotoLernabschnitt" :columns="[{key: 'schuljahresabschnitt', label: 'Abschnitt'}]" :items="lernabschnitte" clickable type="navigation" class="-mt-1">
+		<!-- Ohne Auswahl, z.B. beim Verlassen der Lernabschnitte nach dem Verwerfen der Daten, wird nichts angezeigt -->
+		<div v-if="lernabschnitte.hatAuswahl" class="flex-none w-28 h-full overflow-y-auto pr-4">
+			<svws-ui-table :clicked="lernabschnitte.eintrag" @update:clicked="gotoLernabschnitt" :columns="[{key: 'schuljahresabschnitt', label: 'Abschnitt'}]" :items="lernabschnitte.liste" clickable type="navigation" class="-mt-1">
 				<template #cell="{ rowData: row }">
 					<div>
 						<span>
@@ -24,7 +25,7 @@
 				<svws-ui-tab-bar :tab-manager secondary :focus-switching-enabled :focus-help-visible />
 			</nav>
 		</Teleport>
-		<div class="h-full overflow-y-auto pr-4">
+		<div v-if="lernabschnitte.hatAuswahl" class="h-full overflow-y-auto pr-4">
 			<router-view :key="$route.hash" />
 		</div>
 	</div>
@@ -35,9 +36,12 @@
 
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
+
 	import type { SchuelerLernabschnitteProps } from "./SchuelerLernabschnitteProps";
 
 	const props = defineProps<SchuelerLernabschnitteProps>();
+	const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 

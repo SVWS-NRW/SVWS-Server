@@ -5,7 +5,7 @@
 				<svws-ui-todo>TODO: istAbschlussPrognose</svws-ui-todo>
 				<svws-ui-todo>TODO: versetzungsvermerk</svws-ui-todo>
 				<svws-ui-todo>TODO: abschlussart</svws-ui-todo>
-				<svws-ui-select title="Folgeklasse" :readonly v-model="folgeklasse" :items="props.manager().klasseGetMenge()" :item-text="i => `${i.kuerzel}`" autocomplete />
+				<svws-ui-select title="Folgeklasse" :readonly v-model="folgeklasse" :items="lernabschnitte.klassen" :item-text="i => `${i.kuerzel}`" autocomplete />
 			</svws-ui-input-wrapper>
 			<svws-ui-spacing />
 			<svws-ui-input-wrapper>
@@ -13,8 +13,8 @@
 				<svws-ui-todo> TODO: abschlussBerufsbildend </svws-ui-todo>
 			</svws-ui-input-wrapper>
 			<svws-ui-spacing />
-			<svws-ui-textarea-input placeholder="Text für Abschluss-Berechnung" :readonly :model-value="manager().lernabschnittGet().textErgebnisPruefungsalgorithmus"
-				@change="textErgebnisPruefungsalgorithmus => patch({ textErgebnisPruefungsalgorithmus })"
+			<svws-ui-textarea-input placeholder="Text für Abschluss-Berechnung" :readonly :model-value="lernabschnitte.lernabschnitt.textErgebnisPruefungsalgorithmus"
+				@change="textErgebnisPruefungsalgorithmus => lernabschnitte.patchLernabschnitt({ textErgebnisPruefungsalgorithmus })"
 				resizeable="vertical" :autoresize="true" />
 			<svws-ui-spacing :size="2" />
 			<template #actions v-if="!readonly">
@@ -34,9 +34,9 @@
 	import { BenutzerKompetenz } from '@core/core/types/benutzer/BenutzerKompetenz';
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 
-	import type { SchuelerLernabschnittVersetzungAbschlussProps } from "./SchuelerLernabschnittVersetzungAbschlussProps";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerLernabschnittVersetzungAbschlussProps>();
+	const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
 	const benutzerState = useBenutzerState();
 
 	const readonly = computed<boolean>(() => !(benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN)
@@ -45,13 +45,13 @@
 
 	const folgeklasse = computed<KlassenDaten | undefined>({
 		get: () => {
-			const id = props.manager().lernabschnittGet().folgeklassenID;
+			const id = lernabschnitte.lernabschnitt.folgeklassenID;
 			if (id === null) {
 				return undefined;
 			}
-			return props.manager().klasseGetByIdOrException(id);
+			return lernabschnitte.getKlasseOrException(id);
 		},
-		set: (value) => void props.patch({ folgeklassenID: (value === undefined) ? null : value.id }),
+		set: (value) => void lernabschnitte.patchLernabschnitt({ folgeklassenID: (value === undefined) ? null : value.id }),
 	});
 
 </script>
