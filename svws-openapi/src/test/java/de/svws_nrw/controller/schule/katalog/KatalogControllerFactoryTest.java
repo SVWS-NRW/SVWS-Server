@@ -1,6 +1,7 @@
 package de.svws_nrw.controller.schule.katalog;
 
 import de.svws_nrw.controller.schule.katalog.beschaeftigungsart.BeschaeftigungsartController;
+import de.svws_nrw.controller.schule.katalog.betriebsart.BetriebsartController;
 import de.svws_nrw.controller.schule.katalog.einwilligungsart.EinwilligungsartController;
 import de.svws_nrw.controller.schule.katalog.fachklasse.FachklasseController;
 import de.svws_nrw.controller.schule.katalog.fahrschuelerart.FahrschuelerartController;
@@ -261,6 +262,16 @@ class KatalogControllerFactoryTest {
 		final BeschaeftigungsartController controller = KatalogControllerFactory
 				.withReadAccessStable(request)
 				.getBeschaeftigungsartController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("getBetriebsartController | gibt einen Controller zurück")
+	void getBetriebsartController() {
+		final BetriebsartController controller = KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getBetriebsartController();
 
 		assertNotNull(controller);
 	}

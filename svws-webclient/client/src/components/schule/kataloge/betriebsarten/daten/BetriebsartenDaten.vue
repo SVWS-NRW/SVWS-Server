@@ -7,7 +7,7 @@
 						v-model="data.proxy.bezeichnung"
 						:validation="() => data.getFehler('bezeichnung')"
 						@change="data.patch"
-						:max-len="50"
+						:max-len="30"
 						:readonly required />
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>

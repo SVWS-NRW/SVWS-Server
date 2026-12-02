@@ -17893,7 +17893,9 @@ export class ApiServer extends BaseApi {
 	 * Patched die Betriebsart mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Die aktualisierte Betriebsart
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Betriebsart
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
@@ -17903,13 +17905,17 @@ export class ApiServer extends BaseApi {
 	 * @param {Partial<Betriebsart>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte Betriebsart
 	 */
-	public async patchBetriebsart(data: Partial<Betriebsart>, schema: string, id: number): Promise<void> {
+	public async patchBetriebsart(data: Partial<Betriebsart>, schema: string, id: number): Promise<Betriebsart> {
 		const path = "/db/{schema}/schule/betriebsarten/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Betriebsart.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Betriebsart.transpilerFromJSON(text);
 	}
 
 

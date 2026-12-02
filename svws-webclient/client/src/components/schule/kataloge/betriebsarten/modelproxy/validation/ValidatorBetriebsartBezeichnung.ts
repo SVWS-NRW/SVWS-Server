@@ -13,7 +13,7 @@ export class ValidatorBetriebsartBezeichnung extends BasicValidator {
 		this._validatoren.add(new ValidatorStringIsUniqueInList<Betriebsart>(data, (data) => data.id, (data) => data.bezeichnung, liste, false));
 		this._validatoren.add(new ValidatorInputRequired(() => data().bezeichnung));
 		this._validatoren.add(new ValidatorStringMatchesPattern(() => data().bezeichnung, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES));
-		this._validatoren.add(new ValidatorStringLength(() => data().bezeichnung, null, 50));
+		this._validatoren.add(new ValidatorStringLength(() => data().bezeichnung, null, 30));
 	}
 
 	protected pruefe(): boolean {

@@ -4,6 +4,7 @@ import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.ankreuzkompetenz.AnkreuzkompetenzJahrgangRepository;
 import de.svws_nrw.repo.schule.kataloge.ankreuzkompetenz.AnkreuzkompetenzRepository;
 import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRepository;
+import de.svws_nrw.repo.schule.kataloge.betriebsart.BetriebsartRepository;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
@@ -25,6 +26,7 @@ import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzJahrgangService;
 import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzService;
 import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartService;
+import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartService;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartService;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseService;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartService;
@@ -86,6 +88,9 @@ class KatalogServiceFactoryTest {
 
 	@Mock
 	private BeschaeftigungsartRepository beschaeftigungsartRepository;
+
+	@Mock
+	private BetriebsartRepository betriebsartRepository;
 
 	private KatalogServiceFactory underTest;
 
@@ -876,6 +881,43 @@ class KatalogServiceFactoryTest {
 			underTest.getBeschaeftigungsartService();
 
 			verify(katalogRepositoryFactory, atLeastOnce()).getBeschaeftigungsartRepository();
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getBetriebsartService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getBetriebsartService()")
+	class GetBetriebsartService {
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getBetriebsartRepository())
+					.thenReturn(betriebsartRepository);
+		}
+
+		@Test
+		@DisplayName("gibt eine nicht-null BetriebsartService-Instanz zurück")
+		void shouldReturnNonNullService() {
+			final BetriebsartService service = underTest.getBetriebsartService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getBetriebsartService()).isNotSameAs(underTest.getBetriebsartService());
+		}
+
+		@Test
+		@DisplayName("ruft getBetriebsartRepository() auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getBetriebsartService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getBetriebsartRepository();
 		}
 	}
 

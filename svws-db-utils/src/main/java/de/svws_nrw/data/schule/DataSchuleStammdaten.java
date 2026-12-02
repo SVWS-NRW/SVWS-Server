@@ -668,7 +668,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 
 		// K_Adressart mit Betrieb füllen
 		final DTOBetriebsart betriebsart = new DTOBetriebsart(1L, "Betrieb");
-		betriebsart.Sortierung = 1;
+		betriebsart.sortierung = 1;
 		conn.transactionPersist(betriebsart);
 		conn.transactionFlush();
 
