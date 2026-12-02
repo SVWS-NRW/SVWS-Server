@@ -1,6 +1,5 @@
 import { computed } from "vue";
 
-import type { JahrgaengeKatalogEintrag } from "@core/asd/data/jahrgang/JahrgaengeKatalogEintrag";
 import type { KAOAAnschlussoptionenKatalogEintrag } from "@core/asd/data/kaoa/KAOAAnschlussoptionenKatalogEintrag";
 import type { KAOABerufsfeldKatalogEintrag } from "@core/asd/data/kaoa/KAOABerufsfeldKatalogEintrag";
 import type { KAOAEbene4KatalogEintrag } from "@core/asd/data/kaoa/KAOAEbene4KatalogEintrag";
@@ -8,7 +7,6 @@ import type { KAOAKategorieKatalogEintrag } from "@core/asd/data/kaoa/KAOAKatego
 import type { KAOAMerkmalKatalogEintrag } from "@core/asd/data/kaoa/KAOAMerkmalKatalogEintrag";
 import type { KAOAZusatzmerkmalKatalogEintrag } from "@core/asd/data/kaoa/KAOAZusatzmerkmalKatalogEintrag";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
-import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { KAOAAnschlussoptionen } from "@core/asd/types/kaoa/KAOAAnschlussoptionen";
 import { KAOABerufsfeld } from "@core/asd/types/kaoa/KAOABerufsfeld";
 import { KAOAEbene4 } from "@core/asd/types/kaoa/KAOAEbene4";
@@ -86,16 +84,11 @@ export class SchuelerKaoaModelProxy extends ModelProxy<SchuelerKAoADaten> {
 		set: (v: KAOABerufsfeldKatalogEintrag | null) => this.proxy.idBerufsfeld = v?.id ?? null,
 	});
 
-	jahrgang = computed<JahrgaengeKatalogEintrag | null>(() => {
-		const kuerzelJahrgang = this.kaoa.lernabschnitteBySchuljahr.get(this.kaoa.schuljahr)?.jahrgang ?? '';
-		return Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang)?.daten(this.kaoa.schuljahr) ?? null;
-	});
-
 	// setzt die selektierten Felder abhängig vom Ziellevel zurück
 	private updateModel(targetLevel: 1 | 2 | 3 | 4, value: number) {
 		if (targetLevel === 1) {
 			this.proxy.idSchuljahresabschnitt = value;
-			this.proxy.idJahrgang = this.jahrgang.value?.id ?? -1;
+			this.proxy.idJahrgang = this.kaoa.getJahrgang(value)?.id ?? -1;
 		}
 		if (targetLevel <= 2) {
 			this.proxy.idKategorie = targetLevel === 2 ? value : -1;

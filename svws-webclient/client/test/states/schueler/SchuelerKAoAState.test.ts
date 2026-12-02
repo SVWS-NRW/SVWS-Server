@@ -43,6 +43,12 @@ vi.mock("@core/asd/types/kaoa/KAOAKategorie", () => ({
 	KAOAKategorie: { data: () => ({ getWerteBySchuljahr: () => [{ daten: () => ({ jahrgaenge: ["08", "09"] }) }] }) },
 }));
 
+/** Jahrgang 08 ist nur ab 2021 im Katalog, damit die Prüfung das Schuljahr des gewählten Abschnitts erkennt */
+vi.mock("@core/asd/types/jahrgang/Jahrgaenge", () => ({
+	Jahrgaenge: { data: () => ({ getWertByKuerzel: (kuerzel: string) => (kuerzel !== "08") ? null
+		: { daten: (schuljahr: number) => (schuljahr >= 2021) ? { id: 8000, kuerzel: "08" } : null } }) },
+}));
+
 const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
 	onSelect: () => () => { /* wird nicht benötigt */ },
 	getEntry: () => null,
@@ -88,9 +94,25 @@ describe("Tests für SchuelerKAoAState", () => {
 		expect(state.schuljahresabschnitteById.get(3)?.schuljahr).toBe(2021);
 	});
 
-	test("Schuljahr | Ist unabhängig von der Auswahl -1", async () => {
+	test("Jahrgang | Aus dem Lernabschnitt im gewählten Schuljahresabschnitt mit dem Schuljahr des Abschnitts", async () => {
 		const state = await aktiverState();
-		expect(state.schuljahr).toBe(-1);
+		expect(state.getJahrgang(3)?.id).toBe(8000);
+		expect(state.getJahrgang(4)?.id).toBe(8000);
+	});
+
+	test("Jahrgang | Ohne Lernabschnitt im Abschnitt, mit unbekanntem Abschnitt oder ungültigem Jahrgang keiner", async () => {
+		const state = await aktiverState();
+		expect(state.getJahrgang(1)).toBeNull();
+		expect(state.getJahrgang(99)).toBeNull();
+	});
+
+	test("Jahrgang | Bei mehreren Lernabschnitten im Abschnitt zählt der mit WechselNr 0", async () => {
+		mocks.getKAoAdaten.mockResolvedValueOnce(new ArrayList());
+		mocks.getSchuelerLernabschnittsliste.mockResolvedValueOnce(ArrayList.of(
+			Object.assign(lernabschnitt(15, 2021, 3, "08"), { wechselNr: 0 }), Object.assign(lernabschnitt(16, 2021, 3, "09"), { wechselNr: 1 })));
+		const state = new SchuelerKAoAState(auswahl);
+		await state.activate(42);
+		expect(state.getJahrgang(3)?.id).toBe(8000);
 	});
 
 	test("Hinzufügen | Legt den Eintrag beim ausgewählten Schüler an und hängt ihn an", async () => {

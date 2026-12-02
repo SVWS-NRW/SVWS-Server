@@ -86,7 +86,6 @@
 	import { computed, shallowRef } from 'vue';
 
 	import type { Schuljahresabschnitt } from '@core/asd/data/schule/Schuljahresabschnitt';
-	import { Jahrgaenge } from '@core/asd/types/jahrgang/Jahrgaenge';
 	import { SchuelerKAoADaten } from '@core/core/data/schueler/SchuelerKAoADaten';
 	import { BenutzerKompetenz } from '@core/core/types/benutzer/BenutzerKompetenz';
 	import { useModelProxyList } from '@ui/model/useModelProxyList';
@@ -111,8 +110,7 @@
 
 	function createAddModel() {
 		const kaoaDaten = new SchuelerKAoADaten();
-		const kuerzelJahrgang = kaoa.lernabschnitteBySchuljahr.get(abschnittState.auswahl.schuljahr)?.jahrgang ?? '';
-		kaoaDaten.idJahrgang = Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang)?.daten(abschnittState.auswahl.schuljahr)?.id ?? -1;
+		kaoaDaten.idJahrgang = kaoa.getJahrgang(abschnittState.auswahl.id)?.id ?? -1;
 		kaoaDaten.idSchuljahresabschnitt = abschnittState.auswahl.id;
 
 		createKaoaModel.value = new SchuelerKaoaModelProxy(() => kaoaDaten, kaoa);

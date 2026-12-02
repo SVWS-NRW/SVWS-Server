@@ -1,4 +1,6 @@
+import type { JahrgaengeKatalogEintrag } from "@core/asd/data/jahrgang/JahrgaengeKatalogEintrag";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { KAOAKategorie } from "@core/asd/types/kaoa/KAOAKategorie";
 import type { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
@@ -37,8 +39,8 @@ export class SchuelerKAoAState extends GenericDetailHostStateImpl<SchuelerListeE
 	}
 
 	/**
-	 * Das Schuljahr, zu dem der Jahrgang eines Eintrags bestimmt wird. Es wird bisher aus keiner Auswahl bestimmt
-	 * und ist daher immer -1.
+	 * Das Schuljahr, mit dem die Jahrgänge der KAoA-Kategorien für die auswählbaren Schuljahresabschnitte bestimmt
+	 * werden. Es wird bisher aus keiner Auswahl bestimmt und ist daher immer -1.
 	 *
 	 * @returns das Schuljahr
 	 */
@@ -57,6 +59,27 @@ export class SchuelerKAoAState extends GenericDetailHostStateImpl<SchuelerListeE
 			result.set(schuljahresabschnitt.id, schuljahresabschnitt);
 		}
 		return result;
+	}
+
+	/**
+	 * Gibt den Jahrgang des Schülers im Schuljahresabschnitt zurück. Er wird aus dem Lernabschnitt des Schülers in diesem
+	 * Abschnitt bestimmt, bei mehreren Lernabschnitten aus dem mit der WechselNr 0.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @returns der Katalog-Eintrag des Jahrgangs im Schuljahr des Abschnitts oder null, wenn es keinen gibt
+	 */
+	public getJahrgang(idSchuljahresabschnitt: number): JahrgaengeKatalogEintrag | null {
+		const schuljahresabschnitt = this.schuljahresabschnitteById.get(idSchuljahresabschnitt);
+		if (schuljahresabschnitt === undefined) {
+			return null;
+		}
+		for (const lernabschnitt of this.lernabschnitte.entries) {
+			if ((lernabschnitt.schuljahresabschnitt === idSchuljahresabschnitt) && (lernabschnitt.wechselNr === 0)) {
+				return Jahrgaenge.data().getWertByKuerzel(lernabschnitt.jahrgang)?.daten(schuljahresabschnitt.schuljahr) ?? null;
+			}
+		}
+		return null;
 	}
 
 	/**
