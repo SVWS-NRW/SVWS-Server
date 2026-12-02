@@ -44,6 +44,7 @@ import { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 import { SchuelerStammdatenState } from "./SchuelerStammdatenState";
+import { SchuelerVermerkeState } from "./SchuelerVermerkeState";
 
 type SchuelerAuswahlReactiveState = GenericAuswahlReactiveState<SchuelerListeEintrag>;
 
@@ -87,6 +88,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	/** Der State für die Lernplattformen */
 	private readonly _lernplattformen = new SchuelerLernplattformenState(this);
+
+	/** Der State für die Vermerke */
+	private readonly _vermerke = new SchuelerVermerkeState(this);
 
 
 	/** Der Filter der Auswahlliste */
@@ -142,6 +146,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		return this._lernplattformen;
 	}
 
+	public get vermerke(): SchuelerVermerkeState {
+		return this._vermerke;
+	}
+
 
 	public schuelerIstImSchuljahresabschnitt(idSchueler: number): boolean {
 		const schueler = this.liste.get(idSchueler);
@@ -194,6 +202,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		this._lernabschnitte.reset();
 		this._einwilligungen.reset();
 		this._lernplattformen.reset();
+		this._vermerke.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._klassen.reset();
@@ -335,6 +344,14 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	public async unloadLernplattformen(): Promise<void> {
 		this._lernplattformen.deactivate();
+	}
+
+	public async loadVermerke(): Promise<void> {
+		await this.loadDetails(this._vermerke);
+	}
+
+	public async unloadVermerke(): Promise<void> {
+		this._vermerke.deactivate();
 	}
 
 	/**

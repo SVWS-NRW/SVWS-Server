@@ -1,12 +1,13 @@
 <template>
-	<div class="page page-grid-cards">
+	<!-- Ohne geladene Vermerke, z.B. beim Verlassen der Ansicht nach dem Verwerfen der Daten, wird nichts angezeigt -->
+	<div v-if="vermerke.hasDaten" class="page page-grid-cards">
 		<div>
 			<div class="flex justify-between">
 				<svws-ui-button :disabled="readonly" v-autofocus class="contentFocusField min-h-[32px]" @click="addVermerk">
 					<span class="icon i-ri-chat-new-line" />
 					<span class="ml-2">Neuen Vermerk hinzufügen</span>
 				</svws-ui-button>
-				<svws-ui-checkbox class="self-center" :model-value="filterNurSichtbare" @update:model-value="value => setFilterNurSichtbare(value)">Nur <span class="font-bold">sichtbare</span> Vermerkarten anzeigen</svws-ui-checkbox>
+				<svws-ui-checkbox class="self-center" :model-value="vermerke.filterNurSichtbare" @update:model-value="value => vermerke.setFilterNurSichtbare(value)">Nur <span class="font-bold">sichtbare</span> Vermerkarten anzeigen</svws-ui-checkbox>
 			</div>
 			<div class="flex flex-col gap-4 mt-4">
 				<ui-card v-for="vermerkModel of vermerkeModels" :key="vermerkModel.proxy.id"
@@ -42,7 +43,7 @@
 						<svws-ui-button class="mt-4"
 							title="Löschen"
 							type="danger"
-							@click="remove(vermerkModel.proxy.id)"
+							@click="vermerke.liste.remove(vermerkModel.proxy.id)"
 							:disabled="readonly">
 							Löschen
 						</svws-ui-button>
@@ -68,10 +69,13 @@
 	import { useVermerkartenState } from "@ui/states/kataloge/VermerkartenState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import { SchuelerVermerkeModelProxy } from "./modelProxy/SchuelerVermerkeModelProxy";
-	import type { SchuelerVermerkeProps } from "./SSchuelerVermerkeProps";
+	import { api } from "~/router/Api";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerVermerkeProps>();
+	import { SchuelerVermerkeModelProxy } from "./modelProxy/SchuelerVermerkeModelProxy";
+
+	const vermerke = useSchuelerAuswahlState().vermerke;
+	const apiStatus = api.status;
 	const benutzerState = useBenutzerState();
 	const vermerkartenState = useVermerkartenState();
 
@@ -81,12 +85,12 @@
 	const readonly = computed<boolean>(() => !hatKompetenzAendern.value);
 
 	const filteredVermerke = computed<List<SchuelerVermerke>>(() => {
-		if (!props.filterNurSichtbare) {
-			return props.schuelerVermerke();
+		if (!vermerke.filterNurSichtbare) {
+			return vermerke.liste.entries;
 		}
 
 		const filtered: List<SchuelerVermerke> = new ArrayList<SchuelerVermerke>();
-		for (const item of props.schuelerVermerke()) {
+		for (const item of vermerke.liste.entries) {
 			if (item.idVermerkart === null) {
 				filtered.add(item);
 				continue;
@@ -105,7 +109,7 @@
 		(vermerk) => new SchuelerVermerkeModelProxy(
 			() => vermerk,
 			true,
-			(data) => props.patch(data, vermerk.id),
+			(data) => vermerke.liste.patch(data, vermerk.id),
 			["idVermerkart"]
 		)
 	);
@@ -135,8 +139,8 @@
 	}
 
 	async function addVermerk() {
-		await props.add();
-		lastAddedVermerk.value = props.schuelerVermerke().getFirst();
+		await vermerke.liste.add();
+		lastAddedVermerk.value = vermerke.liste.entries.getFirst();
 	}
 
 </script>

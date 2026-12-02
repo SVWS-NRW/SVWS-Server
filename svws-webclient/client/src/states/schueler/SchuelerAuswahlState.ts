@@ -23,6 +23,7 @@ import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState"
 import type { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
 import type { SchuelerStammdatenState } from "./SchuelerStammdatenState";
+import type { SchuelerVermerkeState } from "./SchuelerVermerkeState";
 
 /**
  * Das Interface für den State für die Auswahlliste der Schüler
@@ -134,6 +135,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get lernplattformen(): SchuelerLernplattformenState;
 
 	/**
+	 * Gibt den State für die Vermerke der Schüler zurück.
+	 *
+	 * @returns der State für die Vermerke
+	 */
+	get vermerke(): SchuelerVermerkeState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -215,6 +223,21 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns eine leere Promise
 	 */
 	unloadLernplattformen(): Promise<void>;
+
+	/**
+	 * Lädt die Vermerke des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadVermerke} aufgerufen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadVermerke(): Promise<void>;
+
+	/**
+	 * Verwirft die Vermerke, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadVermerke(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Schülers
