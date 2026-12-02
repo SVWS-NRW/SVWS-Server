@@ -44,6 +44,7 @@ import { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsberechti
 import { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
+import { SchuelerSprachenState } from "./SchuelerSprachenState";
 import { SchuelerStammdatenState } from "./SchuelerStammdatenState";
 import { SchuelerVermerkeState } from "./SchuelerVermerkeState";
 
@@ -95,6 +96,9 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	/** Der State für die Erziehungsberechtigten */
 	private readonly _erziehungsberechtigte = new SchuelerErziehungsberechtigteState(this);
+
+	/** Der State für die Sprachen */
+	private readonly _sprachen = new SchuelerSprachenState(this);
 
 
 	/** Der Filter der Auswahlliste */
@@ -158,6 +162,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		return this._erziehungsberechtigte;
 	}
 
+	public get sprachen(): SchuelerSprachenState {
+		return this._sprachen;
+	}
+
 
 	public schuelerIstImSchuljahresabschnitt(idSchueler: number): boolean {
 		const schueler = this.liste.get(idSchueler);
@@ -212,6 +220,7 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		this._lernplattformen.reset();
 		this._vermerke.reset();
 		this._erziehungsberechtigte.reset();
+		this._sprachen.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._klassen.reset();
@@ -369,6 +378,14 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	public async unloadErziehungsberechtigte(): Promise<void> {
 		this._erziehungsberechtigte.deactivate();
+	}
+
+	public async loadSprachen(): Promise<void> {
+		await this.loadDetails(this._sprachen);
+	}
+
+	public async unloadSprachen(): Promise<void> {
+		this._sprachen.deactivate();
 	}
 
 	/**

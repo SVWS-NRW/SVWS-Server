@@ -23,6 +23,7 @@ import type { SchuelerErziehungsberechtigteState } from "./SchuelerErziehungsber
 import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 import type { SchuelerLernplattformenState } from "./SchuelerLernplattformenState";
 import type { SchuelerSchulbesuchState } from "./SchuelerSchulbesuchState";
+import type { SchuelerSprachenState } from "./SchuelerSprachenState";
 import type { SchuelerStammdatenState } from "./SchuelerStammdatenState";
 import type { SchuelerVermerkeState } from "./SchuelerVermerkeState";
 
@@ -150,6 +151,13 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	get erziehungsberechtigte(): SchuelerErziehungsberechtigteState;
 
 	/**
+	 * Gibt den State für die Sprachen der Schüler zurück.
+	 *
+	 * @returns der State für die Sprachen
+	 */
+	get sprachen(): SchuelerSprachenState;
+
+	/**
 	 * Gibt den State für die Lehrer zurück.
 	 *
 	 * @returns der State für die Lehrer
@@ -261,6 +269,21 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * @returns eine leere Promise
 	 */
 	unloadErziehungsberechtigte(): Promise<void>;
+
+	/**
+	 * Lädt die Sprachen des ausgewählten Schülers und lädt sie bei einem Wechsel der Auswahl mit,
+	 * bis {@link unloadSprachen} aufgerufen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadSprachen(): Promise<void>;
+
+	/**
+	 * Verwirft die Sprachen, sie werden bei einem Wechsel der Auswahl nicht mehr mitgeladen.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadSprachen(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Schülers
