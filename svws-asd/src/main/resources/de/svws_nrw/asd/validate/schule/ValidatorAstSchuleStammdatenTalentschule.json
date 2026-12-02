@@ -1,0 +1,19 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAstSchuleStammdatenTalentschule",
+    "historie" : [ {
+        "praefix" : "AST",
+        "zweig" : "Schule-Stammdaten-Talentschule",
+        "dtos" : "SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+        "anzeigebereich_ui" : "Feld 'Talentschule'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : [ ],
+        "muss" : ["H", "KS", "R", "SK", "GE", "WF", "GY", "BK"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+        "gueltigVon" : null,
+        "gueltigBis" : null
+    } ]
+    }

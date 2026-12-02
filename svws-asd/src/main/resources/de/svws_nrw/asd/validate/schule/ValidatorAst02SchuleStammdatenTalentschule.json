@@ -1,0 +1,22 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAst02SchuleStammdatenTalentschule",
+    "historie" : [ {
+      "praefix" : "AST02",
+      "zweig" : "Schule-Stammdaten-Talentschule",
+      "dtos" : "SchuleStammdaten",
+      "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+      "anzeigebereich_ui" : "Feld 'Talentschule'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["AST01"],
+      "muss" : ["H", "KS", "R", "SK", "GE", "WF", "GY", "BK"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Talentschule: Der eingetragene Wert für das Feld 'Talentschule' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog.",
+      "bedingung" : "SchuleStammdaten.idTalentschule ≠ einem zeitlich gültigen Historieneintrag in Talentschule.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
