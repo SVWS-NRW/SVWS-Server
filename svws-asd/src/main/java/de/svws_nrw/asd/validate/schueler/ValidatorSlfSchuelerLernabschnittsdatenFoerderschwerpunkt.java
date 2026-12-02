@@ -18,17 +18,20 @@ public final class ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt ext
 	 * @param hatSchwerbehinderungsNachweis   der Schwerbehinderungsnachweis
 	 * @param idFoerderschwerpunkt1           die ID des ersten Förderschwerpunktes
 	 * @param idFoerderschwerpunkt2           die ID des zweiten Förderschwerpunktes
+	 * @param idJahrgang                      die Katalog-ID des Jahrgangs
 	 * @param kontext                         der Kontext des Validators
 	 */
 	public ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt(
 			final @NotNull Supplier<@AllowNull Boolean> hatSchwerbehinderungsNachweis,
 			final @NotNull Supplier<@AllowNull Long> idFoerderschwerpunkt1,
 			final @NotNull Supplier<@AllowNull Long> idFoerderschwerpunkt2,
+			final @NotNull Supplier<@AllowNull Long> idJahrgang,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 
 		_validatoren.add(
 				new ValidatorSlfeSchuelerLernabschnittsdatenFoerderschwerpunktEins(idFoerderschwerpunkt1, idFoerderschwerpunkt2, hatSchwerbehinderungsNachweis,
+						idJahrgang,
 						kontext));
 		_validatoren.add(
 				new ValidatorSlfzSchuelerLernabschnittsdatenFoerderschwerpunktZwei(idFoerderschwerpunkt1, idFoerderschwerpunkt2, kontext));

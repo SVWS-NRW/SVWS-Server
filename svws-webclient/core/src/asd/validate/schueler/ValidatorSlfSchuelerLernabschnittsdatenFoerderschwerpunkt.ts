@@ -14,11 +14,12 @@ export class ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt extends V
 	 * @param hatSchwerbehinderungsNachweis   der Schwerbehinderungsnachweis
 	 * @param idFoerderschwerpunkt1           die ID des ersten Förderschwerpunktes
 	 * @param idFoerderschwerpunkt2           die ID des zweiten Förderschwerpunktes
+	 * @param idJahrgang                      die Katalog-ID des Jahrgangs
 	 * @param kontext                         der Kontext des Validators
 	 */
-	public constructor(hatSchwerbehinderungsNachweis: Supplier<boolean | null>, idFoerderschwerpunkt1: Supplier<number | null>, idFoerderschwerpunkt2: Supplier<number | null>, kontext: ValidatorKontext) {
+	public constructor(hatSchwerbehinderungsNachweis: Supplier<boolean | null>, idFoerderschwerpunkt1: Supplier<number | null>, idFoerderschwerpunkt2: Supplier<number | null>, idJahrgang: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._validatoren.add(new ValidatorSlfeSchuelerLernabschnittsdatenFoerderschwerpunktEins(idFoerderschwerpunkt1, idFoerderschwerpunkt2, hatSchwerbehinderungsNachweis, kontext));
+		this._validatoren.add(new ValidatorSlfeSchuelerLernabschnittsdatenFoerderschwerpunktEins(idFoerderschwerpunkt1, idFoerderschwerpunkt2, hatSchwerbehinderungsNachweis, idJahrgang, kontext));
 		this._validatoren.add(new ValidatorSlfzSchuelerLernabschnittsdatenFoerderschwerpunktZwei(idFoerderschwerpunkt1, idFoerderschwerpunkt2, kontext));
 	}
 

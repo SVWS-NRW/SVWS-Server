@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schueler.ValidatorSlfe12SchuelerLernabschnittsdatenFoerderschwerpunktEinsKombination",
+    "historie" : [ {
+      "praefix" : "SLFE12",
+      "altes_kuerzel" : "AB14",
+      "zweig" : "Schueler-Lernabschnittsdaten-Foerderschwerpunkt-Eins",
+      "dtos" : "SchuelerLernabschnittsdaten",
+      "ausfuehrungsbereich_ui" : "Schüler, Reiter 'Lernabschnitte', 'Allgemein'",
+      "anzeigebereich_ui" : "Feld 'Förderschwerpunkt'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : [""],
+      "muss" : ["KS", "S"],
+      "kann" : [],
+      "hinweis" : [],
+      "text" : "Förderschwerpunkt des Schülers: In Jahrgängen der Hausfrüherziehung für Hör- bzw. Sehgeschädigte muss der 1. Förderschwerpunkt' + getTextByID(SchuelerLernabschnittsdaten.jahrgangID) + '∈ 'BL', 'GH', 'SG' oder 'SH' lauten.",
+      "erlaeuterung" : "Hier ist neben dem schulintenen Katalog für den 1. Förderschwerpunkt auch auf den variablen Fehlertext zu achten, der mit der getTextByID-Methode je nach schulinterner Bezeichnung angepasst angezeigt werden soll.",
+      "bedingung" : "SchuelerLernabschnittsdaten.jahrgangID ≙ Bezeichner 'HAUSFRUEHERZIEHUNG' in Jahrgaenge.json ∧ SchuelerLernabschnittsdaten.foerderschwerpunkt1ID ≙ (über Verknüpfung des schulinternen Katalogs FoerderschwerpunktStatistikGesamt.java (Merkmal idKatalog) mit ASD-Katalog Foerderschwerpunkt.json (Merkmal id)) Bezeichner 'BL','GH','SG','SH' in Foerderschwerpunkt.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
