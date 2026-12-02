@@ -37,8 +37,9 @@ public final class ValidatorSsmzSchuelerStammdatenMigrationshintergrundZuzugsjah
 		final @NotNull Supplier<@NotNull Integer> schuljahr = () ->  kontext.getSchuljahrBySchuljahresabschnitt(getNotNullSupplierLong(idSchuljahresabschnitt));
 
 		_validatoren.add(
-				new ValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr(schuljahr, zuzugsjahr, geburtsdatum, hatMigrationshintergrund,
-						kontext));
+				new ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr(schuljahr, zuzugsjahr, geburtsdatum, hatMigrationshintergrund, kontext));
+		_validatoren.add(
+				new ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr(zuzugsjahr, hatMigrationshintergrund, kontext));
 
 
 

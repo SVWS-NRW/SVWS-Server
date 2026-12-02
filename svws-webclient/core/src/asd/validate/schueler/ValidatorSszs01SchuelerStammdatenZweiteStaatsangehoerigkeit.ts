@@ -10,7 +10,7 @@ export class ValidatorSszs01SchuelerStammdatenZweiteStaatsangehoerigkeit extends
 	/**
 	 * Die Staatsangehoerigkeit des Schuelers
 	 */
-	private readonly _idStaatsangehoerigkeit2: Supplier<number>;
+	private readonly _idStaatsangehoerigkeit2: Supplier<number | null>;
 
 
 	/**
@@ -20,13 +20,16 @@ export class ValidatorSszs01SchuelerStammdatenZweiteStaatsangehoerigkeit extends
 	 * @param idStaatsangehoerigkeit2   Staatsangehoerigkeit2ID
 	 * @param kontext                   der Kontext des Validators
 	 */
-	public constructor(schuljahr: Supplier<number>, idStaatsangehoerigkeit2: Supplier<number>, kontext: ValidatorKontext) {
+	public constructor(schuljahr: Supplier<number>, idStaatsangehoerigkeit2: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this._idStaatsangehoerigkeit2 = idStaatsangehoerigkeit2;
 		this._validatoren.add(new ValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit(schuljahr, idStaatsangehoerigkeit2, kontext));
 	}
 
 	protected pruefe(): boolean {
+		if (this._idStaatsangehoerigkeit2.get() === null) {
+			return true;
+		}
 		const sa: Nationalitaeten | null = Nationalitaeten.data().getWertByIDOrNull(this._idStaatsangehoerigkeit2.get());
 		if (sa === null) {
 			this.addFehler(0, "2. Staatsangehörigkeit des Schülers: Das Feld '2. Staatsangehörigkeit' muss zulässig sein.");

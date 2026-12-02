@@ -4,6 +4,7 @@ import { Nationalitaeten } from '../../../asd/types/schule/Nationalitaeten';
 import { Verkehrssprache } from '../../../asd/types/schule/Verkehrssprache';
 import { VerkehrsspracheKatalogEintrag } from '../../../asd/data/schule/VerkehrsspracheKatalogEintrag';
 import type { Supplier } from '../../../java/util/function/Supplier';
+import { ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination } from '../../../asd/validate/schueler/ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination';
 import { Class } from '../../../java/lang/Class';
 import { ValidatorKontext } from '../../../asd/validate/ValidatorKontext';
 import { Validator } from '../../../asd/validate/Validator';
@@ -52,6 +53,7 @@ export class ValidatorSsmkSchuelerStammdatenMigrationshintergrundKombination ext
 			verkehrsspracheFamilie = "de";
 		}
 		this._validatoren.add(new ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination({ get: () => geburtsland }, { get: () => geburtslandMutter }, { get: () => geburtslandVater }, { get: () => verkehrsspracheFamilie }, hatMigrationshintergrund, kontext));
+		this._validatoren.add(new ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination(idGeburtsland, idGeburtslandMutter, idGeburtslandVater, idVerkehrsspracheFamilie, hatMigrationshintergrund, kontext));
 	}
 
 	protected pruefe(): boolean {

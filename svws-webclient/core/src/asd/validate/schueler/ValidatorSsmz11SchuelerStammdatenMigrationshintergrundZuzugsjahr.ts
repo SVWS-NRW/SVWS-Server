@@ -47,20 +47,22 @@ export class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr ex
 	}
 
 	protected pruefe(): boolean {
-		let geburtsdatum: DateManager | null = null;
-		let errorMsg: string = "";
-		try {
-			geburtsdatum = DateManager.from(this._geburtsdatum.get());
-		} catch (e: any) {
-			errorMsg = e.getMessage();
-			return true;
-		}
-		const finalGeburtsdatum: DateManager | null = geburtsdatum;
-		let zuzugsjahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._zuzugsjahr);
-		let schuljahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._schuljahr);
-		if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get()) {
-			this.addFehler(0, ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT + errorMsg);
-			return false;
+		if (this._hatMigrationshintergrund.get() && this._zuzugsjahr.get() !== null) {
+			let geburtsdatum: DateManager | null = null;
+			let errorMsg: string = "";
+			try {
+				geburtsdatum = DateManager.from(this._geburtsdatum.get());
+			} catch (e: any) {
+				errorMsg = e.getMessage();
+				return true;
+			}
+			const finalGeburtsdatum: DateManager | null = geburtsdatum;
+			let zuzugsjahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._zuzugsjahr);
+			let schuljahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._schuljahr);
+			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get()) {
+				this.addFehler(0, ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT + errorMsg);
+				return false;
+			}
 		}
 		return true;
 	}

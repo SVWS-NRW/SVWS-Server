@@ -28,15 +28,20 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination {
 
 	private static final String TESTDATEN = """
-			'', '', '', '',              true , false
-			'', '', '', '',              false , true
-			'', '', '', '',              null , true
-			'', '', '', 'de',            true  , true
-			'', '', '', 'de',            false  , true
-			'', '', '', 'de',            null  , true
-			'FFFFF', '', '', '',         true  , true
-			'', 'FFFFFF', '', 'de',      true  , true
-			'', '', 'FFFFF', '',         true  , true
+			0, 0, 0, 0,                         true , true
+			null, null, null, null,             true , false
+			0, 0, 0, 0,                         false, true
+			null, null, null, null,             false, true
+			0, 0, 0, 0,                         null , true
+			null, null, null, null,             null , true
+			1, 2, 3, 4,                 		true , true
+			1, 2, 3, 4,                 		false, true
+			1, 2, 3, 4,                 		null , true
+			0, null, 0, 4,                 		true , true
+			0, null, 0, 4,                 		false, true
+			0, null, 0, 4,                 		null , true
+			0, 0, null, 4,                 		false, true
+			0, 0, 4, null,                 		false, true
 		""";
 
 	/** Stammdaten der Schule */
@@ -67,10 +72,10 @@ class TestValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination {
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
 	void testValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination(
-			final String geburtsland,
-			final String geburtslandMutter,
-			final String geburtslandVater,
-			final String verkehrsspracheFamilie,
+			final Long geburtsland,
+			final Long geburtslandMutter,
+			final Long geburtslandVater,
+			final Long verkehrsspracheFamilie,
 			final Boolean hatMigrationshintergrund,
 			final boolean result) {
 		// Erzeuge den Kontext für die Validierung

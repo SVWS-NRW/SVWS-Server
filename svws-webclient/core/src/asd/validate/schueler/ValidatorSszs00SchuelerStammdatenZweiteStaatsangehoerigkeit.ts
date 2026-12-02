@@ -29,7 +29,7 @@ export class ValidatorSszs00SchuelerStammdatenZweiteStaatsangehoerigkeit extends
 		super(kontext);
 		this._idStaatsangehoerigkeit2 = idStaatsangehoerigkeit2;
 		this._idStaatsangehoerigkeit = idStaatsangehoerigkeit;
-		this._validatoren.add(new ValidatorSszs01SchuelerStammdatenZweiteStaatsangehoerigkeit(schuljahr, this.getNotNullSupplierLong(idStaatsangehoerigkeit2), kontext));
+		this._validatoren.add(new ValidatorSszs01SchuelerStammdatenZweiteStaatsangehoerigkeit(schuljahr, idStaatsangehoerigkeit2, kontext));
 	}
 
 	protected pruefe(): boolean {

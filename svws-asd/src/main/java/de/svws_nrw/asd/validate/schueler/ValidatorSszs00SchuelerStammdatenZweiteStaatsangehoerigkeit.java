@@ -34,7 +34,7 @@ public final class ValidatorSszs00SchuelerStammdatenZweiteStaatsangehoerigkeit e
 		super(kontext);
 		this._idStaatsangehoerigkeit2 = idStaatsangehoerigkeit2;
 		this._idStaatsangehoerigkeit = idStaatsangehoerigkeit;
-		_validatoren.add(new ValidatorSszs01SchuelerStammdatenZweiteStaatsangehoerigkeit(schuljahr, getNotNullSupplierLong(idStaatsangehoerigkeit2), kontext));
+		_validatoren.add(new ValidatorSszs01SchuelerStammdatenZweiteStaatsangehoerigkeit(schuljahr, idStaatsangehoerigkeit2, kontext));
 	}
 
 	@Override

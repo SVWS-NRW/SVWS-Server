@@ -1,7 +1,8 @@
-import { ValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr } from '../../../asd/validate/schueler/ValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr';
+import { ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr } from '../../../asd/validate/schueler/ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr';
 import type { Supplier } from '../../../java/util/function/Supplier';
 import { Class } from '../../../java/lang/Class';
 import { ValidatorKontext } from '../../../asd/validate/ValidatorKontext';
+import { ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr } from '../../../asd/validate/schueler/ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr';
 import { Validator } from '../../../asd/validate/Validator';
 
 export class ValidatorSsmzSchuelerStammdatenMigrationshintergrundZuzugsjahr extends Validator {
@@ -22,7 +23,8 @@ export class ValidatorSsmzSchuelerStammdatenMigrationshintergrundZuzugsjahr exte
 		super(kontext);
 		this._idSchuljahresabschnitt = idSchuljahresabschnitt;
 		const schuljahr: Supplier<number> = { get: () => kontext.getSchuljahrBySchuljahresabschnitt(this.getNotNullSupplierLong(idSchuljahresabschnitt)) };
-		this._validatoren.add(new ValidatorSsmz00SchuelerStammdatenMigrationshintergrundZuzugsjahr(schuljahr, zuzugsjahr, geburtsdatum, hatMigrationshintergrund, kontext));
+		this._validatoren.add(new ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr(schuljahr, zuzugsjahr, geburtsdatum, hatMigrationshintergrund, kontext));
+		this._validatoren.add(new ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr(zuzugsjahr, hatMigrationshintergrund, kontext));
 	}
 
 	protected pruefe(): boolean {

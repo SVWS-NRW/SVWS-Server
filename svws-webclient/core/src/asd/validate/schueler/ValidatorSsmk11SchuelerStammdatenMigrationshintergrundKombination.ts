@@ -1,6 +1,5 @@
 import type { Supplier } from '../../../java/util/function/Supplier';
 import { Class } from '../../../java/lang/Class';
-import { JavaString } from '../../../java/lang/JavaString';
 import { ValidatorKontext } from '../../../asd/validate/ValidatorKontext';
 import { Validator } from '../../../asd/validate/Validator';
 
@@ -9,53 +8,53 @@ export class ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination e
 	/**
 	 * Geburtsland
 	 */
-	private readonly _geburtsland: Supplier<string>;
+	private readonly idGeburtsland: Supplier<number | null>;
 
 	/**
 	 * geburtslandMutter
 	 */
-	private readonly _geburtslandMutter: Supplier<string>;
+	private readonly idGeburtslandMutter: Supplier<number | null>;
 
 	/**
 	 * geburtslandVater
 	 */
-	private readonly _geburtslandVater: Supplier<string>;
+	private readonly idGeburtslandVater: Supplier<number | null>;
 
 	/**
 	 * verkehrssprache
 	 */
-	private readonly _verkehrsspracheFamilie: Supplier<string>;
+	private readonly idVerkehrsspracheFamilie: Supplier<number | null>;
 
 	/**
 	 * hat Migrationshintergrund
 	 */
-	private readonly _hatMigrationshintergrund: Supplier<boolean | null>;
+	private readonly hatMigrationshintergrund: Supplier<boolean | null>;
 
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param geburtsland               das Geburtsland
-	 * @param geburtslandMutter         das Geburtsland der Mutter
-	 * @param geburtslandVater          das Geburtsland des Vaters
-	 * @param verkehrsspracheFamilie    die Verkehrssprache der Familie
-	 * @param hatMigrationshintergrund  Migrationshintergrund vorhanden
-	 * @param kontext                   der Kontext des Validators
+	 * @param idGeburtsland               die idGeburtsland
+	 * @param idGeburtslandMutter         die idGeburtslandM der Mutter
+	 * @param idGeburtslandVater          die idGeburtslandM des Vaters
+	 * @param idVerkehrsspracheFamilie    die idVerkehrssprache der Familie
+	 * @param hatMigrationshintergrund    Migrationshintergrund vorhanden
+	 * @param kontext                     der Kontext des Validators
 	 */
-	public constructor(geburtsland: Supplier<string>, geburtslandMutter: Supplier<string>, geburtslandVater: Supplier<string>, verkehrsspracheFamilie: Supplier<string>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
+	public constructor(idGeburtsland: Supplier<number | null>, idGeburtslandMutter: Supplier<number | null>, idGeburtslandVater: Supplier<number | null>, idVerkehrsspracheFamilie: Supplier<number | null>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._geburtsland = geburtsland;
-		this._geburtslandMutter = geburtslandMutter;
-		this._geburtslandVater = geburtslandVater;
-		this._verkehrsspracheFamilie = verkehrsspracheFamilie;
-		this._hatMigrationshintergrund = hatMigrationshintergrund;
+		this.idGeburtsland = idGeburtsland;
+		this.idGeburtslandMutter = idGeburtslandMutter;
+		this.idGeburtslandVater = idGeburtslandVater;
+		this.idVerkehrsspracheFamilie = idVerkehrsspracheFamilie;
+		this.hatMigrationshintergrund = hatMigrationshintergrund;
 	}
 
 	protected pruefe(): boolean {
-		const hatMigrationshintergrundZwisch: boolean | null = this._hatMigrationshintergrund.get();
-		const hatMigrationshintergrund: boolean = hatMigrationshintergrundZwisch === null ? false : hatMigrationshintergrundZwisch;
-		if (hatMigrationshintergrund && JavaString.isEmpty(this._geburtsland.get()) && JavaString.isEmpty(this._geburtslandMutter.get()) && JavaString.isEmpty(this._geburtslandVater.get()) && JavaString.isEmpty(this._verkehrsspracheFamilie.get())) {
-			this.addFehler(0, "Migrationshintergrund des Schülers: Wenn ein Migrationshintergrund vorhanden ist, dürfen die Felder 'Geburtsland', 'Geburtsland Mutter', 'Geburtsland Vater' und 'Verkehrssprache' nicht allesamt mit Deutschland bzw. Deutsch belegt sein.");
+		const hatMigrationshintergrundZwisch: boolean | null = this.hatMigrationshintergrund.get();
+		const hatMigrationshintergrundBoolean: boolean = hatMigrationshintergrundZwisch === null ? false : hatMigrationshintergrundZwisch;
+		if (hatMigrationshintergrundBoolean && this.idGeburtsland.get() === null && this.idGeburtslandMutter.get() === null && this.idGeburtslandVater.get() === null && this.idVerkehrsspracheFamilie.get() === null) {
+			this.addFehler(0, "Migrationshintergrund des Schülers: Wenn ein Migrationshintergrund vorhanden ist, dürfen die Felder 'Geburtsland', 'Geburtsland Mutter', 'Geburtsland Vater' und 'Verkehrssprache' nicht allesamt leer sein.");
 			return false;
 		}
 		return true;

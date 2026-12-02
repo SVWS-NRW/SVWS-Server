@@ -16,12 +16,14 @@ import { ValidatorGsGesamtSchuelerdaten } from '../../asd/validate/gesamt/Valida
 import { LehrerLehramt } from '../../asd/types/lehrer/LehrerLehramt';
 import { Class } from '../../java/lang/Class';
 import { StatistikGesamt } from '../../asd/data/statistik/StatistikGesamt';
+import { ValidatorIaaIntKatalogFaecherAsdKatalog } from '../../asd/validate/intKataloge/ValidatorIaaIntKatalogFaecherAsdKatalog';
 import type { JavaMap } from '../../java/util/JavaMap';
 import { ValidatorUfUnterrichtsverteilungsdatenFach } from '../../asd/validate/kurse/ValidatorUfUnterrichtsverteilungsdatenFach';
 import { ValidatorLsLehrerStammdaten } from '../../asd/validate/lehrer/ValidatorLsLehrerStammdaten';
 import { ValidatorLplaLehrerPersonaldatenLehramtLehrbefaehigung } from '../../asd/validate/lehrer/ValidatorLplaLehrerPersonaldatenLehramtLehrbefaehigung';
 import { ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft } from '../../asd/validate/kurse/ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft';
 import { ValidatorUkUnterrichtsverteilungsdatenKursart } from '../../asd/validate/kurse/ValidatorUkUnterrichtsverteilungsdatenKursart';
+import { ValidatorIabIntKatalogFaecherBilingualeSprache } from '../../asd/validate/intKataloge/ValidatorIabIntKatalogFaecherBilingualeSprache';
 import { ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet } from '../../asd/validate/klassen/ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet';
 import { ValidatorIopIntKatalogOrtePlz } from '../../asd/validate/intKataloge/ValidatorIopIntKatalogOrtePlz';
 import type { Supplier } from '../../java/util/function/Supplier';
@@ -204,6 +206,19 @@ export class ValidatorGesamt extends Validator {
 	}
 
 	/**
+	 * Fügt die Subvalidatoren für die internen Katalogehinzu.
+	 *
+	 * @param gesamt   die Statistikdaten mit dem Katalog der Fächer
+	 */
+	private addSubvalidatorenKataloge(gesamt: StatistikGesamt): void {
+		this.addSubvalidatorenKatalogFaecher(gesamt);
+		this.addSubvalidatorenKatalogFoerderschwerpunkte(gesamt);
+		this.addSubvalidatorenKatalogJahrgaenge(gesamt);
+		this.addSubvalidatorenKatalogOrte(gesamt);
+		this.addSubvalidatorenKatalogReligion(gesamt);
+	}
+
+	/**
 	 * Fügt die Subvalidatoren für den Katalog der Orte hinzu.
 	 *
 	 * @param gesamt   die Statistikdaten mit dem Katalog der Orte
@@ -213,6 +228,18 @@ export class ValidatorGesamt extends Validator {
 			this._validatoren.add(new ValidatorIolIntKatalogOrteLand({ get: () => ort.idLand }, this.kontext()));
 			this._validatoren.add(new ValidatorIooIntKatalogOrteOrtsname({ get: () => ort.plz }, { get: () => ort.ortsname }, { get: () => ort.idLand }, this.kontext()));
 			this._validatoren.add(new ValidatorIopIntKatalogOrtePlz({ get: () => ort.plz }, { get: () => ort.ortsname }, { get: () => ort.idLand }, this.kontext()));
+		}
+	}
+
+	/**
+	 * Fügt die Subvalidatoren für den Katalog der Fächer hinzu.
+	 *
+	 * @param gesamt   die Statistikdaten mit dem Katalog der Fächer
+	 */
+	private addSubvalidatorenKatalogFaecher(gesamt: StatistikGesamt): void {
+		for (const fach of gesamt.faecher) {
+			this._validatoren.add(new ValidatorIaaIntKatalogFaecherAsdKatalog({ get: () => fach.kuerzelStatistik }, this.kontext()));
+			this._validatoren.add(new ValidatorIabIntKatalogFaecherBilingualeSprache({ get: () => fach.idBilingualeSprache }, this.kontext()));
 		}
 	}
 
@@ -403,11 +430,9 @@ export class ValidatorGesamt extends Validator {
 		this.buildMapFoerderschwerpunkte(gesamt);
 		this.addSubvalidatorenLehrer(gesamt);
 		this.addSubvalidatorenSchueler(gesamt);
-		this.addSubvalidatorenKatalogJahrgaenge(gesamt);
 		this.addSubvalidatorenKlassen(gesamt);
-		this.addSubvalidatorenKatalogReligion(gesamt);
-		this.addSubvalidatorenKatalogOrte(gesamt);
 		this.addSubvalidatorenKurse(gesamt);
+		this.addSubvalidatorenKataloge(gesamt);
 		return true;
 	}
 

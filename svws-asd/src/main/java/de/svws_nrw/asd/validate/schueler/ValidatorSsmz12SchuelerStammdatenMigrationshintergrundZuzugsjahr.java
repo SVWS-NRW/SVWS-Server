@@ -16,6 +16,9 @@ public final class ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsj
 	/** Das Zuzugjahr des Schülers */
 	private final @NotNull Supplier<@AllowNull Integer> _zuzugsjahr;
 
+	/** Gibt an, ob ein Migrationshintergrund vorhanden ist */
+	private final @NotNull Supplier<@AllowNull Boolean> _hatMigrationshintergrund;
+
 	private static final @NotNull String FEHLERTEXT =
 			"Das Feld 'Zuzugsjahr' darf nur ausgefüllt werden, wenn ein Migrationshintergrund vorhanden ist.";
 
@@ -23,25 +26,28 @@ public final class ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsj
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
 	 * @param zuzugsjahr                das Zuzugsjahr des Schülers
+	 * @param hatMigrationshintergrund  Gibt an, ob ein Migrationshintergrund vorhanden ist
 	 * @param kontext                   der Kontext des Validators
 	 */
 	public ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr(
 			final @NotNull Supplier<@AllowNull Integer> zuzugsjahr,
+			final @NotNull Supplier<@AllowNull Boolean> hatMigrationshintergrund,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 
 		_zuzugsjahr = zuzugsjahr;
+		_hatMigrationshintergrund = hatMigrationshintergrund;
 	}
 
 	@Override
 	protected boolean pruefe() {
-		final @AllowNull Integer zuzugsjahr = _zuzugsjahr.get();
-
-		if (zuzugsjahr != null) {
-			addFehler(0, FEHLERTEXT);
-			return false;
+		if (!_hatMigrationshintergrund.get()) {
+			final @AllowNull Integer zuzugsjahr = _zuzugsjahr.get();
+			if (zuzugsjahr != null) {
+				addFehler(0, FEHLERTEXT);
+				return false;
+			}
 		}
-
 		return true;
 	}
 }

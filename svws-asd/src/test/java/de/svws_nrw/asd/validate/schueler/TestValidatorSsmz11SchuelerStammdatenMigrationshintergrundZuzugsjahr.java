@@ -28,9 +28,12 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr {
 
 	private static final String TESTDATEN_ZUZUGSJAHR = """
-			2026, 2013, 2010-08-01, true, true
-			2026, 2099, 2010-08-01, true, false
-			2026, 2013, 2027-08-01, true, false
+			2026, 2013, 2010-08-01, true , true
+			2026, 2013, 2010-13-35, true , true
+			2026, null, 2010-08-01, true , true
+			2026, 2099, 2010-08-01, false, true
+			2026, 2099, 2010-08-01, true , false
+			2026, 2013, 2027-08-01, true , false
 		""";
 
 	/** Stammdaten der Schule */

@@ -10,6 +10,11 @@ export class ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr ex
 	 */
 	private readonly _zuzugsjahr: Supplier<number | null>;
 
+	/**
+	 * Gibt an, ob ein Migrationshintergrund vorhanden ist
+	 */
+	private readonly _hatMigrationshintergrund: Supplier<boolean | null>;
+
 	private static readonly FEHLERTEXT: string = "Das Feld 'Zuzugsjahr' darf nur ausgefüllt werden, wenn ein Migrationshintergrund vorhanden ist.";
 
 
@@ -17,18 +22,22 @@ export class ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr ex
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
 	 * @param zuzugsjahr                das Zuzugsjahr des Schülers
+	 * @param hatMigrationshintergrund  Gibt an, ob ein Migrationshintergrund vorhanden ist
 	 * @param kontext                   der Kontext des Validators
 	 */
-	public constructor(zuzugsjahr: Supplier<number | null>, kontext: ValidatorKontext) {
+	public constructor(zuzugsjahr: Supplier<number | null>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this._zuzugsjahr = zuzugsjahr;
+		this._hatMigrationshintergrund = hatMigrationshintergrund;
 	}
 
 	protected pruefe(): boolean {
-		const zuzugsjahr: number | null = this._zuzugsjahr.get();
-		if (zuzugsjahr !== null) {
-			this.addFehler(0, ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT);
-			return false;
+		if (!this._hatMigrationshintergrund.get()) {
+			const zuzugsjahr: number | null = this._zuzugsjahr.get();
+			if (zuzugsjahr !== null) {
+				this.addFehler(0, ValidatorSsmz12SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT);
+				return false;
+			}
 		}
 		return true;
 	}

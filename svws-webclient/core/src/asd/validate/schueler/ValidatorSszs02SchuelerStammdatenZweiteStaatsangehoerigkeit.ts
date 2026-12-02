@@ -14,7 +14,7 @@ export class ValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit extends
 	/**
 	 * Die zweite Staatsangehoerigkeit des Schuelers
 	 */
-	private readonly _idStaatsangehoerigkeit2: Supplier<number>;
+	private readonly _idStaatsangehoerigkeit2: Supplier<number | null>;
 
 	private static readonly FEHLERTEXT: string = "2. Staatsangehörigkeit des Schülers: Der eingetragene Wert für das Feld '2. Staatsangehörigkeit' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.";
 
@@ -26,13 +26,16 @@ export class ValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit extends
 	 * @param idStaatsangehoerigkeit2   Staatsangehörigkeit2ID
 	 * @param kontext                   der Kontext des Validators
 	 */
-	public constructor(schuljahr: Supplier<number>, idStaatsangehoerigkeit2: Supplier<number>, kontext: ValidatorKontext) {
+	public constructor(schuljahr: Supplier<number>, idStaatsangehoerigkeit2: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this._schuljahr = schuljahr;
 		this._idStaatsangehoerigkeit2 = idStaatsangehoerigkeit2;
 	}
 
 	protected pruefe(): boolean {
+		if (this._idStaatsangehoerigkeit2.get() === null) {
+			return true;
+		}
 		if (!Nationalitaeten.data().isGueltig(this._idStaatsangehoerigkeit2.get(), this._schuljahr.get())) {
 			this.addFehler(0, ValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit.FEHLERTEXT);
 			return false;

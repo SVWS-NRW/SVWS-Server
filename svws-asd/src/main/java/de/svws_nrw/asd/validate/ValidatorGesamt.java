@@ -10,6 +10,7 @@ import de.svws_nrw.asd.data.kurse.KursLehrer;
 import de.svws_nrw.asd.data.lehrer.LehrerFachrichtungEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehrbefaehigungEintrag;
+import de.svws_nrw.asd.data.statistik.FachStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.FoerderschwerpunktStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.JahrgaengeStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.KlassenStatistikGesamt;
@@ -23,6 +24,8 @@ import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.types.lehrer.LehrerLehramt;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGlGesamtLehrerdaten;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGsGesamtSchuelerdaten;
+import de.svws_nrw.asd.validate.intKataloge.ValidatorIaaIntKatalogFaecherAsdKatalog;
+import de.svws_nrw.asd.validate.intKataloge.ValidatorIabIntKatalogFaecherBilingualeSprache;
 import de.svws_nrw.asd.validate.intKataloge.ValidatorIfaIntKatalogFoerderschwerpunkteAsdKatalog;
 import de.svws_nrw.asd.validate.intKataloge.ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog;
 import de.svws_nrw.asd.validate.intKataloge.ValidatorIkaIntKatalogKonfessionenAsdKatalog;
@@ -343,6 +346,20 @@ public final class ValidatorGesamt extends Validator {
 
 
 	/**
+	 * Fügt die Subvalidatoren für die internen Katalogehinzu.
+	 *
+	 * @param gesamt   die Statistikdaten mit dem Katalog der Fächer
+	 */
+	private void addSubvalidatorenKataloge(final @NotNull StatistikGesamt gesamt) {
+		this.addSubvalidatorenKatalogFaecher(gesamt);
+		this.addSubvalidatorenKatalogFoerderschwerpunkte(gesamt);
+		this.addSubvalidatorenKatalogJahrgaenge(gesamt);
+		this.addSubvalidatorenKatalogOrte(gesamt);
+		this.addSubvalidatorenKatalogReligion(gesamt);
+	}
+
+
+	/**
 	 * Fügt die Subvalidatoren für den Katalog der Orte hinzu.
 	 *
 	 * @param gesamt   die Statistikdaten mit dem Katalog der Orte
@@ -361,6 +378,23 @@ public final class ValidatorGesamt extends Validator {
 					() -> ort.plz,
 					() -> ort.ortsname,
 					() -> ort.idLand,
+					this.kontext()));
+		}
+	}
+
+
+	/**
+	 * Fügt die Subvalidatoren für den Katalog der Fächer hinzu.
+	 *
+	 * @param gesamt   die Statistikdaten mit dem Katalog der Fächer
+	 */
+	private void addSubvalidatorenKatalogFaecher(final @NotNull StatistikGesamt gesamt) {
+		for (final  FachStatistikGesamt fach : gesamt.faecher) {
+			_validatoren.add(new ValidatorIaaIntKatalogFaecherAsdKatalog(
+					() -> fach.kuerzelStatistik,
+					this.kontext()));
+			_validatoren.add(new ValidatorIabIntKatalogFaecherBilingualeSprache(
+					() -> fach.idBilingualeSprache,
 					this.kontext()));
 		}
 	}
@@ -578,11 +612,10 @@ public final class ValidatorGesamt extends Validator {
 		// Erzeuge dynamisch Subvalidatoren anhand der übergebenen Daten zur späteren Ausführung in diesem Validator
 		this.addSubvalidatorenLehrer(gesamt);
 		this.addSubvalidatorenSchueler(gesamt);
-		this.addSubvalidatorenKatalogJahrgaenge(gesamt);
 		this.addSubvalidatorenKlassen(gesamt);
-		this.addSubvalidatorenKatalogReligion(gesamt);
-		this.addSubvalidatorenKatalogOrte(gesamt);
 		this.addSubvalidatorenKurse(gesamt);
+		this.addSubvalidatorenKataloge(gesamt);
+
 
 		return true;
 	}
