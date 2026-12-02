@@ -142,7 +142,7 @@ export class GenericGruppenprozessState<TAuswahl extends { id: number }> {
 	}
 
 	/**
-	 * Gibt zurück, ob die ausstehenden Änderungen gespeichert werden dürfen, d.h. ob kein Bereich das Speichern sperrt.
+	 * Gibt zurück, ob die ausstehenden Änderungen gespeichert werden dürfen, d.h. ob kein Bereich blockierende Fehler der Validierung meldet.
 	 *
 	 * @returns true, wenn das Speichern möglich ist
 	 */
@@ -156,7 +156,7 @@ export class GenericGruppenprozessState<TAuswahl extends { id: number }> {
 	}
 
 	/**
-	 * Gibt die Hinweise zu den Sperren des Speicherns aller Bereiche zurück.
+	 * Gibt die Hinweise zu den blockierenden Fehlern der Validierung aller Bereiche zurück.
 	 *
 	 * @returns die Hinweise, leer wenn das Speichern möglich ist
 	 */
@@ -217,7 +217,7 @@ export class GenericGruppenprozessState<TAuswahl extends { id: number }> {
 	}
 
 	/**
-	 * Verwirft die ausstehenden Änderungen aller Bereiche und hebt deren Sperren des Speicherns auf. Die Bereiche bleiben angemeldet.
+	 * Verwirft die ausstehenden Änderungen aller Bereiche und damit auch die Fehler der Validierung. Die Bereiche bleiben angemeldet.
 	 */
 	public clearPending(): void {
 		for (const bereich of this._bereiche.value.values()) {

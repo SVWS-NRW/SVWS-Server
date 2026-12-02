@@ -7,7 +7,16 @@
 					<div class="py-1 px-1 flex flex-col">
 						{{ tooltipTextActual }}
 						<div class="w-auto bg-white h-0.5 my-2" />
-						{{ tooltipTextAfter }}
+						<!-- Der Abschnitt folgt ohne Zeilenumbruch, damit der Text des Tooltips ohne Fehler kein zusätzliches Leerzeichen erhält -->
+						{{ tooltipTextAfter }}<template v-if="fehlerDetails.length > 0">
+							<div class="w-auto bg-white h-0.5 my-2" />
+							<div data-testid="gruppenprozess-fehler" class="flex flex-col gap-1">
+								<div v-for="detail of fehlerDetails" :key="detail.meldung">
+									<div>{{ detail.meldung }}</div>
+									<div v-if="detail.betroffene !== null">Betroffen: {{ detail.betroffene }}</div>
+								</div>
+							</div>
+						</template>
 					</div>
 				</template>
 				<div class="h-full min-h-8 w-8 px-1 bg-ui-brand hover:bg-ui-brand-hover rounded content-center center align-middle cursor-pointer">
@@ -91,6 +100,20 @@
 		tooltipAfter += ` (${pendingAmountOverall.value})`;
 		return tooltipAfter;
 	});
+
+	/** Die maximale Anzahl der Datensätze, die bei einem Fehler namentlich genannt werden */
+	const maxBetroffene = 10;
+
+	// Die Fehler der Validierung für das Attribut mit den betroffenen Datensätzen, sofern nicht alle betroffen sind
+	const fehlerDetails = computed<{ meldung: string, betroffene: string | null }[]>(() => props.model.getFehlerDetails(props.attributeName).map(detail => {
+		const meldung = detail.fehler.getFehlermeldung() ?? '';
+		if (detail.ids.length >= props.model.count) {
+			return { meldung, betroffene: null };
+		}
+		const namen = detail.ids.slice(0, maxBetroffene).map(id => props.model.bezeichnung(id)).join('; ');
+		const weitere = detail.ids.length - maxBetroffene;
+		return { meldung, betroffene: (weitere > 0) ? `${namen} und ${weitere} weitere` : namen };
+	}));
 
 	// Entfernt den aktuellen pendingState für das Attribut
 	function revert() {

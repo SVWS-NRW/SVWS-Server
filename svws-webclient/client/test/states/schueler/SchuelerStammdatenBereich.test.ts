@@ -29,72 +29,75 @@ const MAX = jahr + 1;
 
 describe("SchuelerStammdatenBereich", () => {
 
-	test("das gültige Zuzugsjahr liegt zwischen 100 Jahren vor und einem Jahr nach dem aktuellen Jahr", () => {
+	/** Meldet einen Bereich für die Schüler mit den IDs 1 und 2 an */
+	async function registered(): Promise<SchuelerStammdatenBereich> {
+		const host: GenericAuswahlGruppenprozessHost<any> = {
+			getEntry: id => ({ id, nachname: "Nachname" + id, vorname: "Vorname" + id }),
+			getMultiSelection: () => ArrayList.of(1, 2),
+		};
 		const bereich = new SchuelerStammdatenBereich();
-		expect(bereich.minZuzugsjahr).toBe(MIN);
-		expect(bereich.maxZuzugsjahr).toBe(MAX);
-	});
+		await bereich.anmelden(host, host.getMultiSelection());
+		return bereich;
+	}
 
-	describe("setZuzugsjahr", () => {
+	describe("Validierung des Zuzugsjahres", () => {
 
-		test("ein gültiges Zuzugsjahr wird als ausstehende Änderung gesetzt, das Speichern bleibt möglich", () => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(2015);
+		test("ein gültiges Zuzugsjahr wird als ausstehende Änderung gesetzt, das Speichern bleibt möglich", async () => {
+			const bereich = await registered();
+			bereich.model.zuzugsjahr.value = 2015;
 			expect(bereich.model.pending.zuzugsjahr).toBe(2015);
+			expect(bereich.model.getFehler("zuzugsjahr").isEmpty()).toBe(true);
 			expect(bereich.isPatchAllowed).toBe(true);
 		});
 
-		test.each([MIN, MAX])("die Grenze %i ist gültig", grenze => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(grenze);
-			expect(bereich.model.pending.zuzugsjahr).toBe(grenze);
+		test.each([MIN, MAX])("die Grenze %i ist gültig", async grenze => {
+			const bereich = await registered();
+			bereich.model.zuzugsjahr.value = grenze;
 			expect(bereich.isPatchAllowed).toBe(true);
 		});
 
-		test.each([MIN - 1, MAX + 1])("das ungültige Zuzugsjahr %i wird nicht übernommen und sperrt das Speichern mit Hinweis", ungueltig => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(ungueltig);
-			expect(bereich.model.isPending("zuzugsjahr")).toBe(false);
+		test.each([
+			[MIN - 1, `Der Wert muss mindestens ${MIN} sein.`],
+			[MAX + 1, `Der Wert darf höchstens ${MAX} sein.`],
+		])("das ungültige Zuzugsjahr %i bleibt ausstehend, zeigt den Fehler am Feld und sperrt das Speichern mit Hinweis", async (ungueltig, meldung) => {
+			const bereich = await registered();
+			bereich.model.zuzugsjahr.value = ungueltig;
+			expect(bereich.model.pending.zuzugsjahr).toBe(ungueltig);
+			expect([...bereich.model.getFehler("zuzugsjahr")].map(f => f.getFehlermeldung())).toEqual([meldung]);
 			expect(bereich.isPatchAllowed).toBe(false);
-			expect(bereich.patchHinweise).toEqual([`Zuzugsjahr: Der Wert muss zwischen ${MIN} und ${MAX} liegen.`]);
+			expect(bereich.patchHinweise).toEqual([`Zuzugsjahr: ${meldung}`]);
 		});
 
-		test("ein ungültiges Zuzugsjahr entfernt eine bereits gesetzte ausstehende Änderung", () => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(2015);
-			bereich.setZuzugsjahr(MAX + 1);
-			expect(bereich.model.isPending("zuzugsjahr")).toBe(false);
-		});
-
-		test("ein gültiges Zuzugsjahr hebt die Sperre wieder auf", () => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(MAX + 1);
-			bereich.setZuzugsjahr(2015);
+		test("ein gültiges Zuzugsjahr hebt die Sperre wieder auf", async () => {
+			const bereich = await registered();
+			bereich.model.zuzugsjahr.value = MAX + 1;
+			bereich.model.zuzugsjahr.value = 2015;
 			expect(bereich.isPatchAllowed).toBe(true);
-			expect(bereich.model.pending.zuzugsjahr).toBe(2015);
 		});
 
-		test("ohne Wert wird die ausstehende Änderung entfernt und die Sperre aufgehoben", () => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(2015);
-			bereich.setZuzugsjahr(MAX + 1);
-			bereich.setZuzugsjahr(null);
-			expect(bereich.model.isPending("zuzugsjahr")).toBe(false);
+		test("das Entfernen der ausstehenden Änderung (z.B. über den Gruppenprozess-Wrapper) hebt die Sperre auf", async () => {
+			const bereich = await registered();
+			bereich.model.zuzugsjahr.value = MAX + 1;
+			bereich.model.removePending("zuzugsjahr");
 			expect(bereich.isPatchAllowed).toBe(true);
+		});
+
+		test("die betroffenen Schüler werden mit Nachname und Vorname bezeichnet", async () => {
+			const bereich = await registered();
+			expect(bereich.model.bezeichnung(1)).toBe("Nachname1, Vorname1");
 		});
 
 	});
 
 	describe("resetMigrationshintergrund", () => {
 
-		test("verwirft die ausstehenden Änderungen aller Felder zum Migrationshintergrund und hebt die Sperre des Zuzugsjahres auf", () => {
-			const bereich = new SchuelerStammdatenBereich();
-			bereich.setZuzugsjahr(2015);
+		test("verwirft die ausstehenden Änderungen aller Felder zum Migrationshintergrund und damit auch die Fehler des Zuzugsjahres", async () => {
+			const bereich = await registered();
 			bereich.model.setPending("idGeburtsland", 5);
 			bereich.model.setPending("idVerkehrspracheFamilie", 6);
 			bereich.model.setPending("idGeburtslandMutter", 7);
 			bereich.model.setPending("idGeburtslandVater", 8);
-			bereich.setZuzugsjahr(MAX + 1);
+			bereich.model.zuzugsjahr.value = MAX + 1;
 			bereich.resetMigrationshintergrund();
 			expect(bereich.model.pending).toEqual({});
 			expect(bereich.isPatchAllowed).toBe(true);

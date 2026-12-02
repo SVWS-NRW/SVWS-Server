@@ -2,6 +2,10 @@ import { describe, expect, test, vi } from "vitest";
 
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
+import { MultiModelProxy } from "@ui/model/MultiModelProxy";
+import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
+import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 
 import type { GenericAuswahlGruppenprozessHost } from "~/states/GenericAuswahlState";
 import { GenericGruppenprozessState } from "~/states/GenericGruppenprozessState";
@@ -15,6 +19,23 @@ interface Daten {
 	id: number;
 	name: string;
 }
+
+/** Ein Proxy, bei dem der Name höchstens fünf Zeichen lang sein darf (blockierend) */
+class TestProxy extends MultiModelProxy<Daten> {
+
+	public constructor(config: MultiModelProxyConfiguration<Daten>) {
+		super({ ...config, attributBezeichnungen: new Map([["name", "Name"]]) });
+	}
+
+	protected override addValidatoren(record: MultiModelProxyRecord<Daten>): void {
+		record.addBlockingValidator(new ValidatorStringLength(() => record.proxy.name, null, 5), "name");
+	}
+
+}
+
+const ZU_LANG = "Zu langer Name";
+
+const HINWEIS_ZU_LANG = "Name: Der Wert darf maximal 5 Zeichen lang sein.";
 
 class Bereich extends GruppenprozessBereich<Eintrag, Daten> {
 
@@ -51,6 +72,10 @@ class Bereich extends GruppenprozessBereich<Eintrag, Daten> {
 
 	protected override async doPatch(partials: List<Partial<Daten>>): Promise<void> {
 		await this.patchMock(partials);
+	}
+
+	protected override createModel(config: MultiModelProxyConfiguration<Daten>): MultiModelProxy<Daten> {
+		return new TestProxy(config);
 	}
 
 }
@@ -354,7 +379,7 @@ describe("GenericGruppenprozessState (Orchestrator)", () => {
 
 	});
 
-	describe("Sperren des Speicherns", () => {
+	describe("Sperre des Speicherns durch blockierende Fehler der Validierung", () => {
 
 		test("ohne angemeldeten Bereich ist das Speichern möglich", () => {
 			const { state } = createState();
@@ -362,33 +387,33 @@ describe("GenericGruppenprozessState (Orchestrator)", () => {
 			expect(state.patchHinweise).toEqual([]);
 		});
 
-		test("eine Sperre in einem Bereich sperrt das Speichern des Orchestrators und liefert die Hinweise aller Bereiche", async () => {
+		test("blockierende Fehler in einem Bereich sperren das Speichern des Orchestrators und liefern die Hinweise aller Bereiche", async () => {
 			const { state } = createState();
 			const stamm = await state.register(STAMM, () => new Bereich(STAMM));
 			const personal = await state.register(PERSONAL, () => new Bereich(PERSONAL));
 			expect(state.isPatchAllowed).toBe(true);
-			stamm.denyPatch("a", "Hinweis Stamm");
-			personal.denyPatch("b", "Hinweis Personal");
+			stamm.model.setPending("name", ZU_LANG);
+			personal.model.setPending("name", ZU_LANG);
 			expect(state.isPatchAllowed).toBe(false);
-			expect(state.patchHinweise).toEqual(["Hinweis Stamm", "Hinweis Personal"]);
-			stamm.allowPatch("a");
-			expect(state.patchHinweise).toEqual(["Hinweis Personal"]);
-			personal.allowPatch("b");
+			expect(state.patchHinweise).toEqual([HINWEIS_ZU_LANG, HINWEIS_ZU_LANG]);
+			stamm.model.removePending("name");
+			expect(state.patchHinweise).toEqual([HINWEIS_ZU_LANG]);
+			personal.model.setPending("name", "Kurz");
 			expect(state.isPatchAllowed).toBe(true);
 		});
 
-		test("clearPending hebt die Sperren aller Bereiche auf", async () => {
+		test("clearPending verwirft die Fehler aller Bereiche", async () => {
 			const { state } = createState();
 			const stamm = await state.register(STAMM, () => new Bereich(STAMM));
-			stamm.denyPatch("a", "Hinweis");
+			stamm.model.setPending("name", ZU_LANG);
 			state.clearPending();
 			expect(state.isPatchAllowed).toBe(true);
 		});
 
-		test("reset hebt die Sperren auf", async () => {
+		test("reset verwirft die Fehler", async () => {
 			const { state } = createState();
 			const stamm = await state.register(STAMM, () => new Bereich(STAMM));
-			stamm.denyPatch("a", "Hinweis");
+			stamm.model.setPending("name", ZU_LANG);
 			state.reset();
 			expect(state.isPatchAllowed).toBe(true);
 		});

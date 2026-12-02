@@ -42,47 +42,21 @@ export class SchuelerStammdatenBereich extends GruppenprozessBereich<SchuelerLis
 		return new SchuelerStammdatenMultiModelProxy(config, () => this.auswahlEintraege());
 	}
 
-	/** Der Schlüssel der Sperre des Speicherns für ein ungültiges Zuzugsjahr */
-	private static readonly SPERRE_ZUZUGSJAHR = "zuzugsjahr";
-
-	/** Das kleinste gültige Zuzugsjahr */
-	public get minZuzugsjahr(): number {
-		return new Date().getFullYear() + 1 - 100;
-	}
-
-	/** Das größte gültige Zuzugsjahr */
-	public get maxZuzugsjahr(): number {
-		return new Date().getFullYear() + 1;
+	protected override bezeichnungDatensatz(id: number): string | null {
+		if (!this.istAngemeldet) {
+			return null;
+		}
+		const eintrag = this.getEintragOrException(id);
+		return `${eintrag.nachname}, ${eintrag.vorname}`;
 	}
 
 	/**
-	 * Setzt das Zuzugsjahr als ausstehende Änderung. Ein Jahr außerhalb des gültigen Bereiches wird nicht übernommen, sperrt
-	 * das Speichern und liefert den Hinweis dazu. Ohne Wert oder mit einem gültigen Wert wird eine Sperre aufgehoben.
-	 *
-	 * @param value   das Zuzugsjahr oder null
-	 */
-	public setZuzugsjahr(value: number | null): void {
-		const ungueltig = (value !== null) && ((value < this.minZuzugsjahr) || (value > this.maxZuzugsjahr));
-		if (ungueltig) {
-			this.denyPatch(SchuelerStammdatenBereich.SPERRE_ZUZUGSJAHR, `Zuzugsjahr: Der Wert muss zwischen ${this.minZuzugsjahr} und ${this.maxZuzugsjahr} liegen.`);
-		} else {
-			this.allowPatch(SchuelerStammdatenBereich.SPERRE_ZUZUGSJAHR);
-		}
-		if ((value !== null) && !ungueltig) {
-			this.model.zuzugsjahr.value = value;
-		} else {
-			this.model.removePending("zuzugsjahr");
-		}
-	}
-
-	/**
-	 * Verwirft die ausstehenden Änderungen der Felder zum Migrationshintergrund und hebt die Sperre des Zuzugsjahres auf.
+	 * Verwirft die ausstehenden Änderungen der Felder zum Migrationshintergrund und damit auch deren Fehler der Validierung.
 	 */
 	public resetMigrationshintergrund(): void {
 		for (const attr of ["zuzugsjahr", "idGeburtsland", "idVerkehrspracheFamilie", "idGeburtslandMutter", "idGeburtslandVater"] as const) {
 			this.model.removePending(attr);
 		}
-		this.allowPatch(SchuelerStammdatenBereich.SPERRE_ZUZUGSJAHR);
 	}
 
 	/**

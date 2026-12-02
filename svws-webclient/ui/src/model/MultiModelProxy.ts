@@ -1,8 +1,14 @@
 import type { ComputedRef, ShallowRef, WritableComputedRef } from "vue";
 import { computed, shallowRef } from "vue";
 
+import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
+import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+
+import { MultiModelProxyRecord } from "./MultiModelProxyRecord";
+import type { MultiModelProxyValidationFehlerDetail } from "./MultiModelProxyValidation";
+import { MultiModelProxyValidation } from "./MultiModelProxyValidation";
 
 
 /**
@@ -24,6 +30,12 @@ export interface MultiModelProxyConfiguration<T extends object> {
 
 	/** Mapper für Attribute, die für die Anzeige in der UI aufbereitet werden müssen */
 	displayMappers?: Map<keyof T, (value: any) => any>;
+
+	/** Die Bezeichnungen der Attribute für die Anzeige, z.B. in Hinweisen zu Validatorfehlern */
+	attributBezeichnungen?: Map<keyof T, string>;
+
+	/** Bestimmt die Bezeichnung eines Datensatzes zu seiner ID für die Anzeige, z.B. bei den von einem Validatorfehler betroffenen Datensätzen (null: Standard verwenden) */
+	bezeichnung?: (id: number) => string | null;
 
 }
 
@@ -59,6 +71,11 @@ export interface MultiModelProxyAttributeConfiguration<T extends object, K exten
  * Aufrufer das Pending mit {@link clearPending} verwerfen. Er ist das Pendant zum {@link ModelProxy} für eine Liste von
  * Datensätzen.
  *
+ * Validatoren werden je Datensatz in der überschreibbaren Methode {@link addValidatoren} angemeldet. Der Aufrufer erzeugt
+ * die Validierung mit {@link createValidators}, sobald die Daten der Mehrfachauswahl feststehen. Ein Validator ist nur
+ * aktiv, wenn für eines seiner Attribute eine ausstehende Änderung vorliegt. Gleiche Fehler mehrerer Datensätze werden
+ * zusammengefasst.
+ *
  * @typeParam T   der Typ der Datensätze
  */
 export class MultiModelProxy<T extends object> {
@@ -82,8 +99,11 @@ export class MultiModelProxy<T extends object> {
 	/** Die ausstehenden Werte; das Objekt wird bei Änderungen ersetzt, damit die Reaktivität erhalten bleibt */
 	private readonly _pending: ShallowRef<Partial<T>> = shallowRef({});
 
-	/** Die IDs der aktuellen Daten */
-	private readonly _ids: ComputedRef<Set<number>>;
+	/** Die aktuellen Daten zugeordnet zu ihrer ID */
+	private readonly _datenById: ComputedRef<Map<number, T>>;
+
+	/** Die Validierung der Datensätze */
+	private readonly _validation: MultiModelProxyValidation<T>;
 
 
 	/**
@@ -94,13 +114,14 @@ export class MultiModelProxy<T extends object> {
 	public constructor(config: MultiModelProxyConfiguration<T>) {
 		this._config = config;
 		this._idField = config.idField ?? ("id" as keyof T);
-		this._ids = computed(() => {
-			const ids = new Set<number>();
+		this._datenById = computed(() => {
+			const map = new Map<number, T>();
 			for (const daten of this._config.data()) {
-				ids.add(this._config.getId(daten));
+				map.set(this._config.getId(daten), daten);
 			}
-			return ids;
+			return map;
 		});
+		this._validation = new MultiModelProxyValidation<T>(attr => this.isPending(attr));
 	}
 
 	/**
@@ -127,7 +148,7 @@ export class MultiModelProxy<T extends object> {
 	 * @returns die Anzahl der Datensätze
 	 */
 	public get count(): number {
-		return this._ids.value.size;
+		return this._datenById.value.size;
 	}
 
 	/**
@@ -149,6 +170,7 @@ export class MultiModelProxy<T extends object> {
 	 */
 	public setPending<K extends keyof T>(attr: K, value: T[K] | null): void {
 		this._pending.value = { ...this._pending.value, [attr]: value };
+		this._validation.validate(attr);
 	}
 
 	/**
@@ -162,6 +184,7 @@ export class MultiModelProxy<T extends object> {
 		}
 		const { [attr]: _, ...rest } = this._pending.value;
 		this._pending.value = rest as Partial<T>;
+		this._validation.validate(attr);
 	}
 
 	/**
@@ -170,6 +193,7 @@ export class MultiModelProxy<T extends object> {
 	public clearPending(): void {
 		if (this.hasPending) {
 			this._pending.value = {};
+			this._validation.validate();
 		}
 	}
 
@@ -200,7 +224,7 @@ export class MultiModelProxy<T extends object> {
 		if (!this.hasPending) {
 			return result;
 		}
-		for (const id of this._ids.value) {
+		for (const id of this._datenById.value.keys()) {
 			result.add({ [this._idField]: id, ...this._pending.value } as Partial<T>);
 		}
 		return result;
@@ -208,13 +232,17 @@ export class MultiModelProxy<T extends object> {
 
 	/**
 	 * Führt den Patch mit den ausstehenden Änderungen aus. Bei Erfolg werden diese verworfen, bei einem Fehler bleiben
-	 * sie erhalten und der Fehler wird weitergegeben.
+	 * sie erhalten und der Fehler wird weitergegeben. Liegen blockierende Fehler der Validierung vor, so wird nicht gepatcht.
 	 *
+	 * @throws DeveloperNotificationException, wenn blockierende Fehler vorliegen
 	 * @throws Error, wenn das Patchen fehlschlägt
 	 */
 	public async patchMultiple(): Promise<void> {
 		if (!this.hasPending) {
 			return;
+		}
+		if (this.hatBlockierendeFehler()) {
+			throw new DeveloperNotificationException("Die ausstehenden Änderungen dürfen wegen blockierender Fehler der Validierung nicht gespeichert werden.");
 		}
 		await this._config.patchMultiple(this.partials());
 		this.clearPending();
@@ -231,6 +259,158 @@ export class MultiModelProxy<T extends object> {
 	public displayText(attr: keyof T, value: any): any {
 		const mapper = this._config.displayMappers?.get(attr);
 		return (mapper === undefined) ? value : mapper(value);
+	}
+
+	/**
+	 * Gibt die Bezeichnung des Attributes für die Anzeige zurück. Ohne konfigurierte Bezeichnung wird der Name des
+	 * Attributes verwendet.
+	 *
+	 * @param attr   das Attribut
+	 *
+	 * @returns die Bezeichnung
+	 */
+	public attributBezeichnung(attr: keyof T): string {
+		return this._config.attributBezeichnungen?.get(attr) ?? String(attr);
+	}
+
+	/**
+	 * Gibt die Bezeichnung des Datensatzes zu der ID für die Anzeige zurück. Ohne konfigurierte Bezeichnung (oder wenn
+	 * diese null liefert) wird die ID verwendet.
+	 *
+	 * @param id   die ID des Datensatzes
+	 *
+	 * @returns die Bezeichnung
+	 */
+	public bezeichnung(id: number): string {
+		return this._config.bezeichnung?.(id) ?? `ID ${id}`;
+	}
+
+	/**
+	 * Diese Methode kann überschrieben werden, um Validatoren für einen Datensatz der Mehrfachauswahl anzumelden. Sie wird
+	 * von {@link createValidators} für jeden Datensatz aufgerufen. Die Validatoren lesen die Werte über die Sicht
+	 * {@link MultiModelProxyRecord.proxy} des Datensatzes.
+	 *
+	 * @param record   der Datensatz
+	 */
+	protected addValidatoren(record: MultiModelProxyRecord<T>): void {
+		// Ohne Überschreiben gibt es keine Validatoren
+	}
+
+	/**
+	 * Erzeugt die Validierung für die aktuellen Daten neu: Die bisherigen Validatoren werden verworfen und für jeden
+	 * Datensatz werden die Validatoren mit {@link addValidatoren} angemeldet. Danach wird validiert. Die Methode muss
+	 * aufgerufen werden, sobald die Daten der Mehrfachauswahl feststehen.
+	 */
+	public createValidators(): void {
+		const ids = [...this._datenById.value.keys()];
+		this._validation.reset(ids);
+		for (const id of ids) {
+			this.addValidatoren(new MultiModelProxyRecord<T>(id, () => this.view(id), this._validation));
+		}
+		this._validation.validate();
+	}
+
+	/**
+	 * Gibt die Sicht auf einen Datensatz zurück: seine Daten kombiniert mit den ausstehenden Änderungen.
+	 *
+	 * @param id   die ID des Datensatzes
+	 *
+	 * @returns die Sicht
+	 *
+	 * @throws DeveloperNotificationException, wenn der Datensatz nicht zu den aktuellen Daten gehört
+	 */
+	private view(id: number): T {
+		const daten = this._datenById.value.get(id);
+		if (daten === undefined) {
+			throw new DeveloperNotificationException(`Der Datensatz mit der ID ${id} gehört nicht zu den aktuellen Daten. Die Validierung muss nach einer Änderung der Daten neu erzeugt werden.`);
+		}
+		return { ...daten, ...this._pending.value };
+	}
+
+	/**
+	 * Führt die Validierung aller Datensätze aus und aktualisiert die Fehlerlisten.
+	 */
+	public validate(): void {
+		this._validation.validate();
+	}
+
+	/**
+	 * Gibt die zusammengefassten Fehler für ein Attribut zurück. Betrifft ein Fehler nicht alle Datensätze, so nennt die
+	 * Meldung die Anzahl der betroffenen Datensätze.
+	 *
+	 * @param attr   das Attribut
+	 *
+	 * @returns die Fehlerliste für das Attribut
+	 */
+	public getFehler(attr: keyof T): List<ValidatorFehler> {
+		return this._validation.getFehler(attr);
+	}
+
+	/**
+	 * Gibt die zusammengefassten Fehler für ein Attribut mit den IDs der betroffenen Datensätze zurück.
+	 *
+	 * @param attr   das Attribut
+	 *
+	 * @returns die Fehler mit den IDs der betroffenen Datensätze
+	 */
+	public getFehlerDetails(attr: keyof T): MultiModelProxyValidationFehlerDetail[] {
+		return this._validation.getFehlerDetails(attr);
+	}
+
+	/**
+	 * Gibt die zusammengefassten Fehler aller Attribute zurück.
+	 *
+	 * @returns die Fehlerliste
+	 */
+	public getAlleFehler(): List<ValidatorFehler> {
+		return this._validation.getAlleFehler();
+	}
+
+	/**
+	 * Gibt zurück, ob bei der Validierung mindestens ein Fehler aufgetreten ist.
+	 *
+	 * @returns true, wenn mindestens ein Fehler aufgetreten ist, und ansonsten false
+	 */
+	public hatFehler(): boolean {
+		return this._validation.hatFehler();
+	}
+
+	/**
+	 * Gibt die zusammengefassten blockierenden Fehler für ein Attribut zurück.
+	 *
+	 * @param attr   das Attribut
+	 *
+	 * @returns die Fehlerliste mit den blockierenden Fehlern für das Attribut
+	 */
+	public getBlockierendeFehler(attr: keyof T): List<ValidatorFehler> {
+		return this._validation.getBlockierendeFehler(attr);
+	}
+
+	/**
+	 * Gibt die zusammengefassten blockierenden Fehler aller Attribute zurück.
+	 *
+	 * @returns die Fehlerliste mit allen blockierenden Fehlern
+	 */
+	public getAlleBlockierendenFehler(): List<ValidatorFehler> {
+		return this._validation.getAlleBlockierendenFehler();
+	}
+
+	/**
+	 * Gibt zurück, ob bei der Validierung mindestens ein blockierender Fehler aufgetreten ist.
+	 *
+	 * @returns true, wenn mindestens ein blockierender Fehler aufgetreten ist, und ansonsten false
+	 */
+	public hatBlockierendeFehler(): boolean {
+		return this._validation.hatBlockierendeFehler();
+	}
+
+	/**
+	 * Gibt die zusammengefassten blockierenden Fehler je Attribut zurück. Attribute ohne blockierende Fehler sind nicht enthalten.
+	 *
+	 * @returns die blockierenden Fehler je Attribut
+	 */
+	public getBlockierendeFehlerByAttribute(): Map<keyof T, List<ValidatorFehler>> {
+		return this._validation.getBlockierendeFehlerByAttribute();
 	}
 
 	/**

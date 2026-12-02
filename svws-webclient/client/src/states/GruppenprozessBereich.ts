@@ -8,7 +8,6 @@ import { MultiModelProxy } from "@ui/model/MultiModelProxy";
 import { StateManager } from "@ui/ui/StateManager";
 
 import type { GenericAuswahlGruppenprozessHost } from "./GenericAuswahlState";
-import { GruppenprozessBereichPatchSperren } from "./GruppenprozessBereichPatchSperren";
 
 /** Der reaktive State eines Bereiches der Gruppenprozesse */
 export interface GruppenprozessBereichReactiveState<TDaten> {
@@ -67,9 +66,6 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 
 	/** Der Proxy mit den ausstehenden Änderungen, wird bei Bedarf erzeugt */
 	private _model: MultiModelProxy<TDaten> | null = null;
-
-	/** Die Sperren des Speicherns, z.B. wegen ungültiger Eingaben */
-	private readonly _patchSperren = new GruppenprozessBereichPatchSperren();
 
 
 	/**
@@ -141,6 +137,19 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
+	 * Diese Methode kann überschrieben werden und liefert die Bezeichnung des Datensatzes zu der ID für die Anzeige,
+	 * z.B. bei den von einem Fehler der Validierung betroffenen Datensätzen. Ohne Überschreiben wird die Bezeichnung des
+	 * Proxies verwendet.
+	 *
+	 * @param id   die ID des Datensatzes
+	 *
+	 * @returns die Bezeichnung oder null
+	 */
+	protected bezeichnungDatensatz(id: number): string | null {
+		return null;
+	}
+
+	/**
 	 * Gibt den Eintrag der Auswahlliste zu der ID zurück.
 	 *
 	 * @param id   die ID des Eintrags
@@ -181,6 +190,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 			getId: this._getId,
 			idField: this._idField,
 			patchMultiple: async partials => await this.patchAndMerge(partials),
+			bezeichnung: id => this.bezeichnungDatensatz(id),
 		});
 		return this._model;
 	}
@@ -195,41 +205,29 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
-	 * Sperrt das Speichern der Änderungen des Bereiches, z.B. weil eine Eingabe ungültig ist. Besteht unter dem Schlüssel
-	 * bereits eine Sperre, so wird nur deren Hinweis aktualisiert.
-	 *
-	 * @param schluessel   der Schlüssel der Sperre, z.B. der Name des betroffenen Feldes
-	 * @param hinweis      der Hinweis für den Benutzer
-	 */
-	public denyPatch(schluessel: string, hinweis: string): void {
-		this._patchSperren.deny(schluessel, hinweis);
-	}
-
-	/**
-	 * Hebt die Sperre des Speicherns zum Schlüssel auf. Ohne Sperre unter dem Schlüssel passiert nichts.
-	 *
-	 * @param schluessel   der Schlüssel der Sperre
-	 */
-	public allowPatch(schluessel: string): void {
-		this._patchSperren.allow(schluessel);
-	}
-
-	/**
-	 * Gibt zurück, ob die ausstehenden Änderungen des Bereiches gespeichert werden dürfen, d.h. ob keine Sperre vorliegt.
+	 * Gibt zurück, ob die ausstehenden Änderungen des Bereiches gespeichert werden dürfen, d.h. ob die Validierung keine
+	 * blockierenden Fehler meldet.
 	 *
 	 * @returns true, wenn das Speichern möglich ist
 	 */
 	public get isPatchAllowed(): boolean {
-		return this._patchSperren.isPatchAllowed;
+		return !this.model.hatBlockierendeFehler();
 	}
 
 	/**
-	 * Gibt die Hinweise der Sperren des Speicherns zurück, um dem Benutzer zu zeigen, warum das Speichern nicht möglich ist.
+	 * Gibt die Hinweise zu den blockierenden Fehlern der Validierung zurück, um dem Benutzer zu zeigen, warum das Speichern
+	 * nicht möglich ist. Jeder Hinweis nennt die Bezeichnung des betroffenen Attributes.
 	 *
 	 * @returns die Hinweise, leer wenn das Speichern möglich ist
 	 */
 	public get patchHinweise(): string[] {
-		return this._patchSperren.hinweise;
+		const hinweise: string[] = [];
+		for (const [attr, fehlerListe] of this.model.getBlockierendeFehlerByAttribute()) {
+			for (const fehler of fehlerListe) {
+				hinweise.push(`${this.model.attributBezeichnung(attr)}: ${fehler.getFehlermeldung() ?? ""}`);
+			}
+		}
+		return hinweise;
 	}
 
 	/**
@@ -250,11 +248,10 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
-	 * Verwirft die ausstehenden Änderungen des Bereiches und hebt dessen Sperren des Speicherns auf.
+	 * Verwirft die ausstehenden Änderungen des Bereiches und damit auch die Fehler der Validierung.
 	 */
 	public clearPending(): void {
 		this._model?.clearPending();
-		this._patchSperren.allowAll();
 	}
 
 	/**
@@ -280,18 +277,20 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
-	 * Meldet den Bereich vom Auswahl-State ab und verwirft die Daten, die ausstehenden Änderungen und die Sperren.
+	 * Meldet den Bereich vom Auswahl-State ab und verwirft die Daten, die ausstehenden Änderungen und die Validierung.
 	 */
 	public abmelden(): void {
 		this._auswahl = null;
 		this.clearPending();
 		this.setPatchedDefaultState({ mapDaten: new HashMap<number, TDaten>() });
+		this._model?.createValidators();
 	}
 
 	/**
 	 * Lädt die Daten der übergebenen Mehrfachauswahl, ohne sie zu übernehmen. Es werden nur die Daten nachgeladen, die
 	 * noch nicht vorliegen. Daten von Einträgen, die nicht mehr ausgewählt sind, werden bei der Übernahme entfernt. Ändert
-	 * sich dadurch die Menge der ausgewählten Einträge, so werden die ausstehenden Änderungen und die Sperren verworfen.
+	 * sich dadurch die Menge der ausgewählten Einträge, so werden die ausstehenden Änderungen verworfen. Nach der Übernahme
+	 * steht die Mehrfachauswahl fest und die Validierung wird für deren Datensätze erzeugt.
 	 *
 	 * @param idsAuswahl   die IDs der Einträge der Mehrfachauswahl
 	 *
@@ -328,6 +327,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 				this.clearPending();
 			}
 			this.setPatchedState({ mapDaten: newSelection });
+			this.model.createValidators();
 		};
 	}
 

@@ -2,7 +2,10 @@ import { describe, expect, test, vi } from "vitest";
 import { nextTick, ref } from "vue";
 
 import type { List } from "@core/java/util/List";
+import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { MultiModelProxy } from "@ui/model/MultiModelProxy";
+import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
+import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 
 interface TestModel {
 	id: number;
@@ -196,6 +199,141 @@ describe("MultiModelProxy Testsuite", () => {
 			proxy.attribute({ attr: "aktiv", defaultValue: false }).value = true;
 			expect([...proxy.partials()]).toEqual([{ id: 1, aktiv: true }, { id: 2, aktiv: true }]);
 		});
+	});
+
+	describe("Validierung", () => {
+
+		interface JahrModel {
+			id: number;
+			jahr: number | null;
+			minJahr: number;
+		}
+
+		/** Ein Proxy, der je Datensatz prüft, dass das Jahr nicht vor dem Mindestjahr des Datensatzes liegt (blockierend) und höchstens 2100 ist (nicht blockierend) */
+		class JahrProxy extends MultiModelProxy<JahrModel> {
+
+			public readonly aufrufe: MultiModelProxyRecord<JahrModel>[] = [];
+
+			protected override addValidatoren(record: MultiModelProxyRecord<JahrModel>): void {
+				this.aufrufe.push(record);
+				record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.jahr, record.proxy.minJahr, null), "jahr");
+				record.addValidator(new ValidatorNumberRange(() => record.proxy.jahr, null, 2100), "jahr");
+			}
+
+		}
+
+		function createJahrProxy(daten: JahrModel[], patch: (partials: List<Partial<JahrModel>>) => Promise<void> = vi.fn(async () => undefined),
+			config: Partial<MultiModelProxyConfiguration<JahrModel>> = {}) {
+			const data = ref<JahrModel[]>(daten);
+			const proxy = new JahrProxy({ data: () => data.value, getId: m => m.id, patchMultiple: patch, ...config });
+			proxy.createValidators();
+			return { data, proxy, patch };
+		}
+
+		function messages(liste: Iterable<{ getFehlermeldung(): string | null }>): (string | null)[] {
+			return [...liste].map(f => f.getFehlermeldung());
+		}
+
+		test("ohne erzeugte Validierung gibt es keine Validatoren und keine Fehler", () => {
+			const data = ref<JahrModel[]>([{ id: 1, jahr: null, minJahr: 2000 }]);
+			const proxy = new JahrProxy({ data: () => data.value, getId: m => m.id, patchMultiple: vi.fn(async () => undefined) });
+			proxy.setPending("jahr", 1990);
+			expect(proxy.aufrufe).toEqual([]);
+			expect(proxy.hatFehler()).toBe(false);
+		});
+
+		test("createValidators meldet die Validatoren je Datensatz an", () => {
+			const { proxy } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }, { id: 2, jahr: null, minJahr: 2010 }]);
+			expect(proxy.aufrufe.map(d => d.id)).toEqual([1, 2]);
+		});
+
+		test("die Sicht eines Datensatzes kombiniert seine Daten mit dem Pending", () => {
+			const { proxy } = createJahrProxy([{ id: 1, jahr: 1999, minJahr: 2000 }]);
+			const record = proxy.aufrufe[0];
+			expect(record.proxy).toEqual({ id: 1, jahr: 1999, minJahr: 2000 });
+			proxy.setPending("jahr", 2020);
+			expect(record.proxy).toEqual({ id: 1, jahr: 2020, minJahr: 2000 });
+		});
+
+		test("ungültige Daten ohne Pending führen zu keinen Fehlern", () => {
+			const { proxy } = createJahrProxy([{ id: 1, jahr: 1990, minJahr: 2000 }]);
+			expect(proxy.hatFehler()).toBe(false);
+		});
+
+		test("setPending validiert das Attribut, removePending und clearPending entfernen die Fehler wieder", () => {
+			const { proxy } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }]);
+			proxy.setPending("jahr", 1990);
+			expect(messages(proxy.getFehler("jahr"))).toEqual(["Der Wert muss mindestens 2000 sein."]);
+			expect(proxy.hatBlockierendeFehler()).toBe(true);
+			proxy.removePending("jahr");
+			expect(proxy.hatFehler()).toBe(false);
+			proxy.setPending("jahr", 1990);
+			proxy.clearPending();
+			expect(proxy.hatFehler()).toBe(false);
+		});
+
+		test("Fehler, die nur einen Teil der Datensätze betreffen, nennen die Anzahl und in den Details die IDs", () => {
+			const { proxy } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }, { id: 2, jahr: null, minJahr: 2010 }, { id: 3, jahr: null, minJahr: 2020 }]);
+			proxy.setPending("jahr", 2015);
+			expect(messages(proxy.getFehler("jahr"))).toEqual(["Der Wert muss mindestens 2020 sein. (1 von 3)"]);
+			expect(proxy.getFehlerDetails("jahr").map(d => d.ids)).toEqual([[3]]);
+		});
+
+		test("die blockierenden und alle Fehler stehen wie beim ModelProxy zur Verfügung", () => {
+			const { proxy } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }]);
+			proxy.setPending("jahr", 2200);
+			expect(proxy.hatFehler()).toBe(true);
+			expect(proxy.hatBlockierendeFehler()).toBe(false);
+			expect(messages(proxy.getAlleFehler())).toEqual(["Der Wert darf höchstens 2100 sein."]);
+			expect(proxy.getAlleBlockierendenFehler().isEmpty()).toBe(true);
+			proxy.setPending("jahr", 1990);
+			expect(messages(proxy.getBlockierendeFehler("jahr"))).toEqual(["Der Wert muss mindestens 2000 sein."]);
+			expect([...proxy.getBlockierendeFehlerByAttribute().keys()]).toEqual(["jahr"]);
+		});
+
+		test("bei blockierenden Fehlern wird das Speichern verweigert und das Pending bleibt erhalten", async () => {
+			const { proxy, patch } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }]);
+			proxy.setPending("jahr", 1990);
+			await expect(proxy.patchMultiple()).rejects.toThrow();
+			expect(patch).not.toHaveBeenCalled();
+			expect(proxy.pending).toEqual({ jahr: 1990 });
+		});
+
+		test("nicht blockierende Fehler verhindern das Speichern nicht, danach gibt es keine Fehler mehr", async () => {
+			const { proxy, patch } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }]);
+			proxy.setPending("jahr", 2200);
+			await proxy.patchMultiple();
+			expect(patch).toHaveBeenCalledOnce();
+			expect(proxy.hatFehler()).toBe(false);
+		});
+
+		test("eine erneut erzeugte Validierung berücksichtigt nur die aktuellen Datensätze", () => {
+			const { data, proxy } = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }, { id: 2, jahr: null, minJahr: 2020 }]);
+			data.value = [{ id: 2, jahr: null, minJahr: 2020 }];
+			proxy.createValidators();
+			proxy.setPending("jahr", 2015);
+			expect(messages(proxy.getFehler("jahr"))).toEqual(["Der Wert muss mindestens 2020 sein."]);
+		});
+
+		test("die Validatoren lesen die Daten über die ID, auch wenn ein Datensatz durch ein neues Objekt ersetzt wurde", () => {
+			const { data, proxy } = createJahrProxy([{ id: 1, jahr: 2001, minJahr: 2000 }]);
+			data.value = [{ id: 1, jahr: 2005, minJahr: 2000 }];
+			expect(proxy.aufrufe[0].proxy.jahr).toBe(2005);
+		});
+
+		test("die Bezeichnungen der Datensätze und Attribute kommen aus der Konfiguration oder werden ersetzt", () => {
+			const ohne = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }]).proxy;
+			expect(ohne.bezeichnung(1)).toBe("ID 1");
+			expect(ohne.attributBezeichnung("jahr")).toBe("jahr");
+			const mit = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }], undefined, {
+				bezeichnung: id => `Datensatz ${id}`, attributBezeichnungen: new Map([["jahr", "Jahr"]]),
+			}).proxy;
+			expect(mit.bezeichnung(1)).toBe("Datensatz 1");
+			expect(mit.attributBezeichnung("jahr")).toBe("Jahr");
+			const ohneBezeichnung = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }], undefined, { bezeichnung: () => null }).proxy;
+			expect(ohneBezeichnung.bezeichnung(1)).toBe("ID 1");
+		});
+
 	});
 
 });

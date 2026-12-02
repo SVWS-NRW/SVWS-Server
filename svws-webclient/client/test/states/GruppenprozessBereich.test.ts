@@ -2,6 +2,10 @@ import { describe, expect, test, vi } from "vitest";
 
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
+import { MultiModelProxy } from "@ui/model/MultiModelProxy";
+import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
+import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 
 import type { GenericAuswahlGruppenprozessHost } from "~/states/GenericAuswahlState";
 import { GruppenprozessBereich, GruppenprozessBereichSchluessel } from "~/states/GruppenprozessBereich";
@@ -16,6 +20,23 @@ interface Daten {
 	name: string;
 	ort?: string;
 }
+
+/** Ein Proxy, bei dem der Name höchstens fünf Zeichen lang sein darf (blockierend) */
+class TestProxy extends MultiModelProxy<Daten> {
+
+	public constructor(config: MultiModelProxyConfiguration<Daten>) {
+		super({ ...config, attributBezeichnungen: new Map([["name", "Name"]]) });
+	}
+
+	protected override addValidatoren(record: MultiModelProxyRecord<Daten>): void {
+		record.addBlockingValidator(new ValidatorStringLength(() => record.proxy.name, null, 5), "name");
+	}
+
+}
+
+const ZU_LANG = "Zu langer Name";
+
+const HINWEIS_ZU_LANG = "Name: Der Wert darf maximal 5 Zeichen lang sein.";
 
 class TestBereich extends GruppenprozessBereich<Eintrag, Daten> {
 
@@ -47,6 +68,14 @@ class TestBereich extends GruppenprozessBereich<Eintrag, Daten> {
 
 	protected override async doPatch(partials: List<Partial<Daten>>): Promise<void> {
 		await this.patchMock(partials);
+	}
+
+	protected override createModel(config: MultiModelProxyConfiguration<Daten>): MultiModelProxy<Daten> {
+		return new TestProxy(config);
+	}
+
+	protected override bezeichnungDatensatz(id: number): string {
+		return this.getEintragOrException(id).name;
 	}
 
 }
@@ -140,17 +169,18 @@ describe("GruppenprozessBereich", () => {
 		expect([...bereich.mapDaten.keySet()]).toEqual([1]);
 	});
 
-	test("abmelden verwirft Daten, ausstehende Änderungen und Sperren", async () => {
+	test("abmelden verwirft Daten, ausstehende Änderungen und Fehler der Validierung", async () => {
 		const { host } = createHost([1, 2]);
 		const bereich = new TestBereich();
 		await bereich.anmelden(host, host.getMultiSelection());
-		bereich.model.setPending("name", "X");
-		bereich.denyPatch("a", "A");
+		bereich.model.setPending("name", ZU_LANG);
+		expect(bereich.isPatchAllowed).toBe(false);
 		bereich.abmelden();
 		expect(bereich.istAngemeldet).toBe(false);
 		expect(bereich.isPatchAllowed).toBe(true);
 		expect(bereich.mapDaten.isEmpty()).toBe(true);
 		expect(bereich.model.hasPending).toBe(false);
+		expect(bereich.model.hatFehler()).toBe(false);
 	});
 
 	test("der Proxy zählt die Datensätze und die Werte der Mehrfachauswahl", async () => {
@@ -223,16 +253,15 @@ describe("GruppenprozessBereich", () => {
 
 	describe("Fassade für den Orchestrator", () => {
 
-		test("hasPending und clearPending beziehen sich auf den Proxy, clearPending hebt auch die Sperren auf", async () => {
+		test("hasPending und clearPending beziehen sich auf den Proxy, clearPending verwirft auch die Fehler der Validierung", async () => {
 			const { host } = createHost([1]);
 			const bereich = new TestBereich();
 			await bereich.anmelden(host, host.getMultiSelection());
 			expect(bereich.hasPending).toBe(false);
-			bereich.model.setPending("name", "X");
-			bereich.denyPatch("a", "Hinweis");
+			bereich.model.setPending("name", ZU_LANG);
 			expect(bereich.hasPending).toBe(true);
 			expect(bereich.isPatchAllowed).toBe(false);
-			expect(bereich.patchHinweise).toEqual(["Hinweis"]);
+			expect(bereich.patchHinweise).toEqual([HINWEIS_ZU_LANG]);
 			bereich.clearPending();
 			expect(bereich.hasPending).toBe(false);
 			expect(bereich.isPatchAllowed).toBe(true);
@@ -251,19 +280,81 @@ describe("GruppenprozessBereich", () => {
 
 	});
 
+	describe("Validierung", () => {
+
+		test("beim Anmelden wird die Validierung für die Mehrfachauswahl erzeugt", async () => {
+			const { host } = createHost([1, 2]);
+			const bereich = new TestBereich();
+			await bereich.anmelden(host, host.getMultiSelection());
+			bereich.model.setPending("name", ZU_LANG);
+			expect(bereich.model.getFehlerDetails("name").map(d => d.ids)).toEqual([[1, 2]]);
+		});
+
+		test("ein gültiger Wert erlaubt das Speichern ohne Hinweise", async () => {
+			const { host } = createHost([1]);
+			const bereich = new TestBereich();
+			await bereich.anmelden(host, host.getMultiSelection());
+			bereich.model.setPending("name", "Kurz");
+			expect(bereich.isPatchAllowed).toBe(true);
+			expect(bereich.patchHinweise).toEqual([]);
+		});
+
+		test("blockierende Fehler sperren das Speichern, die Hinweise nennen die Bezeichnung des Attributes", async () => {
+			const { host } = createHost([1]);
+			const bereich = new TestBereich();
+			await bereich.anmelden(host, host.getMultiSelection());
+			bereich.model.setPending("name", ZU_LANG);
+			expect(bereich.isPatchAllowed).toBe(false);
+			expect(bereich.patchHinweise).toEqual([HINWEIS_ZU_LANG]);
+			await expect(bereich.patchMultiple()).rejects.toThrow();
+			expect(bereich.patchMock).not.toHaveBeenCalled();
+		});
+
+		test("wird die ausstehende Änderung entfernt, ist das Speichern wieder erlaubt", async () => {
+			const { host } = createHost([1]);
+			const bereich = new TestBereich();
+			await bereich.anmelden(host, host.getMultiSelection());
+			bereich.model.setPending("name", ZU_LANG);
+			bereich.model.removePending("name");
+			expect(bereich.isPatchAllowed).toBe(true);
+		});
+
+		test("die Bezeichnung der Datensätze für die Fehlerdetails liefert der Bereich", async () => {
+			const { host } = createHost([1]);
+			const bereich = new TestBereich();
+			await bereich.anmelden(host, host.getMultiSelection());
+			expect(bereich.model.bezeichnung(1)).toBe("E1");
+		});
+
+		test("ohne Überschreiben ist die Bezeichnung eines Datensatzes seine ID", async () => {
+			const { host } = createHost([1]);
+			const bereich = new BereichOhnePatch();
+			await bereich.anmelden(host, host.getMultiSelection());
+			expect(bereich.model.bezeichnung(1)).toBe("ID 1");
+		});
+
+	});
+
 	describe("Änderung der Mehrfachauswahl", () => {
 
-		test("ändert sich die Menge der ausgewählten Einträge, werden Pending und Sperren bei der Übernahme verworfen", async () => {
+		test("ändert sich die Menge der ausgewählten Einträge, werden Pending und Fehler bei der Übernahme verworfen", async () => {
 			const bereich = new TestBereich();
 			(await bereich.loadForMultiSelection(ids(1, 2)))();
-			bereich.model.setPending("name", "X");
-			bereich.denyPatch("a", "Hinweis");
+			bereich.model.setPending("name", ZU_LANG);
 			(await bereich.loadForMultiSelection(ids(1, 3)))();
 			expect(bereich.hasPending).toBe(false);
 			expect(bereich.isPatchAllowed).toBe(true);
 		});
 
-		test("eine leere Mehrfachauswahl (z.B. Wechsel des Schuljahresabschnitts) verwirft Pending und Sperren", async () => {
+		test("nach einer Änderung der Menge wird die Validierung für die neuen Einträge erzeugt", async () => {
+			const bereich = new TestBereich();
+			(await bereich.loadForMultiSelection(ids(1, 2)))();
+			(await bereich.loadForMultiSelection(ids(1, 3)))();
+			bereich.model.setPending("name", ZU_LANG);
+			expect(bereich.model.getFehlerDetails("name").map(d => d.ids)).toEqual([[1, 3]]);
+		});
+
+		test("eine leere Mehrfachauswahl (z.B. Wechsel des Schuljahresabschnitts) verwirft Pending und Fehler", async () => {
 			const bereich = new TestBereich();
 			(await bereich.loadForMultiSelection(ids(1)))();
 			bereich.model.setPending("name", "X");
@@ -271,11 +362,10 @@ describe("GruppenprozessBereich", () => {
 			expect(bereich.hasPending).toBe(false);
 		});
 
-		test("bleibt die Menge gleich (auch in anderer Reihenfolge), bleiben Pending und Sperren erhalten", async () => {
+		test("bleibt die Menge gleich (auch in anderer Reihenfolge), bleiben Pending und Fehler erhalten", async () => {
 			const bereich = new TestBereich();
 			(await bereich.loadForMultiSelection(ids(1, 2)))();
-			bereich.model.setPending("name", "X");
-			bereich.denyPatch("a", "Hinweis");
+			bereich.model.setPending("name", ZU_LANG);
 			(await bereich.loadForMultiSelection(ids(2, 1)))();
 			expect(bereich.hasPending).toBe(true);
 			expect(bereich.isPatchAllowed).toBe(false);

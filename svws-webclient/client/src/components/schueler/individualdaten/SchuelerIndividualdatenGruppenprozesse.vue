@@ -125,9 +125,9 @@
 				</template>
 				<svws-ui-input-wrapper :grid="2">
 					<ui-gruppenprozesse-wrapper :model attribute-name="zuzugsjahr" :nullable="hatMigrationshintergrund">
-						<svws-ui-input-number placeholder="Zuzugsjahr" :model-value="zuzugsjahr" @update:model-value="(value: number | null) => bereich.setZuzugsjahr(value)"
+						<svws-ui-input-number placeholder="Zuzugsjahr" v-model="zuzugsjahr" :validation="() => model.getFehler('zuzugsjahr')"
 							:disabled="!hatMigrationshintergrund" statistics :steps="false" :readonly="hatMigrationshintergrund && !hatKompetenzUpdate"
-							:min="bereich.minZuzugsjahr" :max="bereich.maxZuzugsjahr" />
+							:min :max />
 					</ui-gruppenprozesse-wrapper>
 					<ui-gruppenprozesse-wrapper :model attribute-name="idGeburtsland" :nullable="hatMigrationshintergrund">
 						<ui-select v-model="idGeburtsland" label="Geburtsland" :manager="geburtslandSelectManager" :disabled="!hatMigrationshintergrund"
@@ -200,6 +200,9 @@
 
 	const hatKompetenzAnsehen = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN));
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
+
+	const max = new Date().getFullYear() + 1;
+	const min = max - 100;
 
 	const schuljahr = computed(() => schuleState.schuljahr);
 	const schulform = computed(() => schuleState.schulform);

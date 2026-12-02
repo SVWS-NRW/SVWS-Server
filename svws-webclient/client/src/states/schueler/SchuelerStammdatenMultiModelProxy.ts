@@ -14,16 +14,19 @@ import type { Haltestelle } from "@core/core/data/schule/Haltestelle";
 import type { ReligionEintrag } from "@core/core/data/schule/ReligionEintrag";
 import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { MultiModelProxy } from "@ui/model/MultiModelProxy";
+import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
 import { useFahrschuelerartenState } from "@ui/states/kataloge/FahrschuelerartenState";
 import { useHaltestellenState } from "@ui/states/kataloge/HaltestellenState";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
 import { useReligionenState } from "@ui/states/kataloge/ReligionenState";
+import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 /**
  * Der {@link MultiModelProxy} für die Stammdaten der Schüler der Mehrfachauswahl. Er bereitet die ausstehenden Änderungen
- * für die Anzeige und die Bindung in der UI auf (Anzeige-Mapper und Bindungen für Katalogwerte).
+ * für die Anzeige und die Bindung in der UI auf (Anzeige-Mapper und Bindungen für Katalogwerte) und meldet die Validatoren
+ * je Schüler an.
  */
 export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerStammdaten> {
 
@@ -52,6 +55,11 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 		['religionanmeldung', MultiModelProxy.dateDisplayMapper],
 	]);
 
+	/** Die Bezeichnungen der Attribute, z.B. für die Hinweise zu Fehlern der Validierung */
+	private static readonly ATTRIBUT_BEZEICHNUNGEN = new Map<keyof SchuelerStammdaten, string>([
+		['zuzugsjahr', 'Zuzugsjahr'],
+	]);
+
 	/**
 	 * Erzeugt einen neuen Proxy.
 	 *
@@ -59,7 +67,13 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 	 * @param auswahlEintraege     liefert die Einträge der Auswahlliste, die in der Mehrfachauswahl gewählt sind
 	 */
 	public constructor(config: MultiModelProxyConfiguration<SchuelerStammdaten>, private readonly auswahlEintraege: () => Iterable<SchuelerListeEintrag>) {
-		super({ ...config, displayMappers: SchuelerStammdatenMultiModelProxy.DISPLAY_MAPPERS });
+		super({ ...config, displayMappers: SchuelerStammdatenMultiModelProxy.DISPLAY_MAPPERS, attributBezeichnungen: SchuelerStammdatenMultiModelProxy.ATTRIBUT_BEZEICHNUNGEN });
+	}
+
+	protected override addValidatoren(record: MultiModelProxyRecord<SchuelerStammdaten>): void {
+		// Zuzugsjahr
+		const nextYear = new Date().getFullYear() + 1;
+		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.zuzugsjahr, nextYear - 100, nextYear), "zuzugsjahr");
 	}
 
 	/** Die Staatsangehörigkeit als Katalogeintrag */
