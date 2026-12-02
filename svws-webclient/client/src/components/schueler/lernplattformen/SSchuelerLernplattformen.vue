@@ -1,5 +1,6 @@
 <template>
-	<div class="page page-grid-cards">
+	<!-- Ohne geladene Lernplattformen, z.B. beim Verlassen der Ansicht nach dem Verwerfen der Daten, wird nichts angezeigt -->
+	<div v-if="lernplattformen.hasDaten" class="page page-grid-cards">
 		<svws-ui-content-card class="col-span-full">
 			<svws-ui-table :items="lernplattformenProxies" :columns
 				no-data-text="Aktuell gibt es keine Einträge im Katalog 'Lernplattformen'."
@@ -34,20 +35,21 @@
 	import { useLernplattformenState } from "@ui/states/kataloge/LernplattformenState";
 	import type { DataTableColumn } from "@ui/types";
 
-	import { SchuelerLernplattformenModelProxy } from "./modelProxy/SchuelerLernplattformenModelProxy";
-	import type { SchuelerLernplattformenProps } from "./SchuelerLernplattformenProps";
+	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	const props = defineProps<SchuelerLernplattformenProps>();
+	import { SchuelerLernplattformenModelProxy } from "./modelProxy/SchuelerLernplattformenModelProxy";
+
+	const lernplattformen = useSchuelerAuswahlState().lernplattformen;
 	const benutzerState = useBenutzerState();
 	const lernplattformenState = useLernplattformenState();
 
 	const hatKompetenzAendern = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
 	const readonly = computed(() => !hatKompetenzAendern.value);
-	const noEntries = computed<boolean>(() => props.schuelerLernplattformen().isEmpty());
+	const noEntries = computed<boolean>(() => lernplattformen.liste.entries.isEmpty());
 	const lernplattformenProxies = computed(() => {
 		const result = new ArrayList<SchuelerLernplattformenModelProxy>();
-		for (const lernplattform of props.schuelerLernplattformen()) {
-			const modelProxy = new SchuelerLernplattformenModelProxy(() => lernplattform, (data: Partial<SchuelerLernplattform>) => props.patch(data, lernplattform.idLernplattform));
+		for (const lernplattform of lernplattformen.liste.entries) {
+			const modelProxy = new SchuelerLernplattformenModelProxy(() => lernplattform, (data: Partial<SchuelerLernplattform>) => lernplattformen.liste.patch(data, lernplattform.idLernplattform));
 			result.add(modelProxy);
 		}
 		return result;
