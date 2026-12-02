@@ -11,6 +11,8 @@
 ### Akzeptanzkriterien:
 <!-- Testbare fachliche Kriterien, für die QA verständlich -->
 - [ ]
+- [ ] Sichtbarkeit nur im Server-Modus "DEV"
+- [ ] Abhängig von folgenden Benutzerkompetenzen: \<Benutzerkompetenz\> (ggf. neu anzulegen)
 
 <!-- ggf. noch Implementierungshinweise -->
 
