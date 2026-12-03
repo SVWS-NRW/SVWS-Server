@@ -584,6 +584,25 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 		this.setDaten({ ...lernabschnitte, auswahl });
 	}
 
+	/**
+	 * Wählt den Lernabschnitt mit der angegebenen ID aus und lädt dessen Daten. Ist bereits dieser Lernabschnitt ausgewählt
+	 * oder hat der Schüler keinen Lernabschnitt mit dieser ID, so geschieht nichts.
+	 *
+	 * @param id   die ID des Lernabschnitts
+	 */
+	public async setLernabschnittByID(id: number): Promise<void> {
+		const lernabschnitte = this.daten;
+		if (lernabschnitte === null) {
+			return;
+		}
+		for (const eintrag of lernabschnitte.liste) {
+			if (eintrag.id === id) {
+				await this.setLernabschnitt(eintrag.schuljahresabschnitt, eintrag.wechselNr);
+				return;
+			}
+		}
+	}
+
 	public override reset(): void {
 		this.foerderempfehlungen.reset();
 		this.klausuren.reset();

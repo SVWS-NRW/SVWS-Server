@@ -37,10 +37,12 @@
 			</template>
 		</ui-table-grid>
 		<div v-if="schuelerAuswahlState.idSelected !== null" class="flex min-w-0 flex-1 flex-col">
-			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="schuelerAuswahlState.gotoSchueler(schuelerAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
+			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="schuelerAuswahlState.gotoSchueler(schuelerAuswahlState.selected)"><span class="mr-2 icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<schueler-individualdaten v-if="tabManager.tab.name === 'SS'" :zeige-alles="false" />
 				<schueler-schulbesuch v-if="(tabManager.tab.name === 'SB') && schuelerAuswahlState.schulbesuchsdaten.hasDaten" />
+				<schueler-betriebe v-if="(tabManager.tab.name === 'SA') && schuelerAuswahlState.betriebe.hasDaten" />
+				<statistik-schueler-lernabschnitte v-if="(tabManager.tab.name === 'SL') && schuelerAuswahlState.lernabschnitte.hasDaten" />
 			</svws-ui-tab-bar>
 		</div>
 	</div>
@@ -52,11 +54,13 @@
 
 	import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerStatistikGesamt";
 	import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
+	import { Schulform } from "@core/asd/types/schule/Schulform";
 	import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
 	import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
 	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
+	import { useSchuleState } from "@ui/states/SchuleState";
 	import { useStatistikState } from "@ui/states/statistik/StatistikState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
@@ -153,16 +157,31 @@
 		{ name: "SS", text: "Stammdaten" },
 		{ name: "SB", text: "Schulbesuch" },
 	];
+	if ([Schulform.BK, Schulform.SB].includes(useSchuleState().schulform)) {
+		tabs.push({ name: "SA", text: "Betriebe" });
+	}
+	tabs.push({ name: "SL", text: "Lernabschnitte" });
 
-	// Die Schulbesuchsdaten werden nur geladen, solange der Reiter Schulbesuch ausgewählt ist (siehe auch RouteStatistikSchueler.leaveBefore)
+
+	// Die Schulbesuchsdaten und die Lernabschnitte werden nur geladen, solange der jeweilige Reiter ausgewählt ist
+	// (siehe auch RouteStatistikSchueler.leaveBefore)
 	const tabManager = new TabManager(tabs, tabs[0], async (tab) => {
 		if (tab.name === tabManager.tab.name) {
 			return;
 		}
+		if (tabManager.tab.name === "SB") {
+			await schuelerAuswahlState.unloadSchulbesuchsdaten();
+		} else if (tabManager.tab.name === "SA") {
+			await schuelerAuswahlState.unloadBetriebe();
+		} else if (tabManager.tab.name === "SL") {
+			await statistikState.unloadSchuelerLernabschnitte();
+		}
 		if (tab.name === "SB") {
 			await schuelerAuswahlState.loadSchulbesuchsdaten();
-		} else if (tabManager.tab.name === "SB") {
-			await schuelerAuswahlState.unloadSchulbesuchsdaten();
+		} else if (tab.name === "SA") {
+			await schuelerAuswahlState.loadBetriebe();
+		} else if (tab.name === "SL") {
+			await statistikState.loadSchuelerLernabschnitte();
 		}
 	});
 

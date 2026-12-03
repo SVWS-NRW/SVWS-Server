@@ -1,5 +1,6 @@
 import type { InjectionKey } from "vue";
 
+import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLernabschnittsdaten";
 import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerStatistikGesamt";
 import type { StatistikGesamt } from "@core/asd/data/statistik/StatistikGesamt";
 import type { ZusatzerhebungenStatistikGesamt } from "@core/asd/data/statistik/ZusatzerhebungenStatistikGesamt";
@@ -74,6 +75,29 @@ export interface StatistikState {
 	get mapSchuelerStatistik(): Map<number, SchuelerStatistikGesamt>;
 
 	gotoTab: (name: string) => Promise<void>;
+
+	/**
+	 * Lädt die Lernabschnitte des ausgewählten Schülers, wählt darin den aktuellen Lernabschnitt der Statistik aus und lädt
+	 * den vorigen Lernabschnitt der Statistik (letzte Versetzung), sofern vorhanden. Bei einem Wechsel des Schülers über
+	 * {@link setSchueler} geschieht dies erneut, bis {@link unloadSchuelerLernabschnitte} aufgerufen wird.
+	 *
+	 * @returns ein leeres Promise
+	 */
+	loadSchuelerLernabschnitte: () => Promise<void>;
+
+	/**
+	 * Verwirft die Lernabschnitte des ausgewählten Schülers und den vorigen Lernabschnitt.
+	 *
+	 * @returns ein leeres Promise
+	 */
+	unloadSchuelerLernabschnitte: () => Promise<void>;
+
+	/**
+	 * Gibt die Daten des vorigen Lernabschnitts (letzte Versetzung) des ausgewählten Schülers laut Statistik zurück.
+	 *
+	 * @returns die Daten des vorigen Lernabschnitts oder null, wenn er nicht geladen ist oder der Schüler keinen hat
+	 */
+	get schuelerLernabschnittVorher(): SchuelerLernabschnittsdaten | null;
 
 	/**
 	 * Patcht die Daten der Zusatzerhebungen für den Schuljahresabschnitt der Statistik und übernimmt

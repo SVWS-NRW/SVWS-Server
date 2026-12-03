@@ -71,6 +71,7 @@ public final class ResourceCoreTypeJson {
 			Map.entry("KAOAMerkmal", "de/svws_nrw/asd/types/kaoa/KAOAMerkmal.json"),
 			Map.entry("Klassenart", "de/svws_nrw/asd/types/klassen/Klassenart.json"),
 			Map.entry("Uebergangsempfehlung", "de/svws_nrw/asd/types/schueler/Uebergangsempfehlung.json"),
+			Map.entry("Versetzungsvermerk", "de/svws_nrw/asd/types/schueler/Versetzungsvermerk.json"),
 			Map.entry("ZulaessigeKursart", "de/svws_nrw/asd/types/kurse/ZulaessigeKursart.json"),
 			Map.entry("Foerderschwerpunkt", "de/svws_nrw/asd/types/schule/Foerderschwerpunkt.json"),
 			Map.entry("Termin", "de/svws_nrw/asd/types/schule/Termin.json"),

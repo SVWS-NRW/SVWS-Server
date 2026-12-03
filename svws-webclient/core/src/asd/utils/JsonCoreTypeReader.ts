@@ -33,6 +33,7 @@ import { NoteKatalogEintrag } from "../data/NoteKatalogEintrag";
 import { HerkunftBildungsgangKatalogEintrag } from "../data/schueler/HerkunftBildungsgangKatalogEintrag";
 import { SchuelerStatusKatalogEintrag } from "../data/schueler/SchuelerStatusKatalogEintrag";
 import { UebergangsempfehlungKatalogEintrag } from "../data/schueler/UebergangsempfehlungKatalogEintrag";
+import { VersetzungsvermerkKatalogEintrag } from "../data/schueler/VersetzungsvermerkKatalogEintrag";
 import { BerufskollegAnlageKatalogEintrag } from "../data/schule/BerufskollegAnlageKatalogEintrag";
 import { BildungsgangTypKatalogEintrag } from "../data/schule/BildungsgangTypKatalogEintrag";
 import { FoerderschwerpunktKatalogEintrag } from "../data/schule/FoerderschwerpunktKatalogEintrag";
@@ -80,6 +81,7 @@ import { Einschulungsart } from "../types/schueler/Einschulungsart";
 import { HerkunftBildungsgang } from "../types/schueler/HerkunftBildungsgang";
 import { SchuelerStatus } from "../types/schueler/SchuelerStatus";
 import { Uebergangsempfehlung } from "../types/schueler/Uebergangsempfehlung";
+import { Versetzungsvermerk } from "../types/schueler/Versetzungsvermerk";
 import { AllgemeinbildendOrganisationsformen } from "../types/schule/AllgemeinbildendOrganisationsformen";
 import { BerufskollegAnlage } from "../types/schule/BerufskollegAnlage";
 import { BerufskollegBildungsgangTyp } from "../types/schule/BerufskollegBildungsgangTyp";
@@ -214,6 +216,7 @@ export class JsonCoreTypeReader {
 		{ key: "KAOAMerkmal", entry: KAOAMerkmalKatalogEintrag, type: KAOAMerkmal },
 		{ key: "Klassenart", entry: KlassenartKatalogEintrag, type: Klassenart },
 		{ key: "Uebergangsempfehlung", entry: UebergangsempfehlungKatalogEintrag, type: Uebergangsempfehlung },
+		{ key: "Versetzungsvermerk", entry: VersetzungsvermerkKatalogEintrag, type: Versetzungsvermerk },
 		{ key: "ZulaessigeKursart", entry: ZulaessigeKursartKatalogEintrag, type: ZulaessigeKursart },
 		{ key: "Foerderschwerpunkt", entry: FoerderschwerpunktKatalogEintrag, type: Foerderschwerpunkt },
 		{ key: "Termin", entry: TerminKatalogEintrag, type: Termin },

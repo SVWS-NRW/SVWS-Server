@@ -32,6 +32,7 @@ import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import type { GenericDetailHostStateImpl } from "../GenericDetailHostStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
 import { api } from "~/router/Api";
+import { routeSchuelerLernabschnittAllgemein } from "~/router/apps/schueler/lernabschnitte/RouteSchuelerLernabschnittAllgemein";
 import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { RouteManager } from "~/router/RouteManager";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
@@ -339,6 +340,10 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 
 	gotoSchueler = async (eintrag: SchuelerListeEintrag | Schueler) => {
 		await RouteManager.doRoute(routeSchueler.getRoute({ id: eintrag.id }));
+	};
+
+	gotoLernabschnitt = async (idSchueler: number, idLernabschnitt: number, wechselNr: number) => {
+		await RouteManager.doRoute(routeSchuelerLernabschnittAllgemein.getRoute({ id: idSchueler, abschnitt: idLernabschnitt, wechselNr }));
 	};
 
 	public async loadSchulbesuchsdaten(): Promise<void> {

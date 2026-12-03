@@ -1,6 +1,7 @@
 
 import { computed } from "vue";
 
+import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLernabschnittsdaten";
 import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerStatistikGesamt";
 import { StatistikGesamt } from "@core/asd/data/statistik/StatistikGesamt";
 import type { ZusatzerhebungenStatistikGesamt } from "@core/asd/data/statistik/ZusatzerhebungenStatistikGesamt";
@@ -13,6 +14,7 @@ import { StateManager } from "@ui/ui/StateManager";
 import { klassenAuswahlStateImpl } from "../klassen/KlassenAuswahlStateImpl";
 import { kurseAuswahlStateImpl } from "../kurse/KurseAuswahlStateImpl";
 import { lehrerAuswahlStateImpl } from "../lehrer/LehrerAuswahlStateImpl";
+import { useSchuelerAuswahlState } from "../schueler/SchuelerAuswahlState";
 import { schuelerAuswahlStateImpl } from "../schueler/SchuelerAuswahlStateImpl";
 import { schuleStateImpl } from "../SchuleStateImpl";
 import { api } from "~/router/Api";
@@ -24,6 +26,8 @@ interface StatistikReactiveState {
 	mapLehrer: Map<number, LehrerListeEintrag>;
 	mapSchueler: Map<number, SchuelerListeEintrag>;
 	mapStatistikSchueler: Map<number, SchuelerStatistikGesamt>
+	schuelerLernabschnitteGeladen: boolean;
+	schuelerLernabschnittVorher: SchuelerLernabschnittsdaten | null;
 }
 
 /**
@@ -37,6 +41,8 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 			mapLehrer: new Map<number, LehrerListeEintrag>(),
 			mapSchueler: new Map<number, SchuelerListeEintrag>(),
 			mapStatistikSchueler: new Map<number, SchuelerStatistikGesamt>(),
+			schuelerLernabschnitteGeladen: false,
+			schuelerLernabschnittVorher: null,
 		});
 	}
 
@@ -109,7 +115,44 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 	public setSchueler = async (id: number) => {
 		const eintrag = schuelerAuswahlStateImpl.getEntry(id);
 		await schuelerAuswahlStateImpl.setDaten(eintrag);
+		if (this.state.schuelerLernabschnitteGeladen) {
+			await this.waehleSchuelerLernabschnitte();
+		}
 	};
+
+	public loadSchuelerLernabschnitte = async () => {
+		await useSchuelerAuswahlState().loadLernabschnitte();
+		this.setPatchedState({ schuelerLernabschnitteGeladen: true });
+		await this.waehleSchuelerLernabschnitte();
+	};
+
+	public unloadSchuelerLernabschnitte = async () => {
+		await useSchuelerAuswahlState().unloadLernabschnitte();
+		this.setPatchedState({ schuelerLernabschnitteGeladen: false, schuelerLernabschnittVorher: null });
+	};
+
+	public get schuelerLernabschnittVorher(): SchuelerLernabschnittsdaten | null {
+		return this.state.schuelerLernabschnittVorher;
+	}
+
+	/**
+	 * Wählt in den Lernabschnitten des ausgewählten Schülers den aktuellen Lernabschnitt der Statistik aus und lädt den vorigen
+	 * Lernabschnitt der Statistik. Die Statistik enthält zuerst ggf. den Lernabschnitt der letzten Versetzung und zuletzt den
+	 * aktuellen Lernabschnitt.
+	 */
+	private async waehleSchuelerLernabschnitte(): Promise<void> {
+		const schuelerAuswahlState = useSchuelerAuswahlState();
+		const idSchueler = schuelerAuswahlState.idSelected;
+		const lernabschnitte = (idSchueler === null) ? null : (this.mapSchuelerStatistik.get(idSchueler)?.lernabschnitte ?? null);
+		if ((lernabschnitte === null) || lernabschnitte.isEmpty()) {
+			this.setPatchedState({ schuelerLernabschnittVorher: null });
+			return;
+		}
+		await schuelerAuswahlState.lernabschnitte.setLernabschnittByID(lernabschnitte.get(lernabschnitte.size() - 1).id);
+		const schuelerLernabschnittVorher = (lernabschnitte.size() < 2) ? null
+			: await api.server.getSchuelerLernabschnittsdatenByID(api.schema, lernabschnitte.get(0).id);
+		this.setPatchedState({ schuelerLernabschnittVorher });
+	}
 
 	public setKurs = async (id: number) => {
 		const eintrag = kurseAuswahlStateImpl.getEntry(id);
