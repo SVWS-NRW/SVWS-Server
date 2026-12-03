@@ -1,12 +1,12 @@
 import { LehrerLehramtEintrag } from '../../../asd/data/lehrer/LehrerLehramtEintrag';
 import { DateManager } from '../../../asd/validate/DateManager';
 import { ValidatorLplkLehrerPersonaldatenLehramtKombination } from '../../../asd/validate/lehrer/ValidatorLplkLehrerPersonaldatenLehramtKombination';
+import { ValidatorLp00LehrerPersonaldaten } from '../../../asd/validate/lehrer/ValidatorLp00LehrerPersonaldaten';
 import type { Supplier } from '../../../java/util/function/Supplier';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
 import { ValidatorKontext } from '../../../asd/validate/ValidatorKontext';
 import { Validator } from '../../../asd/validate/Validator';
-import { ValidatorLpl00LehrerPersonaldatenLehramt } from '../../../asd/validate/lehrer/ValidatorLpl00LehrerPersonaldatenLehramt';
 
 export class ValidatorLplLehrerPersonaldatenLehramt extends Validator {
 
@@ -21,7 +21,7 @@ export class ValidatorLplLehrerPersonaldatenLehramt extends Validator {
 	 */
 	public constructor(lehraemter: Supplier<List<LehrerLehramtEintrag>>, lehrerId: Supplier<number>, geburtsdatum: Supplier<DateManager | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._validatoren.add(new ValidatorLpl00LehrerPersonaldatenLehramt(lehraemter, lehrerId, geburtsdatum, kontext));
+		this._validatoren.add(new ValidatorLp00LehrerPersonaldaten(lehraemter, lehrerId, geburtsdatum, kontext));
 		this._validatoren.add(new ValidatorLplkLehrerPersonaldatenLehramtKombination(lehraemter, kontext));
 	}
 

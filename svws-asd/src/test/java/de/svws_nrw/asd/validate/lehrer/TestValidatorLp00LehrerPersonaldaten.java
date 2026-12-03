@@ -21,12 +21,12 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 /**
  * <p> Testklasse für die Validatoren
  * <ul>
- *   <li> {@link ValidatorLpl00LehrerPersonaldatenLehramt},
+ *   <li> {@link ValidatorLp00LehrerPersonaldaten},
  * </ul>
  * </p>
  */
-@DisplayName("Tests für ValidatorLpl00LehrerPersonaldatenLehramt")
-class TestValidatorLpl00LehrerPersonaldatenLehramt {
+@DisplayName("Tests für ValidatorLp00LehrerPersonaldaten")
+class TestValidatorLp00LehrerPersonaldaten {
 
 	// id (Lehramt), idLehrer, idKatalogLehramt, Schulform, result
 	// bei den ids 555,556,666 und 667 wird getestet, ob ein überhaupt ein Lehramt vorliegt
@@ -50,7 +50,7 @@ class TestValidatorLpl00LehrerPersonaldatenLehramt {
 	}
 
 	/**
-	 * Test von ValidatorLpl00LehrerPersonaldatenLehramt
+	 * Test von ValidatorLp00LehrerPersonaldaten
 	 *
 	 * @param id   				die Id des Lehramt-Eintrages
 	 * @param idLehrer			die Id des Lehrers
@@ -58,10 +58,10 @@ class TestValidatorLpl00LehrerPersonaldatenLehramt {
 	 * @param schulform       	schulform
 	 * @param result			gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
-	@DisplayName("Tests für ValidatorLpl00LehrerPersonaldatenLehramt")
+	@DisplayName("Tests für ValidatorLp00LehrerPersonaldaten")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN_LEHRAMT_MEHRMALS)
-	void testValidatorLpl00LehrerPersonaldatenLehramt(final long id, final long idLehrer, final long idKatalogLehramt, final String schulform, final boolean result) {
+	void testValidatorLp00LehrerPersonaldaten(final long id, final long idLehrer, final long idKatalogLehramt, final String schulform, final boolean result) {
 
 		// Testdaten setzen
 		LehrerPersonaldaten lehrerPersonaldaten = new LehrerPersonaldaten();
@@ -101,7 +101,7 @@ class TestValidatorLpl00LehrerPersonaldatenLehramt {
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext = new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 				testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
-		final ValidatorLpl00LehrerPersonaldatenLehramt validator = new ValidatorLpl00LehrerPersonaldatenLehramt(() -> listLehrerLehramtEintrag, () -> idLehrer, null, kontext);
+		final ValidatorLp00LehrerPersonaldaten validator = new ValidatorLp00LehrerPersonaldaten(() -> listLehrerLehramtEintrag, () -> idLehrer, null, kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

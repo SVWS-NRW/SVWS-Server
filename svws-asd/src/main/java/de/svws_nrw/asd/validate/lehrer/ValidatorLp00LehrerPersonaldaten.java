@@ -15,7 +15,7 @@ import jakarta.validation.constraints.NotNull;
  * Dieser Validator führt eine Statistikprüfung auf ein vorhandenes Lehramt
  * eines Lehrers einer Schule aus.
  */
-public final class ValidatorLpl00LehrerPersonaldatenLehramt extends Validator {
+public final class ValidatorLp00LehrerPersonaldaten extends Validator {
 
 	/** Die Lehrämter */
 	private final @NotNull Supplier<List<LehrerLehramtEintrag>> lehraemter;
@@ -31,7 +31,7 @@ public final class ValidatorLpl00LehrerPersonaldatenLehramt extends Validator {
 	 * @param geburtsdatum
 	 * @param kontext               der Kontext des Validators
 	 */
-	public ValidatorLpl00LehrerPersonaldatenLehramt(
+	public ValidatorLp00LehrerPersonaldaten(
 			final @NotNull Supplier<List<LehrerLehramtEintrag>> lehraemter,
 			final @NotNull Supplier<Long> lehrerId,
 			@NotNull final Supplier<@AllowNull DateManager> geburtsdatum, final @NotNull ValidatorKontext kontext) {

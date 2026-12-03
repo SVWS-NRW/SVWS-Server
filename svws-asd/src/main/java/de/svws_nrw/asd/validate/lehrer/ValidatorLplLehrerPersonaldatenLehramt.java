@@ -31,7 +31,7 @@ public final class ValidatorLplLehrerPersonaldatenLehramt extends Validator {
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 
-		_validatoren.add(new ValidatorLpl00LehrerPersonaldatenLehramt(lehraemter, lehrerId, geburtsdatum, kontext));
+		_validatoren.add(new ValidatorLp00LehrerPersonaldaten(lehraemter, lehrerId, geburtsdatum, kontext));
 		_validatoren.add(new ValidatorLplkLehrerPersonaldatenLehramtKombination(lehraemter, kontext));
 
 	}

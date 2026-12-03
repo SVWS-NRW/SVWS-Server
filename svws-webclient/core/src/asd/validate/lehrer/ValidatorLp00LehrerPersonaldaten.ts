@@ -11,7 +11,7 @@ import { ValidatorLpl11LehrerPersonaldatenLehramt } from '../../../asd/validate/
 import { Validator } from '../../../asd/validate/Validator';
 import { ValidatorLpl10LehrerPersonaldatenLehramt } from '../../../asd/validate/lehrer/ValidatorLpl10LehrerPersonaldatenLehramt';
 
-export class ValidatorLpl00LehrerPersonaldatenLehramt extends Validator {
+export class ValidatorLp00LehrerPersonaldaten extends Validator {
 
 	/**
 	 * Die Lehrämter
@@ -53,17 +53,17 @@ export class ValidatorLpl00LehrerPersonaldatenLehramt extends Validator {
 	}
 
 	transpilerCanonicalName(): string {
-		return 'de.svws_nrw.asd.validate.lehrer.ValidatorLpl00LehrerPersonaldatenLehramt';
+		return 'de.svws_nrw.asd.validate.lehrer.ValidatorLp00LehrerPersonaldaten';
 	}
 
 	isTranspiledInstanceOf(name: string): boolean {
-		return ['de.svws_nrw.asd.validate.BasicValidator', 'de.svws_nrw.asd.validate.lehrer.ValidatorLpl00LehrerPersonaldatenLehramt', 'de.svws_nrw.asd.validate.Validator'].includes(name);
+		return ['de.svws_nrw.asd.validate.BasicValidator', 'de.svws_nrw.asd.validate.lehrer.ValidatorLp00LehrerPersonaldaten', 'de.svws_nrw.asd.validate.Validator'].includes(name);
 	}
 
-	public static readonly class = new Class<ValidatorLpl00LehrerPersonaldatenLehramt>('de.svws_nrw.asd.validate.lehrer.ValidatorLpl00LehrerPersonaldatenLehramt');
+	public static readonly class = new Class<ValidatorLp00LehrerPersonaldaten>('de.svws_nrw.asd.validate.lehrer.ValidatorLp00LehrerPersonaldaten');
 
 }
 
-export function cast_de_svws_nrw_asd_validate_lehrer_ValidatorLpl00LehrerPersonaldatenLehramt(obj: unknown): ValidatorLpl00LehrerPersonaldatenLehramt {
-	return obj as ValidatorLpl00LehrerPersonaldatenLehramt;
+export function cast_de_svws_nrw_asd_validate_lehrer_ValidatorLp00LehrerPersonaldaten(obj: unknown): ValidatorLp00LehrerPersonaldaten {
+	return obj as ValidatorLp00LehrerPersonaldaten;
 }
