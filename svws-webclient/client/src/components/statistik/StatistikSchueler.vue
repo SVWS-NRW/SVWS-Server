@@ -163,7 +163,7 @@
 	tabs.push({ name: "SL", text: "Lernabschnitte" });
 
 
-	// Die Schulbesuchsdaten und die Lernabschnitte werden nur geladen, solange der jeweilige Reiter ausgewählt ist
+	// Die Schulbesuchsdaten, die Betriebe und die Lernabschnitte werden nur geladen, solange der jeweilige Reiter ausgewählt ist
 	// (siehe auch RouteStatistikSchueler.leaveBefore)
 	const tabManager = new TabManager(tabs, tabs[0], async (tab) => {
 		if (tab.name === tabManager.tab.name) {

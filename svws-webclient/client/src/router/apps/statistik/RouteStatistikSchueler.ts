@@ -21,10 +21,11 @@ export class RouteStatistikSchueler extends RouteNode<any, RouteStatistik> {
 	}
 
 	protected async leaveBefore(from: RouteNode<any, any>, from_params: RouteParams, to: RouteNode<any, any>, to_params: RouteParams): Promise<void | Error | RouteLocationRaw> {
-		// Die Schulbesuchsdaten und die Lernabschnitte werden in der Statistik nur für ihren Reiter geladen. Sie werden verworfen,
-		// bevor die Zielroute aktualisiert wird, damit diese sie bei Bedarf selbst lädt und sie nicht beim Wechsel der Auswahl
-		// mitgeladen werden.
+		// Die Schulbesuchsdaten, die Betriebe und die Lernabschnitte werden in der Statistik nur für ihren Reiter geladen. Sie werden
+		// verworfen, bevor die Zielroute aktualisiert wird, damit diese sie bei Bedarf selbst lädt und sie nicht beim Wechsel der
+		// Auswahl mitgeladen werden.
 		await useSchuelerAuswahlState().unloadSchulbesuchsdaten();
+		await useSchuelerAuswahlState().unloadBetriebe();
 		await useStatistikState().unloadSchuelerLernabschnitte();
 	}
 

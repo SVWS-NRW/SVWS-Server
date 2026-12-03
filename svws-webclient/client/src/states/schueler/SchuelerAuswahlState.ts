@@ -344,10 +344,10 @@ export interface SchuelerAuswahlState extends GenericAuswahlState<SchuelerListeE
 	 * Springt zum passenden Lernabschnitt des ausgewählten Schülers
 	 *
 	 * @param idSchueler   die ID des Schülers
-	 * @param idLernabschnitt   die ID des Lernabschnitts
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts des Lernabschnitts
 	 * @param wechselNr   die Wechselnummer
 	 */
-	gotoLernabschnitt(idSchueler: number, idLernabschnitt: number, wechselNr: number): Promise<void>;
+	gotoLernabschnitt(idSchueler: number, idSchuljahresabschnitt: number, wechselNr: number): Promise<void>;
 }
 
 export const SchuelerAuswahlStateKey: InjectionKey<SchuelerAuswahlState> = Symbol('SchuelerAuswahlState');

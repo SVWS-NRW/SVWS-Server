@@ -4,7 +4,7 @@
 			<template #title>
 				<div class="content-card--headline flex gap-2">
 					<span v-if="schuelerAuswahlState.lernabschnitte.hasDaten" class="cursor-pointer icon i-ri-link"
-						@click="schuelerAuswahlState.gotoLernabschnitt(schuelerAuswahlState.selected.id, schuelerAuswahlState.lernabschnitte.eintrag.id, schuelerAuswahlState.lernabschnitte.eintrag.wechselNr)" />
+						@click="schuelerAuswahlState.gotoLernabschnitt(schuelerAuswahlState.selected.id, schuelerAuswahlState.lernabschnitte.eintrag.schuljahresabschnitt, schuelerAuswahlState.lernabschnitte.eintrag.wechselNr)" />
 					Aktueller Lernabschnitt
 				</div>
 			</template>
@@ -14,7 +14,7 @@
 			<template #title>
 				<div class="content-card--headline flex gap-2">
 					<span v-if="statistikState.schuelerLernabschnittVorher !== null" class="cursor-pointer icon i-ri-link"
-						@click="schuelerAuswahlState.gotoLernabschnitt(schuelerAuswahlState.selected.id, statistikState.schuelerLernabschnittVorher.id, statistikState.schuelerLernabschnittVorher.wechselNr)" />
+						@click="schuelerAuswahlState.gotoLernabschnitt(schuelerAuswahlState.selected.id, statistikState.schuelerLernabschnittVorher.schuljahresabschnitt, statistikState.schuelerLernabschnittVorher.wechselNr)" />
 					Letzter Lernabschnitt mit Versetzung
 				</div>
 			</template>

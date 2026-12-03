@@ -342,8 +342,8 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 		await RouteManager.doRoute(routeSchueler.getRoute({ id: eintrag.id }));
 	};
 
-	gotoLernabschnitt = async (idSchueler: number, idLernabschnitt: number, wechselNr: number) => {
-		await RouteManager.doRoute(routeSchuelerLernabschnittAllgemein.getRoute({ id: idSchueler, abschnitt: idLernabschnitt, wechselNr }));
+	gotoLernabschnitt = async (idSchueler: number, idSchuljahresabschnitt: number, wechselNr: number) => {
+		await RouteManager.doRoute(routeSchuelerLernabschnittAllgemein.getRoute({ id: idSchueler, abschnitt: idSchuljahresabschnitt, wechselNr }));
 	};
 
 	public async loadSchulbesuchsdaten(): Promise<void> {
