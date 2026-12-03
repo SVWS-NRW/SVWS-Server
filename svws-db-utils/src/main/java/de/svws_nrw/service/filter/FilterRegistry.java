@@ -8,9 +8,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import de.svws_nrw.core.types.filter.FilterDomain;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
+import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
+import de.svws_nrw.repo.filter.FilterEntityDescriptor;
+import de.svws_nrw.repo.filter.FilterSchuljahresabschnittRelation;
 
 /**
  * Die Registry hält die konfigurierten Filterkategorien je {@link FilterDomain} sowie die Filterattribute je Kategorie.
@@ -18,13 +22,22 @@ import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
  */
 final class FilterRegistry {
 
+	private static final String PROPERTY_ID = "ID";
+
+	private static final String PROPERTY_SCHULJAHRESABSCHNITT_ID = "Schuljahresabschnitts_ID";
+
+	private static final String PROPERTY_SCHUELER_ID = "Schueler_ID";
+
+	private static final String PROPERTY_HAT_LOESCHVERMERK = "hatLoeschvermerk";
+
 	private static final FilterRegistry DEFAULT = createDefault();
 
 	private final Map<FilterDomain, List<FilterCategory>> categoriesByDomain;
 	private final Map<FilterCategoryKey, List<FilterAttribute>> attributesByCategory;
+	private final Map<FilterDomain, FilterEntityDescriptor> entitiesByDomain;
 
 	/**
-	 * Erzeugt eine neue Registry und legt unveränderliche Kopien der übergebenen Konfiguration an.
+	 * Erzeugt eine neue Registry ohne Entity-Zuordnungen und legt unveränderliche Kopien der übergebenen Konfiguration an.
 	 *
 	 * @param categoriesByDomain Konfiguration für die Filterkategorien
 	 * @param attributesByCategory Konfiguration für die Filterattribute
@@ -33,8 +46,26 @@ final class FilterRegistry {
 	 */
 	FilterRegistry(final Map<FilterDomain, ? extends Collection<FilterCategory>> categoriesByDomain,
 			final Map<FilterCategoryKey, ? extends Collection<FilterAttribute>> attributesByCategory) {
+		this(categoriesByDomain, attributesByCategory, Map.of());
+	}
+
+	/**
+	 * Erzeugt eine neue Registry und legt unveränderliche Kopien der übergebenen Konfiguration an.
+	 *
+	 * @param categoriesByDomain Konfiguration für die Filterkategorien
+	 * @param attributesByCategory Konfiguration für die Filterattribute
+	 * @param entitiesByDomain Konfiguration der Entity, auf der die Filterabfragen einer Domäne ausgeführt werden
+	 *
+	 * @throws NullPointerException wenn eine Map, ein Schlüssel oder ein Wert {@code null} ist
+	 * @throws IllegalStateException wenn ein Filterattribut einer Domäne mit Entity-Zuordnung auf ein nicht vorhandenes Entity-Property
+	 *                               oder auf ein Property mit einem für Filterwerte nicht unterstützten Typ verweist
+	 */
+	FilterRegistry(final Map<FilterDomain, ? extends Collection<FilterCategory>> categoriesByDomain,
+			final Map<FilterCategoryKey, ? extends Collection<FilterAttribute>> attributesByCategory,
+			final Map<FilterDomain, FilterEntityDescriptor> entitiesByDomain) {
 		Objects.requireNonNull(categoriesByDomain, "Die Filterkategorien je Domäne dürfen nicht null sein.");
 		Objects.requireNonNull(attributesByCategory, "Die Filterattribute je Kategorie dürfen nicht null sein.");
+		Objects.requireNonNull(entitiesByDomain, "Die Entity-Zuordnungen je Domäne dürfen nicht null sein.");
 
 		final EnumMap<FilterDomain, List<FilterCategory>> categoriesByDomainCopy = new EnumMap<>(FilterDomain.class);
 		final Map<FilterCategoryKey, List<FilterAttribute>> attributesByCategoryCopy = new HashMap<>();
@@ -51,8 +82,41 @@ final class FilterRegistry {
 			attributesByCategoryCopy.put(key, List.copyOf(attributes));
 		});
 
+		final EnumMap<FilterDomain, FilterEntityDescriptor> entitiesByDomainCopy = new EnumMap<>(FilterDomain.class);
+		entitiesByDomain.forEach((domain, descriptor) -> {
+			Objects.requireNonNull(domain, "Die Filterdomäne darf nicht null sein.");
+			Objects.requireNonNull(descriptor, "Der Entity-Descriptor der Domäne " + domain + " darf nicht null sein.");
+			entitiesByDomainCopy.put(domain, descriptor);
+		});
+
 		this.categoriesByDomain = Collections.unmodifiableMap(categoriesByDomainCopy);
 		this.attributesByCategory = Collections.unmodifiableMap(attributesByCategoryCopy);
+		this.entitiesByDomain = Collections.unmodifiableMap(entitiesByDomainCopy);
+
+		this.entitiesByDomain.forEach(this::requireSupportedAttributeTypes);
+	}
+
+	private void requireSupportedAttributeTypes(final FilterDomain domain, final FilterEntityDescriptor descriptor) {
+		getAttributesByDomain(domain).forEach(attribute -> requireSupportedAttributeType(attribute, descriptor));
+	}
+
+	private static void requireSupportedAttributeType(final FilterAttribute attribute, final FilterEntityDescriptor descriptor) {
+		final var entityClass = descriptor.entityClass();
+		final var property = attribute.getTarget().entityProperty();
+		final var type = resolvePropertyType(attribute, entityClass, property);
+		if (!FilterValueConverter.isSupported(type)) {
+			throw new IllegalStateException("Das Filterattribut %s verweist auf das Property '%s' der Entity %s mit dem für Filterwerte nicht unterstützten Typ %s."
+					.formatted(attribute.getKey().value(), property, entityClass.getSimpleName(), type.getSimpleName()));
+		}
+	}
+
+	private static Class<?> resolvePropertyType(final FilterAttribute attribute, final Class<?> entityClass, final String property) {
+		try {
+			return entityClass.getField(property).getType();
+		} catch (final NoSuchFieldException e) {
+			throw new IllegalStateException("Das Filterattribut %s verweist auf das unbekannte Property '%s' der Entity %s."
+					.formatted(attribute.getKey().value(), property, entityClass.getSimpleName()), e);
+		}
 	}
 
 	/**
@@ -93,9 +157,48 @@ final class FilterRegistry {
 				.toList();
 	}
 
+	/**
+	 * Liefert das Filterattribut einer {@link FilterDomain} mit dem übergebenen Schlüssel zurück.
+	 *
+	 * @param domain {@link FilterDomain}
+	 * @param key der Schlüssel des Filterattributes, z. B. {@code schueler.status}
+	 *
+	 * @return das Filterattribut oder {@link Optional#empty()}, wenn es in der Domäne kein Attribut mit diesem Schlüssel gibt
+	 */
+	Optional<FilterAttribute> getAttributeByKey(final FilterDomain domain, final String key) {
+		if (key == null) {
+			return Optional.empty();
+		}
+
+		return getAttributesByDomain(domain).stream()
+				.filter(attribute -> attribute.getKey().value().equals(key))
+				.findFirst();
+	}
+
+	/**
+	 * Liefert den Descriptor der Entity zurück, auf der die Filterabfragen einer {@link FilterDomain} ausgeführt werden.
+	 *
+	 * @param domain {@link FilterDomain}
+	 *
+	 * @return der Descriptor oder {@link Optional#empty()}, wenn die Domäne {@code null} ist oder keine Entity konfiguriert ist
+	 */
+	Optional<FilterEntityDescriptor> getEntityDescriptor(final FilterDomain domain) {
+		if (domain == null) {
+			return Optional.empty();
+		}
+
+		return Optional.ofNullable(entitiesByDomain.get(domain));
+	}
+
 	private static FilterRegistry createDefault() {
 		final Builder builder = new Builder();
 
+		builder.entity(FilterDomain.SCHUELER, new FilterEntityDescriptor(
+				DTOSchueler.class,
+				PROPERTY_ID,
+				new FilterSchuljahresabschnittRelation(DTOSchuelerLernabschnittsdaten.class, PROPERTY_SCHUELER_ID, PROPERTY_SCHULJAHRESABSCHNITT_ID),
+				PROPERTY_HAT_LOESCHVERMERK
+		));
 		builder.domain(
 				FilterDomain.SCHUELER,
 				createCategoryIndividualdaten(builder)
@@ -137,6 +240,11 @@ final class FilterRegistry {
 
 		private final Map<FilterDomain, List<FilterCategory>> categoriesByDomain = new EnumMap<>(FilterDomain.class);
 		private final Map<FilterCategoryKey, List<FilterAttribute>> attributesByCategory = new HashMap<>();
+		private final Map<FilterDomain, FilterEntityDescriptor> entitiesByDomain = new EnumMap<>(FilterDomain.class);
+
+		void entity(final FilterDomain domain, final FilterEntityDescriptor descriptor) {
+			entitiesByDomain.put(domain, descriptor);
+		}
 
 		FilterCategory category(final FilterCategoryKey key, final String name, final int order, final FilterAttribute... attributes) {
 			final List<FilterAttributeKey> attributesKeys = new ArrayList<>();
@@ -156,7 +264,7 @@ final class FilterRegistry {
 		}
 
 		FilterRegistry build() {
-			return new FilterRegistry(categoriesByDomain, attributesByCategory);
+			return new FilterRegistry(categoriesByDomain, attributesByCategory, entitiesByDomain);
 		}
 	}
 }

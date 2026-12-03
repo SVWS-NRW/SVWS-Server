@@ -59,6 +59,8 @@ import { Fahrschuelerart } from '../core/data/schule/Fahrschuelerart';
 import { FilterAttributeResponse } from '../core/data/filter/FilterAttributeResponse';
 import { FilterCatalogValue } from '../core/data/filter/FilterCatalogValue';
 import { FilterCategoryResponse } from '../core/data/filter/FilterCategoryResponse';
+import { FilterQueryRequest } from '../core/data/filter/FilterQueryRequest';
+import { FilterQueryResponse } from '../core/data/filter/FilterQueryResponse';
 import { Floskel } from '../core/data/schule/Floskel';
 import { Floskelgruppe } from '../core/data/schule/Floskelgruppe';
 import { FoerderschwerpunktEintrag } from '../core/data/schule/FoerderschwerpunktEintrag';
@@ -27401,6 +27403,40 @@ Einer Kategorie können beliebig viele Filterattribute zugeordnet sein.
 			ret.add(FilterCategoryResponse.transpilerFromJSON(text));
 		});
 		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode queryFilter für den Zugriff auf die URL https://{hostname}/db/{schema}/v1/filter/{domain}/query
+	 *
+	 * Führt die übergebene Filterabfrage für die angegebene Domäne, z. B. schueler, im angegebenen Schuljahresabschnitt aus.
+Die Filterbedingungen sind in Gruppen organisiert, die ihre Bedingungen und Untergruppen mit and oder or verknüpfen.
+Eine Bedingung verweist über den Schlüssel auf ein Filterattribut und vergleicht dessen Wert mit den angegebenen Werten.
+Die Reihenfolge der IDs im Ergebnis ist nicht festgelegt.
+
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die IDs der Datensätze, welche die Filterbedingungen erfüllen
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: FilterQueryResponse
+	 *   Code 400: Die Filterabfrage ist ungültig, z. B. wegen eines unbekannten Attributes oder Komparators, eines nicht passenden Wertes oder einer Überschreitung der Grenzen für Verschachtelungstiefe und Anzahl der Bedingungen.
+	 *   Code 403: Der Benutzer hat keine Rechte, um Filterabfragen auf der Domäne auszuführen.
+	 *   Code 404: Es gibt keine Filterdomäne mit dem angegebenen Schlüssel.
+	 *
+	 * @param {FilterQueryRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {string} domain - der Pfad-Parameter domain
+	 *
+	 * @returns Die IDs der Datensätze, welche die Filterbedingungen erfüllen
+	 */
+	public async queryFilter(data: FilterQueryRequest, schema: string, domain: string): Promise<FilterQueryResponse> {
+		const path = "/db/{schema}/v1/filter/{domain}/query"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{domain\s*(:[^{}]+({[^{}]+})*)?}/g, domain);
+		const body: string = FilterQueryRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return FilterQueryResponse.transpilerFromJSON(text);
 	}
 
 

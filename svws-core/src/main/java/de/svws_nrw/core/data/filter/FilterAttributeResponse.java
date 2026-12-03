@@ -1,7 +1,11 @@
 package de.svws_nrw.core.data.filter;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import de.svws_nrw.transpiler.TranspilerDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
@@ -33,5 +37,10 @@ public class FilterAttributeResponse {
 	@Schema(description = "Der Name des Enums, CoreTypes oder Katalogs, aus dem die Werte stammen. Bei Attributen ohne solche Quelle ist der Wert null.",
 			example = "SchuelerStatus", accessMode = Schema.AccessMode.READ_ONLY, nullable = true)
 	public String source;
+
+	/** Die Schlüssel der Vergleichsoperatoren, die für das Attribut erlaubt sind */
+	@Schema(description = "Die Schlüssel der Vergleichsoperatoren, die für das Attribut erlaubt sind", example = "[\"equals\", \"in\", \"is_null\"]",
+			accessMode = Schema.AccessMode.READ_ONLY)
+	public @NotNull List<String> comparators = new ArrayList<>();
 
 }

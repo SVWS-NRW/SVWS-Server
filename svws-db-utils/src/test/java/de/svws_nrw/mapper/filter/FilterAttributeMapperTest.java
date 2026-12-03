@@ -34,6 +34,17 @@ class FilterAttributeMapperTest {
 	}
 
 	@Test
+	@DisplayName("toApi: übernimmt die erlaubten Komparatoren als Schlüssel in der Reihenfolge der Regel")
+	void toApi_mapsComparatorsAsKeys() {
+		final FilterAttribute domain = new EnumFilterAttribute(KEY, "Geschlecht", "Geschlecht", KEY_CATEGORY, TARGET);
+
+		final var result = mapper.toApi(domain);
+
+		assertThat(result.comparators)
+				.containsExactly("equals", "not_equals", "in", "not_in", "is_null", "is_not_null");
+	}
+
+	@Test
 	@DisplayName("toApi: CoreType-Attribut übernimmt Typ coretype und den Namen des CoreTypes als Quelle")
 	void toApi_mapsCoreTypeAttribute() {
 		final FilterAttribute domain = new CoreTypeFilterAttribute(KEY, "Status", "SchuelerStatus", KEY_CATEGORY, TARGET);

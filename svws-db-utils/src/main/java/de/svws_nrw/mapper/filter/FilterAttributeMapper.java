@@ -1,6 +1,7 @@
 package de.svws_nrw.mapper.filter;
 
 import de.svws_nrw.core.data.filter.FilterAttributeResponse;
+import de.svws_nrw.core.types.filter.FilterComparator;
 import de.svws_nrw.mapper.JsonNullableMapper;
 import de.svws_nrw.service.filter.FilterAttribute;
 import org.mapstruct.Mapper;
@@ -26,5 +27,16 @@ public interface FilterAttributeMapper {
 	@Mapping(target = "keyCategory", source = "keyCategory.value")
 	@Mapping(target = "type", source = "type.key")
 	FilterAttributeResponse toApi(FilterAttribute domain);
+
+	/**
+	 * Mappt einen {@link FilterComparator} auf seinen Schlüssel. MapStruct verwendet diese Methode für die Elemente der Komparatoren-Liste.
+	 *
+	 * @param comparator der Vergleichsoperator
+	 *
+	 * @return der Schlüssel des Vergleichsoperators
+	 */
+	default String toKey(final FilterComparator comparator) {
+		return comparator.getKey();
+	}
 
 }

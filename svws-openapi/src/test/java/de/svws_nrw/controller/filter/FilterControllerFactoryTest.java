@@ -6,6 +6,8 @@ import de.svws_nrw.core.types.filter.FilterDomain;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.ort.OrtRepository;
+import de.svws_nrw.db.DBEntityManager;
+import de.svws_nrw.repo.DbConnectionProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,6 +87,24 @@ class FilterControllerFactoryTest {
 
 			assertThat(first).isInstanceOf(FilterCategoryControllerImpl.class);
 			assertThat(second).isInstanceOf(FilterCategoryControllerImpl.class).isNotSameAs(first);
+			dbUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), any(ServerMode.class), any(BenutzerKompetenz[].class)), times(1));
+		}
+	}
+
+	@Test
+	@DisplayName("getFilterQueryController | liefert bei jedem Aufruf einen neuen FilterQueryControllerImpl und nutzt die Verbindung des Requests")
+	void getFilterQueryController() {
+		final HttpServletRequest request = mock(HttpServletRequest.class);
+		try (MockedStatic<DBBenutzerUtils> dbUtilsMock = mockStatic(DBBenutzerUtils.class);
+				MockedStatic<DbConnectionProvider> connectionMock = mockStatic(DbConnectionProvider.class)) {
+			connectionMock.when(DbConnectionProvider::getConnection).thenReturn(mock(DBEntityManager.class));
+			final FilterControllerFactory factory = FilterControllerFactory.withReadAccessByDomain(request, FilterDomain.SCHUELER);
+
+			final FilterQueryController first = factory.getFilterQueryController();
+			final FilterQueryController second = factory.getFilterQueryController();
+
+			assertThat(first).isInstanceOf(FilterQueryControllerImpl.class);
+			assertThat(second).isInstanceOf(FilterQueryControllerImpl.class).isNotSameAs(first);
 			dbUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), any(ServerMode.class), any(BenutzerKompetenz[].class)), times(1));
 		}
 	}

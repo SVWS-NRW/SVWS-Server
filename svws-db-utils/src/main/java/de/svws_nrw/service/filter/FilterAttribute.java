@@ -1,6 +1,9 @@
 package de.svws_nrw.service.filter;
 
+import java.util.List;
+
 import de.svws_nrw.core.types.filter.FilterAttributeType;
+import de.svws_nrw.core.types.filter.FilterComparator;
 
 /**
  * Ein Attribut, nach dem innerhalb einer Filterkategorie gefiltert werden kann.
@@ -51,4 +54,14 @@ public interface FilterAttribute {
 	 * @return die Entity-Zuordnung; darf nicht {@code null} sein
 	 */
 	AttributeTarget getTarget();
+
+	/**
+	 * Liefert die Vergleichsoperatoren zurück, die in einer Filterbedingung für dieses Filterattribut erlaubt sind.
+	 * Standardmäßig ergeben sie sich aus dem Typ des Filterattributes.
+	 *
+	 * @return unveränderliche Liste mit den erlaubten Vergleichsoperatoren
+	 */
+	default List<FilterComparator> getComparators() {
+		return FilterComparatorRules.getAllowedComparators(getType());
+	}
 }

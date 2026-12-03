@@ -1,0 +1,118 @@
+package de.svws_nrw.service.filter;
+
+import java.lang.invoke.MethodType;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+/**
+ * Wandelt Vergleichswerte einer Filterbedingung aus ihrer Textform in den Java-Typ des Entity-Feldes um, mit dem sie verglichen werden.
+ *
+ * <p>Unterstützt werden {@link Integer}, {@link Long}, {@link String}, {@link Boolean} und Enums. Enums werden über den Namen der
+ * Konstante ohne Beachtung der Groß- und Kleinschreibung umgewandelt.</p>
+ */
+final class FilterValueConverter {
+
+	private FilterValueConverter() {
+	}
+
+	/**
+	 * Prüft, ob Werte in den übergebenen Zieltyp umgewandelt werden können. Primitive Zieltypen werden wie ihre Wrapper-Typen behandelt.
+	 *
+	 * @param targetType der Java-Typ des Entity-Feldes
+	 *
+	 * @return {@code true}, wenn der Zieltyp unterstützt wird, sonst {@code false}
+	 *
+	 * @throws NullPointerException wenn der Zieltyp {@code null} ist
+	 */
+	static boolean isSupported(final Class<?> targetType) {
+		Objects.requireNonNull(targetType, "Der Zieltyp darf nicht null sein.");
+		final var type = wrap(targetType);
+
+		return (type == Integer.class) || (type == Long.class) || (type == Boolean.class) || (type == String.class) || type.isEnum();
+	}
+
+	private static Class<?> wrap(final Class<?> type) {
+		return MethodType.methodType(type).wrap().returnType();
+	}
+
+	/**
+	 * Wandelt den Wert in den übergebenen Zieltyp um. Primitive Zieltypen werden wie ihre Wrapper-Typen behandelt.
+	 *
+	 * @param targetType der Java-Typ des Entity-Feldes
+	 * @param value der Vergleichswert in Textform
+	 *
+	 * @return der umgewandelte Wert
+	 *
+	 * @throws NullPointerException wenn der Zieltyp oder der Wert {@code null} ist
+	 * @throws IllegalArgumentException wenn der Zieltyp nicht unterstützt wird oder der Wert nicht umgewandelt werden kann
+	 */
+	static Object convert(final Class<?> targetType, final String value) {
+		Objects.requireNonNull(targetType, "Der Zieltyp darf nicht null sein.");
+		Objects.requireNonNull(value, "Der Wert darf nicht null sein.");
+
+		final var type = wrap(targetType);
+		if (type == String.class) {
+			return value;
+		}
+		if (type == Integer.class) {
+			return parseInteger(value);
+		}
+		if (type == Long.class) {
+			return parseLong(value);
+		}
+		if (type == Boolean.class) {
+			return parseBoolean(value);
+		}
+		if (type.isEnum()) {
+			return parseEnumConstant(type, value);
+		}
+		throw new IllegalArgumentException("Der Typ %s wird für Filterwerte nicht unterstützt.".formatted(type.getSimpleName()));
+	}
+
+	private static Integer parseInteger(final String text) {
+		try {
+			return Integer.valueOf(text.trim());
+		} catch (final NumberFormatException e) {
+			throw createConversionError(text, Integer.class, e);
+		}
+	}
+
+	private static Long parseLong(final String text) {
+		try {
+			return Long.valueOf(text.trim());
+		} catch (final NumberFormatException e) {
+			throw createConversionError(text, Long.class, e);
+		}
+	}
+
+	private static Boolean parseBoolean(final String text) {
+		final var trimmed = text.trim();
+		if ("true".equalsIgnoreCase(trimmed)) {
+			return Boolean.TRUE;
+		}
+		if ("false".equalsIgnoreCase(trimmed)) {
+			return Boolean.FALSE;
+		}
+		throw new IllegalArgumentException("Der Wert '%s' kann nicht in den Typ Boolean umgewandelt werden.".formatted(text));
+	}
+
+	private static Object parseEnumConstant(final Class<?> enumType, final String text) {
+		return Arrays.stream(enumType.getEnumConstants())
+				.filter(constant -> ((Enum<?>) constant).name().equalsIgnoreCase(text.trim()))
+				.findFirst()
+				.orElseThrow(() -> createUnknownEnumConstantError(enumType, text));
+	}
+
+	private static IllegalArgumentException createUnknownEnumConstantError(final Class<?> enumType, final String text) {
+		final var allowed = Arrays.stream(enumType.getEnumConstants())
+				.map(constant -> ((Enum<?>) constant).name())
+				.collect(Collectors.joining(", "));
+
+		return new IllegalArgumentException("Der Wert '%s' ist für %s nicht erlaubt. Erlaubt sind: %s".formatted(text, enumType.getSimpleName(), allowed));
+	}
+
+	private static IllegalArgumentException createConversionError(final String text, final Class<?> type, final Exception cause) {
+		return new IllegalArgumentException("Der Wert '%s' kann nicht in den Typ %s umgewandelt werden.".formatted(text, type.getSimpleName()), cause);
+	}
+}

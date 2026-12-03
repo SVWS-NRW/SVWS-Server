@@ -1,4 +1,6 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
+import { ArrayList } from '../../../java/util/ArrayList';
+import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
 
 export class FilterAttributeResponse extends JavaObject {
@@ -28,6 +30,11 @@ export class FilterAttributeResponse extends JavaObject {
 	 */
 	public source: string | null = null;
 
+	/**
+	 * Die Schlüssel der Vergleichsoperatoren, die für das Attribut erlaubt sind
+	 */
+	public comparators: List<string> = new ArrayList<string>();
+
 
 	public constructor() {
 		super();
@@ -51,6 +58,11 @@ export class FilterAttributeResponse extends JavaObject {
 		result.keyCategory = (obj.keyCategory === undefined) ? null : obj.keyCategory === null ? null : obj.keyCategory;
 		result.type = (obj.type === undefined) ? null : obj.type === null ? null : obj.type;
 		result.source = (obj.source === undefined) ? null : obj.source === null ? null : obj.source;
+		if (obj.comparators !== undefined) {
+			for (const elem of obj.comparators) {
+				result.comparators.add(elem);
+			}
+		}
 		return result;
 	}
 
@@ -61,6 +73,14 @@ export class FilterAttributeResponse extends JavaObject {
 		result += '"keyCategory" : ' + ((obj.keyCategory === null) ? 'null' : JSON.stringify(obj.keyCategory)) + ',';
 		result += '"type" : ' + ((obj.type === null) ? 'null' : JSON.stringify(obj.type)) + ',';
 		result += '"source" : ' + ((obj.source === null) ? 'null' : JSON.stringify(obj.source)) + ',';
+		result += '"comparators" : [ ';
+		for (let i = 0; i < obj.comparators.size(); i++) {
+			const elem = obj.comparators.get(i);
+			result += JSON.stringify(elem);
+			if (i < obj.comparators.size() - 1)
+				result += ',';
+		}
+		result += ' ]' + ',';
 		result = result.slice(0, -1);
 		result += '}';
 		return result;
@@ -82,6 +102,16 @@ export class FilterAttributeResponse extends JavaObject {
 		}
 		if (obj.source !== undefined) {
 			result += '"source" : ' + ((obj.source === null) ? 'null' : JSON.stringify(obj.source)) + ',';
+		}
+		if (obj.comparators !== undefined) {
+			result += '"comparators" : [ ';
+			for (let i = 0; i < obj.comparators.size(); i++) {
+				const elem = obj.comparators.get(i);
+				result += JSON.stringify(elem);
+				if (i < obj.comparators.size() - 1)
+					result += ',';
+			}
+			result += ' ]' + ',';
 		}
 		result = result.slice(0, -1);
 		result += '}';

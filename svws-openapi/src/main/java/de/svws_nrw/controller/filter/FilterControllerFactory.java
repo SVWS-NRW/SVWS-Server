@@ -7,9 +7,11 @@ import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
+import de.svws_nrw.repo.filter.FilterQueryRepositoryFactory;
 import de.svws_nrw.service.filter.FilterAttributeServiceFactory;
 import de.svws_nrw.service.filter.FilterCatalogServiceFactory;
 import de.svws_nrw.service.filter.FilterCategoryServiceFactory;
+import de.svws_nrw.service.filter.FilterQueryServiceFactory;
 import de.svws_nrw.core.types.filter.FilterDomain;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -19,7 +21,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public final class FilterControllerFactory {
 
-	/** Die Kompetenzen, die zum Lesen der Filter-Metadaten einer Domain benötigt werden. */
+	/** Die Kompetenzen, die zum Lesen der Filter-Metadaten einer Domain und zum Ausführen von Filterabfragen auf ihr benötigt werden. */
 	private static final Map<FilterDomain, Set<BenutzerKompetenz>> READ_KOMPETENZEN_BY_DOMAIN = Map.of(
 			FilterDomain.SCHUELER, Set.of(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN)
 	);
@@ -50,7 +52,7 @@ public final class FilterControllerFactory {
 	 * Erstellt eine Factory-Instanz mit Leseberechtigung.
 	 *
 	 * @param request die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 * @param domain die Domain, für die die Filterkategorien gelesen werden sollen
+	 * @param domain die Domain, für die Filter-Metadaten gelesen oder Filterabfragen ausgeführt werden sollen
 	 *
 	 * @return eine {@link FilterControllerFactory}-Instanz mit Leseberechtigung
 	 */
@@ -94,6 +96,18 @@ public final class FilterControllerFactory {
 	 */
 	public FilterCatalogController getFilterCatalogController() {
 		return new FilterCatalogControllerImpl(filterCatalogServiceFactory.getService());
+	}
+
+	/**
+	 * Erzeugt einen neuen {@link FilterQueryController}. Die Repository-Factory wird erst hier angelegt, weil sie die Datenbankverbindung
+	 * des aktuellen Requests benötigt, die beim Anlegen dieser Factory aufgebaut wurde.
+	 *
+	 * @return ein neuer {@link FilterQueryControllerImpl}
+	 */
+	public FilterQueryController getFilterQueryController() {
+		final var serviceFactory = FilterQueryServiceFactory.getNewInstance(FilterQueryRepositoryFactory.getNewInstance());
+
+		return new FilterQueryControllerImpl(serviceFactory.getService());
 	}
 
 }

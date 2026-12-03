@@ -31,6 +31,8 @@ import jakarta.persistence.RollbackException;
 import jakarta.persistence.Table;
 import jakarta.persistence.TransactionRequiredException;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 
 
 /**
@@ -1089,6 +1091,29 @@ public final class DBEntityManager implements AutoCloseable {
 	 */
 	public <T> TypedQuery<T> query(final String query, final Class<T> cl) {
 		return em.createQuery(query, cl);
+	}
+
+
+	/**
+	 * Liefert den {@link CriteriaBuilder} gemäß der Methode {@link EntityManager#getCriteriaBuilder()}
+	 * zum Aufbau von Anfragen mit der Criteria API.
+	 *
+	 * @return der {@link CriteriaBuilder}
+	 */
+	public CriteriaBuilder getCriteriaBuilder() {
+		return em.getCriteriaBuilder();
+	}
+
+	/**
+	 * Erzeugt eine TypedQuery gemäß der Methode {@link EntityManager#createQuery(CriteriaQuery)}
+	 *
+	 * @param <T>             die Klasse des Ergebnistyps
+	 * @param criteriaQuery   die mit der Criteria API aufgebaute Anfrage
+	 *
+	 * @return die Anfrage als {@link TypedQuery}
+	 */
+	public <T> TypedQuery<T> query(final CriteriaQuery<T> criteriaQuery) {
+		return em.createQuery(criteriaQuery);
 	}
 
 
