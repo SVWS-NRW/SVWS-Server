@@ -74,12 +74,14 @@
 
 	import { ref } from "vue";
 
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import type { TabData } from "@ui/ui/nav/TabManager";
 	import { version } from "@version";
 
 	import type { AppProps } from './SAppProps';
 
 	const props = defineProps<AppProps>();
+	const apiStatus = useApiStatusState();
 
 	const pendingSetApp = ref('');
 

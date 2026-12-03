@@ -8,7 +8,6 @@ import { ConfigElement } from "@ui/utils/Config";
 
 import type { KursplanungSchuelerAuswahlProps } from "~/components/gost/kursplanung/SGostKursplanungSchuelerAuswahlProps";
 import type { GostKursplanungUmwahlansichtProps } from "~/components/gost/kursplanung/SGostKursplanungUmwahlansichtProps";
-import { api } from "~/router/Api";
 import { type RouteGostKursplanung, routeGostKursplanung } from "~/router/apps/gost/kursplanung/RouteGostKursplanung";
 import { routeGost } from "~/router/apps/gost/RouteGost";
 import { routeSchuelerIndividualdaten } from "~/router/apps/schueler/individualdaten/RouteSchuelerIndividualdaten";
@@ -159,7 +158,6 @@ export class RouteGostKursplanungSchueler extends RouteNode<any, RouteGostKurspl
 			getDatenmanager: () => routeGostKursplanung.data.datenmanager,
 			getErgebnismanager: () => routeGostKursplanung.data.ergebnismanager,
 			schueler: routeGostKursplanung.data.hatSchueler ? routeGostKursplanung.data.auswahlSchueler : undefined,
-			apiStatus: api.status,
 			mapWiederholungen: () => routeGostKursplanung.data.mapWiederholungen,
 		};
 	}

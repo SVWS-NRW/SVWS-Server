@@ -15,6 +15,7 @@ import { UvZeitrasterEintrag } from "@core/core/data/uv/UvZeitrasterEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ListUtils } from "@core/core/utils/ListUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { UvState } from "@ui/states/UvState";
 
 import { uvFachGueltigkeitValidator } from "~/components/unterrichtsverteilung/UvGueltigkeitValidator";
@@ -129,8 +130,8 @@ export class UvGrunddatenStateAktionen implements UvGrunddatenAktionen {
 
 	/** Importiert Räume aus einer JSON-Datei. */
 	public setUvRaeumeImportJSON = async (formData: FormData): Promise<void> => {
-		await api.call(async (data: FormData) => {
-			const jsonFile = data.get("data");
+		await useApiStatusState().call(async () => {
+			const jsonFile = formData.get("data");
 			if (!(jsonFile instanceof File)) {
 				return;
 			}
@@ -150,7 +151,7 @@ export class UvGrunddatenStateAktionen implements UvGrunddatenAktionen {
 			const res = await api.server.createUvRaeume(list, api.schema);
 			this.kontext.state.uvManager.raumAddAll(res);
 			this.kontext.commit();
-		})(formData);
+		});
 	};
 
 	/** Löscht die ausgewählten Raumgruppen. */

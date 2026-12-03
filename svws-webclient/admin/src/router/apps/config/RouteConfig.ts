@@ -44,7 +44,6 @@ export class RouteConfig extends RouteNode<RouteDataConfig, RouteApp> {
 			getCert: this.data.getCert,
 			createCert: this.data.createCert,
 			uploadCert: this.data.uploadCert,
-			apiStatus: api.status,
 		};
 	}
 

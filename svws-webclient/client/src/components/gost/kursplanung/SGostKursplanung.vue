@@ -43,7 +43,7 @@
 						</s-gost-kursplanung-kursansicht-modal-falscher-abi-jg>
 						<s-gost-kursplanung-schueler-auswahl-umkursen-modal v-slot="{ openModal }"
 							:get-datenmanager :get-ergebnismanager :update-kurs-schueler-zuordnungen :regeln-update
-							:schueler-filter :api-status :fixierte-verschieben :set-fixierte-verschieben :in-zielkurs-fixieren :set-in-zielkurs-fixieren>
+							:schueler-filter :fixierte-verschieben :set-fixierte-verschieben :in-zielkurs-fixieren :set-in-zielkurs-fixieren>
 							<svws-ui-button size="small" type="transparent" @click="openModal">
 								<span class="icon-sm i-ri-group-line" /> Schülerzuordnung
 							</svws-ui-button>
@@ -89,7 +89,7 @@
 			</Teleport>
 			<s-gost-kursplanung-kursansicht class="min-w-fit"
 				:zeige-schienenbezeichnungen :set-zeige-schienenbezeichnungen
-				:halbjahr :faecher-manager :hat-ergebnis :ergebnis-hochschreiben :api-status :set-blockungstabelle-hidden
+				:halbjahr :faecher-manager :hat-ergebnis :ergebnis-hochschreiben :set-blockungstabelle-hidden
 				:get-datenmanager :get-kursauswahl :set-kursauswahl :get-ergebnismanager :map-fachwahl-statistik :map-lehrer :schueler-filter :kurssortierung
 				:regeln-update :update-kurs-schienen-zuordnung :patch-kurs :add-kurs :remove-kurse :add-kurs-lehrer
 				:patch-schiene :add-schiene :remove-schiene :remove-kurs-lehrer :ergebnis-aktivieren :existiert-schuljahresabschnitt
@@ -103,7 +103,7 @@
 							<span>Regeln zur Blockung</span>
 							<svws-ui-button type="transparent" @click="onToggle"> Schließen </svws-ui-button>
 						</h2>
-						<s-gost-kursplanung-regelansicht :get-datenmanager :faecher-manager :regeln-update :get-ergebnismanager :api-status :hat-update-kompetenz />
+						<s-gost-kursplanung-regelansicht :get-datenmanager :faecher-manager :regeln-update :get-ergebnismanager :hat-update-kompetenz />
 					</div>
 				</aside>
 			</Teleport>
@@ -139,6 +139,7 @@
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import { HashSet } from "@core/java/util/HashSet";
 	import { useAbschnittState } from "@ui/states/AbschnittState";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useReportingState } from "@ui/states/ReportingState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
@@ -147,6 +148,7 @@
 	import type { GostKursplanungProps } from "./SGostKursplanungProps";
 
 	const props = defineProps<GostKursplanungProps>();
+	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 	const abschnittState = useAbschnittState();
 	const reportingState = useReportingState();

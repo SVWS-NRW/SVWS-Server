@@ -2,6 +2,7 @@ import type { Raum } from "@core/core/data/schule/Raum";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import { RaumListeManager } from "@ui/ui/manager/raum/RaumListeManager";
 
 import { routeStundenplan } from "../RouteStundenplan";
@@ -105,7 +106,7 @@ export class RouteDataKatalogRaeume extends RouteData<RouteStateKatalogRaeume> {
 	};
 
 	setKatalogRaeumeImportJSON = async (formData: FormData) => {
-		await api.call(async (formData: FormData) => {
+		await useApiStatusState().call(async () => {
 			const jsonFile = formData.get("data");
 			if (!(jsonFile instanceof File)) {
 				return;
@@ -127,6 +128,6 @@ export class RouteDataKatalogRaeume extends RouteData<RouteStateKatalogRaeume> {
 			raumListeManager.liste.addAll(res);
 			await routeStundenplan.data.reloadVorlagen();
 			this.setPatchedState({ raumListeManager });
-		})(formData);
+		});
 	};
 }

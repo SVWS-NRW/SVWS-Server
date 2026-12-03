@@ -17,6 +17,7 @@ import type { EnmLerngruppenAuswahlEintrag } from "@ui/components/enm/EnmManager
 import { EnmManager } from "@ui/components/enm/EnmManager";
 import { EnmSpaltenManager } from "@ui/components/enm/EnmSpaltenManager";
 import { EnmSperrManager } from "@ui/components/enm/EnmSperrManager";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import { useBenutzerState } from "@ui/states/BenutzerState";
 import { useAbteilungenState } from "@ui/states/kataloge/AbteilungenState";
 import type { NotenmodulState } from "@ui/states/NotenmodulState";
@@ -112,7 +113,7 @@ export class NotenmodulStateImpl extends StateManager<NotenmodulReactiveState> i
 		if ((this._state.value.daten !== null) && !reload) {
 			return;
 		}
-		api.status.start();
+		useApiStatusState().start();
 		const patchedState = <Partial<NotenmodulReactiveState>>{ daten: null, manager: null, auswahlKlassen: [], auswahlLerngruppen: [] };
 		patchedState.auswahlAnsicht = this.auswahlAnsicht;
 		patchedState.optionsAuswahlAnsicht = this.getOptionsLehrerfunktion();
@@ -157,7 +158,7 @@ export class NotenmodulStateImpl extends StateManager<NotenmodulReactiveState> i
 			}
 		} finally {
 			this.setPatchedState(patchedState);
-			api.status.stop();
+			useApiStatusState().stop();
 		}
 	}
 

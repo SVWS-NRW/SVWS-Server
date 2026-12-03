@@ -57,12 +57,14 @@
 	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useNotificationsState } from "@ui/states/NotificationsState";
 	import { useServerState } from "@ui/states/ServerState";
 
 	import { api } from "~/router/Api";
 
 	const serverState = useServerState();
+	const apiStatus = useApiStatusState();
 	const notificationsState = useNotificationsState();
 
 	/** Reaktive Notifications aus dem State (computed für Reaktivität via StateManager) */
@@ -88,7 +90,7 @@
 
 	function errorHandler(event: ErrorEvent | PromiseRejectionEvent) {
 		event.preventDefault();
-		api.status.stop();
+		apiStatus.stop();
 		if (event instanceof ErrorEvent) {
 			void createCapturedError(event.error);
 		}
@@ -104,7 +106,7 @@
 	globalThis.addEventListener("error", errorHandler);
 
 	onErrorCaptured((reason) => {
-		api.status.stop();
+		apiStatus.stop();
 		if (reason.name === 'resetAllErrors') {
 			errors.value.clear();
 		} else {

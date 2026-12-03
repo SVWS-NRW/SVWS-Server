@@ -3,6 +3,7 @@ import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintr
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { api } from "~/router/Api";
 import { RouteData, type RouteStateInterface } from "~/router/RouteData";
@@ -38,17 +39,17 @@ export class RouteDataLehrerEinwilligungen extends RouteData<RouteStateLehrerEin
 		if (data === undefined) {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
-		api.status.start();
+		await useApiStatusState().call(async () => {
 
-		await api.server.patchLehrerEinwilligung(data, api.schema, this.auswahl.id, idEinwilligungsart);
+			await api.server.patchLehrerEinwilligung(data, api.schema, this.auswahl.id, idEinwilligungsart);
 
-		for (const einwilligung of this.einwilligungen) {
-			if (einwilligung.idEinwilligungsart === idEinwilligungsart) {
-				Object.assign(einwilligung, data);
+			for (const einwilligung of this.einwilligungen) {
+				if (einwilligung.idEinwilligungsart === idEinwilligungsart) {
+					Object.assign(einwilligung, data);
+				}
 			}
-		}
-		this.commit();
-		api.status.stop();
+			this.commit();
+		});
 		return true;
 	};
 

@@ -26,7 +26,7 @@
 						<span>{{ blockung.name }}&nbsp;</span>
 					</div>
 					<div class="-my-1 ml-auto inline-flex gap-1">
-						<template v-if="hatUpdateKompetenz && ((auswahlBlockung !== undefined) && !isPending(auswahlBlockung.id)) && (blockung === auswahlBlockung)">
+						<template v-if="hatUpdateKompetenz && (auswahlBlockung !== undefined) && (blockung === auswahlBlockung)">
 							<template v-if="allow_berechne_blockung">
 								<s-gost-kursplanung-modal-blockung-ausfuehrlich-berechnen v-if="allow_berechne_blockung" :map-core-type-data :ausfuehrliche-darstellung-kursdifferenz :set-ausfuehrliche-darstellung-kursdifferenz :get-datenmanager :add-ergebnisse v-slot="{ openModal }">
 									<svws-ui-button type="transparent" @click="openModal" title="Ausführliche Berechnung lokal im Browser und Auswahl von guten Ergebnissen" :disabled="apiStatus.pending" class="text-ui-100 mr-4">
@@ -72,16 +72,7 @@
 			</svws-ui-button>
 		</template>
 	</svws-ui-table>
-	<div v-if="(auswahlBlockung !== undefined) && isPending(auswahlBlockung.id)" class="my-3 flex gap-1 items-center mb-5 px-7 3xl:px-8" :class="{'animate-pulse': !apiStatus.hasError}">
-		<template v-if="apiStatus.pending">
-			<svws-ui-spinner spinning />
-			<span class="text-button text-ui-50">Ergebnisse werden berechnet…</span>
-		</template>
-		<template v-if="apiStatus.hasError">
-			<span class="text-ui-danger font-bold">Fehler beim Berechnen der Blockung.</span>
-		</template>
-	</div>
-	<s-gost-kursplanung-ergebnis-auswahl v-if="hatBlockung" :halbjahr :api-status :get-datenmanager :patch-ergebnis :remove-ergebnisse :goto-ergebnis :auswahl-ergebnis :hat-update-kompetenz />
+	<s-gost-kursplanung-ergebnis-auswahl v-if="hatBlockung" :halbjahr :get-datenmanager :patch-ergebnis :remove-ergebnisse :goto-ergebnis :auswahl-ergebnis :hat-update-kompetenz />
 </template>
 
 <script setup lang="ts">
@@ -97,9 +88,9 @@
 	import type { GostBlockungsergebnisManager } from '@core/core/utils/gost/GostBlockungsergebnisManager';
 	import { ArrayList } from '@core/java/util/ArrayList';
 	import type { List } from '@core/java/util/List';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useRegionSwitch } from '@ui/ui/composables/useRegionSwitch';
 
-	import type { ApiStatus } from '~/components/ApiStatus';
 
 	const props = defineProps<{
 		addBlockung: () => Promise<void>;
@@ -109,7 +100,6 @@
 		auswahlBlockung: GostBlockungListeneintrag | undefined;
 		mapBlockungen: () => Map<number, GostBlockungListeneintrag>;
 		halbjahr: GostHalbjahr;
-		apiStatus: ApiStatus;
 		// ... zusätzlich für die Ergebnisauswahl
 		getDatenmanager: () => GostBlockungsdatenManager;
 		getErgebnismanager: () => GostBlockungsergebnisManager;
@@ -126,6 +116,7 @@
 		hatUpdateKompetenz: boolean;
 		mapCoreTypeData: () => Map<string, any>;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 
@@ -143,14 +134,10 @@
 	});
 
 	async function select_blockungauswahl(blockung: GostBlockungListeneintrag | null) {
-		if ((blockung === null) || props.apiStatus.pending) {
+		if ((blockung === null) || apiStatus.pending) {
 			return;
 		}
 		await props.gotoBlockung(blockung);
-	}
-
-	function isPending(id: number): boolean {
-		return ((props.apiStatus.data !== undefined) && (props.apiStatus.data.name === "gost.kursblockung.berechnen") && (props.apiStatus.data.id === id));
 	}
 
 	async function patch_blockung(value: string, idBlockung: number) {

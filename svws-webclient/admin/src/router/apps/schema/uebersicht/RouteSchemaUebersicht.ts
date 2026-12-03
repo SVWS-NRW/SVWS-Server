@@ -1,5 +1,4 @@
 import type { SchemaUebersichtProps } from "@admin/components/schema/uebersicht/SSchemaUebersichtProps";
-import { api } from "@admin/router/Api";
 import { RouteNode } from "@admin/router/RouteNode";
 import type { RouteLocationNormalized, RouteLocationRaw } from "vue-router";
 
@@ -40,7 +39,6 @@ export class RouteSchemaUebersicht extends RouteNode<unknown, RouteSchema> {
 			schulen: () => routeSchema.data.schulen,
 			revision: routeSchema.data.revision,
 			migrationQuellinformationen: () => routeSchema.data.migrationQuellinformationen.value,
-			apiStatus: api.status,
 		};
 	}
 

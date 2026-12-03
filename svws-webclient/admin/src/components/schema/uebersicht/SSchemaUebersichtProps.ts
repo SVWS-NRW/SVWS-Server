@@ -1,4 +1,3 @@
-import type { ApiStatus } from "@admin/components/ApiStatus";
 
 import type { ApiFile } from "@core/api/BaseApi";
 import type { SchuleStammdaten } from "@core/asd/data/schule/SchuleStammdaten";
@@ -27,5 +26,4 @@ export interface SchemaUebersichtProps {
 	schuleInfo: () => SchuleInfo | undefined;
 	schulen: () => List<SchulenKatalogEintrag>;
 	migrationQuellinformationen: () => SchemaMigrationQuelle;
-	apiStatus: ApiStatus;
 }

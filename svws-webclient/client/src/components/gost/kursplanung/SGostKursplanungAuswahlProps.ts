@@ -7,7 +7,6 @@ import type { GostBlockungsdatenManager } from "@core/core/utils/gost/GostBlocku
 import type { GostBlockungsergebnisManager } from "@core/core/utils/gost/GostBlockungsergebnisManager";
 import type { List } from "@core/java/util/List";
 
-import type { ApiStatus } from "~/components/ApiStatus";
 
 export interface GostKursplanungAuswahlProps {
 	setHalbjahr: (value: GostHalbjahr) => Promise<void>;
@@ -21,7 +20,6 @@ export interface GostKursplanungAuswahlProps {
 	auswahlBlockung: GostBlockungListeneintrag | undefined;
 	mapBlockungen: () => Map<number, GostBlockungListeneintrag>;
 	addErgebnisse: (ergebnisse: List<GostBlockungsergebnis>) => Promise<void>;
-	apiStatus: ApiStatus;
 	// ... zusätzlich für die Ergebnisauswahl
 	getDatenmanager: () => GostBlockungsdatenManager;
 	getErgebnismanager: () => GostBlockungsergebnisManager;

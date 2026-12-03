@@ -6,7 +6,6 @@ import { ServerMode } from "@core/core/types/ServerMode";
 import { ConfigElement } from "@ui/utils/Config";
 
 import type { GostLaufbahnfehlerProps } from "~/components/gost/laufbahnfehler/SGostLaufbahnfehlerProps";
-import { api } from "~/router/Api";
 import { RouteDataGostLaufbahnfehler } from "~/router/apps/gost/laufbahnfehler/RouteDataGostLaufbahnfehler";
 import { type RouteGost, routeGost } from "~/router/apps/gost/RouteGost";
 import { routeError } from "~/router/error/RouteError";
@@ -103,7 +102,6 @@ export class RouteGostLaufbahnfehler extends RouteNode<RouteDataGostLaufbahnfehl
 			setFilterNurMitFachwahlen: this.data.setFilterNurMitFachwahlen,
 			filterNeuaufnahmen: () => this.data.filterNeuaufnahmen,
 			setFilterNeuaufnahmen: this.data.setFilterNeuaufnahmen,
-			apiStatus: api.status,
 			loeschenFachwahlenSelected: this.data.loeschenFachwahlenSelected,
 		};
 	}

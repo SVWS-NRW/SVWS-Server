@@ -5,7 +5,6 @@ import type { StundenplanPausenzeit } from "@core/core/data/stundenplan/Stundenp
 import type { StundenplanManager } from "@core/core/utils/stundenplan/StundenplanManager";
 import type { List } from "@core/java/util/List";
 
-import type { ApiStatus } from "~/components/ApiStatus";
 import type { RoutingStatus } from "~/router/RoutingStatus";
 
 export interface StundenplanPausenProps {
@@ -22,7 +21,6 @@ export interface StundenplanPausenProps {
 	addAufsicht: (aufsicht: Partial<StundenplanPausenaufsicht>) => Promise<void>;
 	removeAufsicht: (aufsichtID: number) => Promise<void>;
 	patchAufsicht: (aufsicht: Partial<StundenplanPausenaufsicht>, id: number) => Promise<void>;
-	apiStatus: ApiStatus;
 	gotoKatalog: (katalog: 'raeume' | 'aufsichtsbereiche' | 'pausenzeiten') => Promise<RoutingStatus>;
 }
 

@@ -19,6 +19,7 @@ import { JavaString } from "@core/java/lang/JavaString";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { Comparator } from "@core/java/util/Comparator";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { routeApp } from "../RouteApp";
 
@@ -152,7 +153,7 @@ export class RouteDataSchema {
 	 * Initialisiert die Schema-Liste
 	 */
 	public async init(schemaname: string | undefined, refreshOnly?: boolean) {
-		api.status.start();
+		useApiStatusState().start();
 		const mapSchema = new Map<string, SchemaListeEintrag>();
 		const listSchema: List<SchemaListeEintrag> = await api.privileged.getSchemaListe();
 		listSchema.sort(<Comparator<SchemaListeEintrag>>{ compare(s1: SchemaListeEintrag, s2: SchemaListeEintrag) {
@@ -172,7 +173,7 @@ export class RouteDataSchema {
 		const view = routeSchemaUebersicht;
 		const { auswahl, schuleInfo, admins } = await this.getSchemaInformation(currSchema);
 		this.setPatchedDefaultState({ mapSchema, auswahl, schuleInfo, admins, revision, schulen, view });
-		api.status.stop();
+		useApiStatusState().stop();
 	}
 
 	/**
@@ -270,34 +271,36 @@ export class RouteDataSchema {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein Backup angelegt werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
-		const result = await api.privileged.updateSchemaToCurrent(this.auswahl.name);
-		api.status.stop();
+		const schemaname = this.auswahl.name;
+		const result = await useApiStatusState().call(async () => {
+			const result = await api.privileged.updateSchemaToCurrent(schemaname);
+			return result;
+		});
 		await this.init(this.auswahl.name, true);
 		return result;
 	};
 
 	backupSchemata = async (): Promise<void> => {
-		api.status.start();
-		this.setPatchedState({ backupFiles: new Array(this.auswahlGruppe.length) });
-		const backupFiles = this.backupFiles;
-		let i = 0;
-		for (const schema of this.auswahlGruppe) {
-			const file = await api.privileged.exportSQLiteFrom(schema.name);
-			backupFiles[i] = file;
-			this.setPatchedState({ backupFiles });
-			i++;
-		}
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			this.setPatchedState({ backupFiles: new Array(this.auswahlGruppe.length) });
+			const backupFiles = this.backupFiles;
+			let i = 0;
+			for (const schema of this.auswahlGruppe) {
+				const file = await api.privileged.exportSQLiteFrom(schema.name);
+				backupFiles[i] = file;
+				this.setPatchedState({ backupFiles });
+				i++;
+			}
+		});
 	};
 
 	removeSchemata = async () => {
-		api.status.start();
-		for (const schema of this.auswahlGruppe) {
-			await api.privileged.destroySchema(schema.name);
-			this.mapSchema.delete(schema.name.toLocaleLowerCase());
-		}
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			for (const schema of this.auswahlGruppe) {
+				await api.privileged.destroySchema(schema.name);
+				this.mapSchema.delete(schema.name.toLocaleLowerCase());
+			}
+		});
 		if (this.auswahl && this.auswahlGruppe.includes(this.auswahl)) {
 			this._state.value.auswahl = undefined;
 			await this.gotoSchema(undefined);
@@ -306,21 +309,22 @@ export class RouteDataSchema {
 	};
 
 	addSchema = async (data: BenutzerKennwort, schema: string) => {
-		api.status.start();
-		const result = await api.privileged.createSchemaCurrent(data, schema);
-		api.status.stop();
+		const result = await useApiStatusState().call(async () => {
+			const result = await api.privileged.createSchemaCurrent(data, schema);
+			return result;
+		});
 		await this.init(schema, true);
 		return result;
 	};
 
 	importSchema = async (data: FormData, schema: string) => {
-		api.status.start();
+		useApiStatusState().start();
 		const result = await api.privileged.importSQLite2Schema(data, schema);
-		api.status.stop();
+		useApiStatusState().stop();
 		await this.init(schema, true);
-		api.status.start();
-		await this.setSchema(this.auswahl);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await this.setSchema(this.auswahl);
+		});
 		return result;
 	};
 
@@ -328,27 +332,29 @@ export class RouteDataSchema {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein Backup angelegt werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
-		const data = await api.privileged.exportSQLiteFrom(this.auswahl.name);
-		api.status.stop();
-		return data;
+		const schemaname = this.auswahl.name;
+		return await useApiStatusState().call(async () => {
+			const data = await api.privileged.exportSQLiteFrom(schemaname);
+			return data;
+		});
 	};
 
 	backupSchemaZip = async () => {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein Backup angelegt werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
-		const data = await api.privileged.exportZipFrom(this.auswahl.name);
-		api.status.stop();
-		return data;
+		const schemaname = this.auswahl.name;
+		return await useApiStatusState().call(async () => {
+			const data = await api.privileged.exportZipFrom(schemaname);
+			return data;
+		});
 	};
 
 	restoreSchema = async (data: FormData) => {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein Backup wiederhergestellt werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
+		useApiStatusState().start();
 		let result;
 		try {
 			result = await api.privileged.importSQLiteInto(data, this.auswahl.name);
@@ -369,11 +375,11 @@ export class RouteDataSchema {
 				result.log.add("Es soll ein Backup wiederhergestellt werden, aber es gab einen unerwarteten Fehler: " + out);
 			}
 		}
-		api.status.stop();
+		useApiStatusState().stop();
 		await this.init(this.auswahl.name, true);
-		api.status.start();
-		await this.setSchema(this.auswahl);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await this.setSchema(this.auswahl);
+		});
 		return result;
 	};
 
@@ -381,11 +387,13 @@ export class RouteDataSchema {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein Duplikat angelegt werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
-		const { data } = await api.privileged.exportSQLiteFrom(this.auswahl.name);
-		formData.append("database", data);
-		const result = await this.importSchema(formData, duplikat);
-		api.status.stop();
+		const schemaname = this.auswahl.name;
+		const result = await useApiStatusState().call(async () => {
+			const { data } = await api.privileged.exportSQLiteFrom(schemaname);
+			formData.append("database", data);
+			const result = await this.importSchema(formData, duplikat);
+			return result;
+		});
 		await this.init(duplikat, true);
 		return result;
 	};
@@ -413,7 +421,7 @@ export class RouteDataSchema {
 		if (schema === null || db === null) {
 			throw new DeveloperNotificationException("Es muss ein Schema und eine Datenbank für eine Migration angegeben werden.");
 		}
-		api.status.start();
+		useApiStatusState().start();
 		let result;
 		try {
 			switch (db) {
@@ -489,11 +497,11 @@ export class RouteDataSchema {
 				result.log.add("Beim Migrieren gab es einen unterwarteten Fehler: " + out);
 			}
 		}
-		api.status.stop();
+		useApiStatusState().stop();
 		await this.init(schema ?? undefined, true);
-		api.status.start();
-		await this.setSchema(this.auswahl);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await this.setSchema(this.auswahl);
+		});
 		return result;
 	};
 
@@ -501,9 +509,11 @@ export class RouteDataSchema {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein Schema initialisiert werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
-		const result = await api.privileged.initSchemaMitSchule(this.auswahl.name, schulnummer);
-		api.status.stop();
+		const schemaname = this.auswahl.name;
+		const result = await useApiStatusState().call(async () => {
+			const result = await api.privileged.initSchemaMitSchule(schemaname, schulnummer);
+			return result;
+		});
 		await this.init(this.auswahl.name, true);
 		return result;
 	};
@@ -512,9 +522,11 @@ export class RouteDataSchema {
 		if (this.auswahl === undefined) {
 			throw new DeveloperNotificationException("Es soll ein leeres SVWS-Schema in einem Schema erstellt werden, aber es ist kein Schema ausgewählt.");
 		}
-		api.status.start();
-		const result = await api.privileged.createSchemaCurrentInto(this.auswahl.name);
-		api.status.stop();
+		const schemaname = this.auswahl.name;
+		const result = await useApiStatusState().call(async () => {
+			const result = await api.privileged.createSchemaCurrentInto(schemaname);
+			return result;
+		});
 		await this.init(this.auswahl.name, true);
 		return result;
 	};
@@ -523,13 +535,13 @@ export class RouteDataSchema {
 		if (schema === "") {
 			throw new DeveloperNotificationException("Es soll ein Schema zur Konfiguration hinzugefügt werden, aber es ist kein Schemaname angegeben.");
 		}
-		api.status.start();
-		await api.privileged.importExistingSchema(data, schema);
-		const eintrag = this.mapSchema.get(schema);
-		if (eintrag !== undefined) {
-			eintrag.isInConfig = true;
-		}
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.privileged.importExistingSchema(data, schema);
+			const eintrag = this.mapSchema.get(schema);
+			if (eintrag !== undefined) {
+				eintrag.isInConfig = true;
+			}
+		});
 		this.commit();
 	};
 

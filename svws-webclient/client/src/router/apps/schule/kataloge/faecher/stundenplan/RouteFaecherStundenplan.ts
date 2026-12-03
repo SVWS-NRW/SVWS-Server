@@ -7,7 +7,6 @@ import { ServerMode } from "@core/core/types/ServerMode";
 import { ConfigElement } from "@ui/utils/Config";
 
 import type { FaecherStundenplanProps } from "~/components/schule/kataloge/faecher/stundenplan/FaecherStundenplanProps";
-import { api } from "~/router/Api";
 import { type RouteFaecher, routeFaecher } from "~/router/apps/schule/kataloge/faecher/RouteFaecher";
 import { RouteDataFaecherStundenplan } from "~/router/apps/schule/kataloge/faecher/stundenplan/RouteDataFaecherStundenplan";
 import { routeError } from "~/router/error/RouteError";
@@ -75,7 +74,6 @@ export class RouteFaecherStundenplan extends RouteNode<RouteDataFaecherStundenpl
 
 	public getProps(to: RouteLocationNormalized): FaecherStundenplanProps {
 		return {
-			apiStatus: api.status,
 			ignoreEmpty: this.data.ganzerStundenplan,
 			id: routeFaecher.data.manager.daten().id,
 			stundenplan: () => (this.data.mapStundenplaene.size === 0 || !this.data.hasManager) ? undefined : this.data.auswahl,

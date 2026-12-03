@@ -65,17 +65,17 @@
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { useModelProxyList } from "@ui/model/useModelProxyList";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useVermerkartenState } from "@ui/states/kataloge/VermerkartenState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import { api } from "~/router/Api";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 	import { SchuelerVermerkeModelProxy } from "./modelProxy/SchuelerVermerkeModelProxy";
 
 	const vermerke = useSchuelerAuswahlState().vermerke;
-	const apiStatus = api.status;
+	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 	const vermerkartenState = useVermerkartenState();
 

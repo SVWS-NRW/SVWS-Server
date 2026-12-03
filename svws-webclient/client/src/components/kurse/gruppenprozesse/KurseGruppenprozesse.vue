@@ -46,9 +46,6 @@
 
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 
-	import type { KurseGruppenprozesseProps } from "./KurseGruppenprozesseProps";
-
-	const props = defineProps<KurseGruppenprozesseProps>();
 	const benutzerState = useBenutzerState();
 	const serverState = useServerState();
 	const kurseAuswahlState = useKurseAuswahlState();

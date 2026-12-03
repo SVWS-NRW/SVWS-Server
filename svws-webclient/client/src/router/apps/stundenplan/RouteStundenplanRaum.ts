@@ -6,7 +6,6 @@ import { ServerMode } from "@core/core/types/ServerMode";
 import { ConfigElement } from "@ui/utils/Config";
 
 import type { StundenplanRaumProps } from "~/components/stundenplan/raum/SStundenplanRaumProps";
-import { api } from "~/router/Api";
 import { RouteNode } from "~/router/RouteNode";
 import { configStateImpl } from "~/states/ConfigStateImpl";
 
@@ -31,7 +30,6 @@ export class RouteStundenplanRaum extends RouteNode<any, RouteStundenplan> {
 
 	public getProps(to: RouteLocationNormalized): StundenplanRaumProps {
 		return {
-			apiStatus: api.status,
 			stundenplanManager: () => routeStundenplan.data.manager.daten(),
 			ganzerStundenplanRaeume: () => routeStundenplan.data.ganzerStundenplanRaum,
 			setGanzerStundenplanRaeume: routeStundenplan.data.setGanzerStundenplanRaum,

@@ -19,11 +19,11 @@ import { ListUtils } from "@core/core/utils/ListUtils";
 import { StundenplanManager } from "@core/core/utils/stundenplan/StundenplanManager";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { GostKlausurplanungState } from "@ui/states/GostKlausurplanungState";
 import { CONFIG_KEY_GOST_KLAUSURPLAN_PREFIX } from "@ui/states/GostKlausurplanungState";
 import { StateManager } from "@ui/ui/StateManager";
 
-import { ApiStatus } from "~/components/ApiStatus";
 import { api } from "~/router/Api";
 import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { configStateImpl } from "~/states/ConfigStateImpl";
@@ -53,7 +53,8 @@ const defaultState = <GostKlausurplanungReactiveState> {
 
 export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanungReactiveState> implements GostKlausurplanungState {
 
-	private readonly vorgabenSchreibsperre = new ApiStatus();
+	/** Der Name des Vorgangs beim API-Status, solange Klausurvorgaben geschrieben werden */
+	private static readonly OPERATION_VORGABEN_SCHREIBEN = "gost.klausurvorgaben.schreiben";
 
 	public constructor() {
 		super(defaultState);
@@ -86,8 +87,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			this._state.value = this._defaultState;
 			return true;
 		}
-		try {
-			api.status.start();
+		await useApiStatusState().call(async () => {
 			// Lade die Daten für die Kursplanung, die nur vom Abiturjahrgang abhängen
 			const jahrgangsdaten = await api.server.getGostAbiturjahrgang(api.schema, abiturjahr);
 			const result: Partial<GostKlausurplanungReactiveState> = {
@@ -99,9 +99,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			Object.assign(result, { manager: this._state.value.manager, kalenderdatum: this._state.value.kalenderdatum });
 			// Setze den State neu
 			this.setPatchedDefaultState(result);
-		} finally {
-			api.status.stop();
-		}
+		});
 		return abiturjahrwechsel;
 	}
 
@@ -131,7 +129,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			return false;
 		}
 
-		const apiStatusGestartet = api.status.start();
+		const apiStatusGestartet = useApiStatusState().start();
 		try {
 			if (!vorlagenGeladen) {
 				const vorlagen = await api.server.getGostKlausurenVorgabenJahrgang(api.schema, -1);
@@ -170,7 +168,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			return true;
 		} finally {
 			if (apiStatusGestartet) {
-				api.status.stop();
+				useApiStatusState().stop();
 			}
 		}
 	}
@@ -305,8 +303,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 	};
 
 	erzeugeKlausurtermin = async (quartal: number, ht: boolean): Promise<GostKlausurtermin> => {
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			const terminNeu: Partial<GostKlausurtermin> = new GostKlausurtermin();
 			terminNeu.idSchuljahresabschnitt = this.abschnittOrException.id;
 			terminNeu.abiturjahrgang = this.abiturjahr;
@@ -318,14 +315,11 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			this.manager.terminAdd(termin);
 			this.commit();
 			return termin;
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	loescheKlausurtermine = async (termine: List<GostKlausurtermin>) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const terminIds = new ArrayList<number>();
 			for (const termin of termine) {
 				terminIds.add(termin.id);
@@ -333,14 +327,11 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			await api.server.deleteGostKlausurenKlausurtermine(terminIds, api.schema);
 			this.manager.terminRemoveAll(termine);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	loescheKursklausuren = async (klausuren: List<GostKursklausur> | GostKursklausur[]) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const klausurIds = new ArrayList<number>();
 			for (const klausur of klausuren) {
 				klausurIds.add(klausur.id);
@@ -357,14 +348,11 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			this.manager.kursklausurRemoveAll(klausListe);
 			await this.reloadFehlendData();
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	erzeugeSchuelerklausuren = async (klausuren: List<Partial<GostSchuelerklausur>>) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const requestKlausuren = new ArrayList<Partial<GostSchuelerklausur>>();
 			for (const klausur of klausuren) {
 				const requestKlausur = { ...klausur };
@@ -374,14 +362,11 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			const dtos = await api.server.createGostKlausurenSchuelerklausuren(requestKlausuren, api.schema);
 			this.manager.addKlausurData(dtos);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	loescheSchuelerklausuren = async (klausuren: List<GostSchuelerklausur>) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const ids = new ArrayList<number>();
 			for (const klausur of klausuren) {
 				ids.add(klausur.id);
@@ -389,14 +374,11 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			await api.server.deleteGostKlausurenSchuelerklausuren(ids, api.schema);
 			this.manager.schuelerklausurRemoveAll(klausuren);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	patchKlausur = async (klausur: GostKursklausur | GostSchuelerklausur | GostSchuelerklausurtermin, patch: Partial<GostKursklausur | GostSchuelerklausur | GostSchuelerklausurtermin>): Promise<void> => {
-		try {
-			api.status.start();
+		await useApiStatusState().call(async () => {
 			patch.id = klausur.id;
 			if (klausur instanceof GostKursklausur) {
 				const result = await api.server.patchGostKlausurenKursklausur(patch, api.schema);
@@ -412,17 +394,14 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 				this.manager.schuelerklausurPatchAttributes(Object.assign(klausur, result));
 			}
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	patchSchuelerklausurtermine = async (klausuren: List<GostSchuelerklausurtermin>, patch: Partial<GostSchuelerklausurtermin>): Promise<void> => {
 		if (klausuren.isEmpty()) {
 			return;
 		}
-		try {
-			api.status.start();
+		await useApiStatusState().call(async () => {
 			const patches = new ArrayList<Partial<GostSchuelerklausurtermin>>();
 			for (const klausur of klausuren) {
 				patches.add({ id: klausur.id, ...patch });
@@ -433,27 +412,25 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			}
 			this.manager.setzeRaumZuSchuelerklausuren(result);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	public get vorgabenSchreibvorgangLaeuft(): boolean {
-		return this.vorgabenSchreibsperre.pending;
+		return useApiStatusState().isOperationPending(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN);
 	}
 
 	private async schreibeVorgaben(aktion: () => Promise<void>): Promise<void> {
-		if (!this.vorgabenSchreibsperre.start()) {
+		if (!useApiStatusState().startOperation(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN)) {
 			return;
 		}
-		const apiStatusGestartet = api.status.start();
+		const apiStatusGestartet = useApiStatusState().start();
 		try {
 			await aktion();
 		} finally {
 			if (apiStatusGestartet) {
-				api.status.stop();
+				useApiStatusState().stop();
 			}
-			this.vorgabenSchreibsperre.stop();
+			useApiStatusState().stopOperation(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN);
 		}
 	}
 
@@ -531,28 +508,22 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 	};
 
 	erzeugeKursklausurenAusVorgaben = async (quartal: number) => {
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			const result = await api.server.createGostKlausurenKursklausurenJahrgangHalbjahrQuartal(api.schema, this.abiturjahr, this.halbjahr.id, quartal);
 			this.manager.addKlausurData(result);
 			this.commit();
 			return result;
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	patchKlausurtermin = async (id: number, termin: Partial<GostKlausurtermin>) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const oldTtermin = this.manager.terminGetByIdOrException(id);
 			termin.id = id;
 			const raumDataChanged = await api.server.patchGostKlausurenKlausurtermin(termin, api.schema);
 			this.manager.terminPatchAttributesAndSetzeRaumZuSchuelerklausuren(raumDataChanged.terminPatched ?? Object.assign(oldTtermin, termin), raumDataChanged);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	erzeugeVorgabenAusVorlage = async (quartal: number) => {
@@ -574,48 +545,38 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 	};
 
 	createKlausurraum = async (raum: Partial<GostKlausurraum>) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const neuerRaum = await api.server.createGostKlausurenRaum(raum, api.schema);
 			this.manager.raumAdd(neuerRaum);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	loescheKlausurraum = async (id: number): Promise<boolean> => {
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			await api.server.deleteGostKlausurenRaum(api.schema, id);
 			this.manager.raumRemoveById(id);
 			this.commit();
 			return true;
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	patchKlausurraum = async (id: number, raum: Partial<GostKlausurraum>): Promise<boolean> => {
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			const oldRaum: GostKlausurraum = this.manager.raumGetByIdOrException(id);
 			raum.id = id;
 			await api.server.patchGostKlausurenRaum(raum, api.schema);
 			this.manager.raumPatchAttributes(Object.assign(oldRaum, raum));
 			this.commit();
 			return true;
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	setzeRaumZuSchuelerklausuren = async (rRaeume: List<GostKlausurraumRich>, deleteFromRaeume: boolean): Promise<void> => {
 		if (rRaeume.isEmpty()) {
 			return;
 		}
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			let patchResponseData;
 			if (deleteFromRaeume) {
 				const ids = new ArrayList<number>();
@@ -628,54 +589,42 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			}
 			this.manager.setzeRaumZuSchuelerklausuren(patchResponseData);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	ersetzeRaumzuweisungenFuerSchuelerklausurtermine = async (rRaeume: List<GostKlausurraumRich>): Promise<void> => {
 		if (rRaeume.isEmpty()) {
 			return;
 		}
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const patchResponseData = await api.server.ersetzeGostSchuelerklausurtermineZuRaum(rRaeume, api.schema);
 			this.manager.setzeRaumZuSchuelerklausuren(patchResponseData);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	blockenKursklausuren = async (blockungDaten: GostKlausurterminblockungDaten) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const blockung = await api.server.blockenGostKursklausuren(blockungDaten, api.schema);
 			this.manager.terminAddAll(blockung.termine);
 			this.manager.kursklausurMengePatchAttributes(blockung.kursklausuren);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	blockenNachschreiber = async (config: GostNachschreibterminblockungKonfiguration) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const blockungDaten = await api.server.blockenGostSchuelerklausurtermine(config, api.schema);
 			this.manager.terminAddAll(blockungDaten.termine);
 			for (const skt of blockungDaten.schuelerklausurtermine) {
 				this.manager.schuelerklausurterminPatchAttributes(skt);
 			}
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	createSchuelerklausurtermin = async (skt: Partial<GostSchuelerklausurtermin>) => {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const request = { ...skt };
 			delete request.id;
 			delete request.folgeNr;
@@ -683,9 +632,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			this.manager.setzeRaumZuSchuelerklausuren(result);
 			this.manager.schuelerklausurterminAddAll(result.schuelerklausurterminePatched);
 			this.commit();
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	public async init(): Promise<void> {

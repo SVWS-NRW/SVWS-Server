@@ -137,6 +137,7 @@
 
 	import { ENMLehrerFunktion } from "@core/core/data/enm/ENMLehrerFunktion";
 	import { githash } from "@githash";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useNotenmodulState } from "@ui/states/NotenmodulState";
 	import { useSchuleState } from "@ui/states/SchuleState";
@@ -150,6 +151,7 @@
 	import type { AppProps } from './SAppProps';
 
 	const props = defineProps<AppProps>();
+	const apiStatus = useApiStatusState();
 
 	const benutzerState = useBenutzerState();
 	const notenmodulState = useNotenmodulState();

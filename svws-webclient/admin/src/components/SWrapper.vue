@@ -31,6 +31,7 @@
 	import type { OperationResponse } from '@core/core/data/OperationResponse';
 	import { DeveloperNotificationException } from '@core/core/exceptions/DeveloperNotificationException';
 	import { UserNotificationException } from '@core/core/exceptions/UserNotificationException';
+	import { useApiStatusState } from '@ui/states/ApiStatusState';
 
 	type CapturedError = {
 		id: number;
@@ -40,6 +41,7 @@
 		log: OperationResponse | null;
 	};
 
+	const apiStatus = useApiStatusState();
 	const counter = ref(0);
 	const errors = ref<Map<number, CapturedError>>(new Map());
 
@@ -50,7 +52,7 @@
 
 	function errorHandler(event: ErrorEvent | PromiseRejectionEvent) {
 		event.preventDefault();
-		api.status.stop();
+		apiStatus.stop();
 		if (event instanceof ErrorEvent) {
 			void createCapturedError(event.error);
 		}
@@ -66,7 +68,7 @@
 	globalThis.addEventListener("error", errorHandler);
 
 	onErrorCaptured((reason) => {
-		api.status.stop();
+		apiStatus.stop();
 		if (reason.name === 'resetAllErrors') {
 			errors.value.clear();
 		} else {

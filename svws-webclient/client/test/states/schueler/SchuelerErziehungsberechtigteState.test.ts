@@ -18,12 +18,15 @@ const mocks = vi.hoisted(() => ({
 	patchErzieherStammdatenZweitePosition: vi.fn(async () => { /* erfolgreich */ }),
 	addSchuelerErzieher: vi.fn(),
 	deleteErzieherStammdaten: vi.fn(),
-	start: vi.fn(),
-	stop: vi.fn(),
+	call: vi.fn(async (func: () => Promise<unknown>) => await func()),
 }));
 
 vi.mock("~/router/Api", () => ({
-	api: { server: mocks, schema: "test", status: { start: mocks.start, stop: mocks.stop } },
+	api: { server: mocks, schema: "test" },
+}));
+
+vi.mock("@ui/states/ApiStatusState", () => ({
+	useApiStatusState: () => ({ call: mocks.call }),
 }));
 
 const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
@@ -80,14 +83,12 @@ describe("Tests für SchuelerErziehungsberechtigteState", () => {
 	test("Löschen | Entfernt die Erziehungsberechtigten, lädt neu und zeigt den API-Status an", async () => {
 		const state = await aktiverState();
 		mocks.getSchuelerErzieher.mockResolvedValueOnce(new ArrayList());
-		mocks.start.mockClear();
-		mocks.stop.mockClear();
+		mocks.call.mockClear();
 		const ids = ArrayList.of(1);
 		expect(await state.liste.deleteErzieher(ids)).toBe(true);
 		expect(mocks.deleteErzieherStammdaten).toHaveBeenCalledWith(ids, "test");
 		expect(state.liste.entries.isEmpty()).toBe(true);
-		expect(mocks.start).toHaveBeenCalledOnce();
-		expect(mocks.stop).toHaveBeenCalledOnce();
+		expect(mocks.call).toHaveBeenCalledOnce();
 	});
 
 	test("Deaktivierung | Die Liste ist danach leer", async () => {

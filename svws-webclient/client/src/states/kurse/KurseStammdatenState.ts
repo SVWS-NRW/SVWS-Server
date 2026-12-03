@@ -3,6 +3,7 @@ import type { KursLehrer } from "@core/asd/data/kurse/KursLehrer";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { List } from "@core/java/util/List";
 import { useAbschnittState } from "@ui/states/AbschnittState";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import type { GenericAuswahlHost } from "../GenericAuswahlState";
 import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
@@ -58,11 +59,11 @@ export class KurseStammdatenState extends GenericDatenStateImpl<KursDaten, KursD
 	 * @param idKurs   die ID des Kurses
 	 */
 	public async addLehrer(data: Partial<KursLehrer>, idKurs: number): Promise<void> {
-		api.status.start();
-		const result = await api.server.addKursLehrer(data, api.schema, idKurs);
-		this.datenOrException().weitereLehrer.add(result);
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const result = await api.server.addKursLehrer(data, api.schema, idKurs);
+			this.datenOrException().weitereLehrer.add(result);
+			this.commit();
+		});
 	}
 
 	/**
@@ -73,15 +74,15 @@ export class KurseStammdatenState extends GenericDatenStateImpl<KursDaten, KursD
 	 * @param idLehrer   die ID des Lehrers
 	 */
 	public async patchLehrer(data: Partial<KursLehrer>, idKurs: number, idLehrer: number): Promise<void> {
-		api.status.start();
-		await api.server.patchKursLehrer(data, api.schema, idKurs, idLehrer);
-		for (const k of this.datenOrException().weitereLehrer) {
-			if (k.idLehrer === idLehrer) {
-				Object.assign(k, data);
+		await useApiStatusState().call(async () => {
+			await api.server.patchKursLehrer(data, api.schema, idKurs, idLehrer);
+			for (const k of this.datenOrException().weitereLehrer) {
+				if (k.idLehrer === idLehrer) {
+					Object.assign(k, data);
+				}
 			}
-		}
-		this.commit();
-		api.status.stop();
+			this.commit();
+		});
 	}
 
 	/**

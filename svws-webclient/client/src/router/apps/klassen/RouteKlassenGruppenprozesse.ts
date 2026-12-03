@@ -1,12 +1,10 @@
-import type { RouteLocationNormalized, RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
+import type { RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 import { ViewType } from "@ui/ui/nav/ViewType";
 
-import type { KlassenGruppenprozesseProps } from "~/components/klassen/gruppenprozesse/KlassenGruppenprozesseProps";
-import { api } from "~/router/Api";
 import type { RouteKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { RouteNode } from "~/router/RouteNode";
 import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
@@ -21,7 +19,6 @@ export class RouteKlasseGruppenprozesse extends RouteNode<any, RouteKlassen> {
 			KlassenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
-		super.propHandler = (route) => this.getProps(route);
 		super.text = "Gruppenprozesse";
 	}
 
@@ -33,12 +30,6 @@ export class RouteKlasseGruppenprozesse extends RouteNode<any, RouteKlassen> {
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {
 		return { id: "" };
-	}
-
-	public getProps(to: RouteLocationNormalized): KlassenGruppenprozesseProps {
-		return {
-			apiStatus: api.status,
-		};
 	}
 
 }

@@ -5,6 +5,7 @@ import type { GostSchuelerWiederholung } from "@core/core/data/gost/GostSchueler
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { routeSchuelerSprachen } from "../../schueler/sprachen/RouteSchuelerSprachen";
 import { api } from "~/router/Api";
@@ -124,17 +125,17 @@ export class RouteDataGostLaufbahnfehler extends RouteData<RouteStateDataGostLau
 		await RouteManager.doRoute(routeSchuelerSprachen.getRoute({ id: idSchueler }));
 
 	importLaufbahnplanung = async (data: FormData): Promise<void> => {
-		api.status.start();
-		await api.server.importGostSchuelerLaufbahnplanungen(data, api.schema);
-		await this.setAbiturjahr(this.abiturjahr);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.importGostSchuelerLaufbahnplanungen(data, api.schema);
+			await this.setAbiturjahr(this.abiturjahr);
+		});
 	};
 
 	exportLaufbahnplanung = async (schueler: List<number>): Promise<ApiFile> => {
-		api.status.start();
-		const res = await api.server.exportGostSchuelerLaufbahnplanungen(schueler, api.schema);
-		api.status.stop();
-		return res;
+		return await useApiStatusState().call(async () => {
+			const res = await api.server.exportGostSchuelerLaufbahnplanungen(schueler, api.schema);
+			return res;
+		});
 	};
 
 	resetFachwahlenAlle = async (ergebnisse: Iterable<GostBelegpruefungsErgebnisse>) => {

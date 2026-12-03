@@ -1,5 +1,6 @@
 import type { SchuelerLernplattform } from "@core/core/data/schueler/SchuelerLernplattform";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GenericDetailListStateImpl } from "../GenericDetailListStateImpl";
 import { api } from "~/router/Api";
@@ -36,10 +37,10 @@ export class SchuelerLernplattformenListState extends GenericDetailListStateImpl
 	 */
 	public async patch(data: Partial<SchuelerLernplattform>, idLernplattform: number): Promise<boolean> {
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		await api.server.patchSchuelerLernplattform(data, api.schema, idSchueler, idLernplattform);
-		this.applyPatch(idLernplattform, data);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.patchSchuelerLernplattform(data, api.schema, idSchueler, idLernplattform);
+			this.applyPatch(idLernplattform, data);
+		});
 		return true;
 	}
 

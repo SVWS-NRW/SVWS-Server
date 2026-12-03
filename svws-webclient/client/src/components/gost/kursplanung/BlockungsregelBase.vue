@@ -60,9 +60,9 @@
 	import type { GostBlockungsergebnisManager } from "@core/core/utils/gost/GostBlockungsergebnisManager";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import type { DataTableColumn } from "@ui/types";
 
-	import type { ApiStatus } from "~/components/ApiStatus";
 
 	const props = defineProps<{
 		getErgebnismanager: () => GostBlockungsergebnisManager;
@@ -74,9 +74,9 @@
 		regelEntfernen: (regel: GostBlockungRegel) => Promise<void>;
 		regelSpeichern: () => Promise<void>;
 		regelHinzufuegen: () => void;
-		apiStatus: ApiStatus;
 		nurRegelverletzungen: boolean;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const emit = defineEmits<{
 		(e: 'update:modelValue', v: GostBlockungRegel | undefined): void;
@@ -103,7 +103,7 @@
 	});
 
 	function abbrechen() {
-		if (props.apiStatus.pending) {
+		if (apiStatus.pending) {
 			return;
 		}
 		emit('update:modelValue', undefined);

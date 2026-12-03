@@ -168,6 +168,7 @@
 	import { DTOUtils } from "@core/core/utils/DTOUtils";
 	import { SetUtils } from "@core/core/utils/SetUtils";
 	import type { List } from "@core/java/util/List";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import type { DataTableColumn } from "@ui/types";
 
@@ -176,6 +177,7 @@
 	type DndData = { id: number | undefined, fachID: number, kursart: number };
 
 	const props = defineProps<GostKursplanungUmwahlansichtProps>();
+	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 
 	const schuljahr = computed<number>(() => props.getDatenmanager().faecherManager().getSchuljahr());
@@ -244,7 +246,7 @@
 	});
 
 	const is_draggable = (idKurs: number) => computed<boolean>(() => {
-		if (props.apiStatus.pending || !hatUpdateKompetenz.value) {
+		if (apiStatus.pending || !hatUpdateKompetenz.value) {
 			return false;
 		}
 		return props.getErgebnismanager().getOfSchuelerOfKursIstZugeordnet(idSchueler.value, idKurs) && !props.getDatenmanager().schuelerGetIstFixiertInKurs(idSchueler.value, idKurs);

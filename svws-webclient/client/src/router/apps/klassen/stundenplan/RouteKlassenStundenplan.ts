@@ -7,7 +7,6 @@ import { ServerMode } from "@core/core/types/ServerMode";
 import { ConfigElement } from "@ui/utils/Config";
 
 import type { KlassenStundenplanProps } from "~/components/klassen/stundenplan/KlassenStundenplanProps";
-import { api } from "~/router/Api";
 import { type RouteKlassen, routeKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { RouteDataKlassenStundenplan } from "~/router/apps/klassen/stundenplan/RouteDataKlassenStundenplan";
 import { routeError } from "~/router/error/RouteError";
@@ -74,7 +73,6 @@ export class RouteKlassenStundenplan extends RouteNode<RouteDataKlassenStundenpl
 
 	public getProps(to: RouteLocationNormalized): KlassenStundenplanProps {
 		return {
-			apiStatus: api.status,
 			ignoreEmpty: this.data.ganzerStundenplan,
 			stundenplan: () => (this.data.mapStundenplaene.size === 0) ? undefined : this.data.auswahl,
 			mapStundenplaene: this.data.mapStundenplaene,

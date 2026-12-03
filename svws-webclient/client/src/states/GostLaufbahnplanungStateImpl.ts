@@ -28,6 +28,7 @@ import { ArrayList } from "@core/java/util/ArrayList";
 import { HashMap } from "@core/java/util/HashMap";
 import type { JavaMap } from "@core/java/util/JavaMap";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { GostBelegpruefungsModus, GostLaufbahnplanungState } from "@ui/states/GostLaufbahnplanungState";
 import { StateManager } from "@ui/ui/StateManager";
 
@@ -187,7 +188,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 
 
 	public async importLaufbahnplanung(data: FormData): Promise<void> {
-		await api.call(async (data: FormData) => {
+		await useApiStatusState().call(async () => {
 			if (this.mode !== 'schueler') {
 				throw new DeveloperNotificationException("Der Import von Schüler-Laufbahnplanungen steht nur in der Schüleransicht zur Verfügung.");
 			}
@@ -210,7 +211,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			}
 			const gostBelegpruefungErgebnis = abiturdatenManager.getBelegpruefungErgebnis();
 			this.setPatchedState({ abiturdaten, gklWahlen, abiturdatenManager, gostBelegpruefungErgebnis });
-		})(data);
+		});
 	}
 
 
@@ -384,7 +385,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 
 
 	public async setAktuellePlanung(aktuellePlanung: boolean) {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if (this.mode !== 'schueler') {
 				throw new DeveloperNotificationException("Die aktuelle Planung kann nur in der Schüleransicht gewählt werden.");
 			}
@@ -392,7 +393,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 				return;
 			}
 			await this.ladeSchuelerDatenIntern(this.schueler, aktuellePlanung);
-		})();
+		});
 	}
 
 
@@ -413,26 +414,26 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 
 
 	public async erstelleWiederholung() {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if (this.mode !== 'schueler') {
 				throw new DeveloperNotificationException("Eine Wiederholung im folgenden Abiturjahrgang kann nur in der Schüleransicht angelegt werden.");
 			}
 			const schueler = this.schueler;
 			await api.server.createGostSchuelerWiederholung(api.schema, schueler.id);
 			await this.ladeSchuelerDatenIntern(schueler, false);
-		})();
+		});
 	}
 
 
 	public async entferneWiederholung() {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if (this.mode !== 'schueler') {
 				throw new DeveloperNotificationException("Eine Wiederholung im folgenden Abiturjahrgang kann nur in der Schüleransicht entfernt werden.");
 			}
 			const schueler = this.schueler;
 			const wiederholung = await api.server.deleteGostSchuelerWiederholung(api.schema, schueler.id);
 			await this.ladeNachWechsel(schueler, wiederholung);
-		})();
+		});
 	}
 
 
@@ -487,7 +488,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 	}
 
 	public async restoreLaufbahnplanung(): Promise<void> {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if (this.mode !== 'schueler') {
 				throw new DeveloperNotificationException("Das Zwischenspeichern der aktuellen Planungsdaten ist nur in der Schüleransicht möglich.");
 			}
@@ -512,11 +513,11 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			}
 			const gostBelegpruefungErgebnis = abiturdatenManager.getBelegpruefungErgebnis();
 			this.setPatchedState({ zwischenspeicher: undefined, abiturdaten, abiturdatenManager, gostBelegpruefungErgebnis });
-		})();
+		});
 	}
 
 	public async resetFachwahlen(forceDelete: boolean) {
-		await api.call(async (forceDelete: boolean) => {
+		await useApiStatusState().call(async () => {
 			if (this.mode === 'schueler') {
 				if (!(await this.pruefeWiederholungVorAenderung())) {
 					return;
@@ -541,7 +542,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 				this._state.value.abiturdaten = abiturdaten;
 				await this.setGostBelegpruefungErgebnis();
 			}
-		})(forceDelete);
+		});
 	}
 
 	private async gotoKursplanungMode(halbjahr: GostHalbjahr, idschueler: number | null): Promise<void> {
@@ -594,13 +595,13 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 	}
 
 	public async gotoKursplanung(halbjahr: GostHalbjahr): Promise<void> {
-		await api.call(async (halbjahr: GostHalbjahr): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if (this.mode === 'schueler') {
 				await this.gotoKursplanungMode(halbjahr, this.schueler.id);
 			} else if (this.mode === 'abiturjahrgang') {
 				await this.gotoKursplanungMode(halbjahr, null);
 			}
-		})(halbjahr);
+		});
 	}
 
 
@@ -651,29 +652,29 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 		if (this.mode !== 'abiturjahrgang') {
 			throw new DeveloperNotificationException("Das Hinzufügen eines Beratungslehrers ist nur in der Ansicht der Laufbahnplanung für den Abiturjahrgang möglich.");
 		}
-		api.status.start();
-		const lehrer = await api.server.addGostAbiturjahrgangBeratungslehrer(id, api.schema, this.gostJahrgangsdaten.abiturjahr);
-		this._state.value.gostJahrgangsdaten.beratungslehrer.add(lehrer);
-		this.setPatchedState({ gostJahrgangsdaten: this._state.value.gostJahrgangsdaten });
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const lehrer = await api.server.addGostAbiturjahrgangBeratungslehrer(id, api.schema, this.gostJahrgangsdaten.abiturjahr);
+			this._state.value.gostJahrgangsdaten.beratungslehrer.add(lehrer);
+			this.setPatchedState({ gostJahrgangsdaten: this._state.value.gostJahrgangsdaten });
+		});
 	}
 
 	public async removeBeratungslehrer(eintraege: GostBeratungslehrer[]) {
 		if (this.mode !== 'abiturjahrgang') {
 			throw new DeveloperNotificationException("Das Entfernen eines Beratungslehrers ist nur in der Ansicht der Laufbahnplanung für den Abiturjahrgang möglich.");
 		}
-		api.status.start();
-		for (const eintrag of eintraege) {
-			await api.server.removeGostAbiturjahrgangBeratungslehrer(eintrag.id, api.schema, this.gostJahrgangsdaten.abiturjahr);
-			for (let i = 0; i < this.gostJahrgangsdaten.beratungslehrer.size() ; i++) {
-				const b = this.gostJahrgangsdaten.beratungslehrer.get(i);
-				if (b.id === eintrag.id) {
-					this.gostJahrgangsdaten.beratungslehrer.removeElementAt(i);
+		await useApiStatusState().call(async () => {
+			for (const eintrag of eintraege) {
+				await api.server.removeGostAbiturjahrgangBeratungslehrer(eintrag.id, api.schema, this.gostJahrgangsdaten.abiturjahr);
+				for (let i = 0; i < this.gostJahrgangsdaten.beratungslehrer.size() ; i++) {
+					const b = this.gostJahrgangsdaten.beratungslehrer.get(i);
+					if (b.id === eintrag.id) {
+						this.gostJahrgangsdaten.beratungslehrer.removeElementAt(i);
+					}
 				}
 			}
-		}
-		this.setPatchedState({ gostJahrgangsdaten: this._state.value.gostJahrgangsdaten });
-		api.status.stop();
+			this.setPatchedState({ gostJahrgangsdaten: this._state.value.gostJahrgangsdaten });
+		});
 	}
 
 

@@ -40,12 +40,14 @@
 
 	import type { GostJahrgang } from "@core/core/data/gost/GostJahrgang";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 
 	import type { GostAuswahlProps } from "./SGostAuswahlProps";
 
 	const props = defineProps<GostAuswahlProps>();
+	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();

@@ -2,6 +2,7 @@ import type { SchuelerStammdaten } from "@core/asd/data/schueler/SchuelerStammda
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import type { List } from "@core/java/util/List";
 import type { MultiModelProxy, MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GruppenprozessBereich, GruppenprozessBereichSchluessel } from "../GruppenprozessBereich";
 import { api } from "~/router/Api";
@@ -83,12 +84,9 @@ export class SchuelerStammdatenBereich extends GruppenprozessBereich<SchuelerLis
 	}
 
 	protected override async doPatch(partials: List<Partial<SchuelerStammdaten>>): Promise<void> {
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			await api.server.patchSchuelerStammdatenMultiple(partials, api.schema);
-		} finally {
-			api.status.stop();
-		}
+		});
 	}
 
 }

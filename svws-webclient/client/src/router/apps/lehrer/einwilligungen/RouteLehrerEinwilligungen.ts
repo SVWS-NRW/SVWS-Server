@@ -6,7 +6,6 @@ import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 
 import type { LehrerEinwilligungenProps } from "~/components/lehrer/einwilligungen/LehrerEinwilligungenProps";
-import { api } from "~/router/Api";
 import { RouteDataLehrerEinwilligungen } from "~/router/apps/lehrer/einwilligungen/RouteDataLehrerEinwilligungen";
 import type { RouteLehrer } from "~/router/apps/lehrer/RouteLehrer";
 import { routeError } from "~/router/error/RouteError";
@@ -45,7 +44,6 @@ export class RouteLehrerEinwilligungen extends RouteNode<RouteDataLehrerEinwilli
 		return {
 			einwilligungen: () => this.data.einwilligungen,
 			patch: this.data.patch,
-			apiStatus: api.status,
 		};
 	}
 }

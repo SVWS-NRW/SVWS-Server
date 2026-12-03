@@ -7,7 +7,6 @@ import { ServerMode } from "@core/core/types/ServerMode";
 import { ConfigElement } from "@ui/utils/Config";
 
 import type { SchuelerStundenplanProps } from "~/components/schueler/stundenplan/SSchuelerStundenplanProps";
-import { api } from "~/router/Api";
 import { type RouteSchueler, routeSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { RouteDataSchuelerStundenplan } from "~/router/apps/schueler/stundenplan/RouteDataSchuelerStundenplan";
 import { routeError } from "~/router/error/RouteError";
@@ -78,7 +77,6 @@ export class RouteSchuelerStundenplan extends RouteNode<RouteDataSchuelerStunden
 
 	public getProps(to: RouteLocationNormalized): SchuelerStundenplanProps {
 		return {
-			apiStatus: api.status,
 			ignoreEmpty: this.data.ganzerStundenplan,
 			stundenplan: () => (this.data.mapStundenplaene.size === 0) ? undefined : this.data.auswahl,
 			mapStundenplaene: this.data.mapStundenplaene,

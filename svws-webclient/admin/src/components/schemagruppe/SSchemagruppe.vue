@@ -50,12 +50,14 @@
 
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 	import type { SchemagruppeProps } from "./SSchemagruppeProps";
 
 	type Action = 'delete' | 'backup';
 
 	const props = defineProps<SchemagruppeProps>();
+	const apiStatus = useApiStatusState();
 
 	const currentAction = ref<Action | undefined>(undefined);
 	const oldAction = ref<{ name: Action | undefined; open: boolean }>({

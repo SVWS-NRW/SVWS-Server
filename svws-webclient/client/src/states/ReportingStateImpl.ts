@@ -13,6 +13,7 @@ import { ReportingReportvorlage } from "@core/core/types/reporting/ReportingRepo
 import { ServerMode } from "@core/core/types/ServerMode";
 import { ReportingReportvorlageUtils } from "@core/core/utils/reporting/ReportingReportvorlageUtils";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { ElementMitAnforderung, ReportingState } from "@ui/states/ReportingState";
 import { StateManager } from "@ui/ui/StateManager";
 
@@ -48,37 +49,28 @@ export class ReportingStateImpl extends StateManager<ReportingReactiveState> imp
 		await this.speichereVorlagenEinstellungen(reportingParameter);
 		reportingParameter.ausgabeformat = ReportingAusgabeformat.PDF.getId();
 		reportingParameter.idSchuljahresabschnitt = abschnittStateImpl.auswahl.id;
-		api.status.start();
-		try {
+		await useApiStatusState().call(async () => {
 			const apiFile = await api.server.pdfReport(reportingParameter, api.schema);
 			await this.downloadApiFile(apiFile);
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	public createEMailReport = async (reportingParameter: ReportingParameter): Promise<LongIdOperationResponse> => {
 		await this.speichereVorlagenEinstellungen(reportingParameter);
 		reportingParameter.ausgabeformat = ReportingAusgabeformat.EMAIL.getId();
 		reportingParameter.idSchuljahresabschnitt = abschnittStateImpl.auswahl.id;
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			return await api.server.emailReport(reportingParameter, api.schema);
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	public createHTMLReport = async (reportingParameter: ReportingParameter): Promise<string> => {
 		await this.speichereVorlagenEinstellungen(reportingParameter);
 		reportingParameter.ausgabeformat = ReportingAusgabeformat.HTML.getId();
 		reportingParameter.idSchuljahresabschnitt = abschnittStateImpl.auswahl.id;
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			return await api.server.htmlReport(reportingParameter, api.schema);
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	public createJSONReportingParameter = async (reportingParameter: ReportingParameter): Promise<void> => {

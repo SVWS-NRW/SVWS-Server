@@ -24,6 +24,7 @@ import { ArrayList } from "@core/java/util/ArrayList";
 import { HashSet } from "@core/java/util/HashSet";
 import type { JavaSet } from "@core/java/util/JavaSet";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GostKursplanungSchuelerFilter } from "~/components/gost/kursplanung/GostKursplanungSchuelerFilter";
 import { api } from "~/router/Api";
@@ -113,31 +114,32 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.setDefaultState();
 			return true;
 		}
-		api.status.start();
-		// Lade die Daten für die Kursplanung, die nur vom Abiturjahrgang abhängen
-		const jahrgangsdaten = await api.server.getGostAbiturjahrgang(api.schema, abiturjahr);
-		const listFaecher = await api.server.getGostAbiturjahrgangFaecher(api.schema, abiturjahr);
-		const faecherManager = new GostFaecherManager(abiturjahr - 1, listFaecher);
-		// Lade die Lehrerliste
-		const listLehrer = await api.server.getLehrer(api.schema);
-		const mapLehrer: Map<number, LehrerListeEintrag> = new Map();
-		for (const l of listLehrer) {
-			mapLehrer.set(l.id, l);
-		}
-		// Lade die Fachwahlstatistik
-		const listFachwahlStatistik = await api.server.getGostAbiturjahrgangFachwahlstatistik(api.schema, abiturjahr);
-		const mapFachwahlStatistik: Map<number, GostStatistikFachwahl> = new Map();
-		for (const fw of listFachwahlStatistik) {
-			mapFachwahlStatistik.set(fw.id, fw);
-		}
-		// Lade die Wiederholungen, damit Schüler mit einem Wechsel des Abiturjahrgangs gekennzeichnet werden können. Sie gibt es zunächst
-		// nur im Servermode DEV, sonst lehnt der Server die Abfrage ab.
-		const listWiederholungen = serverStateImpl.hasDev ? await api.server.getGostSchuelerWiederholungen(api.schema) : [];
-		const mapWiederholungen = new Map<number, GostSchuelerWiederholung>();
-		for (const v of listWiederholungen) {
-			mapWiederholungen.set(v.idSchueler, v);
-		}
-		api.status.stop();
+		const { jahrgangsdaten, faecherManager, mapLehrer, mapFachwahlStatistik, mapWiederholungen } = await useApiStatusState().call(async () => {
+			// Lade die Daten für die Kursplanung, die nur vom Abiturjahrgang abhängen
+			const jahrgangsdaten = await api.server.getGostAbiturjahrgang(api.schema, abiturjahr);
+			const listFaecher = await api.server.getGostAbiturjahrgangFaecher(api.schema, abiturjahr);
+			const faecherManager = new GostFaecherManager(abiturjahr - 1, listFaecher);
+			// Lade die Lehrerliste
+			const listLehrer = await api.server.getLehrer(api.schema);
+			const mapLehrer: Map<number, LehrerListeEintrag> = new Map();
+			for (const l of listLehrer) {
+				mapLehrer.set(l.id, l);
+			}
+			// Lade die Fachwahlstatistik
+			const listFachwahlStatistik = await api.server.getGostAbiturjahrgangFachwahlstatistik(api.schema, abiturjahr);
+			const mapFachwahlStatistik: Map<number, GostStatistikFachwahl> = new Map();
+			for (const fw of listFachwahlStatistik) {
+				mapFachwahlStatistik.set(fw.id, fw);
+			}
+			// Lade die Wiederholungen, damit Schüler mit einem Wechsel des Abiturjahrgangs gekennzeichnet werden können. Sie gibt es zunächst
+			// nur im Servermode DEV, sonst lehnt der Server die Abfrage ab.
+			const listWiederholungen = serverStateImpl.hasDev ? await api.server.getGostSchuelerWiederholungen(api.schema) : [];
+			const mapWiederholungen = new Map<number, GostSchuelerWiederholung>();
+			for (const v of listWiederholungen) {
+				mapWiederholungen.set(v.idSchueler, v);
+			}
+			return { jahrgangsdaten, faecherManager, mapLehrer, mapFachwahlStatistik, mapWiederholungen };
+		});
 		// Setze den State neu
 		this.setPatchedDefaultState({
 			abiturjahr,
@@ -255,26 +257,27 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			return result;
 		}
 		// Lade die Liste der Blockungen
-		api.status.start();
-		const listBlockungen = await api.server.getGostAbiturjahrgangBlockungsliste(api.schema, this.abiturjahr, halbjahr.id);
-		const mapBlockungen: Map<number, GostBlockungListeneintrag> = new Map();
-		for (const bl of listBlockungen) {
-			mapBlockungen.set(bl.id, bl);
-		}
-		let auswahlBlockung: GostBlockungListeneintrag | undefined = undefined;
-		if (listBlockungen.size() > 0) {
+		const { mapBlockungen, auswahlBlockung, existiertSchuljahresabschnitt } = await useApiStatusState().call(async () => {
+			const listBlockungen = await api.server.getGostAbiturjahrgangBlockungsliste(api.schema, this.abiturjahr, halbjahr.id);
+			const mapBlockungen: Map<number, GostBlockungListeneintrag> = new Map();
 			for (const bl of listBlockungen) {
-				if (bl.istAktiv === true) {
-					auswahlBlockung = bl;
-					break;
-				}
+				mapBlockungen.set(bl.id, bl);
 			}
-			auswahlBlockung ??= listBlockungen.get(0);
-		}
-		const schuljahr = halbjahr.getSchuljahrFromAbiturjahr(this._state.value.abiturjahr);
-		const abschnitt = abschnittStateImpl.getBySchuljahrUndHalbjahr(schuljahr, halbjahr.halbjahr);
-		const existiertSchuljahresabschnitt = (abschnitt !== null);
-		api.status.stop();
+			let auswahlBlockung: GostBlockungListeneintrag | undefined = undefined;
+			if (listBlockungen.size() > 0) {
+				for (const bl of listBlockungen) {
+					if (bl.istAktiv === true) {
+						auswahlBlockung = bl;
+						break;
+					}
+				}
+				auswahlBlockung ??= listBlockungen.get(0);
+			}
+			const schuljahr = halbjahr.getSchuljahrFromAbiturjahr(this.abiturjahr);
+			const abschnitt = abschnittStateImpl.getBySchuljahrUndHalbjahr(schuljahr, halbjahr.halbjahr);
+			const existiertSchuljahresabschnitt = (abschnitt !== null);
+			return { mapBlockungen, auswahlBlockung, existiertSchuljahresabschnitt };
+		});
 		this.setPatchedState({
 			halbjahr,
 			halbjahrInitialisiert: true,
@@ -346,13 +349,14 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			});
 			return;
 		}
-		api.status.start();
-		const blockungsdatenGzip = await api.server.getGostBlockungGZip(api.schema, value.id);
-		const blockungsdatenBlob = await new Response(blockungsdatenGzip.data.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
-		const blockungsdaten = GostBlockungsdaten.transpilerFromJSON(await blockungsdatenBlob.text());
-		const datenmanager = new GostBlockungsdatenManager(blockungsdaten, this.faecherManager);
-		const ergebnisse = datenmanager.ergebnisGetListeSortiertNachBewertung();
-		api.status.stop();
+		const { datenmanager, ergebnisse } = await useApiStatusState().call(async () => {
+			const blockungsdatenGzip = await api.server.getGostBlockungGZip(api.schema, value.id);
+			const blockungsdatenBlob = await new Response(blockungsdatenGzip.data.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+			const blockungsdaten = GostBlockungsdaten.transpilerFromJSON(await blockungsdatenBlob.text());
+			const datenmanager = new GostBlockungsdatenManager(blockungsdaten, this.faecherManager);
+			const ergebnisse = datenmanager.ergebnisGetListeSortiertNachBewertung();
+			return { datenmanager, ergebnisse };
+		});
 		this.setPatchedState({
 			auswahlBlockung: value,
 			datenmanager,
@@ -435,10 +439,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 		if (this._state.value.datenmanager === undefined) {
 			throw new DeveloperNotificationException("Es kann kein Ergebnis ausgewählt werden, wenn zuvor keine Blockung ausgewählt wurde.");
 		}
-		api.status.start();
-		const ergebnismanager = this.datenmanager.ergebnisManagerGet(auswahlErgebnis.id);
-		const schuelerFilter = new GostKursplanungSchuelerFilter(this.datenmanager, () => this.ergebnismanager, this.faecherManager.faecher());
-		api.status.stop();
+		const { ergebnismanager, schuelerFilter } = await useApiStatusState().call(async () => {
+			const ergebnismanager = this.datenmanager.ergebnisManagerGet(auswahlErgebnis.id);
+			const schuelerFilter = new GostKursplanungSchuelerFilter(this.datenmanager, () => this.ergebnismanager, this.faecherManager.faecher());
+			return { ergebnismanager, schuelerFilter };
+		});
 		this.setPatchedState({ auswahlErgebnis, ergebnismanager, schuelerFilter });
 	};
 
@@ -473,7 +478,7 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 	}
 
 	addBlockung = async () => {
-		await api.call(async () => {
+		await useApiStatusState().call(async () => {
 			if ((this._state.value.abiturjahr === undefined) || (this._state.value.abiturjahr === -1)) {
 				return;
 			}
@@ -481,11 +486,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.mapBlockungen.set(result.id, result);
 			this.setPatchedState({ mapBlockungen: this.mapBlockungen });
 			await this.gotoBlockung(result);
-		})();
+		});
 	};
 
 	restoreBlockung = async () => {
-		await api.call(async () => {
+		await useApiStatusState().call(async () => {
 			const result = await api.server.restauriereGostBlockung(api.schema, this.jahrgangsdaten.abiturjahr, this.halbjahr.id);
 			this.mapBlockungen.set(result.id, result);
 			// Lade die Fächer des Abiturjahrgangs auch neu, da diese eventuell beim Wiederherstellen der Blockung angepasst wurden.
@@ -497,11 +502,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 				mapBlockungen: this.mapBlockungen,
 			});
 			await this.gotoBlockung(result);
-		})();
+		});
 	};
 
 	removeBlockung = async () => {
-		await api.call(async () => {
+		await useApiStatusState().call(async () => {
 			if (!this.hatBlockung) {
 				return;
 			}
@@ -509,32 +514,32 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this._state.value.mapBlockungen.delete(this.auswahlBlockung.id);
 			await this.setAuswahlBlockung(undefined);
 			await this.gotoHalbjahr(this.halbjahr);
-		})();
+		});
 	};
 
 	patchBlockung = async (data: Partial<GostBlockungsdaten>, idBlockung: number): Promise<boolean> => {
 		if (this._state.value.datenmanager === undefined) {
 			throw new DeveloperNotificationException("Es wurde noch keine Blockung geladen, so dass die Blockung nicht angepasst werden kann.");
 		}
-		api.status.start();
-		await api.server.patchGostBlockung(data, api.schema, idBlockung);
-		if (data.name !== undefined) {
-			this.datenmanager.setName(data.name);
-		}
-		if (data.istAktiv !== undefined) {
-			if (data.istAktiv === true) {
-				for (const blockung of this.mapBlockungen.values()) {
-					blockung.istAktiv = (blockung.id === idBlockung);
-				}
-			} else {
-				const blockung = this.mapBlockungen.get(idBlockung);
-				if (blockung !== undefined) {
-					blockung.istAktiv = false;
-				}
+		await useApiStatusState().call(async () => {
+			await api.server.patchGostBlockung(data, api.schema, idBlockung);
+			if (data.name !== undefined) {
+				this.datenmanager.setName(data.name);
 			}
-			this.datenmanager.daten().istAktiv = (this.datenmanager.daten().id === idBlockung);
-		}
-		api.status.stop();
+			if (data.istAktiv !== undefined) {
+				if (data.istAktiv === true) {
+					for (const blockung of this.mapBlockungen.values()) {
+						blockung.istAktiv = (blockung.id === idBlockung);
+					}
+				} else {
+					const blockung = this.mapBlockungen.get(idBlockung);
+					if (blockung !== undefined) {
+						blockung.istAktiv = false;
+					}
+				}
+				this.datenmanager.daten().istAktiv = (this.datenmanager.daten().id === idBlockung);
+			}
+		});
 		this.commit();
 		return true;
 	};
@@ -544,22 +549,22 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 		if (this._state.value.datenmanager === undefined) {
 			throw new DeveloperNotificationException("Es wurde noch keine Blockung geladen, so dass die Ergebnisliste nicht angepasst werden kann.");
 		}
-		api.status.start();
-		await api.server.patchGostBlockungsergebnis(data, api.schema, idErgebnis);
-		if (data.istAktiv === true) {
-			for (const ergebnis of this.datenmanager.ergebnisGetListeSortiertNachBewertung()) {
-				ergebnis.istAktiv = (ergebnis.id === idErgebnis);
+		await useApiStatusState().call(async () => {
+			await api.server.patchGostBlockungsergebnis(data, api.schema, idErgebnis);
+			if (data.istAktiv === true) {
+				for (const ergebnis of this.datenmanager.ergebnisGetListeSortiertNachBewertung()) {
+					ergebnis.istAktiv = (ergebnis.id === idErgebnis);
+				}
+			} else if (data.istAktiv === false) {
+				this.datenmanager.ergebnisGet(idErgebnis).istAktiv = false;
 			}
-		} else if (data.istAktiv === false) {
-			this.datenmanager.ergebnisGet(idErgebnis).istAktiv = false;
-		}
-		api.status.stop();
+		});
 		this.commit();
 		return true;
 	};
 
 	patchKurs = async (data: Partial<GostBlockungKurs>, kurs_id: number) => {
-		await api.call(async (data: Partial<GostBlockungKurs>, kurs_id: number) => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -571,11 +576,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 				this.datenmanager.kursGet(kurs_id).istKoopKurs = data.istKoopKurs;
 			}
 			this.setPatchedState({ datenmanager: this.datenmanager, ergebnismanager: this.ergebnismanager });
-		})(data, kurs_id);
+		});
 	};
 
 	addKurs = async (fach_id: number, kursart_id: number): Promise<GostBlockungKurs | undefined> => {
-		return await api.call(async (fach_id: number, kursart_id: number): Promise<GostBlockungKurs | undefined> => {
+		return await useApiStatusState().call(async (): Promise<GostBlockungKurs | undefined> => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -584,11 +589,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.setAddKursByID(kurs.id);
 			this.commit();
 			return kurs;
-		})(fach_id, kursart_id);
+		});
 	};
 
 	removeKurse = async (ids: Iterable<number>) => {
-		await api.call(async (ids: Iterable<number>) => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -614,52 +619,52 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.setRemoveKurseByID(list);
 			this.kursAuswahl.removeAll(list);
 			this.commit();
-		})(ids);
+		});
 	};
 
 	combineKurs = async (kurs1: GostBlockungKurs, kurs2: GostBlockungKurs | GostBlockungsergebnisKurs | undefined | null) => {
-		await api.call(async (kurs1: GostBlockungKurs, kurs2: GostBlockungKurs | GostBlockungsergebnisKurs | undefined | null) => {
+		await useApiStatusState().call(async () => {
 			if ((kurs2 === undefined) || (kurs2 === null)) {
 				return;
 			}
 			await api.server.combineGostBlockungKurs(api.schema, kurs1.id, kurs2.id);
 			this.ergebnismanager.setMergeKurseByID(kurs1.id, kurs2.id);
 			this.commit();
-		})(kurs1, kurs2);
+		});
 	};
 
 	splitKurs = async (kurs: GostBlockungKurs) => {
-		await api.call(async (kurs: GostBlockungKurs) => {
+		await useApiStatusState().call(async () => {
 			const { kurs1, kurs2, schueler2 } = await api.server.splitGostBlockungKurs(api.schema, kurs.id);
 			this.ergebnismanager.setSplitKurs(kurs1, kurs2, <number[]>schueler2.toArray());
 			this.commit();
-		})(kurs);
+		});
 	};
 
 	addSchieneKurs = async (kurs: GostBlockungKurs) => {
-		await api.call(async (kurs: GostBlockungKurs) => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis) || (kurs.anzahlSchienen >= this.datenmanager.schieneGetAnzahl())) {
 				return;
 			}
 			this.ergebnismanager.patchOfKursSchienenAnzahl(kurs.id, kurs.anzahlSchienen + 1);
 			const k = this.ergebnismanager.getKursE(kurs.id);
 			await this.patchKurs(k, k.id);
-		})(kurs);
+		});
 	};
 
 	removeSchieneKurs = async (kurs: GostBlockungKurs) => {
-		await api.call(async (kurs: GostBlockungKurs) => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis) || (kurs.anzahlSchienen <= 1)) {
 				return;
 			}
 			this.ergebnismanager.patchOfKursSchienenAnzahl(kurs.id, kurs.anzahlSchienen - 1);
 			const k = this.ergebnismanager.getKursE(kurs.id);
 			await this.patchKurs(k, k.id);
-		})(kurs);
+		});
 	};
 
 	addKursLehrer = async (kurs_id: number, lehrer_id: number): Promise<GostBlockungKursLehrer | undefined> => {
-		return await api.call(async (kurs_id: number, lehrer_id: number): Promise<GostBlockungKursLehrer | undefined> => {
+		return await useApiStatusState().call(async (): Promise<GostBlockungKursLehrer | undefined> => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -668,11 +673,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.patchOfKursLehrkaefteChanged();
 			this.commit();
 			return lehrer;
-		})(kurs_id, lehrer_id);
+		});
 	};
 
 	removeKursLehrer = async (kurs_id: number, lehrer_id: number): Promise<void> => {
-		await api.call(async (kurs_id: number, lehrer_id: number): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -680,11 +685,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.datenmanager.kursRemoveLehrkraft(kurs_id, lehrer_id);
 			this.ergebnismanager.patchOfKursLehrkaefteChanged();
 			this.commit();
-		})(kurs_id, lehrer_id);
+		});
 	};
 
 	patchSchiene = async (data: Partial<GostBlockungSchiene>, id: number) => {
-		await api.call(async (data: Partial<GostBlockungSchiene>, id: number) => {
+		await useApiStatusState().call(async () => {
 			await api.server.patchGostBlockungSchiene(data, api.schema, id);
 			const bezeichnung = data.bezeichnung;
 			if (bezeichnung === undefined) {
@@ -693,11 +698,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			const datenmanager = this.datenmanager;
 			datenmanager.schienePatchBezeichnung(id, bezeichnung);
 			this.setPatchedState({ datenmanager });
-		})(data, id);
+		});
 	};
 
 	addSchiene = async (): Promise<GostBlockungSchiene | undefined> => {
-		return await api.call(async (): Promise<GostBlockungSchiene | undefined> => {
+		return await useApiStatusState().call(async (): Promise<GostBlockungSchiene | undefined> => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -706,11 +711,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.setAddSchieneByID(schiene.id);
 			this.commit();
 			return schiene;
-		})();
+		});
 	};
 
 	removeSchiene = async (schiene: GostBlockungSchiene) => {
-		return await api.call(async (schiene: GostBlockungSchiene) => {
+		return await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (!this.hatErgebnis)) {
 				return;
 			}
@@ -719,11 +724,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.setRemoveSchieneByID(result.id);
 			this.commit();
 			return result;
-		})(schiene);
+		});
 	};
 
 	updateKursSchienenZuordnung = async (idKurs: number, idSchieneAlt: number, idSchieneNeu: number): Promise<boolean> => {
-		return await api.call(async (idKurs: number, idSchieneAlt: number, idSchieneNeu: number): Promise<boolean> => {
+		return await useApiStatusState().call(async (): Promise<boolean> => {
 			if ((!this.hatBlockung) || (this._state.value.auswahlErgebnis === undefined)) {
 				return false;
 			}
@@ -732,11 +737,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.kursSchienenUpdateExecute(update);
 			this.commit();
 			return true;
-		})(idKurs, idSchieneAlt, idSchieneNeu);
+		});
 	};
 
 	updateKursSchuelerZuordnungen = async (update: GostBlockungsergebnisKursSchuelerZuordnungUpdate): Promise<boolean> => {
-		return await api.call(async (update: GostBlockungsergebnisKursSchuelerZuordnungUpdate): Promise<boolean> => {
+		return await useApiStatusState().call(async (): Promise<boolean> => {
 			if (update.listEntfernen.isEmpty() && update.listHinzuzufuegen.isEmpty()) {
 				return true;
 			}
@@ -750,11 +755,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.ergebnismanager.kursSchuelerUpdateExecute(update);
 			this.commit();
 			return true;
-		})(update);
+		});
 	};
 
 	autoKursSchuelerZuordnung = async (idSchueler: number) => {
-		await api.call(async (idSchueler: number) => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (this._state.value.auswahlErgebnis === undefined)) {
 				return;
 			}
@@ -767,11 +772,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			update.regelUpdates.listHinzuzufuegen = regelUpdates;
 			this.ergebnismanager.kursSchuelerUpdateExecute(update);
 			this.commit();
-		})(idSchueler);
+		});
 	};
 
 	addErgebnisse = async (ergebnisse: List<GostBlockungsergebnis>): Promise<void> => {
-		await api.call(async (ergebnisse: List<GostBlockungsergebnis>): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if ((ergebnisse.isEmpty()) || (!this.hatBlockung)) {
 				return;
 			}
@@ -780,11 +785,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.datenmanager.ergebnisAddListe(ergebnisseMitIDs);
 			this.auswahlBlockung.anzahlErgebnisse = this.datenmanager.ergebnisGetListeSortiertNachBewertung().size();
 			this.commit();
-		})(ergebnisse);
+		});
 	};
 
 	removeErgebnisse = async (ergebnisse: Iterable<GostBlockungsergebnis>): Promise<void> => {
-		await api.call(async (ergebnisse: Iterable<GostBlockungsergebnis>): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if ((!this.hatBlockung) || (this._state.value.auswahlErgebnis === undefined)) {
 				return;
 			}
@@ -809,11 +814,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			} else {
 				this.commit();
 			}
-		})(ergebnisse);
+		});
 	};
 
 	ergebnisAbleiten = async () => {
-		await api.call(async () => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (this._state.value.auswahlErgebnis === undefined)) {
 				return;
 			}
@@ -821,11 +826,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.mapBlockungen.set(result.id, result);
 			this.setPatchedState({ mapBlockungen: this.mapBlockungen });
 			await this.gotoBlockung(result);
-		})();
+		});
 	};
 
 	ergebnisHochschreiben = async () => {
-		await api.call(async () => {
+		await useApiStatusState().call(async () => {
 			if ((!this.hatBlockung) || (this._state.value.auswahlErgebnis === undefined)) {
 				return;
 			}
@@ -833,11 +838,11 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			const halbjahr = this.halbjahr.next()?.id ?? this.halbjahr.id;
 			const result = await api.server.schreibeGostBlockungsErgebnisHoch(api.schema, this.auswahlErgebnis.id);
 			await RouteManager.doRoute(routeGostKursplanung.getRouteBlockung(abiturjahr, halbjahr, result.id));
-		})();
+		});
 	};
 
 	ergebnisAktivieren = async (): Promise<boolean> => {
-		return await api.call(async (): Promise<boolean> => {
+		return await useApiStatusState().call(async (): Promise<boolean> => {
 			if ((!this.hatBlockung) || (this._state.value.auswahlErgebnis === undefined)) {
 				return false;
 			}
@@ -849,24 +854,24 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			this.auswahlErgebnis.istAktiv = true;
 			this.commit();
 			return true;
-		})();
+		});
 	};
 
 	revertBlockung = async () => {
-		await api.call(async () => {
+		await useApiStatusState().call(async () => {
 			await api.server.revertActivateGostBlockungsergebnis(api.schema, this.jahrgangsdaten.abiturjahr, this.halbjahr.id);
 			this.jahrgangsdaten.istBlockungFestgelegt[this.halbjahr.id] = false;
 			this.setPatchedState({ jahrgangsdaten: this.jahrgangsdaten });
-		})();
+		});
 	};
 
 	ergebnisSynchronisieren = async (): Promise<void> => {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			if ((!this.hatBlockung && !this.jahrgangsdaten.istBlockungFestgelegt[this.halbjahr.id]) || (this._state.value.auswahlErgebnis === undefined)) {
 				return;
 			}
 			await api.server.syncGostBlockungsergebnis(api.schema, this.auswahlErgebnis.id);
-		})();
+		});
 	};
 
 	gotoHalbjahr = async (value: GostHalbjahr) => {
@@ -943,7 +948,7 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 	}
 
 	regelnUpdate = async (update: GostBlockungRegelUpdate) => {
-		await api.call(async (update: GostBlockungRegelUpdate) => {
+		await useApiStatusState().call(async () => {
 			if (update.listEntfernen.isEmpty() && update.listHinzuzufuegen.isEmpty()) {
 				return;
 			}
@@ -951,7 +956,7 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			update.listHinzuzufuegen = listAdd;
 			this.ergebnismanager.regelupdateExecute(update);
 			this.commit();
-		}, { name: 'gost.regelnUpdate' })(update);
+		});
 	};
 
 	setKursAuswahl = (kursauswahl: JavaSet<number>) => {

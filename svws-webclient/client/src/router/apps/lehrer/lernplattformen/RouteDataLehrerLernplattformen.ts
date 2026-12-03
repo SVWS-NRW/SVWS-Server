@@ -3,6 +3,7 @@ import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintr
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { api } from "~/router/Api";
 import { RouteData, type RouteStateInterface } from "~/router/RouteData";
@@ -39,17 +40,17 @@ export class RouteDataLehrerLernplattformen extends RouteData<RouteStateLehrerLe
 		if (data === undefined) {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
-		api.status.start();
+		await useApiStatusState().call(async () => {
 
-		await api.server.patchLehrerLernplattform(data, api.schema, this.auswahl.id, idLernplattform);
+			await api.server.patchLehrerLernplattform(data, api.schema, this.auswahl.id, idLernplattform);
 
-		for (const lernplattform of this.lehrerLernplattformen) {
-			if (lernplattform.idLernplattform === idLernplattform) {
-				Object.assign(lernplattform, data);
+			for (const lernplattform of this.lehrerLernplattformen) {
+				if (lernplattform.idLernplattform === idLernplattform) {
+					Object.assign(lernplattform, data);
+				}
 			}
-		}
-		this.commit();
-		api.status.stop();
+			this.commit();
+		});
 		return true;
 	};
 

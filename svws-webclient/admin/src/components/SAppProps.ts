@@ -1,6 +1,5 @@
 import type { TabData } from "@ui/ui/nav/TabManager";
 
-import type { ApiStatus } from "./ApiStatus";
 
 export interface AppProps {
 	username: string;
@@ -10,5 +9,4 @@ export interface AppProps {
 	app: TabData;
 	apps: TabData[];
 	appsHidden: boolean[];
-	apiStatus: ApiStatus;
 }

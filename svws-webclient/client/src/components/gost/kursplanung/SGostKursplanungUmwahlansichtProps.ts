@@ -5,7 +5,6 @@ import type { GostSchuelerWiederholung } from "@core/core/data/gost/GostSchueler
 import type { GostBlockungsdatenManager } from "@core/core/utils/gost/GostBlockungsdatenManager";
 import type { GostBlockungsergebnisManager } from "@core/core/utils/gost/GostBlockungsergebnisManager";
 
-import type { ApiStatus } from "~/components/ApiStatus";
 
 export interface GostKursplanungUmwahlansichtProps {
 	hatBlockung: boolean,
@@ -18,6 +17,5 @@ export interface GostKursplanungUmwahlansichtProps {
 	getDatenmanager: () => GostBlockungsdatenManager;
 	getErgebnismanager: () => GostBlockungsergebnisManager;
 	schueler: Schueler | undefined;
-	apiStatus: ApiStatus;
 	mapWiederholungen: () => Map<number, GostSchuelerWiederholung>;
 }

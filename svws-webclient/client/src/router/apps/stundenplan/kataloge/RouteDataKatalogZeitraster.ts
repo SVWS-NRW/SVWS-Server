@@ -6,6 +6,7 @@ import type { Wochentag } from "@core/core/types/Wochentag";
 import { StundenplanManager } from "@core/core/utils/stundenplan/StundenplanManager";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { routeStundenplan } from "../RouteStundenplan";
 import { api } from "~/router/Api";
@@ -45,58 +46,58 @@ export class RouteDataKatalogZeitraster extends RouteData<RouteStateKatalogZeitr
 	};
 
 	public async ladeListe() {
-		api.status.start();
-		const listZeitraster = await api.server.getZeitraster(api.schema);
-		const stundenplan = new Stundenplan();
-		stundenplan.zeitraster = listZeitraster;
-		stundenplan.gueltigAb = "1979-07-10";
-		stundenplan.gueltigBis = "2050-09-29";
-		const stundenplanManager = new StundenplanManager(stundenplan, new ArrayList(), new ArrayList(), null);
-		const defaults = routeStundenplan.data.settingsDefaults;
-		stundenplanManager.stundenplanKonfigSet(defaults);
-		this.setPatchedDefaultState({ stundenplanManager });
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const listZeitraster = await api.server.getZeitraster(api.schema);
+			const stundenplan = new Stundenplan();
+			stundenplan.zeitraster = listZeitraster;
+			stundenplan.gueltigAb = "1979-07-10";
+			stundenplan.gueltigBis = "2050-09-29";
+			const stundenplanManager = new StundenplanManager(stundenplan, new ArrayList(), new ArrayList(), null);
+			const defaults = routeStundenplan.data.settingsDefaults;
+			stundenplanManager.stundenplanKonfigSet(defaults);
+			this.setPatchedDefaultState({ stundenplanManager });
+		});
 	}
 
 	addZeitraster = async (zeitraster: Iterable<Partial<StundenplanZeitraster>>) => {
-		api.status.start();
-		const list = new ArrayList<Partial<StundenplanZeitraster>>();
-		for (const z of zeitraster) {
-			delete z.id;
-			list.add(z);
-		}
-		const items = await api.server.addZeitrasterEintraege(list, api.schema);
-		this.stundenplanManager.zeitrasterAddAll(items);
-		await routeStundenplan.data.reloadVorlagen();
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const list = new ArrayList<Partial<StundenplanZeitraster>>();
+			for (const z of zeitraster) {
+				delete z.id;
+				list.add(z);
+			}
+			const items = await api.server.addZeitrasterEintraege(list, api.schema);
+			this.stundenplanManager.zeitrasterAddAll(items);
+			await routeStundenplan.data.reloadVorlagen();
+			this.commit();
+		});
 	};
 
 	removeZeitraster = async (zeitraster: Iterable<StundenplanZeitraster>) => {
-		api.status.start();
-		const list = new ArrayList<number>();
-		for (const z of zeitraster) {
-			list.add(z.id);
-		}
-		const items = await api.server.deleteZeitrasterEintraege(list, api.schema);
-		this.stundenplanManager.zeitrasterRemoveAll(items);
-		this._state.value.selected = undefined;
-		await routeStundenplan.data.reloadVorlagen();
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const list = new ArrayList<number>();
+			for (const z of zeitraster) {
+				list.add(z.id);
+			}
+			const items = await api.server.deleteZeitrasterEintraege(list, api.schema);
+			this.stundenplanManager.zeitrasterRemoveAll(items);
+			this._state.value.selected = undefined;
+			await routeStundenplan.data.reloadVorlagen();
+			this.commit();
+		});
 	};
 
 	patchZeitraster = async (zeitraster: Iterable<StundenplanZeitraster>) => {
-		api.status.start();
-		const list: List<StundenplanZeitraster> = new ArrayList();
-		for (const z of zeitraster) {
-			list.add(z);
-		}
-		await api.server.patchZeitrasterEintraege(list, api.schema);
-		this.stundenplanManager.zeitrasterPatchAttributesAll(list);
-		await routeStundenplan.data.reloadVorlagen();
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const list: List<StundenplanZeitraster> = new ArrayList();
+			for (const z of zeitraster) {
+				list.add(z);
+			}
+			await api.server.patchZeitrasterEintraege(list, api.schema);
+			this.stundenplanManager.zeitrasterPatchAttributesAll(list);
+			await routeStundenplan.data.reloadVorlagen();
+			this.commit();
+		});
 	};
 }
 

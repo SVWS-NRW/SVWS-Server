@@ -17,11 +17,9 @@
 	import { DateUtils } from '@core/core/utils/DateUtils';
 	import { SelectManager } from '@ui/ui/controls/select/manager/SelectManager';
 
-	import type { ApiStatus } from '~/components/ApiStatus';
 
 	const props = defineProps<{
 		mapStundenplaene: Map<number, StundenplanListeEintrag>;
-		apiStatus: ApiStatus;
 		reportvorlage: ReportingReportvorlage;
 		idsHauptdaten: number[];
 	}>();

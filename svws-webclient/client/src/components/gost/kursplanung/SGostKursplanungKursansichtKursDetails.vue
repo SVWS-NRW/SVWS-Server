@@ -45,8 +45,8 @@
 	import type { LehrerListeEintrag } from '@core/core/data/lehrer/LehrerListeEintrag';
 	import type { GostBlockungsdatenManager } from '@core/core/utils/gost/GostBlockungsdatenManager';
 	import type { GostBlockungsergebnisManager } from '@core/core/utils/gost/GostBlockungsergebnisManager';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 
-	import type { ApiStatus } from '~/components/ApiStatus';
 
 	const props = defineProps<{
 		getDatenmanager: () => GostBlockungsdatenManager;
@@ -66,8 +66,8 @@
 		fachart: number;
 		mapLehrer: Map<number, LehrerListeEintrag>;
 		bgColor: string;
-		apiStatus: ApiStatus;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const andereKurse = computed<Map<number, GostBlockungsergebnisKurs>>(() => {
 		const result = new Map<number, GostBlockungsergebnisKurs>();
@@ -80,7 +80,7 @@
 	});
 
 	async function updateExterne(anzahl: number | null) {
-		if (props.apiStatus.pending) {
+		if (apiStatus.pending) {
 			return;
 		}
 		const curr = props.getErgebnismanager().getOfKursAnzahlSchuelerDummy(props.kurs.id);

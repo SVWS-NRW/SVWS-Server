@@ -14,12 +14,15 @@ const mocks = vi.hoisted(() => ({
 		Object.assign(new SchuelerLernplattform(), { idSchueler, idLernplattform: 2, einwilligungAbgefragt: false, einwilligungNutzung: true })
 	)),
 	patchSchuelerLernplattform: vi.fn(async () => { /* erfolgreich */ }),
-	start: vi.fn(),
-	stop: vi.fn(),
+	call: vi.fn(async (func: () => Promise<unknown>) => await func()),
 }));
 
 vi.mock("~/router/Api", () => ({
-	api: { server: mocks, schema: "test", status: { start: mocks.start, stop: mocks.stop } },
+	api: { server: mocks, schema: "test" },
+}));
+
+vi.mock("@ui/states/ApiStatusState", () => ({
+	useApiStatusState: () => ({ call: mocks.call }),
 }));
 
 const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
@@ -42,14 +45,12 @@ describe("Tests für SchuelerLernplattformenState", () => {
 		const state = new SchuelerLernplattformenState(auswahl);
 		await state.activate(42);
 		const vorher = state.liste.entries;
-		mocks.start.mockClear();
-		mocks.stop.mockClear();
+		mocks.call.mockClear();
 		expect(await state.liste.patch({ einwilligungNutzung: false }, 2)).toBe(true);
 		expect(mocks.patchSchuelerLernplattform).toHaveBeenCalledWith({ einwilligungNutzung: false }, "test", 42, 2);
 		expect(state.liste.entries.get(1).einwilligungNutzung).toBe(false);
 		expect(state.liste.entries.get(0).einwilligungNutzung).toBe(true);
-		expect(mocks.start).toHaveBeenCalledOnce();
-		expect(mocks.stop).toHaveBeenCalledOnce();
+		expect(mocks.call).toHaveBeenCalledOnce();
 		// Die Liste wird ersetzt, damit die Ansicht reagiert
 		expect(state.liste.entries).not.toBe(vorher);
 	});

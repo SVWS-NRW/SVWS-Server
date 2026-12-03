@@ -23,6 +23,7 @@ import type { Wochentag } from "@core/core/types/Wochentag";
 import { StundenplanManager } from "@core/core/utils/stundenplan/StundenplanManager";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import { StundenplanListeManager } from "@ui/ui/manager/stundenplan/StundenplanListeManager";
 import { StundenplanUnterrichtListeManager } from "@ui/ui/manager/stundenplan/StundenplanUnterrichtListeManager";
 import { ViewType } from "@ui/ui/nav/ViewType";
@@ -268,44 +269,44 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		if (!this.manager.daten().kalenderwochenzuordnungGetMengeUngueltige().isEmpty()) {
-			const ids = new ArrayList<number>();
-			for (const z of this.manager.daten().kalenderwochenzuordnungGetMengeUngueltige()) {
-				ids.add(z.id);
+		await useApiStatusState().call(async () => {
+			if (!this.manager.daten().kalenderwochenzuordnungGetMengeUngueltige().isEmpty()) {
+				const ids = new ArrayList<number>();
+				for (const z of this.manager.daten().kalenderwochenzuordnungGetMengeUngueltige()) {
+					ids.add(z.id);
+				}
+				const res = await api.server.deleteStundenplanKalenderwochenzuordnungen(ids, api.schema, this.manager.auswahl().id);
+				this.manager.daten().kalenderwochenzuordnungRemoveAll(res);
 			}
-			const res = await api.server.deleteStundenplanKalenderwochenzuordnungen(ids, api.schema, this.manager.auswahl().id);
-			this.manager.daten().kalenderwochenzuordnungRemoveAll(res);
-		}
-		api.status.stop();
+		});
 	};
 
 	patchKalenderwochenzuordnungen = async (data: List<StundenplanKalenderwochenzuordnung>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listHinzuzufuegen = new ArrayList<Partial<StundenplanKalenderwochenzuordnung>>();
-		const listPatch = new ArrayList<StundenplanKalenderwochenzuordnung>();
-		for (const e of data) {
-			if (e.id < 0) {
-				const ee = e.clone() as Partial<StundenplanKalenderwochenzuordnung>;
-				delete ee.id;
-				listHinzuzufuegen.add(ee);
-			} else {
-				listPatch.add(e);
+		await useApiStatusState().call(async () => {
+			const listHinzuzufuegen = new ArrayList<Partial<StundenplanKalenderwochenzuordnung>>();
+			const listPatch = new ArrayList<StundenplanKalenderwochenzuordnung>();
+			for (const e of data) {
+				if (e.id < 0) {
+					const ee = e.clone() as Partial<StundenplanKalenderwochenzuordnung>;
+					delete ee.id;
+					listHinzuzufuegen.add(ee);
+				} else {
+					listPatch.add(e);
+				}
 			}
-		}
-		if (!listPatch.isEmpty()) {
-			await api.server.patchStundenplanKalenderwochenzuordnungen(listPatch, api.schema, this.manager.auswahl().id);
-			this.manager.daten().kalenderwochenzuordnungPatchAll(listPatch);
-		}
-		if (!listHinzuzufuegen.isEmpty()) {
-			const resHinzufuegen = await api.server.addStundenplanKalenderwochenzuordnungen(listHinzuzufuegen, api.schema, this.manager.auswahl().id);
-			this.manager.daten().kalenderwochenzuordnungAddAll(resHinzufuegen);
-		}
-		this.commit();
-		api.status.stop();
+			if (!listPatch.isEmpty()) {
+				await api.server.patchStundenplanKalenderwochenzuordnungen(listPatch, api.schema, this.manager.auswahl().id);
+				this.manager.daten().kalenderwochenzuordnungPatchAll(listPatch);
+			}
+			if (!listHinzuzufuegen.isEmpty()) {
+				const resHinzufuegen = await api.server.addStundenplanKalenderwochenzuordnungen(listHinzuzufuegen, api.schema, this.manager.auswahl().id);
+				this.manager.daten().kalenderwochenzuordnungAddAll(resHinzufuegen);
+			}
+			this.commit();
+		});
 	};
 
 	addRaum = async (raum: Partial<StundenplanRaum>) => {
@@ -315,12 +316,12 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if ((raum.kuerzel === undefined) || this.manager.daten().raumExistsByKuerzel(raum.kuerzel)) {
 			throw new UserNotificationException('Ein Raum mit diesem Kürzel existiert bereits');
 		}
-		api.status.start();
-		delete raum.id;
-		const _raum = await api.server.addStundenplanRaum(raum, api.schema, this.manager.auswahl().id);
-		this.manager.daten().raumAdd(_raum);
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			delete raum.id;
+			const _raum = await api.server.addStundenplanRaum(raum, api.schema, this.manager.auswahl().id);
+			this.manager.daten().raumAdd(_raum);
+			this.commit();
+		});
 	};
 
 	patchRaum = async (data: Partial<StundenplanRaum>, id: number) => {
@@ -330,33 +331,33 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if ((data.groesse !== undefined) && (data.groesse < 1)) {
 			throw new UserNotificationException("Ein Raum muss mindestens eine Größe von 1 haben.");
 		}
-		api.status.start();
-		const raum = this.manager.daten().raumGetByIdOrException(id);
-		// setze das Kürzel auf das bisherige, damit kein Fehler geworfen wird.
-		data.kuerzel ??= raum.kuerzel;
-		delete data.id;
-		await api.server.patchStundenplanRaum(data, api.schema, id);
-		this.manager.daten().raumPatchAttributes(Object.assign(raum, data));
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const raum = this.manager.daten().raumGetByIdOrException(id);
+			// setze das Kürzel auf das bisherige, damit kein Fehler geworfen wird.
+			data.kuerzel ??= raum.kuerzel;
+			delete data.id;
+			await api.server.patchStundenplanRaum(data, api.schema, id);
+			this.manager.daten().raumPatchAttributes(Object.assign(raum, data));
+			this.commit();
+		});
 	};
 
 	removeRaeume = async (raeume: Iterable<StundenplanRaum>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listID = new ArrayList<number>();
-		for (const raum of raeume) {
-			listID.add(raum.id);
-		}
-		const list = await api.server.deleteStundenplanRaeume(listID, api.schema, this.manager.auswahl().id);
-		this.manager.daten().raumRemoveAll(list);
-		if (this.selected instanceof StundenplanRaum && list.contains(this.selected)) {
-			this._state.value.selected = undefined;
-		}
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const listID = new ArrayList<number>();
+			for (const raum of raeume) {
+				listID.add(raum.id);
+			}
+			const list = await api.server.deleteStundenplanRaeume(listID, api.schema, this.manager.auswahl().id);
+			this.manager.daten().raumRemoveAll(list);
+			if (this.selected instanceof StundenplanRaum && list.contains(this.selected)) {
+				this._state.value.selected = undefined;
+			}
+			this.commit();
+		});
 	};
 
 	raeumeSyncToVorlage = async (raeume: Iterable<StundenplanRaum>) => {
@@ -403,50 +404,50 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const list = new ArrayList<Partial<StundenplanPausenzeit>>();
-		for (const p of pausenzeiten) {
-			if ((p.wochentag !== undefined) && (p.beginn !== undefined) && (p.ende !== undefined)) {
-				delete p.id;
-				list.add(p);
+		await useApiStatusState().call(async () => {
+			const list = new ArrayList<Partial<StundenplanPausenzeit>>();
+			for (const p of pausenzeiten) {
+				if ((p.wochentag !== undefined) && (p.beginn !== undefined) && (p.ende !== undefined)) {
+					delete p.id;
+					list.add(p);
+				}
 			}
-		}
-		const _pausenzeiten = await api.server.addStundenplanPausenzeiten(list, api.schema, this.manager.auswahl().id);
-		this.manager.daten().pausenzeitAddAll(_pausenzeiten);
-		this.commit();
-		api.status.stop();
+			const _pausenzeiten = await api.server.addStundenplanPausenzeiten(list, api.schema, this.manager.auswahl().id);
+			this.manager.daten().pausenzeitAddAll(_pausenzeiten);
+			this.commit();
+		});
 	};
 
 	patchPausenzeit = async (pausenzeit: Partial<StundenplanPausenzeit>, id: number) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		await api.server.patchStundenplanPausenzeit(pausenzeit, api.schema, id);
-		const _pausenzeit = this.manager.daten().pausenzeitGetByIdOrException(id);
-		this.manager.daten().pausenzeitPatchAttributes(Object.assign(_pausenzeit, pausenzeit));
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.patchStundenplanPausenzeit(pausenzeit, api.schema, id);
+			const _pausenzeit = this.manager.daten().pausenzeitGetByIdOrException(id);
+			this.manager.daten().pausenzeitPatchAttributes(Object.assign(_pausenzeit, pausenzeit));
+			this.commit();
+		});
 	};
 
 	removePausenzeiten = async (pausenzeiten: Iterable<StundenplanPausenzeit>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listID = new ArrayList<number>();
-		for (const pausenzeit of pausenzeiten) {
-			listID.add(pausenzeit.id);
-		}
-		if (!listID.isEmpty()) {
-			const list = await api.server.deleteStundenplanPausenzeiten(listID, api.schema, this.manager.auswahl().id);
-			this.manager.daten().pausenzeitRemoveAll(list);
-			if (this.selected instanceof StundenplanPausenzeit && list.contains(this.selected)) {
-				this._state.value.selected = undefined;
+		await useApiStatusState().call(async () => {
+			const listID = new ArrayList<number>();
+			for (const pausenzeit of pausenzeiten) {
+				listID.add(pausenzeit.id);
 			}
-			this.commit();
-		}
-		api.status.stop();
+			if (!listID.isEmpty()) {
+				const list = await api.server.deleteStundenplanPausenzeiten(listID, api.schema, this.manager.auswahl().id);
+				this.manager.daten().pausenzeitRemoveAll(list);
+				if (this.selected instanceof StundenplanPausenzeit && list.contains(this.selected)) {
+					this._state.value.selected = undefined;
+				}
+				this.commit();
+			}
+		});
 	};
 
 	pausenzeitenSyncToVorlage = async (pausenzeiten: Iterable<StundenplanPausenzeit>) => {
@@ -480,76 +481,76 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		/** Der folgende Teil ist falsch, weil von einer einzigen Pausenzeit und einem einzigen Lehrer ausgegangen wird. Daher ist auch nur ein Element in der List zulässig. */
-		const listAdd = new ArrayList<Partial<StundenplanPausenaufsicht>>();
-		for (const aufsichtsbereich of update.listHinzuzufuegen) {
-			if ((aufsichtsbereich.idPausenaufsicht < 0) && (idPausenzeit !== undefined) && (idLehrer !== undefined)) {
-				const aufsichtNeu: Partial<StundenplanPausenaufsicht> = new StundenplanPausenaufsicht();
-				aufsichtNeu.idPausenzeit = idPausenzeit;
-				aufsichtNeu.idLehrer = idLehrer;
-				delete aufsichtNeu.id;
-				listAdd.add(aufsichtNeu);
-				// Abbrechen, damit nicht zu viele gleiche angelegt werden.
-				break;
+		await useApiStatusState().call(async () => {
+			/** Der folgende Teil ist falsch, weil von einer einzigen Pausenzeit und einem einzigen Lehrer ausgegangen wird. Daher ist auch nur ein Element in der List zulässig. */
+			const listAdd = new ArrayList<Partial<StundenplanPausenaufsicht>>();
+			for (const aufsichtsbereich of update.listHinzuzufuegen) {
+				if ((aufsichtsbereich.idPausenaufsicht < 0) && (idPausenzeit !== undefined) && (idLehrer !== undefined)) {
+					const aufsichtNeu: Partial<StundenplanPausenaufsicht> = new StundenplanPausenaufsicht();
+					aufsichtNeu.idPausenzeit = idPausenzeit;
+					aufsichtNeu.idLehrer = idLehrer;
+					delete aufsichtNeu.id;
+					listAdd.add(aufsichtNeu);
+					// Abbrechen, damit nicht zu viele gleiche angelegt werden.
+					break;
+				}
 			}
-		}
-		if (!listAdd.isEmpty()) {
-			const res = await api.server.addStundenplanPausenaufsichten(listAdd, api.schema, this.manager.auswahl().id);
-			this.manager.daten().pausenaufsichtAddAll(res);
-			if (res.size() > 0) {
-				const aufsichtErstellt = res.get(0);
-				for (const aufsichtsbereich of update.listHinzuzufuegen) {
-					if (aufsichtsbereich.idPausenaufsicht < 0) {
-						aufsichtsbereich.idPausenaufsicht = aufsichtErstellt.id;
+			if (!listAdd.isEmpty()) {
+				const res = await api.server.addStundenplanPausenaufsichten(listAdd, api.schema, this.manager.auswahl().id);
+				this.manager.daten().pausenaufsichtAddAll(res);
+				if (res.size() > 0) {
+					const aufsichtErstellt = res.get(0);
+					for (const aufsichtsbereich of update.listHinzuzufuegen) {
+						if (aufsichtsbereich.idPausenaufsicht < 0) {
+							aufsichtsbereich.idPausenaufsicht = aufsichtErstellt.id;
+						}
 					}
 				}
 			}
-		}
-		const res = await api.server.updateStundenplanPausenaufsichtenBereiche(update, api.schema, this.manager.auswahl().id);
-		this.manager.daten().pausenaufsichtbereichRemoveAll(update.listEntfernen);
-		this.manager.daten().pausenaufsichtbereichAddAll(res);
-		const listRemove = new ArrayList<number>();
-		for (const aufsicht of this.manager.daten().pausenaufsichtGetMengeAsList()) {
-			if (aufsicht.bereiche.isEmpty()) {
-				listRemove.add(aufsicht.id);
+			const res = await api.server.updateStundenplanPausenaufsichtenBereiche(update, api.schema, this.manager.auswahl().id);
+			this.manager.daten().pausenaufsichtbereichRemoveAll(update.listEntfernen);
+			this.manager.daten().pausenaufsichtbereichAddAll(res);
+			const listRemove = new ArrayList<number>();
+			for (const aufsicht of this.manager.daten().pausenaufsichtGetMengeAsList()) {
+				if (aufsicht.bereiche.isEmpty()) {
+					listRemove.add(aufsicht.id);
+				}
 			}
-		}
-		await api.server.deleteStundenplanPausenaufsichten(listRemove, api.schema, this.manager.auswahl().id);
-		this.manager.daten().pausenaufsichtRemoveAllById(listRemove);
-		this.commit();
-		api.status.stop();
+			await api.server.deleteStundenplanPausenaufsichten(listRemove, api.schema, this.manager.auswahl().id);
+			this.manager.daten().pausenaufsichtRemoveAllById(listRemove);
+			this.commit();
+		});
 	};
 
 	addAufsicht = async (data: Partial<StundenplanPausenaufsicht>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const pausenaufsicht = await api.server.addStundenplanPausenaufsicht(data, api.schema, this.manager.auswahl().id);
-		this.manager.daten().pausenaufsichtAdd(pausenaufsicht);
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const pausenaufsicht = await api.server.addStundenplanPausenaufsicht(data, api.schema, this.manager.auswahl().id);
+			this.manager.daten().pausenaufsichtAdd(pausenaufsicht);
+			this.commit();
+		});
 	};
 
 	removeAufsicht = async (aufsichtID: number) => {
-		api.status.start();
-		const pausenaufsicht = await api.server.deleteStundenplanPausenaufsicht(api.schema, aufsichtID);
-		this.manager.daten().pausenaufsichtRemoveById(pausenaufsicht.id);
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const pausenaufsicht = await api.server.deleteStundenplanPausenaufsicht(api.schema, aufsichtID);
+			this.manager.daten().pausenaufsichtRemoveById(pausenaufsicht.id);
+			this.commit();
+		});
 	};
 
 	patchAufsicht = async (aufsicht: Partial<StundenplanPausenaufsicht>, id: number) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const _aufsicht = this.manager.daten().pausenaufsichtGetByIdOrException(id);
-		await api.server.patchStundenplanPausenaufsicht(aufsicht, api.schema, this.manager.auswahl().id, id);
-		this.manager.daten().pausenaufsichtPatchAttributes(Object.assign(_aufsicht, aufsicht));
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const _aufsicht = this.manager.daten().pausenaufsichtGetByIdOrException(id);
+			await api.server.patchStundenplanPausenaufsicht(aufsicht, api.schema, this.manager.auswahl().id, id);
+			this.manager.daten().pausenaufsichtPatchAttributes(Object.assign(_aufsicht, aufsicht));
+			this.commit();
+		});
 	};
 
 	addAufsichtsbereich = async (aufsichtsbereich: Partial<StundenplanAufsichtsbereich>) => {
@@ -559,43 +560,43 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if ((aufsichtsbereich.kuerzel === undefined) || this.manager.daten().aufsichtsbereichExistsByKuerzel(aufsichtsbereich.kuerzel)) {
 			throw new UserNotificationException('Eine Aufsichtsbereich mit diesem Kürzel existiert bereits');
 		}
-		api.status.start();
-		delete aufsichtsbereich.id;
-		const _aufsichtsbereich = await api.server.addStundenplanAufsichtsbereich(aufsichtsbereich, api.schema, this.manager.auswahl().id);
-		this.manager.daten().aufsichtsbereichAdd(_aufsichtsbereich);
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			delete aufsichtsbereich.id;
+			const _aufsichtsbereich = await api.server.addStundenplanAufsichtsbereich(aufsichtsbereich, api.schema, this.manager.auswahl().id);
+			this.manager.daten().aufsichtsbereichAdd(_aufsichtsbereich);
+			this.commit();
+		});
 	};
 
 	patchAufsichtsbereich = async (aufsichtsbereich: Partial<StundenplanAufsichtsbereich>, id: number) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const _aufsichtsbereich = this.manager.daten().aufsichtsbereichGetByIdOrException(id);
-		aufsichtsbereich.kuerzel ??= _aufsichtsbereich.kuerzel;
-		await api.server.patchStundenplanAufsichtsbereich(aufsichtsbereich, api.schema, id);
-		this.manager.daten().aufsichtsbereichPatchAttributes(Object.assign(_aufsichtsbereich, aufsichtsbereich));
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const _aufsichtsbereich = this.manager.daten().aufsichtsbereichGetByIdOrException(id);
+			aufsichtsbereich.kuerzel ??= _aufsichtsbereich.kuerzel;
+			await api.server.patchStundenplanAufsichtsbereich(aufsichtsbereich, api.schema, id);
+			this.manager.daten().aufsichtsbereichPatchAttributes(Object.assign(_aufsichtsbereich, aufsichtsbereich));
+			this.commit();
+		});
 	};
 
 	removeAufsichtsbereiche = async (aufsichtsbereiche: Iterable<StundenplanAufsichtsbereich>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listID = new ArrayList<number>();
-		for (const aufsichtsbereich of aufsichtsbereiche) {
-			listID.add(aufsichtsbereich.id);
-		}
-		const list = await api.server.deleteStundenplanAufsichtsbereiche(listID, api.schema, this.manager.auswahl().id);
-		this.manager.daten().aufsichtsbereichRemoveAll(list);
-		if (this.selected instanceof StundenplanAufsichtsbereich && list.contains(this.selected)) {
-			this._state.value.selected = undefined;
-		}
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const listID = new ArrayList<number>();
+			for (const aufsichtsbereich of aufsichtsbereiche) {
+				listID.add(aufsichtsbereich.id);
+			}
+			const list = await api.server.deleteStundenplanAufsichtsbereiche(listID, api.schema, this.manager.auswahl().id);
+			this.manager.daten().aufsichtsbereichRemoveAll(list);
+			if (this.selected instanceof StundenplanAufsichtsbereich && list.contains(this.selected)) {
+				this._state.value.selected = undefined;
+			}
+			this.commit();
+		});
 	};
 
 	aufsichtsbereicheSyncToVorlage = async (aufsichtsbereiche: Iterable<StundenplanAufsichtsbereich>) => {
@@ -642,168 +643,168 @@ export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManag
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const list = new ArrayList<Partial<StundenplanZeitraster>>();
-		for (const z of zeitraster) {
-			delete z.id;
-			list.add(z);
-		}
-		const res = await api.server.addStundenplanZeitrasterEintraege(list, api.schema, this.manager.auswahl().id);
-		this.manager.daten().zeitrasterAddAll(res);
-		this.updateStundenplanUnterrichtListeManager();
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const list = new ArrayList<Partial<StundenplanZeitraster>>();
+			for (const z of zeitraster) {
+				delete z.id;
+				list.add(z);
+			}
+			const res = await api.server.addStundenplanZeitrasterEintraege(list, api.schema, this.manager.auswahl().id);
+			this.manager.daten().zeitrasterAddAll(res);
+			this.updateStundenplanUnterrichtListeManager();
+			this.commit();
+		});
 	};
 
 	patchZeitraster = async (zeitraster: Iterable<StundenplanZeitraster>) => {
-		api.status.start();
-		const list: List<StundenplanZeitraster> = new ArrayList();
-		for (const z of zeitraster) {
-			list.add(z);
-		}
-		await api.server.patchStundenplanZeitrasterEintraege(list, api.schema);
-		this.manager.daten().zeitrasterPatchAttributesAll(list);
-		this.updateStundenplanUnterrichtListeManager();
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const list: List<StundenplanZeitraster> = new ArrayList();
+			for (const z of zeitraster) {
+				list.add(z);
+			}
+			await api.server.patchStundenplanZeitrasterEintraege(list, api.schema);
+			this.manager.daten().zeitrasterPatchAttributesAll(list);
+			this.updateStundenplanUnterrichtListeManager();
+			this.commit();
+		});
 	};
 
 	removeZeitraster = async (multi: Iterable<StundenplanZeitraster>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listID = new ArrayList<number>();
-		for (const zeitraster of multi) {
-			listID.add(zeitraster.id);
-		}
-		if (!listID.isEmpty()) {
-			const list = await api.server.deleteStundenplanZeitrasterEintraege(listID, api.schema, this.manager.auswahl().id);
-			this.manager.daten().zeitrasterRemoveAll(list);
-			this.updateStundenplanUnterrichtListeManager();
-			// remove?
-			// if ((this.selected instanceof StundenplanZeitraster && list.contains(this.selected))
-			// 	|| (typeof this.selected === 'number')
-			// 	|| (this.selected instanceof Wochentag)) {
-			// 	this._state.value.selected = undefined;
-			// }
-			this._state.value.selected = undefined;
-			this.commit();
-		}
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const listID = new ArrayList<number>();
+			for (const zeitraster of multi) {
+				listID.add(zeitraster.id);
+			}
+			if (!listID.isEmpty()) {
+				const list = await api.server.deleteStundenplanZeitrasterEintraege(listID, api.schema, this.manager.auswahl().id);
+				this.manager.daten().zeitrasterRemoveAll(list);
+				this.updateStundenplanUnterrichtListeManager();
+				// remove?
+				// if ((this.selected instanceof StundenplanZeitraster && list.contains(this.selected))
+				// 	|| (typeof this.selected === 'number')
+				// 	|| (this.selected instanceof Wochentag)) {
+				// 	this._state.value.selected = undefined;
+				// }
+				this._state.value.selected = undefined;
+				this.commit();
+			}
+		});
 	};
 
 	importZeitraster = async () => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listKatalogeintraege: List<Partial<StundenplanZeitraster>> = await api.server.getZeitraster(api.schema);
-		for (const item of listKatalogeintraege) {
-			delete item.id;
-		}
-		const zeitraster = await api.server.addStundenplanZeitrasterEintraege(listKatalogeintraege, api.schema, this.manager.auswahl().id);
-		this.manager.daten().zeitrasterAddAll(zeitraster);
-		this.updateStundenplanUnterrichtListeManager();
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const listKatalogeintraege: List<Partial<StundenplanZeitraster>> = await api.server.getZeitraster(api.schema);
+			for (const item of listKatalogeintraege) {
+				delete item.id;
+			}
+			const zeitraster = await api.server.addStundenplanZeitrasterEintraege(listKatalogeintraege, api.schema, this.manager.auswahl().id);
+			this.manager.daten().zeitrasterAddAll(zeitraster);
+			this.updateStundenplanUnterrichtListeManager();
+			this.commit();
+		});
 	};
 
 	addUnterrichte = async (data: Iterable<Partial<StundenplanUnterricht>>) => {
-		api.status.start();
-		const list = new ArrayList<Partial<StundenplanUnterricht>>();
-		for (const datum of data) {
-			list.add(datum);
-		}
-		const unterrichte = await api.server.addStundenplanUnterrichte(list, api.schema);
-		this.manager.daten().unterrichtAddAll(unterrichte);
-		this.updateStundenplanUnterrichtListeManager();
-		this.commit();
-		api.status.stop();
-	};
-
-	patchUnterrichte = async (data: Iterable<StundenplanUnterricht>, zeitraster?: StundenplanZeitraster, wochentyp?: number) => {
-		api.status.start();
-		const list: List<StundenplanUnterricht> = new ArrayList();
-		if ((zeitraster !== undefined) && (wochentyp !== undefined)) {
-			loop: for (const datum of data) {
-				if (!this.manager.daten().unterrichtIstVerschiebenErlaubtNach(datum, zeitraster, wochentyp)) {
-					continue loop;
-				}
-				datum.idZeitraster = zeitraster.id;
-				datum.wochentyp = wochentyp;
-				list.add(datum);
-			}
-		} else {
+		await useApiStatusState().call(async () => {
+			const list = new ArrayList<Partial<StundenplanUnterricht>>();
 			for (const datum of data) {
 				list.add(datum);
 			}
-		}
-		await api.server.patchStundenplanUnterrichte(list, api.schema);
-		this.manager.daten().unterrichtPatchAttributesAll(list);
-		this.updateStundenplanUnterrichtListeManager();
-		this.commit();
-		api.status.stop();
+			const unterrichte = await api.server.addStundenplanUnterrichte(list, api.schema);
+			this.manager.daten().unterrichtAddAll(unterrichte);
+			this.updateStundenplanUnterrichtListeManager();
+			this.commit();
+		});
+	};
+
+	patchUnterrichte = async (data: Iterable<StundenplanUnterricht>, zeitraster?: StundenplanZeitraster, wochentyp?: number) => {
+		await useApiStatusState().call(async () => {
+			const list: List<StundenplanUnterricht> = new ArrayList();
+			if ((zeitraster !== undefined) && (wochentyp !== undefined)) {
+				loop: for (const datum of data) {
+					if (!this.manager.daten().unterrichtIstVerschiebenErlaubtNach(datum, zeitraster, wochentyp)) {
+						continue loop;
+					}
+					datum.idZeitraster = zeitraster.id;
+					datum.wochentyp = wochentyp;
+					list.add(datum);
+				}
+			} else {
+				for (const datum of data) {
+					list.add(datum);
+				}
+			}
+			await api.server.patchStundenplanUnterrichte(list, api.schema);
+			this.manager.daten().unterrichtPatchAttributesAll(list);
+			this.updateStundenplanUnterrichtListeManager();
+			this.commit();
+		});
 	};
 
 	removeUnterrichte = async (unterrichte: Iterable<StundenplanUnterricht>) => {
 		if (!this.manager.hasDaten()) {
 			throw new DeveloperNotificationException('Kein gültiger Stundenplan ausgewählt');
 		}
-		api.status.start();
-		const listID = new ArrayList<number>();
-		for (const item of unterrichte) {
-			listID.add(item.id);
-		}
-		const list = await api.server.deleteStundenplanUnterrichte(listID, api.schema, this.manager.auswahl().id);
-		this.manager.daten().unterrichtRemoveAll(list);
-		this.updateStundenplanUnterrichtListeManager();
-		if ((this.selected instanceof StundenplanUnterricht) && listID.contains(this.selected.id)) {
-			this._state.value.selected = undefined;
-		}
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const listID = new ArrayList<number>();
+			for (const item of unterrichte) {
+				listID.add(item.id);
+			}
+			const list = await api.server.deleteStundenplanUnterrichte(listID, api.schema, this.manager.auswahl().id);
+			this.manager.daten().unterrichtRemoveAll(list);
+			this.updateStundenplanUnterrichtListeManager();
+			if ((this.selected instanceof StundenplanUnterricht) && listID.contains(this.selected.id)) {
+				this._state.value.selected = undefined;
+			}
+			this.commit();
+		});
 	};
 
 	mergeUnterrichte = async (list: Iterable<List<StundenplanUnterricht>>) => {
-		api.status.start();
-		const listRemove = new ArrayList<StundenplanUnterricht>();
-		const listAdd = new ArrayList<Partial<StundenplanUnterricht>>();
-		for (const unterricht of list) {
-			if (unterricht.isEmpty()) {
-				continue;
+		await useApiStatusState().call(async () => {
+			const listRemove = new ArrayList<StundenplanUnterricht>();
+			const listAdd = new ArrayList<Partial<StundenplanUnterricht>>();
+			for (const unterricht of list) {
+				if (unterricht.isEmpty()) {
+					continue;
+				}
+				const add = <Partial<StundenplanUnterricht>>unterricht.get(0).clone();
+				delete add.id;
+				add.wochentyp = 0;
+				listAdd.add(add);
+				listRemove.addAll(unterricht);
 			}
-			const add = <Partial<StundenplanUnterricht>>unterricht.get(0).clone();
-			delete add.id;
-			add.wochentyp = 0;
-			listAdd.add(add);
-			listRemove.addAll(unterricht);
-		}
-		await this.removeUnterrichte(listRemove);
-		await this.addUnterrichte(listAdd);
-		api.status.stop();
+			await this.removeUnterrichte(listRemove);
+			await this.addUnterrichte(listAdd);
+		});
 	};
 
 	addJahrgang = async (id: number) => {
-		api.status.start();
-		const stundenplanJahrgang = new StundenplanJahrgang();
-		for (const j of this.listJahrgaenge) {
-			if (j.id === id) {
-				const jahrgang = Jahrgaenge.data().getEintragByID(j.idJahrgangStatistik ?? -1);
-				stundenplanJahrgang.kuerzel = j.kuerzel ?? jahrgang?.kuerzel ?? '';
-				stundenplanJahrgang.id = j.id;
+		await useApiStatusState().call(async () => {
+			const stundenplanJahrgang = new StundenplanJahrgang();
+			for (const j of this.listJahrgaenge) {
+				if (j.id === id) {
+					const jahrgang = Jahrgaenge.data().getEintragByID(j.idJahrgangStatistik ?? -1);
+					stundenplanJahrgang.kuerzel = j.kuerzel ?? jahrgang?.kuerzel ?? '';
+					stundenplanJahrgang.id = j.id;
+				}
 			}
-		}
-		this.manager.daten().jahrgangAdd(stundenplanJahrgang);
-		this.commit();
-		api.status.stop();
+			this.manager.daten().jahrgangAdd(stundenplanJahrgang);
+			this.commit();
+		});
 	};
 
 	removeJahrgang = async (id: number) => {
-		api.status.start();
-		this.manager.daten().jahrgangRemoveById(id);
-		this.commit();
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			this.manager.daten().jahrgangRemoveById(id);
+			this.commit();
+		});
 	};
 
 	gotoKatalog = async (katalog: 'raeume' | 'aufsichtsbereiche' | 'pausenzeiten') => {

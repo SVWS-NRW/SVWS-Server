@@ -100,9 +100,9 @@
 	import type { GostBlockungsdatenManager } from '@core/core/utils/gost/GostBlockungsdatenManager';
 	import type { GostBlockungsergebnisManager } from '@core/core/utils/gost/GostBlockungsergebnisManager';
 	import type { List } from '@core/java/util/List';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useRegionSwitch } from '@ui/ui/composables/useRegionSwitch';
 
-	import type { ApiStatus } from '~/components/ApiStatus';
 
 	const props = defineProps<{
 		getDatenmanager: () => GostBlockungsdatenManager;
@@ -111,9 +111,9 @@
 		gotoErgebnis: (value: GostBlockungsergebnis | undefined) => Promise<void>;
 		auswahlErgebnis: GostBlockungsergebnis | undefined;
 		halbjahr: GostHalbjahr;
-		apiStatus: ApiStatus;
 		hatUpdateKompetenz: boolean;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 

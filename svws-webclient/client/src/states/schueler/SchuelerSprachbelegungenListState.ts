@@ -2,6 +2,7 @@ import type { Sprachbelegung } from "@core/asd/data/schueler/Sprachbelegung";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GenericDetailListStateImpl } from "../GenericDetailListStateImpl";
 import { api } from "~/router/Api";
@@ -62,10 +63,10 @@ export class SchuelerSprachbelegungenListState extends GenericDetailListStateImp
 			return;
 		}
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		await api.server.patchSchuelerSprachbelegung(data, api.schema, idSchueler, sprache);
-		this.applyPatch(sprache, data);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.patchSchuelerSprachbelegung(data, api.schema, idSchueler, sprache);
+			this.applyPatch(sprache, data);
+		});
 	}
 
 	/**
@@ -80,11 +81,11 @@ export class SchuelerSprachbelegungenListState extends GenericDetailListStateImp
 			return null;
 		}
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		const belegung = await api.server.addSchuelerSprachbelegung(data, api.schema, idSchueler);
-		this.applyAdd(belegung);
-		api.status.stop();
-		return belegung;
+		return await useApiStatusState().call(async () => {
+			const belegung = await api.server.addSchuelerSprachbelegung(data, api.schema, idSchueler);
+			this.applyAdd(belegung);
+			return belegung;
+		});
 	}
 
 	/**
@@ -102,11 +103,11 @@ export class SchuelerSprachbelegungenListState extends GenericDetailListStateImp
 			throw new DeveloperNotificationException("Die zu löschende Sprachbelegung existiert nicht.");
 		}
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		const result = await api.server.deleteSchuelerSprachbelegung(api.schema, idSchueler, belegung.sprache);
-		this.applyRemove([belegung.sprache]);
-		api.status.stop();
-		return result;
+		return await useApiStatusState().call(async () => {
+			const result = await api.server.deleteSchuelerSprachbelegung(api.schema, idSchueler, belegung.sprache);
+			this.applyRemove([belegung.sprache]);
+			return result;
+		});
 	}
 
 }

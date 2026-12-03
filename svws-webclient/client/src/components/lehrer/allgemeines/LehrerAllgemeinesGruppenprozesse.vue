@@ -41,9 +41,6 @@
 
 	import { useLehrerAuswahlState } from "~/states/lehrer/LehrerAuswahlState";
 
-	import type { LehrerAllgemeinesGruppenprozesseProps } from "./LehrerAllgemeinesGruppenprozesseProps";
-
-	const props = defineProps<LehrerAllgemeinesGruppenprozesseProps>();
 	const benutzerState = useBenutzerState();
 	const lehrerAuswahlState = useLehrerAuswahlState();
 

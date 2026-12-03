@@ -1,4 +1,3 @@
-import { ApiStatus } from "@admin/components/ApiStatus";
 import { ApiConnection } from "@admin/router/ApiConnection";
 
 import type { ApiPrivileged } from "@core/api/ApiPrivileged";
@@ -11,12 +10,9 @@ import { version } from "@version";
  * Diese Klasse regelt den Zugriff auf die API eines SVWS-Servers bezüglich
  * dem Aufbau und Abbau einer Verbindung und den Zugriff auf API-Methoden.
  * Des Weiteren werden Hilfsmethoden zur Verfügung gestellt, um API-Zugriffe
- * zu erleichtern. Der Status der API ist über das Attribute status verfügbar.
+ * zu erleichtern. Der Status der API ist über den ApiStatusState verfügbar.
  */
 class Api {
-
-	/** Der API-Status */
-	public readonly status: ApiStatus = new ApiStatus();
 
 	/** Die aktuelle Verbindung zum SVWS-Server */
 	private readonly conn: ApiConnection = new ApiConnection();

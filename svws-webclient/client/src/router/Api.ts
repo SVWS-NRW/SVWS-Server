@@ -10,20 +10,15 @@ import type { List } from "@core/java/util/List";
 import { githash } from "@githash";
 import { version } from "@version";
 
-import type { ApiPendingData } from "~/components/ApiStatus";
-import { ApiStatus } from "~/components/ApiStatus";
 import { ApiConnection } from "~/router/ApiConnection";
 
 /**
  * Diese Klasse regelt den Zugriff auf die API eines SVWS-Servers bezüglich
  * dem Aufbau und Abbau einer Verbindung und den Zugriff auf API-Methoden.
  * Des Weiteren werden Hilfsmethoden zur Verfügung gestellt, um API-Zugriffe
- * zu erleichtern. Der Status der API ist über das Attribute status verfügbar.
+ * zu erleichtern. Der Status der API ist über den ApiStatusState verfügbar.
  */
 class Api {
-
-	/** Der API-Status */
-	public readonly status: ApiStatus = new ApiStatus();
 
 	/** Die aktuelle Verbindung zum SVWS-Server */
 	private readonly conn: ApiConnection = new ApiConnection();
@@ -171,29 +166,6 @@ class Api {
 		}
 		return mapJahrgaenge;
 	}
-
-
-	/// --- Methoden für einen Api-Zugriff, welcher den API-Status korrekt setzt
-
-
-	/**
-	 * Führt die übergebene Funktion als API-Zugriff aus, um welche der API-Status korrekt gesetzt wird.
-	 *
-	 * @param func     die auszuführende API-Funktion
-	 * @param params   die Parameter für die API-Funktion
-	 *
-	 * @returns die Rückgabe der API-Funktion
-	 */
-	public call = <T extends Array<any>, U>(func: (...params: T) => Promise<U>, data?: ApiPendingData) => {
-		return async (...params: T): Promise<Awaited<U>> => {
-			this.status.start(data);
-			try {
-				return await func(...params);
-			} finally {
-				this.status.stop();
-			}
-		};
-	};
 
 }
 

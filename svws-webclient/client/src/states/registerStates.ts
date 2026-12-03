@@ -1,4 +1,6 @@
 import { AbschnittStateKey } from "@ui/states/AbschnittState";
+import { ApiStatusStateKey } from "@ui/states/ApiStatusState";
+import { ApiStatusStateImpl } from "@ui/states/ApiStatusStateImpl";
 import { AuskunftStateKey } from "@ui/states/AuskunftState";
 import { BenutzerStateKey } from "@ui/states/BenutzerState";
 import { ConfigStateKey } from "@ui/states/ConfigState";
@@ -92,6 +94,7 @@ import { wiedervorlageStateImpl } from "./wiedervorlage/WiedervorlageStateImpl";
 
 export function registerStates(): void {
 	const registry = StateRegistry.instance;
+	registry.addGlobalState(ApiStatusStateKey, new ApiStatusStateImpl());
 	registry.addSessionState(BenutzerStateKey, benutzerStateImpl);
 	registry.addSessionState(ConfigStateKey, configStateImpl);
 	registry.addSessionState(AbschnittStateKey, abschnittStateImpl);

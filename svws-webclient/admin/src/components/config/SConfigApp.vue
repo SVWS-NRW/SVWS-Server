@@ -59,10 +59,12 @@
 
 	import { TLSCertificateInfo } from "@core/core/data/TLSCertificateInfo";
 	import { ArrayList } from "@core/java/util/ArrayList";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 	import type { ConfigAppProps } from "./SConfigAppProps";
 
 	const props = defineProps<ConfigAppProps>();
+	const apiStatus = useApiStatusState();
 
 	const alias = ref<string>("default");
 	const countryName = ref<string>("de");
@@ -113,7 +115,7 @@
 		return sans;
 	}
 
-	const disabled = computed(() => (generateDn().length === 0) || generateSans().isEmpty() || props.apiStatus.pending);
+	const disabled = computed(() => (generateDn().length === 0) || generateSans().isEmpty() || apiStatus.pending);
 
 	async function generateZertifikat() {
 		createOk.value = null;
@@ -157,7 +159,7 @@
 	}
 
 	const uploadOk = ref<boolean | null>(null);
-	const disabledUpload = computed(() => (fileCrt.value === null) || (fileKey.value === null) || props.apiStatus.pending);
+	const disabledUpload = computed(() => (fileCrt.value === null) || (fileKey.value === null) || apiStatus.pending);
 
 	async function uploadZertifikat() {
 		if ((fileKey.value === null) || (fileCrt.value === null)) {

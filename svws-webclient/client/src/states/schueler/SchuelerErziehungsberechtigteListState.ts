@@ -1,5 +1,6 @@
 import type { ErzieherStammdaten } from "@core/core/data/erzieher/ErzieherStammdaten";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GenericDetailListStateImpl } from "../GenericDetailListStateImpl";
 import { api } from "~/router/Api";
@@ -82,10 +83,10 @@ export class SchuelerErziehungsberechtigteListState extends GenericDetailListSta
 	 */
 	public async deleteErzieher(ids: List<number>): Promise<boolean> {
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		await api.server.deleteErzieherStammdaten(ids, api.schema);
-		await this.load(idSchueler);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.deleteErzieherStammdaten(ids, api.schema);
+			await this.load(idSchueler);
+		});
 		return true;
 	}
 

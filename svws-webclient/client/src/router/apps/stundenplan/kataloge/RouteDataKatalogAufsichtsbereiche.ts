@@ -4,6 +4,7 @@ import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperN
 import { UserNotificationException } from "@core/core/exceptions/UserNotificationException";
 import { StundenplanManager } from "@core/core/utils/stundenplan/StundenplanManager";
 import { ArrayList } from "@core/java/util/ArrayList";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { routeStundenplan } from "../RouteStundenplan";
 import { api } from "~/router/Api";
@@ -97,7 +98,7 @@ export class RouteDataKatalogAufsichtsbereiche extends RouteData<RouteStateKatal
 	};
 
 	setKatalogAufsichtsbereicheImportJSON = async (formData: FormData) => {
-		await api.call(async (formData: FormData) => {
+		await useApiStatusState().call(async () => {
 			const jsonFile = formData.get("data");
 			if (!(jsonFile instanceof File)) {
 				return;
@@ -119,7 +120,7 @@ export class RouteDataKatalogAufsichtsbereiche extends RouteData<RouteStateKatal
 			stundenplanManager.aufsichtsbereichAddAll(res);
 			await routeStundenplan.data.reloadVorlagen();
 			this.setPatchedState({ stundenplanManager });
-		})(formData);
+		});
 	};
 
 }

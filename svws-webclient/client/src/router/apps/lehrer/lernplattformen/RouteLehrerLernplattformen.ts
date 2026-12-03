@@ -6,7 +6,6 @@ import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 
 import type { LehrerLernplattformenProps } from "~/components/lehrer/lernplattformen/LehrerLernplattformenProps";
-import { api } from "~/router/Api";
 import { RouteDataLehrerLernplattformen } from "~/router/apps/lehrer/lernplattformen/RouteDataLehrerLernplattformen";
 import type { RouteLehrer } from "~/router/apps/lehrer/RouteLehrer";
 import { routeError } from "~/router/error/RouteError";
@@ -45,7 +44,6 @@ export class RouteLehrerLernplattformen extends RouteNode<RouteDataLehrerLernpla
 		return {
 			lehrerLernplattformen: () => this.data.lehrerLernplattformen,
 			patch: this.data.patch,
-			apiStatus: api.status,
 		};
 	}
 }

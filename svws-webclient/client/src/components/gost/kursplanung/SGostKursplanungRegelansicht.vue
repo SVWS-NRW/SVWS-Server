@@ -2,7 +2,7 @@
 	<div class="mt-6 -mx-6">
 		<svws-ui-checkbox type="toggle" v-model="nurRegelverletzungen" class="mx-6"> Nur Regelverletzungen anzeigen </svws-ui-checkbox>
 		<!-- Regeltyp 1 			 -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURSART_SPERRE_SCHIENEN_VON_BIS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURSART_SPERRE_SCHIENEN_VON_BIS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_01" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kursart', label: 'Kursart gesperrt in Schienen', span: 2}, {key: 'von', label: 'von'}, {key: 'bis', label: 'bis'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ GostKursart.fromID(r.parameter.get(0)).beschreibung }} </div>
@@ -18,7 +18,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 6 			 -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURSART_ALLEIN_IN_SCHIENEN_VON_BIS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURSART_ALLEIN_IN_SCHIENEN_VON_BIS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_06" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kursart', label: 'Kursart allein in Schienen', span: 2}, {key: 'von', label: 'von'}, {key: 'bis', label: 'bis'}, ]">
 			<template #regelRead="{regel: r}">
 				<div class="svws-ui-td" role="cell"> {{ GostKursart.fromID(r.parameter.get(0)).beschreibung }} </div>
@@ -34,7 +34,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 2  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_FIXIERE_IN_SCHIENE" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_FIXIERE_IN_SCHIENE" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_02" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kursart', label: 'Kurs fixiert'}, {key: 'in', label: 'in Schiene'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -48,7 +48,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 3  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_SPERRE_IN_SCHIENE" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_SPERRE_IN_SCHIENE" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_03" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kursart', label: 'Kurs gesperrt'}, {key: 'in', label: 'in Schiene'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -62,7 +62,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 18  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.FACH_KURSART_MAXIMALE_ANZAHL_PRO_SCHIENE" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.FACH_KURSART_MAXIMALE_ANZAHL_PRO_SCHIENE" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_18" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'fach', label: 'Fach'}, {key: 'kursart', label: 'mit Kursart'}, {key: 'in', label: 'max. Anzahl/Schiene'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getErgebnismanager().getFach(r.parameter.get(0)).bezeichnung ?? '??' }} </div>
@@ -78,7 +78,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 7  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_VERBIETEN_MIT_KURS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_VERBIETEN_MIT_KURS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_07" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kurs1', label: 'Kurs nie zusammen'}, {key: 'kurs2', label: 'mit Kurs'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -92,7 +92,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 8  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_ZUSAMMEN_MIT_KURS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_ZUSAMMEN_MIT_KURS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_08" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kurs1', label: 'Kurs immer zusammen'}, {key: 'kurs2', label: 'mit Kurs'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -106,7 +106,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 9  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_MIT_DUMMY_SUS_AUFFUELLEN" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_MIT_DUMMY_SUS_AUFFUELLEN" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_09" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kurs', label: 'Kurs auffüllen mit'}, {key: 'anzahl', label: 'externen Schülern', tooltip: 'Dummy-Daten'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -120,7 +120,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 15  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_MAXIMALE_SCHUELERANZAHL" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_MAXIMALE_SCHUELERANZAHL" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_15" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kurs', label: 'Kurs hat'}, {key: 'anzahl', label: 'maximale Schülerzahl' }, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -134,7 +134,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 4  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_FIXIEREN_IN_KURS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_FIXIEREN_IN_KURS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_04" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler fixiert'}, {key: 'in', label: 'in Kurs'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -148,7 +148,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 5  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_VERBIETEN_IN_KURS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_VERBIETEN_IN_KURS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_05" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler verboten'}, {key: 'in', label: 'in Kurs'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -162,7 +162,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 19  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_WAR_IM_KURS" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_WAR_IM_KURS" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_19" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler war'}, {key: 'in', label: 'im Kurs'}, {key: 'abiturfach', label: 'Abiturfach'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -178,7 +178,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 11  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_ZUSAMMEN_MIT_SCHUELER_IN_FACH" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_ZUSAMMEN_MIT_SCHUELER_IN_FACH" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_11" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler zusammen'}, {key: 'schueler', label: 'mit Schüler'}, {key: 'in', label: 'in Fach'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -194,7 +194,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 12  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_VERBIETEN_MIT_SCHUELER_IN_FACH" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_VERBIETEN_MIT_SCHUELER_IN_FACH" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_12" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler verbieten'}, {key: 'schueler', label: 'mit Schüler'}, {key: 'in', label: 'in Fach'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -210,7 +210,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 13  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_ZUSAMMEN_MIT_SCHUELER" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_ZUSAMMEN_MIT_SCHUELER" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_13" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler zusammen'}, {key: 'schueler', label: 'mit Schüler'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -224,7 +224,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 14  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_VERBIETEN_MIT_SCHUELER" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_VERBIETEN_MIT_SCHUELER" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_14" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler verbieten'}, {key: 'schueler', label: 'mit Schüler'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -238,7 +238,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 16  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_IGNORIEREN" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.SCHUELER_IGNORIEREN" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_16" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'schueler', label: 'Schüler ignorieren'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getSchuelerName(r.parameter.get(0)) }} </div>
@@ -250,7 +250,7 @@
 			</template>
 		</BlockungsregelBase>
 		<!-- Regeltyp 17  -->
-		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_KURSDIFFERENZ_BEI_DER_VISUALISIERUNG_IGNORIEREN" :get-datenmanager :get-ergebnismanager :api-status :nur-regelverletzungen
+		<BlockungsregelBase v-model="regel" :regel-typ="GostKursblockungRegelTyp.KURS_KURSDIFFERENZ_BEI_DER_VISUALISIERUNG_IGNORIEREN" :get-datenmanager :get-ergebnismanager :nur-regelverletzungen
 			:regel-hinzufuegen="regelHinzufuegen_17" :regel-speichern :regel-entfernen :disabled :columns="[ {key: 'kurs', label: 'Kursdifferenz ignorieren'}, ]">
 			<template #regelRead="{ regel: r }">
 				<div class="svws-ui-td" role="cell"> {{ getKursbezeichnung(r.parameter.get(0)) }} </div>
@@ -287,16 +287,16 @@
 	import { SetUtils } from '@core/core/utils/SetUtils';
 	import { ArrayList } from '@core/java/util/ArrayList';
 	import type { List } from '@core/java/util/List';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 
-	import type { ApiStatus } from '~/components/ApiStatus';
 
 	const props = defineProps<{
 		getDatenmanager: () => GostBlockungsdatenManager;
 		getErgebnismanager: () => GostBlockungsergebnisManager;
 		regelnUpdate: (update: GostBlockungRegelUpdate) => Promise<void>;
-		apiStatus: ApiStatus;
 		hatUpdateKompetenz: boolean;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const nurRegelverletzungen = ref<boolean>(false);
 
@@ -546,7 +546,7 @@
 	});
 
 	async function regelEntfernen(r: GostBlockungRegel) {
-		if (props.apiStatus.pending) {
+		if (apiStatus.pending) {
 			return;
 		}
 		const update = new GostBlockungRegelUpdate();
@@ -558,7 +558,7 @@
 	}
 
 	async function regelSpeichern() {
-		if ((regel.value === undefined) || props.apiStatus.pending) {
+		if ((regel.value === undefined) || apiStatus.pending) {
 			return;
 		}
 		const update = (() => {

@@ -45,9 +45,6 @@
 
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
-	import type { SSchuelerAllgemeinesGruppenprozesseProps } from "./SSchuelerAllgemeinesGruppenprozesseProps";
-
-	const props = defineProps<SSchuelerAllgemeinesGruppenprozesseProps>();
 	const benutzerState = useBenutzerState();
 	const schuelerAuswahlState = useSchuelerAuswahlState();
 

@@ -47,9 +47,6 @@
 
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 
-	import type { KlassenGruppenprozesseProps } from "./KlassenGruppenprozesseProps";
-
-	const props = defineProps<KlassenGruppenprozesseProps>();
 	const klassenState = useKlassenAuswahlState();
 	const benutzerState = useBenutzerState();
 

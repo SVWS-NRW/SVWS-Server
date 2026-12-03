@@ -26,12 +26,15 @@ const mocks = vi.hoisted(() => ({
 	patchSchuelerSprachpruefung: vi.fn(async () => { /* erfolgreich */ }),
 	addSchuelerSprachpruefung: vi.fn(),
 	deleteSchuelerSprachpruefung: vi.fn(),
-	start: vi.fn(),
-	stop: vi.fn(),
+	call: vi.fn(async (func: () => Promise<unknown>) => await func()),
 }));
 
 vi.mock("~/router/Api", () => ({
-	api: { server: mocks, schema: "test", status: { start: mocks.start, stop: mocks.stop } },
+	api: { server: mocks, schema: "test" },
+}));
+
+vi.mock("@ui/states/ApiStatusState", () => ({
+	useApiStatusState: () => ({ call: mocks.call }),
 }));
 
 const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
@@ -62,13 +65,11 @@ describe("Tests für SchuelerSprachenState", () => {
 
 	test("Belegung ändern | Ändert die Belegung der Sprache und zeigt den API-Status an", async () => {
 		const state = await aktiverState();
-		mocks.start.mockClear();
-		mocks.stop.mockClear();
+		mocks.call.mockClear();
 		await state.belegungen.patch({ belegungVonAbschnitt: 2 }, "E");
 		expect(mocks.patchSchuelerSprachbelegung).toHaveBeenCalledWith({ belegungVonAbschnitt: 2 }, "test", 42, "E");
 		expect(state.belegungen.entries.get(0).belegungVonAbschnitt).toBe(2);
-		expect(mocks.start).toHaveBeenCalledOnce();
-		expect(mocks.stop).toHaveBeenCalledOnce();
+		expect(mocks.call).toHaveBeenCalledOnce();
 	});
 
 	test("Belegung ändern | Bei nicht belegter Sprache geschieht nichts", async () => {

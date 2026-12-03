@@ -22,7 +22,7 @@
 		</svws-ui-table>
 		<s-gost-kursplanung-blockung-auswahl :ist-blockung-persistiert="istBlockungPersistiert(halbjahr)" :map-core-type-data
 			:halbjahr :patch-blockung :remove-blockung :ausfuehrliche-darstellung-kursdifferenz :set-ausfuehrliche-darstellung-kursdifferenz
-			:goto-blockung :auswahl-blockung :map-blockungen :api-status :get-datenmanager :add-ergebnisse :patch-ergebnis :remove-ergebnisse :add-blockung
+			:goto-blockung :auswahl-blockung :map-blockungen :get-datenmanager :add-ergebnisse :patch-ergebnis :remove-ergebnisse :add-blockung
 			:goto-ergebnis :hat-blockung :auswahl-ergebnis :restore-blockung :get-ergebnismanager :hat-update-kompetenz />
 	</template>
 </template>
@@ -32,12 +32,14 @@
 
 	import { BenutzerKompetenz } from '@core/core/types/benutzer/BenutzerKompetenz';
 	import { GostHalbjahr } from '@core/core/types/gost/GostHalbjahr';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 	import { useRegionSwitch } from '@ui/ui/composables/useRegionSwitch';
 
 	import type { GostKursplanungAuswahlProps } from './SGostKursplanungAuswahlProps';
 
 	const props = defineProps<GostKursplanungAuswahlProps>();
+	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();

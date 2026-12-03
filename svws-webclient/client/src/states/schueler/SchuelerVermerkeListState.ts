@@ -4,6 +4,7 @@ import { JavaString } from "@core/java/lang/JavaString";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { Comparator } from "@core/java/util/Comparator";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GenericDetailListStateImpl } from "../GenericDetailListStateImpl";
 import { api } from "~/router/Api";
@@ -55,10 +56,10 @@ export class SchuelerVermerkeListState extends GenericDetailListStateImpl<Schuel
 	 * @returns true bei Erfolg
 	 */
 	public async patch(data: Partial<SchuelerVermerke>, idVermerk: number): Promise<boolean> {
-		api.status.start();
-		await api.server.patchSchuelerVermerke(data, api.schema, idVermerk);
-		this.applyPatch(idVermerk, data);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.patchSchuelerVermerke(data, api.schema, idVermerk);
+			this.applyPatch(idVermerk, data);
+		});
 		return true;
 	}
 
@@ -67,13 +68,13 @@ export class SchuelerVermerkeListState extends GenericDetailListStateImpl<Schuel
 	 */
 	public async add(): Promise<void> {
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		const vermerk = await api.server.addVermerk({ idSchueler }, api.schema);
-		const entries = new ArrayList<SchuelerVermerke>(this.entries);
-		entries.add(vermerk);
-		entries.sort(SchuelerVermerkeListState.comparatorDatumDesc);
-		this.setPatchedState({ entries });
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			const vermerk = await api.server.addVermerk({ idSchueler }, api.schema);
+			const entries = new ArrayList<SchuelerVermerke>(this.entries);
+			entries.add(vermerk);
+			entries.sort(SchuelerVermerkeListState.comparatorDatumDesc);
+			this.setPatchedState({ entries });
+		});
 	}
 
 	/**
@@ -83,10 +84,10 @@ export class SchuelerVermerkeListState extends GenericDetailListStateImpl<Schuel
 	 */
 	public async remove(idVermerk: number): Promise<void> {
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		await api.server.deleteSchuelerVermerk(api.schema, idSchueler, idVermerk);
-		this.applyRemove([idVermerk]);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.deleteSchuelerVermerk(api.schema, idSchueler, idVermerk);
+			this.applyRemove([idVermerk]);
+		});
 	}
 
 }

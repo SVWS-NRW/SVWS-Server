@@ -5,7 +5,6 @@ import type { GostJahrgangsdaten } from "@core/core/data/gost/GostJahrgangsdaten
 import type { GostSchuelerWiederholung } from "@core/core/data/gost/GostSchuelerWiederholung";
 import type { List } from "@core/java/util/List";
 
-import type { ApiStatus } from "~/components/ApiStatus";
 import type { RoutingStatus } from "~/router/RoutingStatus";
 
 export interface GostLaufbahnfehlerProps {
@@ -19,7 +18,6 @@ export interface GostLaufbahnfehlerProps {
 	exportLaufbahnplanung: (schueler: List<number>) => Promise<ApiFile>;
 	resetFachwahlenAlle: (ergebnisse: Iterable<GostBelegpruefungsErgebnisse>) => Promise<void>;
 	jahrgangsdaten: () => GostJahrgangsdaten;
-	apiStatus: ApiStatus;
 	filterFehler: () => boolean;
 	setFilterFehler: (value: boolean) => Promise<void>;
 	filterExterne: () => boolean;

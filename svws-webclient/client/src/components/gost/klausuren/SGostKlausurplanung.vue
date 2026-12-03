@@ -30,6 +30,7 @@
 	import { ReportingReportvorlage } from "@core/core/types/reporting/ReportingReportvorlage";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import { useAbschnittState } from "@ui/states/AbschnittState";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useConfigState } from "@ui/states/ConfigState";
 	import { useGostKlausurplanungState } from "@ui/states/GostKlausurplanungState";
 	import { useReportingState } from "@ui/states/ReportingState";
@@ -41,6 +42,7 @@
 	import type { GostKlausurplanungProps } from "./SGostKlausurplanungProps";
 
 	const props = defineProps<GostKlausurplanungProps>();
+	const apiStatus = useApiStatusState();
 	const state = useGostKlausurplanungState();
 	const abschnittState = useAbschnittState();
 	const reportingState = useReportingState();

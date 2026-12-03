@@ -5,7 +5,6 @@ import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 
 import type { StundenplanPausenProps } from "~/components/stundenplan/pausen/StundenplanPausenProps";
-import { api } from "~/router/Api";
 import { RouteStundenplan, routeStundenplan } from "~/router/apps/stundenplan/RouteStundenplan";
 import { RouteNode } from "~/router/RouteNode";
 
@@ -38,7 +37,6 @@ export class RouteStundenplanPausen extends RouteNode<any, RouteStundenplan> {
 			addAufsicht: routeStundenplan.data.addAufsicht,
 			removeAufsicht: routeStundenplan.data.removeAufsicht,
 			patchAufsicht: routeStundenplan.data.patchAufsicht,
-			apiStatus: api.status,
 			gotoKatalog: routeStundenplan.data.gotoKatalog,
 		};
 	}

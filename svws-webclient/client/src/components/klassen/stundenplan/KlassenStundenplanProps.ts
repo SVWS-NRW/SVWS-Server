@@ -2,10 +2,8 @@ import type { StundenplanKalenderwochenzuordnung } from "@core/core/data/stunden
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import type { StundenplanManager } from "@core/core/utils/stundenplan/StundenplanManager";
 
-import type { ApiStatus } from "~/components/ApiStatus";
 
 export interface KlassenStundenplanProps {
-	apiStatus: ApiStatus;
 	ignoreEmpty?: boolean;
 	stundenplan: () => StundenplanListeEintrag | undefined;
 	mapStundenplaene: Map<number, StundenplanListeEintrag>;

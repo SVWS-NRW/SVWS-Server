@@ -17,12 +17,15 @@ const mocks = vi.hoisted(() => ({
 	patchSchuelerVermerke: vi.fn(async () => { /* erfolgreich */ }),
 	addVermerk: vi.fn(),
 	deleteSchuelerVermerk: vi.fn(async () => { /* erfolgreich */ }),
-	start: vi.fn(),
-	stop: vi.fn(),
+	call: vi.fn(async (func: () => Promise<unknown>) => await func()),
 }));
 
 vi.mock("~/router/Api", () => ({
-	api: { server: mocks, schema: "test", status: { start: mocks.start, stop: mocks.stop } },
+	api: { server: mocks, schema: "test" },
+}));
+
+vi.mock("@ui/states/ApiStatusState", () => ({
+	useApiStatusState: () => ({ call: mocks.call }),
 }));
 
 const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
@@ -58,14 +61,12 @@ describe("Tests für SchuelerVermerkeState", () => {
 
 	test("Patch | Ändert den Vermerk ohne neu zu sortieren und zeigt den API-Status an", async () => {
 		const state = await aktiverState();
-		mocks.start.mockClear();
-		mocks.stop.mockClear();
+		mocks.call.mockClear();
 		expect(await state.liste.patch({ datum: "2026-01-01" }, 1)).toBe(true);
 		expect(mocks.patchSchuelerVermerke).toHaveBeenCalledWith({ datum: "2026-01-01" }, "test", 1);
 		expect(ids(state)).toEqual([3, 2, 1]);
 		expect(state.liste.entries.get(2).datum).toBe("2026-01-01");
-		expect(mocks.start).toHaveBeenCalledOnce();
-		expect(mocks.stop).toHaveBeenCalledOnce();
+		expect(mocks.call).toHaveBeenCalledOnce();
 	});
 
 	test("Löschen | Entfernt den Vermerk des Schülers", async () => {

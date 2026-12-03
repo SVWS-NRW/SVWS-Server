@@ -125,8 +125,7 @@
 	import { ArrayList } from '@core/java/util/ArrayList';
 	import { HashSet } from '@core/java/util/HashSet';
 	import type { List } from '@core/java/util/List';
-
-	import type { ApiStatus } from '~/components/ApiStatus';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 	import type { GostKursplanungSchuelerFilter } from './GostKursplanungSchuelerFilter';
 
@@ -140,8 +139,8 @@
 		setFixierteVerschieben: (value: boolean) => Promise<void>;
 		inZielkursFixieren: () => boolean;
 		setInZielkursFixieren: (value: boolean) => Promise<void>;
-		apiStatus: ApiStatus;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const show = ref<boolean>(false);
 
@@ -325,7 +324,7 @@
 	}
 
 	async function toggleFixierRegelKursSchueler(idKurs: number | null, idSchueler: number): Promise<void> {
-		if ((idKurs === null) || (props.apiStatus.pending)) {
+		if ((idKurs === null) || (apiStatus.pending)) {
 			return;
 		}
 		let update = new GostBlockungRegelUpdate();

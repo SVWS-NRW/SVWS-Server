@@ -15,8 +15,6 @@ import type { GostBlockungsergebnisManager } from "@core/core/utils/gost/GostBlo
 import type { GostFaecherManager } from "@core/core/utils/gost/GostFaecherManager";
 import type { JavaSet } from "@core/java/util/JavaSet";
 
-import type { ApiStatus } from "~/components/ApiStatus";
-
 import type { GostKursplanungSchuelerFilter } from "./GostKursplanungSchuelerFilter";
 
 export interface GostKursplanungProps {
@@ -54,7 +52,6 @@ export interface GostKursplanungProps {
 	halbjahr: GostHalbjahr;
 	mapLehrer: Map<number, LehrerListeEintrag>;
 	mapFachwahlStatistik: () => Map<number, GostStatistikFachwahl>;
-	apiStatus: ApiStatus;
 	updateKursSchuelerZuordnungen: (update: GostBlockungsergebnisKursSchuelerZuordnungUpdate) => Promise<boolean>;
 	idSchueler: () => number;
 	// Config

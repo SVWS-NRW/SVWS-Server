@@ -17,6 +17,7 @@ import type { JavaMap } from "@core/java/util/JavaMap";
 import type { List } from "@core/java/util/List";
 import { EnmSperrManager } from "@ui/components/enm/EnmSperrManager";
 import { WenomAuswahlListeManager } from "@ui/components/enm/WenomAuswahlListeManager";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import { useNotenmodulState } from "@ui/states/NotenmodulState";
 import { ViewType } from "@ui/ui/nav/ViewType";
 
@@ -357,7 +358,7 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 	};
 
 	notenmodulGetLocalConfig = async (): Promise<void> => {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			try {
 				const config = await api.server.getNotenmodulLocalConfig(api.schema);
 				const mapENMServerConfigGlobal = new HashMap<string, string>();
@@ -372,11 +373,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 			} catch {
 				return;
 			}
-		})();
+		});
 	};
 
 	wenomGetServerConfig = async (): Promise<void> => {
-		await api.call(async (): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			try {
 				const res = await api.server.getENMServerConfig(api.schema, this.manager.auswahl().id);
 				if (res.success && (res.config !== null)) {
@@ -395,11 +396,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 			} catch {
 				return;
 			}
-		})();
+		});
 	};
 
 	notenmodulSetLocalConfigElement = async (data: ENMServerConfigElement): Promise <void> => {
-		await api.call(async (data: ENMServerConfigElement): Promise <void> => {
+		await useApiStatusState().call(async (): Promise <void> => {
 			try {
 				const res = await api.server.setNotenmodulLocalConfig(data, api.schema);
 				if (data.type === 'server') {
@@ -409,11 +410,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				}
 				return res;
 			} catch { /* */ }
-		})(data);
+		});
 	};
 
 	wenomSetServerConfigElement = async (data: ENMServerConfigElement): Promise <OperationResponse> => {
-		return await api.call(async (data: ENMServerConfigElement): Promise <OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise <OperationResponse> => {
 			try {
 				const res = await api.server.setENMServerConfigElement(data, api.schema, this.manager.auswahl().id);
 				if (data.type === 'server') {
@@ -434,11 +435,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Setzen einer Serverkonfiguration aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})(data);
+		});
 	};
 
 	wenomCheck = async (id?: number): Promise<OperationResponse> => {
-		return await api.call(async (id?: number): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.checkENMServer(api.schema, id ?? this.manager.auswahl().id);
 			} catch (e) {
@@ -453,11 +454,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Checkmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})(id);
+		});
 	};
 
 	wenomSetup = async (id?: number): Promise<boolean | LongIdOperationResponse> => {
-		return await api.call(async (id?: number): Promise<boolean | LongIdOperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<boolean | LongIdOperationResponse> => {
 			try {
 				return await api.server.setupENMServer(api.schema, id ?? this.manager.auswahl().id);
 			} catch (e) {
@@ -484,11 +485,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Setupmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})(id);
+		});
 	};
 
 	wenomSynchronize = async (): Promise<OperationResponse> => {
-		return await api.call(async (): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				const res = await api.server.synchronizeENMDaten(api.schema, this.manager.auswahl().id);
 				const notenmodulState = useNotenmodulState();
@@ -506,11 +507,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Synchronisationsmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})();
+		});
 	};
 
 	wenomDownload = async (): Promise<OperationResponse> => {
-		return await api.call(async (): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				const res = await api.server.downloadENMDaten(api.schema, this.manager.auswahl().id);
 				const notenmodulState = useNotenmodulState();
@@ -528,11 +529,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Downloadmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})();
+		});
 	};
 
 	wenomUpload = async (): Promise<OperationResponse> => {
-		return await api.call(async (): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.uploadENMDaten(api.schema, this.manager.auswahl().id);
 			} catch (e) {
@@ -547,11 +548,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Uploadmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})();
+		});
 	};
 
 	wenomTruncate = async (): Promise<OperationResponse> => {
-		return await api.call(async (): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.truncateENMServer(api.schema, this.manager.auswahl().id);
 			} catch (e) {
@@ -566,11 +567,11 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Truncatemethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})();
+		});
 	};
 
 	wenomReset = async (): Promise<OperationResponse> => {
-		return await api.call(async (): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				return await api.server.resetENMServer(api.schema, this.manager.auswahl().id);
 			} catch (e) {
@@ -585,7 +586,7 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 				res.log.add(`Unerwarteter Fehler beim Aufruf der Resetmethode aufgetreten: ${e instanceof Error ? e.message : 'unbekannt'}`);
 				return res;
 			}
-		})();
+		});
 	};
 
 }

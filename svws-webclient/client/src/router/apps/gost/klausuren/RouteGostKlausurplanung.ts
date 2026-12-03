@@ -10,7 +10,6 @@ import { ConfigElement } from "@ui/utils/Config";
 
 import type { GostKlausurplanungProps } from "~/components/gost/klausuren/SGostKlausurplanungProps";
 import { CONFIG_KEY_GOST_KLAUSURPLAN_VORGABENTOIGNORE } from "~/components/gost/klausuren/SGostKlausurplanungVorgabenIgnoreManager";
-import { api } from "~/router/Api";
 import { RouteDataGostKlausurplanung } from "~/router/apps/gost/klausuren/RouteDataGostKlausurplanung";
 import { routeGostKlausurplanungDetailAnsicht } from "~/router/apps/gost/klausuren/RouteGostKlausurplanungDetailAnsicht";
 import { routeGostKlausurplanungKalender } from "~/router/apps/gost/klausuren/RouteGostKlausurplanungKalender";
@@ -212,7 +211,6 @@ export class RouteGostKlausurplanung extends RouteNode<RouteDataGostKlausurplanu
 
 	public getProps(): GostKlausurplanungProps {
 		return {
-			apiStatus: api.status,
 			tabManager: () => this.createTabManagerByChildren(this.data.view.name, this.setTab),
 		};
 	}

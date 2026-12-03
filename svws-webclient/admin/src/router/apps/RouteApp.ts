@@ -65,7 +65,6 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 			app: this.getApp(),
 			apps: this.getApps(),
 			appsHidden: this.children_hidden().value,
-			apiStatus: api.status,
 		};
 	}
 

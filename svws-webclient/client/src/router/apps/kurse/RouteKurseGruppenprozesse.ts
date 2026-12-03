@@ -1,12 +1,10 @@
-import type { RouteLocationNormalized, RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
+import type { RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 import { ViewType } from "@ui/ui/nav/ViewType";
 
-import type { KurseGruppenprozesseProps } from "~/components/kurse/gruppenprozesse/KurseGruppenprozesseProps";
-import { api } from "~/router/Api";
 import { RouteNode } from "~/router/RouteNode";
 import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 import { KurseDatenBereich } from "~/states/kurse/KurseDatenBereich";
@@ -21,7 +19,6 @@ export class RouteKurseGruppenprozesse extends RouteNode<any, RouteKurse> {
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.gruppenprozesse", "gruppenprozesse", KurseGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
-		super.propHandler = (route) => this.getProps(route);
 		super.text = "Gruppenprozesse";
 	}
 
@@ -31,12 +28,6 @@ export class RouteKurseGruppenprozesse extends RouteNode<any, RouteKurse> {
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {
 		return { id: "" };
-	}
-
-	public getProps(to: RouteLocationNormalized): KurseGruppenprozesseProps {
-		return {
-			apiStatus: api.status,
-		};
 	}
 
 }

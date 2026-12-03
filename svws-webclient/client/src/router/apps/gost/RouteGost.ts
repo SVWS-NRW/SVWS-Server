@@ -10,7 +10,6 @@ import { ConfigElement } from "@ui/utils/Config";
 
 import type { GostAppProps } from "~/components/gost/SGostAppProps";
 import type { GostAuswahlProps } from "~/components/gost/SGostAuswahlProps";
-import { api } from "~/router/Api";
 import { routeGostAbitur } from "~/router/apps/gost/abitur/RouteGostAbitur";
 import { routeGostBeratung } from "~/router/apps/gost/beratung/RouteGostBeratung";
 import { routeGostFachwahlen } from "~/router/apps/gost/fachwahlen/RouteGostFachwahlen";
@@ -128,7 +127,6 @@ export class RouteGost extends RouteNode<RouteDataGost, RouteApp> {
 			jahrgangsdaten: () => this.data.auswahl === undefined ? undefined : this.data.jahrgangsdaten,
 			mapAbiturjahrgaenge: () => this.data.mapAbiturjahrgaenge,
 			mapJahrgaengeOhneAbiJahrgang: () => this.data.mapJahrgaengeOhneAbiJahrgang,
-			apiStatus: api.status,
 			addAbiturjahrgang: this.data.addAbiturjahrgang,
 			gotoAbiturjahrgang: this.data.gotoAbiturjahrgang,
 			getAbiturjahrFuerJahrgang: this.data.getAbiturjahrFuerJahrgang,

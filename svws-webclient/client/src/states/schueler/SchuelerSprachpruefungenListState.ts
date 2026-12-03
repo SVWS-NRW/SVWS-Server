@@ -1,6 +1,7 @@
 import type { Sprachpruefung } from "@core/asd/data/schueler/Sprachpruefung";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GenericDetailListStateImpl } from "../GenericDetailListStateImpl";
 import { api } from "~/router/Api";
@@ -54,10 +55,10 @@ export class SchuelerSprachpruefungenListState extends GenericDetailListStateImp
 			return;
 		}
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		await api.server.patchSchuelerSprachpruefung(data, api.schema, idSchueler, id);
-		this.applyPatch(id, data);
-		api.status.stop();
+		await useApiStatusState().call(async () => {
+			await api.server.patchSchuelerSprachpruefung(data, api.schema, idSchueler, id);
+			this.applyPatch(id, data);
+		});
 	}
 
 	/**
@@ -69,11 +70,11 @@ export class SchuelerSprachpruefungenListState extends GenericDetailListStateImp
 	 */
 	public async add(data: Partial<Sprachpruefung>): Promise<Sprachpruefung | null> {
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		const pruefung = await api.server.addSchuelerSprachpruefung(data, api.schema, idSchueler);
-		this.applyAdd(pruefung);
-		api.status.stop();
-		return pruefung;
+		return await useApiStatusState().call(async () => {
+			const pruefung = await api.server.addSchuelerSprachpruefung(data, api.schema, idSchueler);
+			this.applyAdd(pruefung);
+			return pruefung;
+		});
 	}
 
 	/**
@@ -91,11 +92,11 @@ export class SchuelerSprachpruefungenListState extends GenericDetailListStateImp
 			throw new DeveloperNotificationException("Die zu löschende Sprachpruefung existiert nicht.");
 		}
 		const idSchueler = this.getIdSchueler();
-		api.status.start();
-		const result = await api.server.deleteSchuelerSprachpruefung(api.schema, idSchueler, pruefung.id);
-		this.applyRemove([pruefung.id]);
-		api.status.stop();
-		return result;
+		return await useApiStatusState().call(async () => {
+			const result = await api.server.deleteSchuelerSprachpruefung(api.schema, idSchueler, pruefung.id);
+			this.applyRemove([pruefung.id]);
+			return result;
+		});
 	}
 
 }

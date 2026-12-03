@@ -3,6 +3,7 @@ import type { RouteNode } from "@admin/router/RouteNode";
 import { shallowRef } from "vue";
 
 import type { TLSCertificateInfo } from "@core/core/data/TLSCertificateInfo";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { routeSchema } from "../schema/RouteSchema";
 import { routeSchemaUebersicht } from "../schema/uebersicht/RouteSchemaUebersicht";
@@ -49,23 +50,17 @@ export class RouteDataConfig {
 	};
 
 	createCert = async (tlsCertificateInfo: TLSCertificateInfo, alias: string): Promise<boolean> => {
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			await api.privileged.createConfigPrivateKeySelfSignedCertificate(tlsCertificateInfo, alias);
 			return true;
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 	uploadCert = async (formData: FormData, alias: string): Promise<boolean> => {
-		api.status.start();
-		try {
+		return await useApiStatusState().call(async () => {
 			await api.privileged.setConfigPrivateKeyCertificateBase64(formData, alias);
 			return true;
-		} finally {
-			api.status.stop();
-		}
+		});
 	};
 
 }

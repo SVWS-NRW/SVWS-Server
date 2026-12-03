@@ -315,7 +315,7 @@
 									</div>
 									<!-- Wenn Kurs-Details angewählt sind, erscheint die zusätzliche Zeile -->
 									<s-gost-kursplanung-kursansicht-kurs-details v-if="(kursdetailAnzeigen === kurs.id) && zeigeAufklappzeile" :bg-color="bgColor(fachwahl)" :anzahl-spalten="6 + getDatenmanager().schieneGetAnzahl()"
-										:kurs :fachart="GostKursart.getFachartID(kurs.fach_id, kurs.kursart)" :get-datenmanager :api-status :get-ergebnismanager :map-lehrer :regeln-update :add-lehrer-regel :add-kurs :remove-kurse
+										:kurs :fachart="GostKursart.getFachartID(kurs.fach_id, kurs.kursart)" :get-datenmanager :get-ergebnismanager :map-lehrer :regeln-update :add-lehrer-regel :add-kurs :remove-kurse
 										:add-kurs-lehrer :remove-kurs-lehrer :add-schiene-kurs :remove-schiene-kurs :split-kurs :combine-kurs />
 								</template>
 							</template>
@@ -389,9 +389,9 @@
 	import { HashSet } from "@core/java/util/HashSet";
 	import type { JavaSet } from "@core/java/util/JavaSet";
 	import type { List } from "@core/java/util/List";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import type { DataTableColumn } from "@ui/types";
 
-	import type { ApiStatus } from "~/components/ApiStatus";
 	import { lehrer_filter } from "~/utils/helfer";
 
 	import type { GostKursplanungSchuelerFilter } from "./GostKursplanungSchuelerFilter";
@@ -426,10 +426,10 @@
 		blockungstabelleHidden: () => 'alles' | 'nichts' | 'schienen';
 		zeigeSchienenbezeichnungen: () => boolean;
 		setZeigeSchienenbezeichnungen: (value: boolean) => void;
-		apiStatus: ApiStatus;
 		hatUpdateKompetenz: boolean;
 		setBlockungstabelleHidden: (value: 'nichts' | 'alles' | 'schienen') => Promise<void>;
 	}>();
+	const apiStatus = useApiStatusState();
 
 	const schuljahr = computed<number>(() => props.getDatenmanager().faecherManager().getSchuljahr());
 
@@ -580,13 +580,13 @@
 	}
 
 	async function add_schiene() {
-		if (!props.apiStatus.pending) {
+		if (!apiStatus.pending) {
 			return await props.addSchiene();
 		}
 	}
 
 	async function del_schiene(schiene: GostBlockungSchiene) {
-		if (!props.apiStatus.pending) {
+		if (!apiStatus.pending) {
 			return await props.removeSchiene(schiene);
 		}
 	}

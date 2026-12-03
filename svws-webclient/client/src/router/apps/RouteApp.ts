@@ -300,7 +300,6 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 			// Props für die Navigation
 			menu: this.getMenuManager(),
 			benutzerprofilApp: { name: routeBenutzerprofil.name, text: routeBenutzerprofil.text, hide: true },
-			apiStatus: api.status,
 			tabManagerSchule: this.getTabManagerSchule,
 			tabManagerBenutzerprofil: this.getTabManagerBenutzerprofil,
 			tabManagerEinstellungen: this.getTabManagerEinstellungen,

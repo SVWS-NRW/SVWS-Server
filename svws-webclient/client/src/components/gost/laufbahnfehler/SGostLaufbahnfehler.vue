@@ -124,6 +124,7 @@
 	import { ArrayList } from '@core/java/util/ArrayList';
 	import type { List } from '@core/java/util/List';
 	import { useAbschnittState } from '@ui/states/AbschnittState';
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 	import { useReportingState } from '@ui/states/ReportingState';
 	import type { DataTableColumn, SortByAndOrder } from '@ui/types';
@@ -132,6 +133,7 @@
 	import type { GostLaufbahnfehlerProps } from "./SGostLaufbahnfehlerProps";
 
 	const props = defineProps<GostLaufbahnfehlerProps>();
+	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 	const reportingState = useReportingState();
 

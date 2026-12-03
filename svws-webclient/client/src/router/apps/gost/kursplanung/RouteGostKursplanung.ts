@@ -243,7 +243,6 @@ export class RouteGostKursplanung extends RouteNode<RouteDataGostKursplanung, Ro
 			auswahlBlockung: this.data.hatBlockung ? this.data.auswahlBlockung : undefined,
 			mapBlockungen: () => this.data.mapBlockungen,
 			addErgebnisse: this.data.addErgebnisse,
-			apiStatus: api.status,
 			// ... und zusätzlich für die Ergebnisauswahl
 			getDatenmanager: () => this.data.datenmanager,
 			getErgebnismanager: () => this.data.ergebnismanager,
@@ -297,7 +296,6 @@ export class RouteGostKursplanung extends RouteNode<RouteDataGostKursplanung, Ro
 			mapLehrer: this.data.mapLehrer,
 			mapFachwahlStatistik: () => this.data.mapFachwahlStatistik,
 			updateKursSchuelerZuordnungen: this.data.updateKursSchuelerZuordnungen,
-			apiStatus: api.status,
 			idSchueler: () => this.data.auswahlSchueler.id,
 			// Config
 			blockungstabelleHidden: () => this.data.blockungstabelleHidden,

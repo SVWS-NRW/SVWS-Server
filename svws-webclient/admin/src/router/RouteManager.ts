@@ -3,6 +3,7 @@ import type { NavigationFailure, RouteLocationNormalized, RouteLocationRaw, Rout
 
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ServerMode } from "@core/core/types/ServerMode";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { api } from "./Api";
 import { routeApp } from "./apps/RouteApp";
@@ -149,7 +150,7 @@ export class RouteManager {
 			return false;
 		}
 		this.active = true; // Setze, dass ein Routing-Vorgang bearbeitet wird
-		api.status.start();
+		useApiStatusState().start();
 		// Ist der Benutzer nicht authentifiziert, so wird er zur Login-Seite weitergeleitet
 		if (!api.authenticated && (to.name !== "login")) {
 			routeLogin.routepath = to.fullPath;
@@ -337,7 +338,7 @@ export class RouteManager {
 		} catch (e) {
 			console.log("Unexpected routing error:", e);
 		} finally {
-			api.status.stop();
+			useApiStatusState().stop();
 			this.active = false; // Setze, dass die Handhabung des Routing-Vorgangs abgeschlossen wurde
 		}
 	}

@@ -1,7 +1,7 @@
 <template>
 	<Teleport defer to=".svws-ui-header--actions">
 		<stundenplan-drucken-modal :reportvorlage="ReportingReportvorlage.STUNDENPLANUNG_V_LEHRER_STUNDENPLAN" v-slot="{ openModal }" :map-stundenplaene
-			:ids-hauptdaten="[lehrerAuswahlState.stammdaten.datenOrException().id]" :api-status>
+			:ids-hauptdaten="[lehrerAuswahlState.stammdaten.datenOrException().id]">
 			<svws-ui-button @click="openModal" type="secondary"><span class="icon i-ri-printer-line" /> Stundenplan drucken</svws-ui-button>
 		</stundenplan-drucken-modal>
 		<svws-ui-modal-hilfe> <hilfe-lehrer-stundenplan /> </svws-ui-modal-hilfe>
