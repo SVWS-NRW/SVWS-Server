@@ -5,12 +5,16 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Optional;
 
 import de.svws_nrw.oauth.config.OAuthResourceType;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.oauth.internal.AccessToken;
 import de.svws_nrw.oauth.internal.OAuthDomain;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -180,6 +184,58 @@ class OAuthHttpClientImplTest {
 			// cleanup, falls der Test fehlschlaegt und das Flag gesetzt wurde
 			Thread.interrupted();
 		}
+	}
+
+	@Test
+	@DisplayName("send | sets default request timeout if request has none")
+	void sendSetsDefaultRequestTimeoutIfRequestHasNone() throws Exception {
+		final HttpRequest baseRequest = HttpRequest.newBuilder(URI.create("https://api.example/resource")).GET().build();
+
+		final HttpRequest authed = sendAndCaptureRequest(baseRequest);
+
+		assertEquals(Optional.of(Duration.ofSeconds(30)), authed.timeout());
+	}
+
+	@Test
+	@DisplayName("send | keeps request timeout set by caller")
+	void sendKeepsRequestTimeoutSetByCaller() throws Exception {
+		final HttpRequest baseRequest = HttpRequest.newBuilder(URI.create("https://api.example/resource"))
+				.timeout(Duration.ofSeconds(5))
+				.GET()
+				.build();
+
+		final HttpRequest authed = sendAndCaptureRequest(baseRequest);
+
+		assertEquals(Optional.of(Duration.ofSeconds(5)), authed.timeout());
+	}
+
+	@Test
+	@DisplayName("send | throws api operation exception with status 504 on http timeout exception")
+	void sendThrowsApiOperationExceptionWithGatewayTimeoutOnHttpTimeoutException() throws Exception {
+		final HttpTimeoutException timeout = new HttpTimeoutException("request timed out");
+		stubTokenAndDelegateFailure(timeout);
+
+		final ApiOperationException ex = assertThrows(ApiOperationException.class, this::sendDefaultRequest);
+
+		assertEquals(Response.Status.GATEWAY_TIMEOUT, ex.getStatus());
+		assertEquals("Der externe Dienst hat nicht rechtzeitig geantwortet.", ex.getMessage());
+		assertSame(timeout, ex.getCause());
+	}
+
+	private HttpRequest sendAndCaptureRequest(final HttpRequest baseRequest) throws Exception {
+		when(schemaService.getActiveSchema()).thenReturn("tenant_schema_a");
+		final AccessToken token = mock(AccessToken.class);
+		when(token.asAuthorizationHeader()).thenReturn("Bearer test-token");
+		when(tokenProvider.getToken(any(Schema.class), eq(OAuthDomain.IT_NRW), eq(OAuthResourceType.IT_NRW_SIGNIERDIENST))).thenReturn(token);
+		final HttpResponse<String> response = mock(HttpResponse.class);
+		when(response.statusCode()).thenReturn(200);
+		when(delegate.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+		cut.send(baseRequest, OAuthResourceType.IT_NRW_SIGNIERDIENST, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+		final ArgumentCaptor<HttpRequest> requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
+		verify(delegate).send(requestCaptor.capture(), any(HttpResponse.BodyHandler.class));
+		return requestCaptor.getValue();
 	}
 
 	private void stubTokenAndDelegateFailure(final Exception failure) throws Exception {

@@ -20,6 +20,14 @@ public enum OAuthResourceServerConfig {
 			"https://bipo.reengineering-ref-neu.nrw.de/BiPo/signierdienst/api/crypto/signatures",
 			"svwp:signierdienst"),
 
+	/** Die Statistikabgabe (ASD-Transfer) der Test-Umgebung von IT.NRW */
+	IT_NRW_STATISTIKABGABE_TEST(
+			OAuthDomain.IT_NRW,
+			OAuthEnvironment.TEST,
+			OAuthResourceType.IT_NRW_STATISTIKABGABE,
+			"https://bipo.reengineering-ref-neu.nrw.de/asdTransfer/api/document",
+			"svwp:asd"),
+
 	/** Der Abruf erfolgreicher Bewerbungen in der Test-Umgebung von schulbewerbung.de */
 	SCHULBEWERBUNG_ERFOLGREICHE_BEWERBUNGEN_TEST(
 			OAuthDomain.SCHULBEWERBUNG,

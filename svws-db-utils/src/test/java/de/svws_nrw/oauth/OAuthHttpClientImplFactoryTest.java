@@ -1,9 +1,13 @@
 package de.svws_nrw.oauth;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
+
+import java.time.Duration;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,5 +53,11 @@ class OAuthHttpClientImplFactoryTest extends DbConnectionProviderStaticMockTest 
 		final OAuthHttpClientFactory factory = OAuthHttpClientFactory.getNewInstance();
 		final OAuthHttpClient client = factory.getClient(OAuthDomain.IT_NRW);
 		assertNotNull(client);
+	}
+
+	@Test
+	@DisplayName("createHttpClient | sets default connect timeout")
+	void createHttpClientSetsDefaultConnectTimeout() {
+		assertEquals(Optional.of(Duration.ofSeconds(10)), OAuthHttpClientFactory.createHttpClient().connectTimeout());
 	}
 }

@@ -14,6 +14,8 @@ public interface OAuthHttpClient {
 	 * Der Bearer-Token wird transparent gesetzt. Bei HTTP 401 wird der gecachte Token
 	 * einmalig invalidiert und der Request wiederholt. Der Scope fuer den Token-Request
 	 * ergibt sich aus der Konfiguration des Resource Servers zum {@code resourceType}.
+	 * Setzt der Request keinen eigenen Timeout, gilt ein Default-Request-Timeout. Eine
+	 * Zeitüberschreitung wird als ApiOperationException mit Status 504 gemeldet.
 	 *
 	 * @param <T>          Typ des Response-Body
 	 * @param baseRequest  der fachliche Request ohne Authorization-Header

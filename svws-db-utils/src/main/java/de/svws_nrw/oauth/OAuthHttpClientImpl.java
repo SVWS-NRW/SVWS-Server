@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Objects;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -25,6 +27,8 @@ import org.eclipse.jetty.http.HttpHeader;
 public final class OAuthHttpClientImpl implements OAuthHttpClient {
 
 	private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().findAndRegisterModules();
+	private static final Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(30);
+	private static final String ERROR_MESSAGE_TIMEOUT = "Der externe Dienst hat nicht rechtzeitig geantwortet.";
 
 	private final HttpClient delegate;
 	private final TokenProvider tokenProvider;
@@ -88,16 +92,25 @@ public final class OAuthHttpClientImpl implements OAuthHttpClient {
 	private <T> HttpResponse<T> sendWithToken(final HttpRequest baseRequest, final Schema schema, final OAuthResourceType resourceType,
 			final HttpResponse.BodyHandler<T> bodyHandler) {
 		final AccessToken token = tokenProvider.getToken(schema, domain, resourceType);
-		final HttpRequest authedRequest = HttpRequest.newBuilder(baseRequest, (k, v) -> true)
-				.setHeader(HttpHeader.AUTHORIZATION.name(), token.asAuthorizationHeader())
-				.build();
+		final HttpRequest authedRequest = createAuthorizedRequest(baseRequest, token);
 		try {
 			return delegate.send(authedRequest, bodyHandler);
 		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt();
 			throw new ApiOperationException(Response.Status.INTERNAL_SERVER_ERROR, e.getMessage());
+		} catch (final HttpTimeoutException e) {
+			throw new ApiOperationException(Response.Status.GATEWAY_TIMEOUT, e, ERROR_MESSAGE_TIMEOUT);
 		} catch (final IOException e) {
 			throw new ApiOperationException(Response.Status.INTERNAL_SERVER_ERROR, e.getMessage());
 		}
+	}
+
+	private static HttpRequest createAuthorizedRequest(final HttpRequest baseRequest, final AccessToken token) {
+		final var builder = HttpRequest.newBuilder(baseRequest, (k, v) -> true)
+				.setHeader(HttpHeader.AUTHORIZATION.name(), token.asAuthorizationHeader());
+		if (baseRequest.timeout().isEmpty()) {
+			builder.timeout(DEFAULT_REQUEST_TIMEOUT);
+		}
+		return builder.build();
 	}
 }

@@ -5,7 +5,7 @@ import org.jboss.resteasy.annotations.GZIP;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.data.statistik.ZusatzerhebungenStatistikGesamt;
 import de.svws_nrw.controller.statistik.StatistikControllerFactory;
-import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.controller.statistik.StatistikabgabeControllerFactory;
 import de.svws_nrw.service.statistik.ZusatzerhebungenStatistikPatchRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -48,8 +49,6 @@ public class APIStatistik {
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die aktuellen Statistik-Daten für die Schule
-	 *
-	 * @throws ApiOperationException im Fehlerfall
 	 */
 	@GET
 	@GZIP
@@ -60,7 +59,7 @@ public class APIStatistik {
 	@ApiResponse(responseCode = "200", description = "Die Statistikdaten",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = StatistikGesamt.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Statistikdaten anzusehen.")
-	public Response getStatistikGesamt(@PathParam("schema") final String schema, @Context final HttpServletRequest request) throws ApiOperationException {
+	public Response getStatistikGesamt(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
 		return StatistikControllerFactory.getAdmin(request)
 				.getControllerStatistikGesamt()
 				.getStatistikGesamt();
@@ -73,8 +72,6 @@ public class APIStatistik {
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die aktuellen Statistik-Daten für die Schule im Export-Format
-	 *
-	 * @throws ApiOperationException im Fehlerfall
 	 */
 	@GET
 	@GZIP
@@ -85,8 +82,7 @@ public class APIStatistik {
 	@ApiResponse(responseCode = "200", description = "Die Statistikdaten",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Object.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Statistikdaten anzusehen.")
-	public Response getStatistikExport(@PathParam("schema") final String schema, @Context final HttpServletRequest request)
-			throws ApiOperationException {
+	public Response getStatistikExport(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
 		return StatistikControllerFactory.getAdmin(request)
 				.getControllerStatistikGesamt()
 				.getStatistikExport();
@@ -102,8 +98,6 @@ public class APIStatistik {
 	 * @param request                  die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Daten der Zusatzerhebungen nach dem Patch
-	 *
-	 * @throws ApiOperationException im Fehlerfall
 	 */
 	@PATCH
 	@Path("/zusatzerhebungen/{idSchuljahresabschnitt : \\d+}")
@@ -121,10 +115,37 @@ public class APIStatistik {
 			@RequestBody(description = "Der Patch für die Daten der Zusatzerhebungen", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = ZusatzerhebungenStatistikGesamt.class))) final ZusatzerhebungenStatistikPatchRequest patch,
-			@Context final HttpServletRequest request) throws ApiOperationException {
+			@Context final HttpServletRequest request) {
 		return StatistikControllerFactory.getAdmin(request)
 				.getControllerStatistikGesamt()
 				.patchZusatzerhebungen(idSchuljahresabschnitt, patch);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für die Übermittlung der Statistikdaten der Schule an IT.NRW.
+	 *
+	 * @param schema    das Datenbankschema, auf welches die Anfrage ausgeführt werden soll
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Response mit dem Status 204 bei Erfolg
+	 */
+	@POST
+	@Path("/abgabe")
+	@Operation(summary = "Übermittelt die Statistikdaten der Schule an IT.NRW.",
+			description = "Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent "
+					+ "an den Statistik-Endpunkt von IT.NRW. Derzeit wird dabei nur eine leere Payload übermittelt. "
+					+ "Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.")
+	@ApiResponse(responseCode = "204", description = "Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt.")
+	@ApiResponse(responseCode = "400", description = "IT.NRW hat das Statistikdokument als ungültig abgelehnt.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Statistikabgabe auszulösen.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. bei der Kommunikation mit IT.NRW)")
+	@ApiResponse(responseCode = "502", description = "IT.NRW hat die Anfrage abgelehnt oder mit einem Fehler geantwortet "
+			+ "(z. B. fehlende Authentifizierung oder Berechtigung bei IT.NRW).")
+	@ApiResponse(responseCode = "504", description = "IT.NRW hat nicht rechtzeitig geantwortet.")
+	public Response sendStatistik(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
+		return StatistikabgabeControllerFactory.withWriteAccess(request)
+				.getStatistikabgabeController()
+				.sendStatistik();
 	}
 
 }

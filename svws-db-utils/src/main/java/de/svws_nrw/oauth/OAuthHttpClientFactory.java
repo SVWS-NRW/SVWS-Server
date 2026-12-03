@@ -1,6 +1,7 @@
 package de.svws_nrw.oauth;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -15,6 +16,8 @@ import de.svws_nrw.oauth.internal.OAuthFlow;
 import de.svws_nrw.oauth.internal.TokenCacheKey;
 
 public final class OAuthHttpClientFactory {
+
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
 	/** Token-Cache fuer {@link CachingTokenProvider}; Singleton-Instanz, geteilt ueber alle Requests hinweg. */
 	private static final ConcurrentMap<TokenCacheKey, CompletableFuture<AccessToken>> TOKEN_CACHE = new ConcurrentHashMap<>();
@@ -54,6 +57,17 @@ public final class OAuthHttpClientFactory {
 		final TokenProvider tokenProvider = new CachingTokenProvider(credentialStore, flow, OAuthServerConfigResolver.getNewInstance(), TOKEN_CACHE);
 		final SchemaService schemaService = schemaServiceFactory.getService();
 
-		return new OAuthHttpClientImpl(HttpClient.newHttpClient(), tokenProvider, schemaService, domain);
+		return new OAuthHttpClientImpl(createHttpClient(), tokenProvider, schemaService, domain);
+	}
+
+	/**
+	 * Erzeugt den zugrundeliegenden HttpClient mit dem Default-Connect-Timeout für alle OAuth-gesicherten Aufrufe.
+	 *
+	 * @return der HttpClient
+	 */
+	static HttpClient createHttpClient() {
+		return HttpClient.newBuilder()
+				.connectTimeout(CONNECT_TIMEOUT)
+				.build();
 	}
 }

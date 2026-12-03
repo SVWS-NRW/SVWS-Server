@@ -21090,6 +21090,29 @@ export class ApiServer extends BaseApi {
 	}
 
 
+	/**
+	 * Implementierung der POST-Methode sendStatistik für den Zugriff auf die URL https://{hostname}/db/{schema}/statistik/abgabe
+	 *
+	 * Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent an den Statistik-Endpunkt von IT.NRW. Derzeit wird dabei nur eine leere Payload übermittelt. Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 204: Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt.
+	 *   Code 400: IT.NRW hat das Statistikdokument als ungültig abgelehnt.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Statistikabgabe auszulösen.
+	 *   Code 500: Unspezifizierter Fehler (z. B. bei der Kommunikation mit IT.NRW)
+	 *   Code 502: IT.NRW hat die Anfrage abgelehnt oder mit einem Fehler geantwortet (z. B. fehlende Authentifizierung oder Berechtigung bei IT.NRW).
+	 *   Code 504: IT.NRW hat nicht rechtzeitig geantwortet.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 */
+	public async sendStatistik(schema: string): Promise<void> {
+		const path = "/db/{schema}/statistik/abgabe"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		await super.postJSON(path, null);
+		return;
+	}
+
+
 	// API-Methode getStatistikExport konnte nicht nach Typescript transpiliert werden
 
 
