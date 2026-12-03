@@ -53,6 +53,27 @@
 							</svws-ui-menu-item>
 						</template>
 					</template>
+					<div class="enm-display-settings">
+						<div class="enm-schriftsteuerung" role="group" aria-labelledby="enm-schriftsteuerung-titel">
+							<div id="enm-schriftsteuerung-titel" class="enm-schriftsteuerung-titel">Schriftgröße</div>
+							<div class="enm-schriftgroessen">
+								<button v-for="groesse in schriftgroessen" :key="groesse" type="button" class="enm-schriftgroesse-button"
+									:aria-pressed="enmSchriftgroesse === groesse" :aria-label="`Schriftgröße ${groesse} Prozent`"
+									:style="{ fontSize: `${groesse}%` }" @click="enmSchriftgroesse = groesse">
+									A
+								</button>
+							</div>
+						</div>
+						<div class="enm-punkte-steuerung" role="group" aria-label="Notenanzeige">
+							<button type="button" class="enm-punkte-toggle" role="switch" :aria-checked="enmPunkteAnsicht"
+								:aria-label="enmPunkteAnsicht ? 'Punkte anzeigen; zu Noten wechseln' : 'Noten anzeigen; zu Punkten wechseln'"
+								@click="enmPunkteAnsicht = !enmPunkteAnsicht">
+								<span :class="{ 'enm-punkte-toggle-aktiv': !enmPunkteAnsicht }">Noten</span>
+								<span class="enm-punkte-toggle-schalter" :class="{ 'enm-punkte-toggle-an': enmPunkteAnsicht }"><span /></span>
+								<span :class="{ 'enm-punkte-toggle-aktiv': enmPunkteAnsicht }">Punkte</span>
+							</button>
+						</div>
+					</div>
 					<ui-color-mode />
 					<svws-ui-menu-item subline="" @click="doLogout">
 						<template #label>Abmelden</template>
@@ -95,10 +116,16 @@
 			</template>
 			<template v-else>
 				<div class="h-full flex flex-col">
-					<div class="pt-8">
-						<ui-select v-if="optionsAuswahlAnsicht().size > 1" label="Ansicht"
-							:model-value="auswahlAnsicht()" @update:model-value="f => setAnsicht(f ?? ENMLehrerFunktion.FACHLEHRER)"
-							:manager="auswahlSelectManager" :nullable="false" />
+					<div class="pt-8 enm-ansicht-auswahl">
+						<div v-if="optionsAuswahlAnsicht().size > 1" class="relative">
+							<label for="enm-ansicht" class="absolute -top-2 left-2 rounded-sm bg-ui px-1 text-sm">Ansicht</label>
+							<select id="enm-ansicht" class="w-full rounded-md border border-ui bg-ui px-3 font-medium text-ui"
+								:value="laufendeAnsicht?.id ?? auswahlAnsicht().id" :disabled="laufendeAnsicht !== null" @change="wechsleAnsicht">
+								<option v-for="funktion in optionsAuswahlAnsicht()" :key="funktion.id" :value="funktion.id">{{ funktion.text }}</option>
+							</select>
+						</div>
+						<p v-if="laufendeAnsicht !== null" class="px-2 pt-1 text-sm text-ui-secondary" role="status">Ansicht wird geladen …</p>
+						<p v-else-if="ansichtLadefehler" class="px-2 pt-1 text-sm text-ui-danger" role="alert">Die Ansicht konnte nicht geladen werden.</p>
 					</div>
 					<div class="flex-1 relative min-h-0">
 						<router-view :key="app.name" name="liste" />
@@ -135,12 +162,12 @@
 
 	import { useActivityState } from "@wenom/states/ActivityState";
 	import { useAuthState } from "@wenom/states/AuthState";
-	import { computed, onMounted, onUnmounted, ref } from "vue";
+	import { onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 
 	import { ENMLehrerFunktion } from "@core/core/data/enm/ENMLehrerFunktion";
 	import { githash } from "@githash";
+	import { enmPunkteAnsicht, enmSchriftgroesse } from '@ui/components/enm/EnmAnsichtseinstellungen';
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
-	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 	import type { TabData } from "@ui/ui/nav/TabData";
 	import { version } from "@version";
 
@@ -154,9 +181,37 @@
 	const { focusHelpVisible, focusSwitchingEnabled, enable, disable } = useRegionSwitch();
 
 	const pendingSetApp = ref('');
+	const laufendeAnsicht = shallowRef<ENMLehrerFunktion | null>(null);
+	const ansichtLadefehler = ref(false);
 	const copied = ref<boolean | null>(null);
+	const schriftgroessen = [100, 115, 125, 140];
+	const gespeicherteSchriftgroesse = Number(localStorage.getItem('enmSchriftgroesse') ?? 100);
+	enmSchriftgroesse.value = schriftgroessen.reduce((naechste, groesse) =>
+		Math.abs(groesse - gespeicherteSchriftgroesse) < Math.abs(naechste - gespeicherteSchriftgroesse) ? groesse : naechste, 100);
+	enmPunkteAnsicht.value = localStorage.getItem('enmPunkteAnsicht') === 'true';
+	watch(enmSchriftgroesse, groesse => {
+		const skala = String(groesse / 100);
+		document.documentElement.style.setProperty('--enm-table-scale', skala);
+		localStorage.setItem('enmSchriftgroesse', String(groesse));
+	}, { immediate: true });
+	watch(enmPunkteAnsicht, punkte => localStorage.setItem('enmPunkteAnsicht', String(punkte)), { immediate: true });
 
-	const auswahlSelectManager = computed(() => new SelectManager({ options: props.optionsAuswahlAnsicht(), optionDisplayText: f => f.text, selectionDisplayText: f => f.text }));
+	async function wechsleAnsicht(event: Event) {
+		const select = event.currentTarget as HTMLSelectElement;
+		const funktion = ENMLehrerFunktion.fromID(Number(select.value));
+		if (funktion === null || laufendeAnsicht.value !== null || funktion === props.auswahlAnsicht()) {
+			return;
+		}
+		laufendeAnsicht.value = funktion;
+		ansichtLadefehler.value = false;
+		try {
+			await props.setAnsicht(funktion);
+		} catch {
+			ansichtLadefehler.value = true;
+		} finally {
+			laufendeAnsicht.value = null;
+		}
+	}
 
 	async function copyToClipboard() {
 		try {
@@ -181,6 +236,10 @@
 	}
 
 	function isAppDisabled(item: TabData): boolean {
+		const funktion = props.enmManager().lehrerFunktion;
+		if ((item.name === 'schuelerfaecher') || (item.name === 'konferenzuebersicht')) {
+			return (funktion !== ENMLehrerFunktion.KLASSENLEITUNG) && (funktion !== ENMLehrerFunktion.ABTEILUNGSLEITUNG);
+		}
 		if (item.name === 'klassenleitung') {
 			const manager = props.enmManager();
 			for (const klasse of manager.listKlassenKlassenlehrer) {
@@ -190,16 +249,7 @@
 			}
 			return true;
 		}
-		if (item.name !== 'schuelerfaecher' && item.name !== 'konferenzuebersicht') {
-			return false;
-		}
-		const manager = props.enmManager();
-		for (const klasse of manager.listKlassenKlassenlehrer) {
-			if (manager.klasseIstKlassenleitung(klasse.id) || manager.klasseIstAbteilungsleitung(klasse.id)) {
-				return false;
-			}
-		}
-		return true;
+		return false;
 	}
 
 	const hideAuswahlliste = new Set<string>(["statistik"]);
@@ -209,12 +259,15 @@
 	}
 
 	async function startSetApp(app: TabData) {
-		if (isAppDisabled(app)) {
+		if (laufendeAnsicht.value !== null || pendingSetApp.value !== '' || isAppDisabled(app)) {
 			return;
 		}
 		pendingSetApp.value = app.text;
-		await props.setApp(app);
-		pendingSetApp.value = '';
+		try {
+			await props.setApp(app);
+		} finally {
+			pendingSetApp.value = '';
+		}
 	}
 
 	async function doLogout() {
@@ -228,6 +281,7 @@
 
 	onUnmounted(() => {
 		disable();
+		document.documentElement.style.removeProperty('--enm-table-scale');
 	});
 
 

@@ -5,37 +5,34 @@
 	<div v-else-if="managerNotenuebersicht === null" class="page p-4">
 		<p>Die Notenübersicht wird geladen …</p>
 	</div>
-	<div v-else-if="berechtigt" class="page page-flex-col gap-4 p-4">
-		<div v-if="punkteToggleSichtbar" class="flex items-center justify-end gap-2 text-ui-100">
-			<span>Noten</span>
-			<svws-ui-checkbox v-model="punkteAnsicht" type="toggle">Punkte</svws-ui-checkbox>
-		</div>
-		<div class="flex flex-wrap items-end justify-between gap-4">
-			<div>
-				<h1 class="text-headline-lg">Notenübersicht</h1>
+	<div v-else-if="berechtigt" class="page page-flex-col gap-4 overflow-hidden p-4 enm-uebersicht enm-notenuebersicht">
+		<div class="flex shrink-0 flex-col items-start gap-3">
+			<div class="w-full">
+				<h1 class="text-headline-lg enm-uebersicht-titel">Notenübersicht</h1>
 				<p class="text-ui-secondary">Fächer und Teilleistungen der Schüler in den Klassen, für die Sie berechtigt sind.</p>
 			</div>
-			<div class="w-full max-w-lg">
+			<div class="w-full max-w-lg enm-schuelersuche">
 				<svws-ui-select title="Nach Vor- oder Nachname suchen" :model-value="auswahlSchueler" :items="schuelerListe"
-					:item-text="schuelerAnzeige" :item-filter="filterSchueler" autocomplete removable
+					:item-text="schuelerAnzeige" :item-filter="filterSchueler" :max-results="75" autocomplete removable
 					@update:model-value="value => auswahlSchueler = value ?? null" />
 			</div>
 		</div>
-		<svws-ui-table :items="eintraegeGefiltert" :columns="spalten" :no-data-text="auswahlSchueler ? 'Für diesen Schüler sind keine Teilleistungen vorhanden.' : 'Keine Teilleistungen vorhanden.'" scroll>
+		<svws-ui-table class="min-h-0 flex-1 enm-notentabelle" aria-label="Notenübersicht" :items="eintraegeGefiltert" :columns="spalten" unique-key="id"
+			:virtual-row-height="zeilenhoehe" :no-data="eintraegeGefiltert.length === 0"
+			:no-data-text="!klassenAuswahlAktiv ? 'Bitte wählen Sie links eine Klasse aus.' : 'Für die Auswahl sind keine Teilleistungen vorhanden.'" fit-width scroll>
 			<template #cell="{ value, column, rowData }">
 				<template v-if="istNotenspalte(column.key)">
 					<div class="w-full text-center">
-						<svws-ui-badge v-if="getNotenBadge(column.key, rowData, value) !== null"
+						<svws-ui-badge v-if="value !== '-' && getNotenBadge(column.key, rowData, value) !== null"
 							type="light"
-							class="!mx-auto !text-base"
+							class="!mx-auto"
 							:style="getNotenBadge(column.key, rowData, value) === 'gelb' ? badgeGelbStyle : badgeRotStyle">
 							{{ value }}
 						</svws-ui-badge>
 						<template v-else>{{ value }}</template>
 					</div>
 				</template>
-				<span v-else-if="column.key === 'schueler'" class="whitespace-nowrap">{{ value }}</span>
-				<template v-else>{{ value }}</template>
+				<span v-else class="enm-notentabelle-wert" :title="value">{{ value }}</span>
 			</template>
 		</svws-ui-table>
 	</div>
@@ -54,6 +51,7 @@
 	import type { ENMv2Teilleistungsart } from '@core/core/data/enm/v2/ENMv2Teilleistungsart';
 	import type { DataTableColumn } from '@ui/types';
 
+	import { enmPunkteAnsicht as punkteAnsicht, enmSchriftgroesse } from './EnmAnsichtseinstellungen';
 	import type { EnmManager } from './EnmManager';
 	import { ermittleNotenWarnstufe } from './EnmNotenWarnstufe';
 
@@ -63,6 +61,7 @@
 	}
 
 	interface FachEintrag {
+		id: number;
 		idKlasse: number;
 		idSchueler: number;
 		fachSortierung: number;
@@ -72,10 +71,13 @@
 		jahrgang: string;
 		fach: string;
 		lerngruppe: string;
+		fachlehrer: string;
 		note: string;
 		noteOriginal: string;
 		[key: string]: string | number;
 	}
+
+	type LerngruppenInfo = Pick<FachEintrag, 'fachSortierung' | 'fach' | 'lerngruppe' | 'fachlehrer'>;
 
 	const props = defineProps<{
 		ladeManagerNotenuebersicht: () => Promise<EnmManager>;
@@ -83,10 +85,11 @@
 		auswahlEinzel: () => ENMv2Klasse | null;
 		auswahlMehrfach: () => ENMv2Klasse[];
 	}>();
-	const auswahlSchueler = ref<SchuelerEintrag | null>(null);
-	const punkteAnsicht = ref(false);
+	const auswahlSchueler = shallowRef<SchuelerEintrag | null>(null);
 	const managerNotenuebersicht = shallowRef<EnmManager | null>(null);
 	const ladeFehler = ref(false);
+	const zeilenhoehe = computed(() => 32 * enmSchriftgroesse.value / 100);
+	const sortierungDeutsch = new Intl.Collator('de');
 	const badgeGelbStyle = {
 		backgroundColor: '#FCD34D',
 		borderColor: '#FBBF24',
@@ -101,6 +104,7 @@
 	let ladeVersion = 0;
 	watch(() => props.auswahlAnsicht(), async () => {
 		const aktuelleLadeVersion = ++ladeVersion;
+		auswahlSchueler.value = null;
 		managerNotenuebersicht.value = null;
 		ladeFehler.value = false;
 		try {
@@ -136,28 +140,21 @@
 		const einzel = props.auswahlEinzel();
 		return (einzel === null) ? null : new Set([einzel.id]);
 	});
-	const punkteToggleSichtbar = computed(() => {
-		const manager = managerNotenuebersicht.value;
-		if (manager === null) {
-			return false;
+	const klassenAuswahlAktiv = computed(() => ausgewählteKlassen.value !== null);
+	watch(ausgewählteKlassen, klassen => {
+		if ((auswahlSchueler.value !== null) && ((klassen === null) || !klassen.has(auswahlSchueler.value.klasse.id))) {
+			auswahlSchueler.value = null;
 		}
-		for (const klasse of manager.listKlassenKlassenlehrer) {
-			if (istKlasseZugaenglich(klasse, manager) && istKlasseAusgewählt(klasse)
-				&& !/^(05|06|07|08|09|10)/.test(klasse.kuerzel ?? klasse.kuerzelAnzeige ?? '')) {
-				return true;
-			}
-		}
-		return false;
 	});
-
 	const schuelerListe = computed((): SchuelerEintrag[] => {
 		const manager = managerNotenuebersicht.value;
-		if (!berechtigt.value || (manager === null)) {
+		const klassen = ausgewählteKlassen.value;
+		if (!berechtigt.value || (manager === null) || (klassen === null)) {
 			return [];
 		}
 		const result: SchuelerEintrag[] = [];
 		for (const klasse of manager.listKlassenKlassenlehrer) {
-			if (!istKlasseZugaenglich(klasse, manager) || !istKlasseAusgewählt(klasse)) {
+			if (!istKlasseZugaenglich(klasse, manager) || !klassen.has(klasse.id)) {
 				continue;
 			}
 			const schueler = manager.mapKlassenSchueler.get(klasse.id);
@@ -193,72 +190,79 @@
 		}
 		return result.sort((a, b) => {
 			const sortierung = (a.sortierung ?? 0) - (b.sortierung ?? 0);
-			return sortierung !== 0 ? sortierung : (a.bezeichnung ?? '').localeCompare(b.bezeichnung ?? '', 'de');
+			return sortierung !== 0 ? sortierung : sortierungDeutsch.compare(a.bezeichnung ?? '', b.bezeichnung ?? '');
 		});
 	});
 
 	const spalten = computed(() => {
 		const maxNamenslaenge = schuelerListe.value.reduce((max, eintrag) =>
 			Math.max(max, `${eintrag.schueler.nachname ?? ''}, ${eintrag.schueler.vorname ?? ''}`.length), 'Schüler'.length);
-		const namensBreite = Math.max(9.5, Math.ceil(((maxNamenslaenge * 0.58) + 3) * 2) / 2);
+		const namensAnteil = Math.min(18, Math.max(12, (maxNamenslaenge * 0.58) + 3));
 		const result: DataTableColumn[] = [
-			{ key: 'klasse', label: 'Klasse', fixedWidth: 6.5, sortable: true },
-			{ key: 'schueler', label: 'Schüler', fixedWidth: namensBreite, sortable: true },
-			{ key: 'fach', label: 'Fach', fixedWidth: 5.5, sortable: true },
-			{ key: 'lerngruppe', label: 'Lerngruppe', fixedWidth: 9, sortable: true },
+			{ key: 'klasse', label: 'Klasse', span: 5, sortable: true },
+			{ key: 'schueler', label: 'Schüler', span: namensAnteil, sortable: true },
+			{ key: 'fach', label: 'Fach', span: 4, sortable: true },
+			{ key: 'lerngruppe', label: 'Lerngruppe', span: 8, sortable: true },
+			{ key: 'fachlehrer', label: 'Fachlehrer', span: 7, sortable: true },
 		];
 		for (const art of teilleistungsarten.value) {
 			const label = art.bezeichnung ?? `Teilleistung ${art.id}`;
-			const fixedWidth = Math.max(5.5, Math.ceil(((label.length * 0.55) + 3) * 2) / 2);
-			result.push({ key: `teilleistung_${art.id}`, label, fixedWidth, align: 'center', sortable: true });
+			const span = Math.min(7, Math.max(4, (label.length * 0.55) + 2));
+			result.push({ key: `teilleistung_${art.id}`, label, span, align: 'center', sortable: true });
 		}
-		result.push({ key: 'note', label: 'Note', fixedWidth: 5.5, align: 'center', sortable: true });
+		result.push({ key: 'note', label: 'Note', span: 4.5, align: 'center', sortable: true });
 		return result;
 	});
 
 	const eintraege = computed((): FachEintrag[] => {
 		const manager = managerNotenuebersicht.value;
-		if (!berechtigt.value || (manager === null)) {
+		if (!berechtigt.value || (manager === null) || !klassenAuswahlAktiv.value) {
 			return [];
 		}
 		const result: FachEintrag[] = [];
+		const arten = teilleistungsarten.value;
+		const infosNachLerngruppe = new Map<number, LerngruppenInfo | null>();
+		const punkteAktiv = punkteAnsicht.value;
 		for (const { schueler, klasse } of schuelerListe.value) {
 			const faecher: FachEintrag[] = [];
+			const klassenkuerzel = klasse.kuerzel ?? klasse.kuerzelAnzeige ?? '';
+			const jahrgang = getJahrgangKuerzel(klasse, manager);
+			const schuelername = `${schueler.nachname ?? ''}, ${schueler.vorname ?? ''}`;
+			const zeigePunkte = punkteAktiv && !/^(05|06|07|08|09|10)/.test(klassenkuerzel);
 			for (const leistung of schueler.leistungsdaten) {
-				const lerngruppe = manager.mapLerngruppen.get(leistung.lerngruppenID);
-				if (lerngruppe === null) {
-					continue;
+				let info = infosNachLerngruppe.get(leistung.lerngruppenID);
+				if (info === undefined) {
+					info = getLerngruppenInfo(leistung.lerngruppenID, manager);
+					infosNachLerngruppe.set(leistung.lerngruppenID, info);
 				}
-				const fach = manager.mapFaecher.get(lerngruppe.fachID);
-				if (fach === null) {
+				if (info === null) {
 					continue;
 				}
 				const eintrag: FachEintrag = {
+					...info,
+					id: leistung.id,
 					idKlasse: klasse.id,
 					idSchueler: schueler.id,
-					fachSortierung: fach.sortierung,
-					klasse: klasse.kuerzelAnzeige ?? klasse.kuerzel ?? '',
-					klassenkuerzel: klasse.kuerzel ?? klasse.kuerzelAnzeige ?? '',
-					schueler: `${schueler.nachname ?? ''}, ${schueler.vorname ?? ''}`,
-					jahrgang: getJahrgangKuerzel(klasse, manager),
-					fach: fach.kuerzelAnzeige !== '' ? fach.kuerzelAnzeige : fach.kuerzel,
-					lerngruppe: lerngruppe.bezeichnung ?? '',
-					note: getAnzeigewert(leistung.note, klasse, manager) ?? '-',
+					klasse: klasse.kuerzelAnzeige ?? klassenkuerzel,
+					klassenkuerzel,
+					schueler: schuelername,
+					jahrgang,
+					note: getAnzeigewert(leistung.note, zeigePunkte),
 					noteOriginal: leistung.note ?? '-',
 				};
-				for (const art of teilleistungsarten.value) {
+				for (const art of arten) {
 					eintrag[`teilleistung_${art.id}`] = '-';
 					eintrag[`teilleistung_${art.id}_original`] = '-';
 				}
 				for (const teilleistung of leistung.teilleistungen) {
-					eintrag[`teilleistung_${teilleistung.artID}`] = getAnzeigewert(teilleistung.note, klasse, manager) ?? '-';
+					eintrag[`teilleistung_${teilleistung.artID}`] = getAnzeigewert(teilleistung.note, zeigePunkte);
 					eintrag[`teilleistung_${teilleistung.artID}_original`] = teilleistung.note ?? '-';
 				}
 				faecher.push(eintrag);
 			}
 			faecher.sort((a, b) => {
 				const sortierung = a.fachSortierung - b.fachSortierung;
-				return sortierung !== 0 ? sortierung : a.lerngruppe.localeCompare(b.lerngruppe, 'de');
+				return sortierung !== 0 ? sortierung : sortierungDeutsch.compare(a.lerngruppe, b.lerngruppe);
 			});
 			result.push(...faecher);
 		}
@@ -284,38 +288,70 @@
 		return false;
 	}
 
-	function istKlasseAusgewählt(klasse: ENMv2Klasse): boolean {
-		return (ausgewählteKlassen.value === null) || ausgewählteKlassen.value.has(klasse.id);
-	}
-
 	function getJahrgangKuerzel(klasse: ENMv2Klasse, manager: EnmManager): string {
 		const jahrgang = (klasse.idJahrgang === null) ? null : manager.mapJahrgaenge.get(klasse.idJahrgang);
 		return (jahrgang?.kuerzel ?? jahrgang?.kuerzelAnzeige ?? klasse.kuerzel ?? klasse.kuerzelAnzeige ?? '').toUpperCase();
+	}
+
+	function getLerngruppenInfo(idLerngruppe: number, manager: EnmManager): LerngruppenInfo | null {
+		const lerngruppe = manager.mapLerngruppen.get(idLerngruppe);
+		const fach = lerngruppe === null ? null : manager.mapFaecher.get(lerngruppe.fachID);
+		if (lerngruppe === null || fach === null) {
+			return null;
+		}
+		return {
+			fachSortierung: fach.sortierung,
+			fach: fach.kuerzelAnzeige !== '' ? fach.kuerzelAnzeige : fach.kuerzel,
+			lerngruppe: lerngruppe.bezeichnung ?? '',
+			fachlehrer: manager.lerngruppeGetFachlehrerOrNull(idLerngruppe),
+		};
+	}
+
+	const notenpunkteNachKuerzel = computed(() => {
+		const result = new Map<string, string>();
+		const manager = managerNotenuebersicht.value;
+		if (manager === null) {
+			return result;
+		}
+		for (const note of manager.daten.noten) {
+			if (note.notenpunkte !== null) {
+				result.set(normalisiereNotenkuerzel(note.kuerzel), String(note.notenpunkte));
+			}
+		}
+		return result;
+	});
+
+	function normalisiereNotenkuerzel(kuerzel: string | null): string {
+		return (kuerzel ?? '').trim().replace(/[−–]/g, '-').toLowerCase();
 	}
 
 	function getNotenBadge(spalte: string, zeile: FachEintrag, wert: unknown): 'gelb' | 'orange' | null {
 		if (!istNotenspalte(spalte)) {
 			return null;
 		}
+		let warnstufen = notenWarnstufen.get(zeile);
+		if (warnstufen?.has(spalte) === true) {
+			return warnstufen.get(spalte) ?? null;
+		}
 		const notenWert = punkteAnsicht.value && !/^(05|06|07|08|09|10)/.test(zeile.klassenkuerzel)
 			? (spalte === 'note' ? zeile.noteOriginal : zeile[`${spalte}_original`])
 			: wert;
 		const note = typeof notenWert === 'string' || typeof notenWert === 'number' ? String(notenWert) : null;
 		const warnstufe = ermittleNotenWarnstufe(zeile.jahrgang, zeile.klassenkuerzel, note);
-		return warnstufe === 'rot' ? 'orange' : warnstufe;
+		const badge = warnstufe === 'rot' ? 'orange' : warnstufe;
+		warnstufen ??= new Map<string, 'gelb' | 'orange' | null>();
+		warnstufen.set(spalte, badge);
+		notenWarnstufen.set(zeile, warnstufen);
+		return badge;
 	}
 
-	function getAnzeigewert(wert: string | null, klasse: ENMv2Klasse, manager: EnmManager): string | null {
-		if ((wert === null) || (punkteAnsicht.value === false) || /^(05|06|07|08|09|10)/.test(klasse.kuerzel ?? klasse.kuerzelAnzeige ?? '')) {
-			return wert;
+	const notenWarnstufen = new WeakMap<FachEintrag, Map<string, 'gelb' | 'orange' | null>>();
+
+	function getAnzeigewert(wert: string | null, zeigePunkte: boolean): string {
+		if (wert === null || !zeigePunkte) {
+			return wert ?? '-';
 		}
-		const kuerzel = wert.trim().replace(/[−–]/g, '-').toLocaleLowerCase();
-		for (const note of manager.daten.noten) {
-			if ((note.kuerzel ?? '').trim().replace(/[−–]/g, '-').toLocaleLowerCase() === kuerzel) {
-				return note.notenpunkte === null ? wert : String(note.notenpunkte);
-			}
-		}
-		return wert;
+		return notenpunkteNachKuerzel.value.get(normalisiereNotenkuerzel(wert)) ?? wert;
 	}
 
 	function istNotenspalte(spalte: string): boolean {
@@ -327,10 +363,65 @@
 		return `${name} (${eintrag.klasse.kuerzelAnzeige ?? eintrag.klasse.kuerzel ?? ''})`;
 	}
 
+	const schuelerSuchtexte = new WeakMap<SchuelerEintrag, string>();
+
 	function filterSchueler(eintraege: SchuelerEintrag[], suche: string): SchuelerEintrag[] {
-		const begriff = suche.toLocaleLowerCase();
-		return eintraege.filter(eintrag => `${eintrag.schueler.nachname ?? ''} ${eintrag.schueler.vorname ?? ''}`
-			.toLocaleLowerCase().includes(begriff));
+		const begriff = suche.toLowerCase();
+		return eintraege.filter(eintrag => {
+			let suchtext = schuelerSuchtexte.get(eintrag);
+			if (suchtext === undefined) {
+				suchtext = `${eintrag.schueler.nachname ?? ''} ${eintrag.schueler.vorname ?? ''}`.toLowerCase();
+				schuelerSuchtexte.set(eintrag, suchtext);
+			}
+			return suchtext.includes(begriff);
+		});
 	}
 
 </script>
+
+<style scoped>
+	.enm-notentabelle {
+		font-size: calc(1rem * var(--enm-table-scale, 1));
+	}
+
+	.enm-notentabelle :deep(.svws-ui-tr) {
+		font-size: 1em;
+	}
+
+	.enm-notentabelle :deep(.svws-ui-thead .svws-ui-td) {
+		font-size: 0.916em;
+	}
+
+	.enm-notentabelle :deep(.svws-ui-thead .svws-sortable-column) {
+		flex-wrap: wrap;
+		column-gap: 0.2rem;
+		row-gap: 0;
+		padding-block: 0.35rem;
+	}
+
+	.enm-notentabelle :deep(.svws-ui-thead .line-clamp-1) {
+		display: block;
+		-webkit-line-clamp: unset;
+		overflow-wrap: anywhere;
+		word-break: normal;
+	}
+
+	.enm-notentabelle :deep(.svws-ui-thead .svws-sorting-icon) {
+		margin-block: 0;
+	}
+
+	.enm-notentabelle :deep(.svws-ui-badge) {
+		font-size: 1em;
+		line-height: 1.33;
+		padding-inline: 0.25em;
+	}
+
+	.enm-notentabelle-wert {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		line-height: 1.15;
+	}
+</style>

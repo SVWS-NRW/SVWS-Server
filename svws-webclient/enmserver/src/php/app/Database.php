@@ -505,13 +505,33 @@ class Database {
         return $matchingCount === 1;
     }
 
+    /** Erzeugt eine SQL-IN-Liste aus numerischen IDs. Eine leere Liste liefert keine Treffer. */
+    private static function sqlIdListe(array $ids): string {
+        return $ids === [] ? "NULL" : implode(",", array_map("intval", $ids));
+    }
+
     /**
-     * Ermittelt die Schülerdaten aus der Datenbank und gibt diese in einem Array zurück.
+     * Lädt Schülerdaten. Ohne Lehrer-ID werden alle Daten für den Export oder die Bearbeitung geladen.
+     * Für einen Lehrer werden die Kandidaten für die anschließende Rollenprüfung vorab in SQL eingegrenzt.
+     *
+     * @param int|null $idLehrer   die ID für Schüler mit zugeordneten ZP10-Daten
+     * @param array $idKlassen     die Klassen, die für die Rolle berücksichtigt werden
+     * @param array $idLerngruppen die Lerngruppen des Lehrers
+     * @param bool $alleKlassenleistungen ob die Rolle alle Leistungsdaten der übergebenen Klassen erhält
      *
      * @return array die Schüler-Daten
      */
-    public function getENMSchuelerdaten(): array {
-        $results = $this->conn->queryAllOrExit500("SELECT daten FROM Schueler", "Fehler beim Lesen der Schüler-Daten");
+    public function getENMSchuelerdaten(?int $idLehrer = null, array $idKlassen = [], array $idLerngruppen = [],
+            bool $alleKlassenleistungen = false): array {
+        $filterSchueler = "";
+        if ($idLehrer !== null) {
+            $klassen = "idKlasse IN (" . self::sqlIdListe($idKlassen) . ")";
+            $lerngruppen = "idLerngruppe IN (" . self::sqlIdListe($idLerngruppen) . ")";
+            $filterSchueler = " WHERE $klassen"
+                . " OR id IN (SELECT idSchueler FROM Leistungsdaten WHERE $lerngruppen)"
+                . " OR id IN (SELECT idSchueler FROM ZP10 WHERE idLehrer = $idLehrer)";
+        }
+        $results = $this->conn->queryAllOrExit500("SELECT daten FROM Schueler$filterSchueler", "Fehler beim Lesen der Schüler-Daten");
         $result = [];
         $mapSchueler = [];
         foreach ($results as $row) {
@@ -522,8 +542,21 @@ class Database {
             $result[] = $schueler;
             $mapSchueler[$schueler->id] = $schueler;
         }
+        if ($result === []) {
+            return $result;
+        }
+        $filterNachSchueler = "";
+        $filterLeistungen = "";
+        if ($idLehrer !== null) {
+            $filterNachSchueler = " WHERE idSchueler IN (" . self::sqlIdListe(array_keys($mapSchueler)) . ")";
+            $filterLeistungen = $filterNachSchueler . " AND ($lerngruppen";
+            if ($alleKlassenleistungen) {
+                $filterLeistungen .= " OR idSchueler IN (SELECT id FROM Schueler WHERE $klassen)";
+            }
+            $filterLeistungen .= ")";
+        }
         // Integration der Leistungsdaten...
-        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM Leistungsdaten");
+        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM Leistungsdaten$filterLeistungen");
         if ($results != null) {
             $mapLeistung = [];
             foreach ($results as $row) {
@@ -533,7 +566,8 @@ class Database {
                 $mapLeistung[$leistung->id] = $leistung;
             }
             // ... und deren Teilleistungen
-            $results = $this->conn->queryAllOrNull("SELECT idLeistung, daten FROM Teilleistungen");
+            $filterTeilleistungen = $idLehrer === null ? "" : " WHERE idLeistung IN (" . self::sqlIdListe(array_keys($mapLeistung)) . ")";
+            $results = $this->conn->queryAllOrNull("SELECT idLeistung, daten FROM Teilleistungen$filterTeilleistungen");
             if ($results != null) {
                 foreach ($results as $row) {
                     $leistung = $mapLeistung[$row->idLeistung];
@@ -542,7 +576,7 @@ class Database {
             }
         }
         // Integration der Ankreuzkompetenzen
-        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM Ankreuzkompetenzen");
+        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM Ankreuzkompetenzen$filterNachSchueler");
         if ($results != null) {
             foreach ($results as $row) {
                 $schueler = $mapSchueler[$row->idSchueler];
@@ -550,7 +584,7 @@ class Database {
             }
         }
         // Integration der ZP10-Daten
-        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM ZP10");
+        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM ZP10$filterNachSchueler");
         if ($results != null) {
             foreach ($results as $row) {
                 $schueler = $mapSchueler[$row->idSchueler];
@@ -558,7 +592,7 @@ class Database {
             }
         }
         // Integration der Sprachenfolge
-        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM Sprachenfolge");
+        $results = $this->conn->queryAllOrNull("SELECT idSchueler, daten FROM Sprachenfolge$filterNachSchueler");
         if ($results != null) {
             foreach ($results as $row) {
                 $schueler = $mapSchueler[$row->idSchueler];

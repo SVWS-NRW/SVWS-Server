@@ -1,2 +1,150 @@
 @import "tailwindcss";
 @source ".";
+/* ENM: gut erreichbare Auswahl und kompakte Schriftsteuerung */
+.enm-ansicht-auswahl select {
+	min-height: 3.5rem;
+	font-size: 1.15rem;
+	touch-action: manipulation;
+	cursor: pointer;
+}
+
+.enm-ansicht-auswahl select:disabled {
+	cursor: wait;
+}
+
+.enm-schriftsteuerung {
+	text-align: center;
+	padding: 0.5rem 0.25rem;
+}
+
+.enm-display-settings {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.enm-schriftsteuerung-titel {
+	display: block;
+	font-size: 0.85rem;
+	margin-bottom: 0.35rem;
+}
+
+.enm-schriftgroessen {
+	display: grid;
+	grid-template-columns: repeat(2, 44px);
+	gap: 4px;
+	font-size: 14px;
+}
+
+.enm-schriftgroesse-button {
+	display: grid;
+	place-items: center;
+	min-height: 44px;
+	border: 1px solid var(--border-color-ui-50);
+	border-radius: 0.6rem;
+	background: var(--background-color-ui);
+	font-weight: 700;
+	line-height: 1;
+	touch-action: manipulation;
+	cursor: pointer;
+}
+
+.enm-schriftgroesse-button[aria-pressed="true"] {
+	background: var(--background-color-ui-selected);
+	color: var(--text-color-ui-onselected);
+	box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.enm-schriftgroesse-button:focus-visible {
+	outline: 2px solid var(--color-text-ui-brand);
+	outline-offset: 1px;
+}
+
+@media (orientation: portrait) {
+	.enm-schriftgroessen {
+		grid-template-columns: repeat(4, 44px);
+	}
+}
+
+.enm-punkte-steuerung {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.5rem 0.25rem 0.75rem;
+}
+
+.enm-punkte-toggle {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	border: 0;
+	border-radius: 0.65rem;
+	padding: 0.35rem 0.45rem;
+	background: transparent;
+	color: inherit;
+	font-size: 0.9rem;
+	cursor: pointer;
+}
+
+.enm-punkte-toggle > span:not(.enm-punkte-toggle-schalter) {
+	font-weight: 500;
+}
+
+.enm-punkte-toggle > .enm-punkte-toggle-aktiv {
+	font-weight: 700 !important;
+}
+
+.enm-punkte-toggle-schalter {
+	position: relative;
+	display: inline-flex;
+	width: 2.8rem;
+	min-width: 2.8rem;
+	height: 1.5rem;
+	align-items: center;
+	border: 1px solid var(--border-color-ui-50, #cbd5e1);
+	border-radius: 999px;
+	background: var(--background-color-ui-25, #f1f5f9);
+	transition: background-color 120ms ease;
+}
+
+.enm-punkte-toggle-schalter > span {
+	width: 1.1rem;
+	height: 1.1rem;
+	margin-left: 0.15rem;
+	border-radius: 50%;
+	background: var(--background-color-ui, #fff);
+	box-shadow: 0 1px 3px #0003;
+	transition: transform 120ms ease;
+}
+
+.enm-punkte-toggle-schalter.enm-punkte-toggle-an {
+	background: var(--color-ui-brand, #1677c8);
+}
+
+.enm-punkte-toggle-schalter.enm-punkte-toggle-an > span {
+	transform: translateX(1.3rem);
+}
+
+.enm-uebersicht-titel {
+	font-size: 1.5rem;
+	font-weight: 700;
+}
+
+.enm-schuelersuche .ui-select--combobox {
+	min-height: 3rem;
+}
+
+.enm-schuelersuche .ui-select--search {
+	min-height: 2.5rem;
+	font-size: 16px;
+	touch-action: manipulation;
+}
+
+.app--page .svws-ui-table:not(.enm-notentabelle),
+.app--page table.ui-table-grid,
+.app--page ui-table-grid,
+.secondary-menu--content .svws-ui-table {
+	zoom: var(--enm-table-scale, 1);
+}

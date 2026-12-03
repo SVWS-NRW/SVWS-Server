@@ -34,6 +34,9 @@
 					</li>
 				</slot>
 			</template>
+			<li v-if="resultsLimited" class="px-2 py-1.5 text-sm text-ui-secondary inline-block">
+				Weitere Treffer: Suche bitte genauer eingrenzen.
+			</li>
 		</ul>
 	</div>
 </template>
@@ -54,6 +57,7 @@
 		floatingTop?: string;
 		searchText?: string;
 		noItemsText?: string;
+		resultsLimited?: boolean;
 		highlightItem?: Item;
 	}>(), {
 		statistics: false,
@@ -66,6 +70,7 @@
 		floatingLeft: '',
 		floatingTop: '',
 		noItemsText: "Keine Einträge gefunden",
+		resultsLimited: false,
 	});
 
 	const floating = ref<HTMLDivElement | null>(null);

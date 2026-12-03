@@ -52,6 +52,8 @@ interface RouteStateApp extends RouteStateInterface {
  * Konfiguration verwaltet werden.
  */
 export class RouteDataApp extends RouteData<RouteStateApp> {
+	private _ladeDatenInArbeit: { funktion: ENMLehrerFunktion; promise: Promise<void> } | null = null;
+	private _ladeVersion = 0;
 
 	// Die aktuell ausgewählten Lerngruppen bei den Ansichten für Leistungen und Teilleistungen (bei Mehrfachauswahl)
 	protected _auswahlLerngruppen = shallowRef<Array<EnmLerngruppenAuswahlEintrag>>([]);
@@ -132,26 +134,46 @@ export class RouteDataApp extends RouteData<RouteStateApp> {
 	/**
 	 * Lädt die ENM-Daten und erzeugt den zugehörigen ENM-Manager
 	 */
-	public async ladeDaten() {
+	public ladeDaten(funktion: ENMLehrerFunktion = this.auswahlAnsicht): Promise<void> {
+		if ((this._ladeDatenInArbeit !== null) && (this._ladeDatenInArbeit.funktion === funktion)) {
+			return this._ladeDatenInArbeit.promise;
+		}
+		const promise = this.ladeDatenImpl(funktion, ++this._ladeVersion);
+		const laufend = { funktion, promise };
+		this._ladeDatenInArbeit = laufend;
+		const clearPending = () => {
+			if (this._ladeDatenInArbeit === laufend) {
+				this._ladeDatenInArbeit = null;
+			}
+		};
+		void promise.then(clearPending, clearPending);
+		return promise;
+	}
+
+	private async ladeDatenImpl(funktion: ENMLehrerFunktion, version: number): Promise<void> {
 		try {
 			const newState = <Partial<RouteStateApp>>{};
 
 			// Lade die ENM-Daten vom Server...
-			newState.daten = await authStateImpl.api.getLehrerENMDaten(this.auswahlAnsicht);
-
-			// Erstellen des Enm-Managers
-			newState.manager = new EnmManager(newState.daten, this.auswahlAnsicht);
+			newState.daten = await authStateImpl.api.getLehrerENMDaten(funktion);
+			if (version !== this._ladeVersion) {
+				return;
+			}
 
 			// Laden der persistenten Konfiguration
-			newState.config = await this.ladeConfig();
-			newState.manager.sperrungen = new EnmSperrManager(newState.config.getValue("noteneingabe.gesperrt"), this.auswahlAnsicht);
+			newState.config = this._state.value.config ?? await this.ladeConfig();
+			if (version !== this._ladeVersion) {
+				return;
+			}
+			newState.manager = new EnmManager(newState.daten, funktion);
+			newState.manager.sperrungen = new EnmSperrManager(newState.config.getValue("noteneingabe.gesperrt"), funktion);
 			newState.manager.spalten = new EnmSpaltenManager(newState.config.getValue("table.columns"));
 
 			// Nicht-persistente Config leer anlegen
 			newState.nonPersistentConfig = this.initNonPersistenConfig();
 
 			// Initialisiere die Optionen für die Rollenauswahl
-			newState.auswahlAnsicht = this.auswahlAnsicht;
+			newState.auswahlAnsicht = funktion;
 			const options = new Set<ENMLehrerFunktion>();
 			options.add(ENMLehrerFunktion.FACHLEHRER);
 			for (const kl of newState.daten.klassen) {
@@ -183,8 +205,9 @@ export class RouteDataApp extends RouteData<RouteStateApp> {
 			// Initialisiere die Auswahlen
 			this.initAuswahl(newState.manager);
 		} catch (e) {
-			this.entferneDaten();
-			// TODO Fehler beim Laden der Daten sollte benutzerfreundlicher gehandhabt werden...
+			if (version === this._ladeVersion && this._state.value.manager === null) {
+				this.entferneDaten();
+			}
 			throw e;
 		}
 	}
@@ -193,6 +216,8 @@ export class RouteDataApp extends RouteData<RouteStateApp> {
 	 * Entfernt die ENM-Daten und den zugehörigen ENM-Manager
 	 */
 	public entferneDaten() {
+		this._ladeVersion++;
+		this._ladeDatenInArbeit = null;
 		this._auswahlKlassen.value = [];
 		this._auswahlLerngruppen.value = [];
 		this._auswahlKlasse.value = null;
@@ -200,10 +225,11 @@ export class RouteDataApp extends RouteData<RouteStateApp> {
 		this.setPatchedState({
 			daten: null,
 			manager: null,
+			config: null,
+			nonPersistentConfig: null,
 			auswahlAnsicht: ENMLehrerFunktion.FACHLEHRER,
 			optionsAuswahlAnsicht: new Set<ENMLehrerFunktion>(),
 		});
-		// TODO leere Konfiguration
 	}
 
 	/**
@@ -510,13 +536,22 @@ export class RouteDataApp extends RouteData<RouteStateApp> {
 
 
 	public async setAnsicht(auswahlAnsicht: ENMLehrerFunktion): Promise<void> {
-		this._state.value.auswahlAnsicht = auswahlAnsicht;
-		await this.ladeDaten();
+		if (this.auswahlAnsicht === auswahlAnsicht) {
+			return;
+		}
+		await this.ladeDaten(auswahlAnsicht);
 	}
 
 	/** Lädt den Datenumfang der aktuellen Leitungsansicht für die schreibgeschützte Notenübersicht. */
 	public async ladeManagerNotenuebersicht(): Promise<EnmManager> {
 		let funktion = this.auswahlAnsicht;
+		if (funktion === ENMLehrerFunktion.FACHLEHRER) {
+			const ladeDatenInArbeit = this._ladeDatenInArbeit;
+			if ((ladeDatenInArbeit !== null) && (ladeDatenInArbeit.funktion === funktion)) {
+				await ladeDatenInArbeit.promise;
+			}
+			return this.manager;
+		}
 		if ((funktion !== ENMLehrerFunktion.KLASSENLEITUNG) && (funktion !== ENMLehrerFunktion.ABTEILUNGSLEITUNG)) {
 			funktion = this.optionsAuswahlAnsicht.has(ENMLehrerFunktion.KLASSENLEITUNG)
 				? ENMLehrerFunktion.KLASSENLEITUNG
@@ -524,6 +559,13 @@ export class RouteDataApp extends RouteData<RouteStateApp> {
 		}
 		if (this.manager.lehrerFunktion === funktion) {
 			return this.manager;
+		}
+		const ladeDatenInArbeit = this._ladeDatenInArbeit;
+		if ((ladeDatenInArbeit !== null) && (ladeDatenInArbeit.funktion === funktion)) {
+			await ladeDatenInArbeit.promise;
+			if (this.manager.lehrerFunktion === funktion) {
+				return this.manager;
+			}
 		}
 		const daten = await authStateImpl.api.getLehrerENMDaten(funktion);
 		return new EnmManager(daten, funktion);

@@ -50,7 +50,10 @@
 			<slot name="filterAdvanced" />
 		</div>
 	</div>
-	<div class="svws-ui-table focus-region" role="table" aria-label="Tabelle" v-bind="$attrs" style="scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.2) transparent;"
+	<div ref="table" class="svws-ui-table focus-region" role="table" aria-label="Tabelle"
+		:tabindex="virtualRowSize > 0 ? 0 : undefined"
+		:aria-rowcount="virtualRowSize > 0 ? itemList.length + (disableHeader ? 0 : 1) : undefined"
+		v-bind="$attrs" style="scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.2) transparent;"
 		:class="{
 			'svws-clickable': clickable && (typeof noData !== 'undefined' ? !noData : !noDataCalculated),
 			'svws-selectable': selectable,
@@ -62,13 +65,15 @@
 			'svws-has-background': hasBackground,
 			'overflow-visible': !scroll,
 			'overflow-auto': scroll,
+			'svws-ui-table--fit-width': fitWidth,
+			'svws-ui-table--virtual': virtualRowSize > 0,
 			'pr-4': scroll && win11FForMacOS,
 			'highlighted': focusHelpVisible,
 		}">
 		<p v-if="focusHelpVisible" class="region-enumeration">4</p>
 		<div v-if="!disableHeader" class="svws-ui-thead" role="rowgroup" aria-label="Tabellenkopf">
 			<slot name="header" :all-rows-selected :toggle-all-rows="toggleBulkSelection" :columns="columnsComputed">
-				<div role="row" class="svws-ui-tr" :style="getGridTemplateColumns">
+				<div role="row" class="svws-ui-tr" :style="getGridTemplateColumns" :aria-rowindex="virtualRowSize > 0 ? 1 : undefined">
 					<div v-if="selectable" class="svws-ui-td svws-align-center" role="columnheader" aria-label="Alle auswählen">
 						<svws-ui-checkbox :model-value="allRowsSelected" :indeterminate="someNotAllRowsSelected" @update:model-value="toggleBulkSelection" :disabled="(typeof noData !== 'undefined' ? noData : noDataCalculated) || lockSelectable" />
 					</div>
@@ -102,8 +107,8 @@
 				</div>
 			</slot>
 		</div>
-		<div class="svws-ui-tbody" role="rowgroup" aria-label="Tabelleninhalt">
-			<slot name="body" :rows="sortedRows">
+		<div class="svws-ui-tbody" role="rowgroup" aria-label="Tabelleninhalt" :style="virtualBodyStyle">
+			<slot name="body" :rows="renderedRows">
 				<div v-if="noDataCalculated && noData" class="svws-ui-tr" role="row" :style="getGridTemplateColumns">
 					<div class="col-span-full svws-no-data-text svws-ui-td" role="cell">
 						<span class="py-2 font-normal">
@@ -111,10 +116,14 @@
 						</span>
 					</div>
 				</div>
-				<template v-for="(row, index) in sortedRows">
+				<template v-for="(row, index) in renderedRows" :key="virtualRowSize > 0 && uniqueKey !== undefined ? row.source[uniqueKey] : index">
 					<slot name="rowCustom" :row="row.source">
-						<div class="svws-ui-tr group" @focusin="highlightedRow = index" @focusout="highlightedRow = -1" @mouseenter="highlightedRow = index" @mouseleave="highlightedRow = -1" :style="getGridTemplateColumns" role="row" :key="`table-row_${row}_${index}`" @click.exact="toggleRowClick(row)" :ref="el => itemRefs.set(index, el)"
-							:class="{ 'svws-selected': isRowSelected(row), 'svws-clicked': isRowClicked(row), 'listFocusField': isRowClicked(row) || (multiSelectFocusEnabled && isRowSelected(row)) }" tabindex="0" @keydown.enter="toggleRowClick(row)"
+						<div class="svws-ui-tr group" @focusin="highlightedRow = index" @focusout="highlightedRow = -1" @mouseenter="highlightedRow = index" @mouseleave="highlightedRow = -1"
+							:style="[getGridTemplateColumns, virtualRowStyle]" role="row" :aria-rowindex="virtualRowSize > 0 ? row.initialIndex + (disableHeader ? 1 : 2) : undefined"
+							:key="virtualRowSize > 0 ? undefined : `table-row_${row}_${index}`"
+							@click.exact="toggleRowClick(row)" :ref="virtualRowSize > 0 ? undefined : el => itemRefs.set(index, el)"
+							:class="{ 'svws-selected': isRowSelected(row), 'svws-clicked': isRowClicked(row), 'listFocusField': isRowClicked(row) || (multiSelectFocusEnabled && isRowSelected(row)) }"
+							:tabindex="virtualRowSize > 0 ? undefined : 0" @keydown.enter="toggleRowClick(row)"
 							@keydown.down.prevent="switchElement($event, itemRefs, index, false)" @keydown.up.prevent="switchElement($event, itemRefs, index, true)" :data="row.source" :draggable="rowDraggable(row.source)" v-on="rowDragListeners(row.source)">
 							<slot name="row" :row="row.source">
 								<template v-if="selectable">
@@ -124,7 +133,7 @@
 									<div v-else class="w-full border-b border-ui" />
 								</template>
 								<slot name="rowSelectable" :row="row.source">
-									<div class="svws-ui-td" role="cell" v-for="cell in row.cells" :key="`table-cell_${cell.column.key + cell.rowIndex}`"
+									<div class="svws-ui-td" role="cell" v-for="cell in row.cells" :key="virtualRowSize > 0 ? cell.column.key : `table-cell_${cell.column.key + cell.rowIndex}`"
 										:class="[
 											`svws-column-key--${cell.column.key}`, `svws-align-${cell.column.align}`,
 											{
@@ -176,7 +185,7 @@
 
 <script lang="ts" setup generic="DataTableItem extends Record<string, any>">
 
-	import { computed, nextTick, onMounted, ref, toRaw, toRef, watch } from "vue";
+	import { computed, nextTick, onMounted, ref, toRaw, toRef, useTemplateRef, watch } from "vue";
 
 	import type { DataTableColumn, InputType, SortByAndOrder } from "@ui/types";
 
@@ -246,6 +255,10 @@
 			sortByMulti?: Map<string, (boolean | null)>;
 			toggleColumns?: boolean;
 			scroll?: boolean;
+			/** Verteilt die verfügbare Breite anhand der Spaltenanteile. */
+			fitWidth?: boolean;
+			/** Feste Höhe in CSS-Pixeln für die sichtbaren Zeilen einer lesenden Tabelle. */
+			virtualRowHeight?: number;
 			allowArrowKeySelection?: boolean;
 			unselectable?: Set<DataTableItem>;
 			focusFirstElement?: boolean;
@@ -283,6 +296,8 @@
 			sortByMulti: undefined,
 			toggleColumns: false,
 			scroll: false,
+			fitWidth: false,
+			virtualRowHeight: 0,
 			allowArrowKeySelection: false,
 			unselectable: () => new Set<DataTableItem>(),
 			focusFirstElement: false,
@@ -371,19 +386,31 @@
 			? getKeys(props.items).map((item, index) => buildTableColumn(item, index))
 			: props.columns.map((column, index) => buildTableColumn(column, index)).filter(column => !props.hiddenColumns.has(column.key)));
 
-	const gridTemplateColumns = computed<string>(() =>
-		columnsComputed.value.map(column =>
-			`minmax(${column.fixedWidth > 0 ? (column.fixedWidth + 'rem') : (column.minWidth > 0 ? (column.minWidth + 'rem') : '4rem')}, ${column.fixedWidth > 0 ? (column.fixedWidth + 'rem') : column.span + 'fr'})`
-		).join(' '));
+	const gridTemplateColumns = computed(() => columnsComputed.value.map(column => {
+		if (props.fitWidth) {
+			return `minmax(0, ${column.span}fr)`;
+		}
+		const minimum = column.minWidth > 0 ? `${column.minWidth}rem` : '4rem';
+		return column.fixedWidth > 0 ? `${column.fixedWidth}rem` : `minmax(${minimum}, ${column.span}fr)`;
+	}).join(' '));
 
 	const gridTemplateColumnsComputed = computed(() => gridTemplateColumns.value.length > 0 ? gridTemplateColumns.value : 'repeat(auto-fit, minmax(0, 1fr))');
 
 	const getGridTemplateColumns = computed(() => `grid-template-columns: ${props.selectable ? '2rem' : ''} ${gridTemplateColumnsComputed.value}`);
 
-	const rowsComputed = computed<DataTableRow[]>(() => [...props.items].map((source, index) =>
-		({ selectable: !props.unselectable.has(toRaw(source)), initialIndex: index, source: toRaw(source), cells:
-			columnsComputed.value.map(column => ({ rowIndex: index, rowData: toRaw(source), column, value: source[column.key] ?? '' })),
-		})));
+	const itemList = computed<DataTableItem[]>(() => Array.isArray(props.items) ? props.items : [...props.items]);
+
+	function buildRow(source: DataTableItem, index: number): DataTableRow {
+		const raw = toRaw(source);
+		return {
+			selectable: !props.unselectable.has(raw),
+			initialIndex: index,
+			source: raw,
+			cells: columnsComputed.value.map(column => ({ rowIndex: index, rowData: raw, column, value: source[column.key] ?? '' })),
+		};
+	}
+
+	const rowsComputed = computed(() => itemList.value.map(buildRow));
 
 	const sortedRows = computed(() => {
 		if (rowsComputed.value.length === 0 || props.sortByMulti !== undefined) {
@@ -398,16 +425,82 @@
 			if (internalSortByAndOrder.value.order === null) {
 				return a.initialIndex - b.initialIndex;
 			}
-			const rawA = a.cells[columnIndex].value;
-			const rawB = b.cells[columnIndex].value;
-			const numA = Number(rawA);
-			const numB = Number(rawB);
-			if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-				return sortingOrderRatio * (numA - numB);
-			}
-			return sortingOrderRatio * String(rawA).localeCompare(String(rawB));
+			return sortingOrderRatio * compareCellValues(a.cells[columnIndex].value, b.cells[columnIndex].value);
 		});
 	});
+
+	function compareCellValues(a: unknown, b: unknown): number {
+		const numA = Number(a);
+		const numB = Number(b);
+		if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
+			return numA - numB;
+		}
+		return String(a).localeCompare(String(b));
+	}
+
+	const table = useTemplateRef<HTMLDivElement>("table");
+	const virtualRowSize = computed(() => props.scroll && !props.selectable && !props.clickable && !props.allowArrowKeySelection && Number.isFinite(props.virtualRowHeight)
+		? Math.max(0, props.virtualRowHeight)
+		: 0);
+	const sortedItems = computed(() => {
+		const { key, order } = internalSortByAndOrder.value;
+		if (key === null || order === null || props.sortByMulti !== undefined || !columnsComputed.value.some(column => column.key === key && column.sortable)) {
+			return itemList.value;
+		}
+		const direction = order ? 1 : -1;
+		return [...itemList.value].sort((a, b) => direction * compareCellValues(a[key] ?? '', b[key] ?? ''));
+	});
+	const scrollTop = ref(0);
+	const viewportHeight = ref(0);
+	const rowBuffer = 12;
+	const visibleRowCount = computed(() => virtualRowSize.value > 0
+		? Math.ceil((viewportHeight.value > 0 ? viewportHeight.value : 720) / virtualRowSize.value) + 1
+		: 0);
+	const firstVisibleRow = computed(() => virtualRowSize.value > 0
+		? Math.min(Math.floor(Math.max(0, scrollTop.value) / virtualRowSize.value), Math.max(0, itemList.value.length - visibleRowCount.value))
+		: 0);
+	const renderStart = computed(() => Math.max(0, firstVisibleRow.value - rowBuffer));
+	const renderEnd = computed(() => Math.min(itemList.value.length, firstVisibleRow.value + visibleRowCount.value + rowBuffer));
+	const renderedRows = computed(() => virtualRowSize.value > 0
+		? sortedItems.value.slice(renderStart.value, renderEnd.value).map((source, index) => buildRow(source, renderStart.value + index))
+		: sortedRows.value);
+	const virtualRowStyle = computed(() => virtualRowSize.value > 0
+		? { height: `${virtualRowSize.value}px`, minHeight: '0', flexShrink: 0 }
+		: undefined);
+	const virtualBodyStyle = computed(() => virtualRowSize.value > 0
+		? {
+			paddingTop: `${renderStart.value * virtualRowSize.value}px`,
+			paddingBottom: `${(itemList.value.length - renderEnd.value) * virtualRowSize.value}px`,
+		}
+		: undefined);
+
+	watch([table, virtualRowSize], ([element, rowSize], _, onCleanup) => {
+		if (element === null || rowSize === 0) {
+			return;
+		}
+		const syncScrollPosition = () => {
+			scrollTop.value = element.scrollTop;
+		};
+		const syncViewport = () => {
+			viewportHeight.value = element.clientHeight;
+		};
+		const observer = new ResizeObserver(syncViewport);
+		observer.observe(element);
+		element.addEventListener("scroll", syncScrollPosition, { passive: true });
+		syncScrollPosition();
+		syncViewport();
+		onCleanup(() => {
+			observer.disconnect();
+			element.removeEventListener("scroll", syncScrollPosition);
+		});
+	}, { flush: 'post' });
+
+	function resetVirtualScroll() {
+		if (virtualRowSize.value > 0 && table.value !== null) {
+			table.value.scrollTop = 0;
+			scrollTop.value = 0;
+		}
+	}
 
 	function cycleSorting(value: boolean | null | undefined) {
 		if (value === null || value === undefined) {
@@ -431,6 +524,7 @@
 			neu.order = cycleSorting(alt);
 		}
 		internalSortByAndOrder.value = neu;
+		resetVirtualScroll();
 		emit('update:sortByAndOrder', neu);
 	}
 
@@ -536,7 +630,10 @@
 		}
 	});
 
-	watch(() => props.items, () => nextTick(scrollToClickedElement));
+	watch(() => props.items, () => {
+		resetVirtualScroll();
+		void nextTick(scrollToClickedElement);
+	});
 
 	function isInView(el: Element) {
 		const box = el.getBoundingClientRect();
@@ -563,7 +660,7 @@
 		}
 	}
 
-	const noDataCalculated = computed(() => (sortedRows.value.length === 0));
+	const noDataCalculated = computed(() => itemList.value.length === 0);
 
 	// eslint-disable-next-line vue/no-setup-props-reactivity-loss
 	const data = ref<Set<string>>(props.hiddenColumns);

@@ -80,7 +80,7 @@
 				</td>
 				<template v-if="gridManager.isColVisible('FS') ?? true">
 					<td v-if="istErlaubtFehlstunden(pair)"
-						:style="`anchor-name: --anchor_FS_${pair.a.id}_${pair.b.id};`" popovertarget="popover_fs_eingabe" @touchend="showPopoverFS(`FS_${pair.a.id}_${pair.b.id}`, pair.b.lernabschnitt.fehlstundenGesamt, 999)"
+						:style="`anchor-name: --anchor_FS_${pair.a.id}_${pair.b.id};`" @click="showPopoverFS(`FS_${pair.a.id}_${pair.b.id}`, pair.b.lernabschnitt.fehlstundenGesamt, 999)"
 						:ref="inputFehlstunden(pair, 2, index)" class="ui-table-grid-input"
 						:class="{
 							'bg-ui-selected': (gridManager.focusColumn === 2),
@@ -91,7 +91,7 @@
 				</template>
 				<template v-if="gridManager.isColVisible('FSU') ?? true">
 					<td v-if="istErlaubtFehlstunden(pair)"
-						:style="`anchor-name: --anchor_FSU_${pair.a.id}_${pair.b.id};`" popovertarget="popover_fs_eingabe" @touchend="showPopoverFS(`FSU_${pair.a.id}_${pair.b.id}`, pair.b.lernabschnitt.fehlstundenGesamtUnentschuldigt, pair.b.lernabschnitt.fehlstundenGesamt)"
+						:style="`anchor-name: --anchor_FSU_${pair.a.id}_${pair.b.id};`" @click="showPopoverFS(`FSU_${pair.a.id}_${pair.b.id}`, pair.b.lernabschnitt.fehlstundenGesamtUnentschuldigt, pair.b.lernabschnitt.fehlstundenGesamt)"
 						:ref="inputFehlstundenUnendschuldigt(pair, 3, index)" class="ui-table-grid-input"
 						:class="{
 							'bg-ui-selected': (gridManager.focusColumn === 3),
@@ -245,7 +245,9 @@
 		popoverAnchor.value = `--anchor_${key}`;
 		popoverFs.value = val;
 		popoverKey.value = key;
-		popoverFSRef.value.showPopover();
+		if (!popoverFSRef.value.matches(':popover-open')) {
+			popoverFSRef.value.showPopover();
+		}
 		popoverMax.value = max ?? null;
 		gridManager.doFocusByKey(key);
 	}
