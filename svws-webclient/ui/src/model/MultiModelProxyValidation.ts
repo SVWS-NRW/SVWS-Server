@@ -8,15 +8,15 @@ import type { List } from "@core/java/util/List";
 
 
 /**
- * Die Konfiguration eines Validators für einen Datensatz, siehe {@link MultiModelProxyValidation.addValidator}.
+ * Die Konfiguration eines Validators für einen Datensatz, siehe {@link MultiModelProxyValidation["addValidator"]}.
  */
-export interface MultiModelProxyValidatorConfiguration<T extends object> {
+export interface MultiModelProxyValidatorConfiguration<T extends object, K extends keyof T> {
 
 	/** Gibt an, ob Fehler des Validators das Speichern blockieren */
 	isBlocking: boolean;
 
 	/** Die Attribute, bei deren Änderung der Validator ausgeführt wird. Seine Fehler werden dem ersten Attribut zugeordnet. */
-	props: [keyof T, ...Array<keyof T>];
+	props: [K, ...Array<K>];
 
 	/** Eine optionale Prüfung, die den Validator auch ohne ausstehendes eigenes Attribut aktiv macht (z.B. bei einer Abhängigkeit zu anderen Daten) */
 	isActive?: () => boolean;
@@ -41,7 +41,7 @@ export interface MultiModelProxyValidationFehlerDetail {
 /** Ein für einen Datensatz angemeldeter Validator */
 interface Registration<T extends object> {
 	validator: BasicValidator;
-	config: MultiModelProxyValidatorConfiguration<T>;
+	config: MultiModelProxyValidatorConfiguration<T, keyof T>;
 	props: ReadonlySet<keyof T>;
 }
 
@@ -125,7 +125,7 @@ export class MultiModelProxyValidation<T extends object> {
 	 *
 	 * @throws DeveloperNotificationException   wenn der Datensatz unbekannt ist oder der Validator bereits angemeldet wurde
 	 */
-	public addValidator(id: number, validator: BasicValidator, config: MultiModelProxyValidatorConfiguration<T>): void {
+	public addValidator(id: number, validator: BasicValidator, config: MultiModelProxyValidatorConfiguration<T, keyof T>): void {
 		const registrations = this._registrations.get(id);
 		if (registrations === undefined) {
 			throw new DeveloperNotificationException(`Für den Datensatz mit der ID ${id} kann kein Validator angemeldet werden, da er nicht zur Mehrfachauswahl gehört.`);
