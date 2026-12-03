@@ -1,0 +1,19 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schueler.ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss",
+    "historie" : [ {
+      "praefix" : "SBSB",
+      "altes_kuerzel" : "",
+      "zweig" : "Schueler-Schulbesuchsdaten-EigeneSchule-BerufsbildenderAbschluss",
+      "dtos" : "SchuelerSchulbesuchsdaten",
+      "ausfuehrungsbereich_ui" : "Schüler, Reiter 'Schulbesuch'",
+      "anzeigebereich_ui" : "Feld 'Höchster berufsbildender Abschluss'",
+      "svws" : true,
+      "zebras" : true,
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "SR", "SG"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+}

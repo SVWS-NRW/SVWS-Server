@@ -20,9 +20,9 @@ export class ValidatorLsr10LehrerStammdatenRelevantFuerStatistik extends Validat
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param istRelevantFuerStatistik     ist relevant für Statistik
-	 * @param abgangsdatum                 das Abgangsdatum des Lehrers
-	 * @param kontext                      der Kontext des Validators
+	 * @param istRelevantFuerStatistik   ist relevant für Statistik
+	 * @param abgangsdatum               das Abgangsdatum des Lehrers
+	 * @param kontext                    der Kontext des Validators
 	 */
 	public constructor(istRelevantFuerStatistik: Supplier<boolean | null>, abgangsdatum: Supplier<string | null>, kontext: ValidatorKontext) {
 		super(kontext);
@@ -31,25 +31,18 @@ export class ValidatorLsr10LehrerStammdatenRelevantFuerStatistik extends Validat
 	}
 
 	protected pruefe(): boolean {
-		if (this._istRelevantFuerStatistik.get() === null) {
-			return true;
-		}
 		const istRelevantFuerStatistik: boolean | null = this._istRelevantFuerStatistik.get();
-		let abgangsdatum: DateManager | null = null;
-		let errorMsg: string = "";
-		try {
-			abgangsdatum = DateManager.from(this._abgangsdatum.get());
-		} catch (e: any) {
-			errorMsg = e.getMessage();
-		}
-		if (abgangsdatum === null) {
+		if ((istRelevantFuerStatistik === null) || !istRelevantFuerStatistik) {
 			return true;
 		}
-		if (istRelevantFuerStatistik) {
-			if (abgangsdatum.getJahr() < this.kontext().getSchuljahr() || abgangsdatum.getJahr() === this.kontext().getSchuljahr() && abgangsdatum.getMonat() < 8) {
-				this.addFehler(1, "Statistikrelevanz des Lehrers: Das Feld 'Ist relevant für Statistik' darf nicht ausgewählt sein, wenn die Lehrkraft im vorherigen Schuljahr abgegangen ist." + errorMsg);
+		try {
+			const abgangsdatum: DateManager = DateManager.from(this._abgangsdatum.get());
+			if ((abgangsdatum.getJahr() < this.kontext().getSchuljahr()) || ((abgangsdatum.getJahr() === this.kontext().getSchuljahr()) && (abgangsdatum.getMonat() < 8))) {
+				this.addFehler(1, "Statistikrelevanz des Lehrers: Das Feld 'Ist relevant für Statistik' darf nicht ausgewählt sein, wenn die Lehrkraft im vorherigen Schuljahr abgegangen ist.");
 				return false;
 			}
+		} catch (e: any) {
+			return true;
 		}
 		return true;
 	}

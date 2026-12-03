@@ -16,8 +16,8 @@
       "kann" : [],
       "hinweis" : [],
       "text" : "Statistikrelevanz des Lehrers: Das Feld 'Ist relevant für Statistik' darf nicht ausgewählt sein, wenn die Lehrkraft im vorherigen Schuljahr abgegangen ist.",
-      "erlaeuterung" : "",
-      "bedingung" : "LehrerStammdaten.istRelevantFuerStatistik = TRUE ∧ LehrerPersonaldaten.abgangsdatum < aktuelles Schuljahr",
+      "erlaeuterung" : "Wir haben hier zunächst nur auf das Jahr geprüft, was falsch war. Wir müssen hier auch Den Stichtag berücksichtigen.",
+      "bedingung" : "LehrerStammdaten.istRelevantFuerStatistik = TRUE ∧ if ((abgangsdatum.getJahr() < _kontextNeu.getSchuljahr()) || (((abgangsdatum.getJahr() == _kontextNeu.getSchuljahr())) && ((abgangsdatum.getMonat() < 8)))",
       "gueltigVon" : null,
       "gueltigBis" : null
     } ]

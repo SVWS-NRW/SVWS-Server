@@ -10,8 +10,8 @@ import de.svws_nrw.transpiler.annotations.AllowNull;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Dieser Validator führt eine Statistikprüfung auf den Nachnamen bei den Stammdaten
- * eines Lehrers einer Schule aus.
+ * Dieser Validator führt eine Statistikprüfung auf die Statistikrelevanz bei den Stammdaten
+ * eines Lehrers einer Schule in Abhängigkeit vom Abgangsdatum aus.
  */
 public final class ValidatorLsr10LehrerStammdatenRelevantFuerStatistik extends Validator {
 
@@ -24,11 +24,14 @@ public final class ValidatorLsr10LehrerStammdatenRelevantFuerStatistik extends V
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param istRelevantFuerStatistik     ist relevant für Statistik
-	 * @param abgangsdatum                 das Abgangsdatum des Lehrers
-	 * @param kontext                      der Kontext des Validators
+	 * @param istRelevantFuerStatistik   ist relevant für Statistik
+	 * @param abgangsdatum               das Abgangsdatum des Lehrers
+	 * @param kontext                    der Kontext des Validators
 	 */
-	public ValidatorLsr10LehrerStammdatenRelevantFuerStatistik(final @NotNull Supplier<@AllowNull Boolean> istRelevantFuerStatistik, final @NotNull Supplier<@AllowNull String> abgangsdatum, final @NotNull ValidatorKontext kontext) {
+	public ValidatorLsr10LehrerStammdatenRelevantFuerStatistik(
+			final @NotNull Supplier<@AllowNull Boolean> istRelevantFuerStatistik,
+			final @NotNull Supplier<@AllowNull String> abgangsdatum,
+			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 		_istRelevantFuerStatistik = istRelevantFuerStatistik;
 		_abgangsdatum = abgangsdatum;
@@ -36,34 +39,24 @@ public final class ValidatorLsr10LehrerStammdatenRelevantFuerStatistik extends V
 
 	@Override
 	protected boolean pruefe() {
-
-		if (_istRelevantFuerStatistik.get() == null) {
-			return true;
-		}
 		final @AllowNull Boolean istRelevantFuerStatistik = _istRelevantFuerStatistik.get();
-
-
-		// Bestimme das Abgangsdatum
-		DateManager abgangsdatum = null;
-		@NotNull String errorMsg = "";
-		try {
-			abgangsdatum = DateManager.from(_abgangsdatum.get());
-		} catch (final InvalidDateException e) {
-			errorMsg = e.getMessage();
-		}
-
-		if (abgangsdatum == null) {
+		if ((istRelevantFuerStatistik == null) || !istRelevantFuerStatistik) {
 			return true;
 		}
 
-
-		if (istRelevantFuerStatistik) {
-			 if (abgangsdatum.getJahr() < kontext().getSchuljahr() || abgangsdatum.getJahr() == kontext().getSchuljahr() && abgangsdatum.getMonat() < 8) {
-				addFehler(1, "Statistikrelevanz des Lehrers: Das Feld 'Ist relevant für Statistik' darf nicht ausgewählt sein, wenn die Lehrkraft im vorherigen Schuljahr abgegangen ist." + errorMsg);
+		try {
+			final @NotNull DateManager abgangsdatum = DateManager.from(_abgangsdatum.get());
+			if ((abgangsdatum.getJahr() < kontext().getSchuljahr())
+					|| ((abgangsdatum.getJahr() == kontext().getSchuljahr()) && (abgangsdatum.getMonat() < 8))) {
+				addFehler(1,
+						"Statistikrelevanz des Lehrers: Das Feld 'Ist relevant für Statistik' darf nicht ausgewählt sein, wenn die Lehrkraft im vorherigen Schuljahr abgegangen ist.");
 				return false;
 			}
+		} catch (@SuppressWarnings("unused") final InvalidDateException e) {
+			return true;
 		}
 
 		return true;
 	}
+
 }
