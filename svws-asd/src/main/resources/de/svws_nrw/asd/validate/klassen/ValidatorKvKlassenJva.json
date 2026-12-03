@@ -1,0 +1,19 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.klassen.ValidatorKvKlassenJva",
+    "historie" : [ {
+        "praefix" : "KV",
+        "zweig" : "Klassen-Jva",
+        "dtos" : "KlassenDaten, SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Klasse, Bereich 'Allgemein'",
+        "anzeigebereich_ui" : "Feld 'JVA-Klasse'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : [ ],
+        "muss" : ["BK", "SB"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+        "gueltigVon" : null,
+        "gueltigBis" : null
+    } ]
+    }

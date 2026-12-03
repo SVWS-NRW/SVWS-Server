@@ -1,0 +1,22 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.klassen.ValidatorKv11KlassenJva",
+    "historie" : [ {
+      "praefix" : "KV11",
+      "zweig" : "Klassen-Jva",
+      "dtos" : "KlassenDaten, SchuleStammdaten",
+      "ausfuehrungsbereich_ui" : "Klasse, Bereich 'Allgemein'",
+      "anzeigebereich_ui" : "Feld 'JVA-Klasse'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : [ ],
+      "muss" : ["BK", "SB"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "JVA-Klasse: Laut Schuldaten ist Ihre Schule eine JVA-Schule. Allerdings haben Sie in der vorliegenden Klasse kein Häkchen beim Feld 'JVA-Klasse' gesetzt. Bitte prüfen Sie Ihre Angaben.",
+      "erlaeuterung" : "",
+      "bedingung" : "KlassenDaten.istJva = FALSE ∧ SchuleStammdaten.istJva = TRUE",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }

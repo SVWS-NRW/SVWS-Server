@@ -1,0 +1,22 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.klassen.ValidatorKv10KlassenJva",
+    "historie" : [ {
+      "praefix" : "KV10",
+      "zweig" : "Klassen-Jva",
+      "dtos" : "KlassenDaten, SchuleStammdaten",
+      "ausfuehrungsbereich_ui" : "Klasse, Bereich 'Allgemein'",
+      "anzeigebereich_ui" : "Feld 'JVA-Klasse'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : [ ],
+      "muss" : ["BK", "SB"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "JVA-Klasse: Sie haben angegeben, dass diese Klasse eine JVA-Klasse ist. Laut Schuldaten ist Ihre Schule jedoch keine JVA-Schule. Bitte prüfen Sie Ihre Angaben.",
+      "erlaeuterung" : "",
+      "bedingung" : "KlassenDaten.istJva = TRUE ∧ SchuleStammdaten.istJva = FALSE",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
