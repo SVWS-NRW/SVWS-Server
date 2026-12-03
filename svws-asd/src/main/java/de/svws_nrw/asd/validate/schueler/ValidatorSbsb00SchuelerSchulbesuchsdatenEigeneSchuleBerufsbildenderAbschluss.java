@@ -19,16 +19,18 @@ public final class ValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbil
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
+	 * @param schuljahr                                        das Schuljahr
 	 * @param schluesselAbschlussartBerufsbildendDieseSchule   der Schlüssel des höchsten berufsbildenden Abschlusses an dieser Schule
 	 * @param kontext                                          der Kontext des Validators
 	 */
 	public ValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(
+			final @NotNull Supplier<@NotNull Integer> schuljahr,
 			final @NotNull Supplier<@AllowNull String> schluesselAbschlussartBerufsbildendDieseSchule,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 		_schluesselAbschlussartBerufsbildendDieseSchule = schluesselAbschlussartBerufsbildendDieseSchule;
-		_validatoren
-				.add(new ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(schluesselAbschlussartBerufsbildendDieseSchule, kontext));
+		_validatoren.add(new ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(
+				schuljahr, getNotNullSupplier(schluesselAbschlussartBerufsbildendDieseSchule), kontext));
 	}
 
 	@Override

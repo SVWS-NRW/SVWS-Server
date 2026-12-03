@@ -16,13 +16,14 @@ export class ValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildender
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
+	 * @param schuljahr                                        das Schuljahr
 	 * @param schluesselAbschlussartBerufsbildendDieseSchule   der Schlüssel des höchsten berufsbildenden Abschlusses an dieser Schule
 	 * @param kontext                                          der Kontext des Validators
 	 */
-	public constructor(schluesselAbschlussartBerufsbildendDieseSchule: Supplier<string | null>, kontext: ValidatorKontext) {
+	public constructor(schuljahr: Supplier<number>, schluesselAbschlussartBerufsbildendDieseSchule: Supplier<string | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this._schluesselAbschlussartBerufsbildendDieseSchule = schluesselAbschlussartBerufsbildendDieseSchule;
-		this._validatoren.add(new ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(schluesselAbschlussartBerufsbildendDieseSchule, kontext));
+		this._validatoren.add(new ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(schuljahr, this.getNotNullSupplier(schluesselAbschlussartBerufsbildendDieseSchule), kontext));
 	}
 
 	protected pruefe(): boolean {

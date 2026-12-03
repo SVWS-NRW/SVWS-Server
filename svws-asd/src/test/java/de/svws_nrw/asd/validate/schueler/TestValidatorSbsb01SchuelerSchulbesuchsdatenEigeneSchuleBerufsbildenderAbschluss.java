@@ -12,6 +12,7 @@ import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.asd.utils.json.JsonReader;
 import de.svws_nrw.asd.validate.ValidatorKontext;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * Testklasse für den Validator {@link ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss}.
@@ -25,9 +26,6 @@ class TestValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbs
 
 	private static final String TESTDATEN = """
 			schluessel , result
-			null       , true
-			''         , true
-			'   '      , true
 			'0'        , true
 			'1'        , true
 			'2'        , true
@@ -55,7 +53,7 @@ class TestValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbs
 	@DisplayName("Tests für ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss")
 	@ParameterizedTest
 	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorSbsb01(final String schluessel, final boolean result) {
+	void testValidatorSbsb01(final @NotNull String schluessel, final boolean result) {
 		final ValidatorKontext kontext = new ValidatorKontext(
 				testdaten_001.schule.schulNr,
 				Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
@@ -64,7 +62,7 @@ class TestValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbs
 				true);
 
 		final ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss validator =
-				new ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(() -> schluessel, kontext);
+				new ValidatorSbsb01SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(() -> 0, () -> schluessel, kontext);
 
 		assertEquals(result, validator.pruefe());
 	}

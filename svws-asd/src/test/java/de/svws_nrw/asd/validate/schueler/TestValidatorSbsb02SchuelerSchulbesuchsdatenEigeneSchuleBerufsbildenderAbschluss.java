@@ -12,12 +12,13 @@ import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.asd.utils.json.JsonReader;
 import de.svws_nrw.asd.validate.ValidatorKontext;
+import jakarta.validation.constraints.NotNull;
 
 /**
- * Testklasse für den Obervalidator {@link ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss}.
+ * Testklasse für den Validator {@link ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss}.
  */
-@DisplayName("Teste den Validator ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss")
-class TestValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss {
+@DisplayName("Teste den Validator ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss")
+class TestValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss {
 
 	/** Stammdaten der Schule für den Kontext. */
 	private static final StatistikGesamt testdaten_001 =
@@ -25,13 +26,15 @@ class TestValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbsch
 
 	private static final String TESTDATEN = """
 			schuljahr , schluessel , result
-			2024      , null       , false
-			2024      , ''         , false
-			2024      , '99'       , false
-			2024      , '2'        , false
-			2017      , '2'        , true
 			2024      , '0'        , true
 			2024      , '1'        , true
+			2017      , '2'        , true
+			2018      , '2'        , false
+			2024      , '2'        , false
+			2013      , '7'        , true
+			2014      , '7'        , false
+			2024      , '7'        , false
+			2024      , '9'        , true
 			""";
 
 	/**
@@ -43,28 +46,27 @@ class TestValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbsch
 	}
 
 	/**
-	 * Test der gesamten SBSB-Validatorkette über {@link ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss#run()}.
+	 * Test von {@link ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss}.
 	 *
 	 * @param schuljahr    das zu prüfende Schuljahr
 	 * @param schluessel   der Schlüssel des höchsten berufsbildenden Abschlusses
-	 * @param result       das erwartete Gesamtergebnis der Prüfung
+	 * @param result       das erwartete Ergebnis der Prüfung
 	 */
-	@DisplayName("Tests für ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss")
+	@DisplayName("Tests für ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss")
 	@ParameterizedTest
 	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorSbsb(final int schuljahr, final String schluessel, final boolean result) {
+	void testValidatorSbsb02(final int schuljahr, final @NotNull String schluessel, final boolean result) {
 		final ValidatorKontext kontext = new ValidatorKontext(
 				testdaten_001.schule.schulNr,
-				Schulform.GY,
+				Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 				testdaten_001.schule.abschnitte,
 				testdaten_001.schule.idSchuljahresabschnitt,
 				true);
-		kontext.getSchuljahresabschnitt().schuljahr = schuljahr;
 
-		final ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss validator =
-				new ValidatorSbsbSchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(() -> schluessel, kontext);
+		final ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss validator =
+				new ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(() -> schuljahr, () -> schluessel, kontext);
 
-		assertEquals(result, validator.run());
+		assertEquals(result, validator.pruefe());
 	}
 
 }

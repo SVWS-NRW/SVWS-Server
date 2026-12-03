@@ -59,7 +59,7 @@ class TestValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbs
 				true);
 
 		final ValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss validator =
-				new ValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(() -> schluessel, kontext);
+				new ValidatorSbsb00SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(() -> 0, () -> schluessel, kontext);
 
 		assertEquals(result, validator.pruefe());
 	}

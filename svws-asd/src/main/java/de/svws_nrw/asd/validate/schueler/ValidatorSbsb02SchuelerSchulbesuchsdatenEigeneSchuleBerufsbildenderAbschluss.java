@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 import de.svws_nrw.asd.types.schule.SchulabschlussBerufsbildend;
 import de.svws_nrw.asd.validate.Validator;
 import de.svws_nrw.asd.validate.ValidatorKontext;
-import de.svws_nrw.transpiler.annotations.AllowNull;
 import jakarta.validation.constraints.NotNull;
 
 /**
@@ -14,29 +13,32 @@ import jakarta.validation.constraints.NotNull;
  */
 public final class ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss extends Validator {
 
+	/** Das Schuljahr */
+	private final @NotNull Supplier<@NotNull Integer> _schuljahr;
+
 	/** Der Schlüssel des höchsten berufsbildenden Abschlusses an dieser Schule */
-	private final @NotNull Supplier<@AllowNull String> _schluesselAbschlussartBerufsbildendDieseSchule;
+	private final @NotNull Supplier<@NotNull String> _schluesselAbschlussartBerufsbildendDieseSchule;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
+	 * @param schuljahr                                        das Schuljahr
 	 * @param schluesselAbschlussartBerufsbildendDieseSchule   der Schlüssel des höchsten berufsbildenden Abschlusses an dieser Schule
 	 * @param kontext                                          der Kontext des Validators
 	 */
 	public ValidatorSbsb02SchuelerSchulbesuchsdatenEigeneSchuleBerufsbildenderAbschluss(
-			final @NotNull Supplier<@AllowNull String> schluesselAbschlussartBerufsbildendDieseSchule,
+			final @NotNull Supplier<@NotNull Integer> schuljahr,
+			final @NotNull Supplier<@NotNull String> schluesselAbschlussartBerufsbildendDieseSchule,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
+		_schuljahr = schuljahr;
 		_schluesselAbschlussartBerufsbildendDieseSchule = schluesselAbschlussartBerufsbildendDieseSchule;
 	}
 
 	@Override
 	protected boolean pruefe() {
-		final @AllowNull String schluessel = _schluesselAbschlussartBerufsbildendDieseSchule.get();
-		if ((schluessel == null) || schluessel.isBlank()) {
-			return true;
-		}
-		if (SchulabschlussBerufsbildend.data().getEintragBySchuljahrUndSchluessel(kontext().getSchuljahr(), schluessel) == null) {
+		if (SchulabschlussBerufsbildend.data().getEintragBySchuljahrUndSchluessel(
+				_schuljahr.get(), _schluesselAbschlussartBerufsbildendDieseSchule.get()) == null) {
 			addFehler(0,
 					"Höchster berufsbildender Abschluss des Schülers: Der eingetragene Wert für das Feld 'Höchster berufsbildender Abschluss des Schülers' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
