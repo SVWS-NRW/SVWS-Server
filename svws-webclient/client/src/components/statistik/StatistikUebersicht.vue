@@ -30,7 +30,7 @@
 					<span class="icon i-ri-error-warning-line icon-ui-danger" /> {{ validator.getFehler().size() }} Fehler in der Gesamtprüfung
 				</div>
 				<div v-else class="font-bold">Keine Fehler</div>
-				<div><svws-ui-button type="primary">Senden</svws-ui-button></div>
+				<div><svws-ui-button type="primary" @click="senden()"><svws-ui-spinner :spinning="useApiStatusState().pending" /> Senden</svws-ui-button></div>
 			</svws-ui-dashboard-tile>
 			<svws-ui-dashboard-tile title="Schülerdaten">
 				<div class="font-bold">{{ statistikState.statistikGesamt.schueler.size() }} Schueler angemeldet</div>
@@ -95,6 +95,7 @@
 	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
+	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { useStatistikState } from "@ui/states/statistik/StatistikState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
@@ -178,4 +179,8 @@
 			{ kuerzel: "Migr.", name: "Migrationshintergrund", width: '1fr' },
 		],
 	});
+
+	async function senden() {
+		await useApiStatusState().call(async () => await statistikState.sendStatistik());
+	}
 </script>

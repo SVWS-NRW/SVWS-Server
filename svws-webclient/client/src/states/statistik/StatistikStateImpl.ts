@@ -139,6 +139,10 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 	public gotoTab = async (name: string) => {
 		await RouteManager.doRoute({ name });
 	};
+
+	public async sendStatistik() {
+		await api.server.sendStatistik(api.schema);
+	}
 }
 
 export const statistikStateImpl = new StatistikStateImpl();

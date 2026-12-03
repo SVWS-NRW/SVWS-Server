@@ -84,6 +84,13 @@ export interface StatistikState {
 	 * @returns true, wenn der Patch erfolgreich war
 	 */
 	patchZusatzerhebungen: (data: Partial<ZusatzerhebungenStatistikGesamt>) => Promise<boolean>;
+
+	/**
+	 * Sendet die Statistik an IT.NRW
+	 *
+	 * @returns ein leeres Promise
+	 */
+	sendStatistik: () => Promise<void>;
 }
 
 export const StatistikStateKey: InjectionKey<StatistikState> = Symbol('StatistikState');
