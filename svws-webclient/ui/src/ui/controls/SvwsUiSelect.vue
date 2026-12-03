@@ -51,7 +51,7 @@
 	</div>
 	<Teleport to="body" v-if="isMounted">
 		<svws-ui-dropdown-list v-if="showList" :statistics :filtered-list :item-text :strategy :floating-left :floating-top :selected-item-list
-			:select-item ref="refList" :search-text :highlight-item="(highlightItem as Item|undefined)" :no-items-text />
+			:select-item ref="refList" :search-text :highlight-item="(highlightItem as Item|undefined)" :no-items-text :results-limited />
 	</Teleport>
 </template>
 
@@ -92,6 +92,7 @@
 		focusClassContent?: boolean;
 		focusClassSubNav?: boolean;
 		noItemsText?: string;
+		maxResults?: number;
 	}>(), {
 		label: '',
 		title: '',
@@ -112,6 +113,7 @@
 		focusClassContent: false,
 		focusClassSubNav: false,
 		noItemsText: undefined,
+		maxResults: undefined,
 	});
 
 	const emit = defineEmits<{
@@ -262,7 +264,7 @@
 		data.value = undefined;
 	});
 
-	const filteredList = computed<Item[]>(() => {
+	const matchingList = computed<Item[]>(() => {
 		if (props.autocomplete) {
 			const isCurrent: boolean = (selectedItem.value !== null) && (selectedItem.value !== undefined) && (props.itemText(selectedItem.value) === searchText.value);
 			if (isCurrent) {
@@ -272,6 +274,10 @@
 		}
 		return sortedList.value;
 	});
+	const resultsLimited = computed(() => props.maxResults !== undefined && matchingList.value.length > props.maxResults);
+	const filteredList = computed<Item[]>(() => props.maxResults === undefined
+		? matchingList.value
+		: matchingList.value.slice(0, props.maxResults));
 
 	function doFocus() {
 		const el = inputEl.value;

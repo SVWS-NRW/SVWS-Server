@@ -75,7 +75,9 @@
 					class="hover:bg-ui-hover flex focus:ring-2 outline-none rounded-sm">
 					<span :class="[iconColorClass, 'icon-sm i-ri-close-line']" />
 				</button>
-				<span :class="[iconColorClass, 'icon i-ri-expand-up-down-line cursor-pointer']" />
+				<button type="button" class="ui-select--expand-button" aria-label="Auswahl öffnen">
+					<span :class="[iconColorClass, 'icon i-ri-expand-up-down-line cursor-pointer']" />
+				</button>
 			</div>
 		</div>
 

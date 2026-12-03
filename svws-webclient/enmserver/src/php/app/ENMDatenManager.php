@@ -23,7 +23,7 @@ class ENMDatenManager {
     protected array $enmLehrer;
 
     /** Die Informationen zu den Schülern, deren Noten in dieser Notendatei verwaltet werden. */
-    protected array $enmSchueler;
+    protected ?array $enmSchueler = null;
 
     /** Ein Cache für die Noten. */
     protected array | null $mapNoten = null;
@@ -59,10 +59,10 @@ class ENMDatenManager {
     /**
      * Erstellt einen neuen nicht initialisierten Manager zur Verfügung.
      *
-     * @param DBConnection $conn   die Datenbank-Verbindung
+     * @param Database $db   die Datenbank für den Zugriff auf die ENM-Daten
      */
-    private function __construct(DBConnection $conn) {
-        $this->conn = $conn;
+    private function __construct(private readonly Database $db) {
+        $this->conn = $db->conn;
         $this->mapKlassenSperrkonfigurationen = Database::getConfigSperrungNoteneingabe($this->conn);
     }
 
@@ -83,17 +83,20 @@ class ENMDatenManager {
     /**
      * Erstellt ein neues Objekt aus der übergebenen Datenbank.
      *
-     * @param string $jsonEnmDaten   die ENM-Daten
+     * @param Database $db   die Datenbank für die ENM-Daten
      *
      * @return ENMDatenManager   der initialisierte Manager
      */
     public static function createFromDatabase(Database $db): ENMDatenManager {
-        $manager = new ENMDatenManager($db->conn);
+        $manager = new ENMDatenManager($db);
         $enmDaten = $db->getJsonENMDaten();
         $manager->enmDaten = json_decode($enmDaten->daten);
         $manager->enmLehrer = $db->getENMLehrerdaten();
-        $manager->enmSchueler = $db->getENMSchuelerdaten();
         return $manager;
+    }
+
+    private function getSchueler(): array {
+        return $this->enmSchueler ??= $this->db->getENMSchuelerdaten();
     }
 
     /**
@@ -107,7 +110,7 @@ class ENMDatenManager {
         // ... und integriere die Lehrer-Daten
         $daten->lehrer = $this->enmLehrer;
         // ... und die Schüler-Daten
-        $daten->schueler = $this->enmSchueler;
+        $daten->schueler = $this->getSchueler();
         return json_encode($daten, JSON_UNESCAPED_SLASHES);
     }
 
@@ -259,7 +262,7 @@ class ENMDatenManager {
         $this->mapsLernabschnittsdaten = (object)[
             'schueler' => [],
         ];
-        foreach ($this->enmSchueler as $schueler) {
+        foreach ($this->getSchueler() as $schueler) {
             $this->mapsSchueler->schueler[$schueler->id] = $schueler;
             $this->mapsSchueler->bemerkungen[$schueler->id] = $schueler->bemerkungen;
             $this->mapsSchueler->lernabschnitte[$schueler->lernabschnitt->id] = $schueler->lernabschnitt;
@@ -583,8 +586,14 @@ class ENMDatenManager {
         $mapKlassenAbteilung = $this->getMapKlassenAbteilung($lehrer);
         $mapLerngruppen = $this->getMapLerngruppen();
         $mapLerngruppenFachlehrer = $this->getMapLerngruppenFachlehrer($lehrer);
+        $klassen = $lehrerFunktion === ENMLehrerFunktion::ABTEILUNGSLEITUNG
+            ? $mapKlassen + $mapKlassenAbteilung : $mapKlassen;
+        $schuelerdaten = $lehrerFunktion === ENMLehrerFunktion::SCHULLEITUNG
+            ? $this->getSchueler()
+            : $this->db->getENMSchuelerdaten($lehrer->id, array_keys($klassen), array_keys($mapLerngruppenFachlehrer),
+                $lehrerFunktion !== ENMLehrerFunktion::FACHLEHRER);
         $listSchueler = [];
-        foreach ($this->enmSchueler as $schueler) {
+        foreach ($schuelerdaten as $schueler) {
             $istKlassenlehrer =  match ($lehrerFunktion) {
                 ENMLehrerFunktion::FACHLEHRER => array_key_exists($schueler->klasseID, $mapKlassen),
                 ENMLehrerFunktion::KLASSENLEITUNG => array_key_exists($schueler->klasseID, $mapKlassen),

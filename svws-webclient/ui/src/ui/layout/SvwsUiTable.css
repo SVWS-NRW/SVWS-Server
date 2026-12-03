@@ -223,6 +223,33 @@
 	}
 }
 
+.svws-ui-table--virtual {
+	overflow-anchor: none;
+
+	> .svws-ui-tbody {
+		flex: none;
+
+		> .svws-ui-tr > .svws-ui-td {
+			padding-block: 0;
+		}
+	}
+}
+
+.svws-ui-table--fit-width {
+	min-width: 0;
+
+	&.overflow-auto {
+		overflow-x: hidden;
+	}
+
+	.svws-ui-thead,
+	.svws-ui-tbody,
+	.svws-ui-tfoot,
+	.svws-ui-tr {
+		min-width: 0;
+	}
+}
+
 .svws-ui-tfoot,
 .svws-ui-tfoot--data {
 	@apply sticky z-10;
