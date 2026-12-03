@@ -187,6 +187,8 @@ export default defineConfig(
 			"@typescript-eslint/no-unsafe-argument": "off",
 			"@typescript-eslint/no-unsafe-assignment": "off",
 			"@typescript-eslint/no-unsafe-member-access": "off",
+			// Bug in aktueller Version, deaktivieren, wenn Bugfix drin 2.12.26
+			"@typescript-eslint/no-unsafe-class-instance-assignment": "off",
 			// Zu häufig, erstmal warn
 			"@typescript-eslint/array-type": "off",
 			"@typescript-eslint/prefer-for-of": "off",

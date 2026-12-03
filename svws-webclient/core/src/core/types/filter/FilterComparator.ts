@@ -55,9 +55,6 @@ export class FilterComparator extends JavaEnum<FilterComparator> {
 	 */
 	public static readonly IS_NOT_NULL: FilterComparator = new FilterComparator("IS_NOT_NULL", 8, "is_not_null");
 
-	/**
-	 * Ein eindeutiger Schlüssel zur Identifizierung des Enum-Eintrags
-	 */
 	private readonly key: string;
 
 	/**

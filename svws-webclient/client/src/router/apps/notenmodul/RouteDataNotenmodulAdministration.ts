@@ -399,8 +399,8 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		});
 	};
 
-	notenmodulSetLocalConfigElement = async (data: ENMServerConfigElement): Promise <void> => {
-		await useApiStatusState().call(async (): Promise <void> => {
+	notenmodulSetLocalConfigElement = async (data: ENMServerConfigElement): Promise<void> => {
+		await useApiStatusState().call(async (): Promise<void> => {
 			try {
 				const res = await api.server.setNotenmodulLocalConfig(data, api.schema);
 				if (data.type === 'server') {
@@ -413,8 +413,8 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 		});
 	};
 
-	wenomSetServerConfigElement = async (data: ENMServerConfigElement): Promise <OperationResponse> => {
-		return await useApiStatusState().call(async (): Promise <OperationResponse> => {
+	wenomSetServerConfigElement = async (data: ENMServerConfigElement): Promise<OperationResponse> => {
+		return await useApiStatusState().call(async (): Promise<OperationResponse> => {
 			try {
 				const res = await api.server.setENMServerConfigElement(data, api.schema, this.manager.auswahl().id);
 				if (data.type === 'server') {

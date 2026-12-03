@@ -27410,6 +27410,9 @@ Einer Kategorie können beliebig viele Filterattribute zugeordnet sein.
 	 * Implementierung der POST-Methode queryFilter für den Zugriff auf die URL https://{hostname}/db/{schema}/v1/filter/{domain}/query
 	 *
 	 * Führt die übergebene Filterabfrage für die angegebene Domäne, z. B. schueler, im angegebenen Schuljahresabschnitt aus.
+Berücksichtigt werden alle Datensätze, die dem Schuljahresabschnitt zugeordnet sind, bei Schülern also alle Schüler mit
+Lernabschnittsdaten in diesem Abschnitt, auch wenn ihr aktueller Abschnitt ein anderer ist. Datensätze mit Löschvermerk
+werden nicht geliefert.
 Die Filterbedingungen sind in Gruppen organisiert, die ihre Bedingungen und Untergruppen mit and oder or verknüpfen.
 Eine Bedingung verweist über den Schlüssel auf ein Filterattribut und vergleicht dessen Wert mit den angegebenen Werten.
 Die Reihenfolge der IDs im Ergebnis ist nicht festgelegt.

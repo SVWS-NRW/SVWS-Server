@@ -1,6 +1,6 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
 import { FilterCondition } from '../../../core/data/filter/FilterCondition';
-import { FilterLogic } from '../../../core/types/filter/FilterLogic';
+import { FilterLogicalOperator } from '../../../core/types/filter/FilterLogicalOperator';
 import { ArrayList } from '../../../java/util/ArrayList';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
@@ -10,7 +10,7 @@ export class FilterGroup extends JavaObject {
 	/**
 	 * Der Schlüssel der logischen Verknüpfung
 	 */
-	public logic: string = FilterLogic.AND.getKey();
+	public logicalOperator: string = FilterLogicalOperator.AND.getKey();
 
 	/**
 	 * Die Bedingungen der Gruppe
@@ -40,9 +40,9 @@ export class FilterGroup extends JavaObject {
 	public static transpilerFromJSON(json: string): FilterGroup {
 		const obj = JSON.parse(json) as Partial<FilterGroup>;
 		const result = new FilterGroup();
-		if (obj.logic === undefined)
-			throw new Error('invalid json format, missing attribute logic');
-		result.logic = obj.logic;
+		if (obj.logicalOperator === undefined)
+			throw new Error('invalid json format, missing attribute logicalOperator');
+		result.logicalOperator = obj.logicalOperator;
 		if (obj.conditions !== undefined) {
 			for (const elem of obj.conditions) {
 				result.conditions.add(FilterCondition.transpilerFromJSON(JSON.stringify(elem)));
@@ -58,7 +58,7 @@ export class FilterGroup extends JavaObject {
 
 	public static transpilerToJSON(obj: FilterGroup): string {
 		let result = '{';
-		result += '"logic" : ' + JSON.stringify(obj.logic) + ',';
+		result += '"logicalOperator" : ' + JSON.stringify(obj.logicalOperator) + ',';
 		result += '"conditions" : [ ';
 		for (let i = 0; i < obj.conditions.size(); i++) {
 			const elem = obj.conditions.get(i);
@@ -82,8 +82,8 @@ export class FilterGroup extends JavaObject {
 
 	public static transpilerToJSONPatch(obj: Partial<FilterGroup>): string {
 		let result = '{';
-		if (obj.logic !== undefined) {
-			result += '"logic" : ' + JSON.stringify(obj.logic) + ',';
+		if (obj.logicalOperator !== undefined) {
+			result += '"logicalOperator" : ' + JSON.stringify(obj.logicalOperator) + ',';
 		}
 		if (obj.conditions !== undefined) {
 			result += '"conditions" : [ ';

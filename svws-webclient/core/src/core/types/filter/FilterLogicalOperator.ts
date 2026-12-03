@@ -2,27 +2,24 @@ import { JavaEnum } from '../../../java/lang/JavaEnum';
 import { Class } from '../../../java/lang/Class';
 import { JavaString } from '../../../java/lang/JavaString';
 
-export class FilterLogic extends JavaEnum<FilterLogic> {
+export class FilterLogicalOperator extends JavaEnum<FilterLogicalOperator> {
 
 	/** an array containing all values of this enumeration */
-	static readonly all_values_by_ordinal: Array<FilterLogic> = [];
+	static readonly all_values_by_ordinal: Array<FilterLogicalOperator> = [];
 
 	/** an array containing all values of this enumeration indexed by their name*/
-	static readonly all_values_by_name: Map<string, FilterLogic> = new Map<string, FilterLogic>();
+	static readonly all_values_by_name: Map<string, FilterLogicalOperator> = new Map<string, FilterLogicalOperator>();
 
 	/**
 	 * Alle Bedingungen und Untergruppen müssen erfüllt sein
 	 */
-	public static readonly AND: FilterLogic = new FilterLogic("AND", 0, "and");
+	public static readonly AND: FilterLogicalOperator = new FilterLogicalOperator("AND", 0, "and");
 
 	/**
 	 * Mindestens eine Bedingung oder Untergruppe muss erfüllt sein
 	 */
-	public static readonly OR: FilterLogic = new FilterLogic("OR", 1, "or");
+	public static readonly OR: FilterLogicalOperator = new FilterLogicalOperator("OR", 1, "or");
 
-	/**
-	 * Ein eindeutiger Schlüssel zur Identifizierung des Enum-Eintrags
-	 */
 	private readonly key: string;
 
 	/**
@@ -32,8 +29,8 @@ export class FilterLogic extends JavaEnum<FilterLogic> {
 	 */
 	private constructor(name: string, ordinal: number, key: string) {
 		super(name, ordinal);
-		FilterLogic.all_values_by_ordinal.push(this);
-		FilterLogic.all_values_by_name.set(name, this);
+		FilterLogicalOperator.all_values_by_ordinal.push(this);
+		FilterLogicalOperator.all_values_by_name.set(name, this);
 		this.key = key;
 	}
 
@@ -53,10 +50,10 @@ export class FilterLogic extends JavaEnum<FilterLogic> {
 	 *
 	 * @return die Verknüpfung oder {@code null}, wenn es zu dem Schlüssel keine Verknüpfung gibt
 	 */
-	public static getByKey(key: string | null): FilterLogic | null {
-		for (const logic of this.values()) {
-			if (JavaString.equalsIgnoreCase(logic.key, key)) {
-				return logic;
+	public static getByKey(key: string | null): FilterLogicalOperator | null {
+		for (const operator of this.values()) {
+			if (JavaString.equalsIgnoreCase(operator.key, key)) {
+				return operator;
 			}
 		}
 		return null;
@@ -67,7 +64,7 @@ export class FilterLogic extends JavaEnum<FilterLogic> {
 	 *
 	 * @returns the array with enumeration values
 	 */
-	public static values(): Array<FilterLogic> {
+	public static values(): Array<FilterLogicalOperator> {
 		return [...this.all_values_by_ordinal];
 	}
 
@@ -78,23 +75,23 @@ export class FilterLogic extends JavaEnum<FilterLogic> {
 	 *
 	 * @returns the enumeration values or null
 	 */
-	public static valueOf(name: string): FilterLogic | null {
+	public static valueOf(name: string): FilterLogicalOperator | null {
 		const tmp = this.all_values_by_name.get(name);
 		return tmp ?? null;
 	}
 
 	transpilerCanonicalName(): string {
-		return 'de.svws_nrw.core.types.filter.FilterLogic';
+		return 'de.svws_nrw.core.types.filter.FilterLogicalOperator';
 	}
 
 	isTranspiledInstanceOf(name: string): boolean {
-		return ['de.svws_nrw.core.types.filter.FilterLogic', 'java.lang.Enum', 'java.lang.Comparable'].includes(name);
+		return ['de.svws_nrw.core.types.filter.FilterLogicalOperator', 'java.lang.Enum', 'java.lang.Comparable'].includes(name);
 	}
 
-	public static readonly class = new Class<FilterLogic>('de.svws_nrw.core.types.filter.FilterLogic');
+	public static readonly class = new Class<FilterLogicalOperator>('de.svws_nrw.core.types.filter.FilterLogicalOperator');
 
 }
 
-export function cast_de_svws_nrw_core_types_filter_FilterLogic(obj: unknown): FilterLogic {
-	return obj as FilterLogic;
+export function cast_de_svws_nrw_core_types_filter_FilterLogicalOperator(obj: unknown): FilterLogicalOperator {
+	return obj as FilterLogicalOperator;
 }

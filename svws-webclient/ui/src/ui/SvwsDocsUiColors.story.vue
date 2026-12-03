@@ -450,7 +450,7 @@
 	import { DeveloperNotificationException } from '@core/core/exceptions/DeveloperNotificationException';
 
 	// Alle Farb-Swatches und Hintergrundfarben-Elemente zur Berechnung der Kontraste
-	const swatchDivs = ref<Map <string, HTMLElement>>(new Map());
+	const swatchDivs = ref<Map<string, HTMLElement>>(new Map());
 	const bgDivs = ref<Map<string, HTMLElement>>(new Map());
 	const contrastValues = ref<Map<string, string>>(new Map());
 

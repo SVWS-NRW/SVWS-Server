@@ -19,9 +19,5 @@
 		"docker-build": "docker build -t enmserver:latest .",
 		"docker": "docker run -p 2998:443 -v ./src/php:/var/www --rm --name php enmserver",
 		"ci": "npm run lint && npm run test:ts"
-	},
-	"dependencies": {
-		"vue": "^3.3",
-		"vue-router": "^5.0.1"
 	}
 }

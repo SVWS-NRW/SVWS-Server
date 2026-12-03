@@ -336,7 +336,7 @@
 	}
 
 	async function create() {
-		const data: Partial <LehrerPersonalabschnittsdatenAnrechnungsstunden> = {
+		const data: Partial<LehrerPersonalabschnittsdatenAnrechnungsstunden> = {
 			idAbschnittsdaten: props.personalabschnittsdatenModelProxy().proxy.id,
 			anzahl: 1,
 		};
