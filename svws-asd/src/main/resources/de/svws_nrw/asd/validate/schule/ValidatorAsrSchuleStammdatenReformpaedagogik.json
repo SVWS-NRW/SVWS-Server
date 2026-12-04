@@ -1,0 +1,19 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAsrSchuleStammdatenReformpaedagogik",
+    "historie" : [ {
+        "praefix" : "ASR",
+        "zweig" : "Schule-Stammdaten-Reformpaedagogik",
+        "dtos" : "SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+        "anzeigebereich_ui" : "Feld 'Reformpädagogik'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : [ ],
+        "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "WF", "GY", "SR", "SG"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+        "gueltigVon" : null,
+        "gueltigBis" : null
+    } ]
+    }

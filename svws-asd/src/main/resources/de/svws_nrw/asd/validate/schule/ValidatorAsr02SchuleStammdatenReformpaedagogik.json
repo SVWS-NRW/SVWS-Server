@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAsr02SchuleStammdatenReformpaedagogik",
+    "historie" : [ {
+      "praefix" : "ASR02",
+      "zweig" : "Schule-Stammdaten-Reformpaedagogik",
+      "dtos" : "SchuleStammdaten",
+      "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+      "anzeigebereich_ui" : "Feld 'Reformpädagogik'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["ASR01"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "WF", "GY", "SR", "SG"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Reformpädagogik der Schule: Der eingetragene Wert für das Feld 'Reformpädagogik' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog.",
+      "bedingung" : "SchuleStammdaten.idReformpaedagogik ≠ einem zeitlich gültigen Historieneintrag in Reformpaedagogik.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
+    
