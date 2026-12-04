@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schueler.ValidatorSbsa01SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss",
+    "historie" : [ {
+      "praefix" : "SBSA01",
+      "altes_kuerzel" : "",
+      "zweig" : "Schueler-Schulbesuchsdaten-EigeneSchule-AllgemeinbildenderAbschluss",
+      "dtos" : "SchuelerSchulbesuchsdaten",
+      "ausfuehrungsbereich_ui" : "Schüler, Reiter 'Schulbesuch'",
+      "anzeigebereich_ui" : "Feld 'Höchster allgemeinbildender Abschluss'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["SBSA00"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "SR", "SG"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Höchster allgemeinbildender Abschluss des Schülers: Das Feld 'Höchster allgemeinbildender Abschluss' muss zulässig sein.",
+      "erlaeuterung" : "Vorsicht: Der 01er Validator funktioniert  anders, als normalerweise. In dem Feld schluesselAbschlussartAllgemeinbildendDieseSchule wird ein String gespeichert, nicht die id. In dem zugehörigen JSON ist dieser String mit dem Attribut 'schluessel' verbunden, nicht mit der id",
+      "bedingung" : "SchuelerSchulbesuchsdaten.schluesselAbschlussartAllgemeinbildendDieseSchule ≠ einem String im Attribut 'schluessel' von einem beliebigen Eintrag in SchulabschlussAllgemeinbildend.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+  }

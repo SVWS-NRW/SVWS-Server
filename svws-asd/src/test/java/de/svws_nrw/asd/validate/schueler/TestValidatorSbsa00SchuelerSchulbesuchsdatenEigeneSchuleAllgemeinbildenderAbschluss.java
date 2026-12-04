@@ -1,0 +1,67 @@
+package de.svws_nrw.asd.validate.schueler;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import de.svws_nrw.asd.data.statistik.StatistikGesamt;
+import de.svws_nrw.asd.types.schule.Schulform;
+import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
+import de.svws_nrw.asd.utils.json.JsonReader;
+import de.svws_nrw.asd.validate.ValidatorKontext;
+
+/**
+ * Testklasse für den Validator {@link ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss}.
+ */
+@DisplayName("Teste den Validator ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss")
+class TestValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss {
+
+	/** Stammdaten der Schule für den Kontext. */
+	private static final StatistikGesamt testdaten_001 =
+			JsonReader.fromResource("de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json", StatistikGesamt.class);
+
+	private static final String TESTDATEN = """
+			schluessel , result
+			null       , false
+			''         , false
+			'   '      , false
+			'0'        , true
+			'1'        , true
+			'99'       , true
+			""";
+
+	/**
+	 * Initialisiert die Core-Types für die Tests.
+	 */
+	@BeforeAll
+	static void setup() {
+		ASDCoreTypeUtils.initAll();
+	}
+
+	/**
+	 * Test von {@link ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss}.
+	 *
+	 * @param schluessel   der Schlüssel des höchsten allgemeinbildenden Abschlusses
+	 * @param result       das erwartete Ergebnis der Prüfung
+	 */
+	@DisplayName("Tests für ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss")
+	@ParameterizedTest
+	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
+	void testValidatorSbsb00(final String schluessel, final boolean result) {
+		final ValidatorKontext kontext = new ValidatorKontext(
+				testdaten_001.schule.schulNr,
+				Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
+				testdaten_001.schule.abschnitte,
+				testdaten_001.schule.idSchuljahresabschnitt,
+				true);
+
+		final ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss validator =
+				new ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss(() -> null, () -> schluessel, kontext);
+
+		assertEquals(result, validator.pruefe());
+	}
+
+}

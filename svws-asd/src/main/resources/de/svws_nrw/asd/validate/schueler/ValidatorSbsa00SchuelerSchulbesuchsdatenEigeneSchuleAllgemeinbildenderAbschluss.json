@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schueler.ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss",
+    "historie" : [ {
+      "praefix" : "SBSA00",
+      "altes_kuerzel" : "",
+      "zweig" : "Schueler-Schulbesuchsdaten-EigeneSchule-AllgemeinbildenderAbschluss",
+      "dtos" : "SchuelerSchulbesuchsdaten",
+      "ausfuehrungsbereich_ui" : "Schüler, Reiter 'Schulbesuch'",
+      "anzeigebereich_ui" : "Feld 'Höchster allgemeinbildender Abschluss'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : [""],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "SR", "SG"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Höchster allgemeinbildender Abschluss des Schülers: Kein Wert vorhanden",
+      "erlaeuterung" : "",
+      "bedingung" : "SchuelerSchulbesuchsdaten.schluesselAbschlussartAllgemeinbildendDieseSchule = @",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+  }
