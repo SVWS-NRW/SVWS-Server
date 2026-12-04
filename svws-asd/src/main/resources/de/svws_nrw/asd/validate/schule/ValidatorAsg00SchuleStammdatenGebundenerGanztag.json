@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAsg00SchuleStammdatenGebundenerGanztag",
+    "historie" : [ {
+        "praefix" : "ASG00",
+        "altes_kuerzel" : "SFGTS",
+        "zweig" : "Schule-Stammdaten-GebundenerGanztag",
+        "dtos" : "SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Schule, Reiter 'Merkmale'",
+        "anzeigebereich_ui" : "Feld 'Form des gebundenen Ganztags'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : [ ],
+        "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "SR", "SG"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+      "text" : "Gebundener Ganztag: Kein Wert vorhanden.",
+      "erlaeuterung" : "",
+      "bedingung" : "SchuleStammdaten.idGebundenerGanztag = @",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
