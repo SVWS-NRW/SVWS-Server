@@ -523,6 +523,16 @@ export class GostLaufbahnplanungDataHandler extends JavaObject {
 			f.projektKursLeitfach2ID = fach.referenzfach2ID;
 			result.add(f);
 		}
+		const mapFaecher: JavaMap<number, GostFach> = new HashMap<number, GostFach>();
+		for (const f of result) {
+			mapFaecher.put(f.id, f);
+		}
+		for (const f of result) {
+			const leitfach1: GostFach | null = (f.projektKursLeitfach1ID === null) ? null : mapFaecher.get(f.projektKursLeitfach1ID);
+			f.projektKursLeitfach1Kuerzel = (leitfach1 === null) ? null : leitfach1.kuerzel;
+			const leitfach2: GostFach | null = (f.projektKursLeitfach2ID === null) ? null : mapFaecher.get(f.projektKursLeitfach2ID);
+			f.projektKursLeitfach2Kuerzel = (leitfach2 === null) ? null : leitfach2.kuerzel;
+		}
 		return result;
 	}
 

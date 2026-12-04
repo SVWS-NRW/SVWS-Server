@@ -538,6 +538,17 @@ public final class GostLaufbahnplanungDataHandler {
 			f.projektKursLeitfach2ID = fach.referenzfach2ID;
 			result.add(f);
 		}
+		// Die Kürzel der Leitfächer sind in der Datei nicht enthalten und werden über die IDs ergänzt, da die Belegprüfung sie benötigt
+		final @NotNull Map<Long, GostFach> mapFaecher = new HashMap<>();
+		for (final @NotNull GostFach f : result) {
+			mapFaecher.put(f.id, f);
+		}
+		for (final @NotNull GostFach f : result) {
+			final GostFach leitfach1 = (f.projektKursLeitfach1ID == null) ? null : mapFaecher.get(f.projektKursLeitfach1ID);
+			f.projektKursLeitfach1Kuerzel = (leitfach1 == null) ? null : leitfach1.kuerzel;
+			final GostFach leitfach2 = (f.projektKursLeitfach2ID == null) ? null : mapFaecher.get(f.projektKursLeitfach2ID);
+			f.projektKursLeitfach2Kuerzel = (leitfach2 == null) ? null : leitfach2.kuerzel;
+		}
 		return result;
 	}
 
