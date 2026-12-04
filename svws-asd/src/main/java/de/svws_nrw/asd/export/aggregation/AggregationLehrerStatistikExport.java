@@ -166,7 +166,7 @@ public class AggregationLehrerStatistikExport {
 
 	private void erstellenLehrerStatistikExport(final LehrerStatistikGesamt lehrer) {
 		final LehrerStatistikExport lehrerExport = new LehrerStatistikExport();
-		lehrerExport.kuerzel = lehrer.kuerzel;
+		lehrerExport.kuerzel = lehrer.kuerzelStatistik;
 		lehrerExport.nachname = lehrer.nachname;
 		lehrerExport.vorname = lehrer.vorname;
 		try {

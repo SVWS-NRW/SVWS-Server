@@ -57,7 +57,7 @@ public final class AggregationUtils {
 	 * @return mit Leerzeichen aufgefülltes Feld
 	 */
 	public static String auffuellenStellengerecht(final String feld, final int anzahlStellen) {
-		String feldFormatiert = feld;
+		String feldFormatiert = feld == null ? "" : feld;
 
 		while (feldFormatiert.toCharArray().length < anzahlStellen) {
 			feldFormatiert = feldFormatiert.concat(AggregationStatistikExport.EIN_LEERZEICHEN);
@@ -258,7 +258,7 @@ public final class AggregationUtils {
 		String schulgliederung = ersetzeNullDurchLeer(Schulgliederung.data().getSchluesselByIDOrNull(idSchulgliederung));
 		if (schulgliederung.equals("***")) {
 			if ("GY".equals(schulform.name())) {
-				schulgliederung = "GY";
+				schulgliederung = "GY9";
 			} else {
 				schulgliederung = "";
 			}

@@ -367,7 +367,8 @@ public class AggregationUvdStatistikExport {
 		final String fach = (fachObj != null) ? auffuellenStellengerecht(fachObj.kuerzelStatistik, LAENGE_FACH) : auffuellenStellengerecht("", LAENGE_FACH);
 
 		final LehrerStatistikGesamt lehrerObj = lehrerIdMap.get(schuelerLeistungsdaten.lehrerID);
-		final String lehrerkuerzel = (lehrerObj != null) ? auffuellenStellengerecht(lehrerObj.kuerzel, LAENGE_LEHK) : auffuellenStellengerecht("", LAENGE_LEHK);
+		final String lehrerkuerzel =
+				(lehrerObj != null) ? auffuellenStellengerecht(lehrerObj.kuerzelStatistik, LAENGE_LEHK) : auffuellenStellengerecht("", LAENGE_LEHK);
 		// TODO: Nachfragen - Ist es richtig, dass Fach und Lehrerkürzel in den Schlüsseln für A- und B- Schulen die Stellen tauschen?
 		final String key;
 		// Schlüssel für A- und B-Schulen unterschiedlich zusammensetzen
@@ -648,7 +649,7 @@ public class AggregationUvdStatistikExport {
 			uvdExportStammsatz.artDerGruppe = ermittelnKursartNummer(firstStammItem);
 			uvdExportStammsatz.wochenstunden = firstStammItem.wochenstunden;
 			final LehrerStatistikGesamt lehrer = lehrerIdMap.get(firstStammItem.lehrerID);
-			uvdExportStammsatz.kuerzel = (lehrer != null) ? lehrer.kuerzel : "";
+			uvdExportStammsatz.kuerzel = (lehrer != null) ? lehrer.kuerzelStatistik : "";
 			zuBeruecksichtigendeFremdSchueler =
 					behandelnFremdeSchueler(schuelerVonAndererSchuleProKursId, kursMap, stammEntry, uvdExportStammsatz);
 		} else { // A-Schulen
@@ -657,7 +658,7 @@ public class AggregationUvdStatistikExport {
 			if (kursStatistikGesamt != null) {
 				uvdExportStammsatz.wochenstunden = kursStatistikGesamt.wochenstundenLehrer;
 				final LehrerStatistikGesamt lehrer = lehrerIdMap.get(kursStatistikGesamt.idLehrer);
-				uvdExportStammsatz.kuerzel = (lehrer != null) ? lehrer.kuerzel : "";
+				uvdExportStammsatz.kuerzel = (lehrer != null) ? lehrer.kuerzelStatistik : "";
 			} else {
 				uvdExportStammsatz.wochenstunden = 0;
 				uvdExportStammsatz.kuerzel = "";
@@ -805,7 +806,7 @@ public class AggregationUvdStatistikExport {
 					uvdexportZusatzkraft.wochenstunden = firstItem.zusatzkraftWochenstunden;
 
 					final LehrerStatistikGesamt zusatzLehrer = lehrerIdMap.get(firstItem.zusatzkraftID);
-					uvdexportZusatzkraft.kuerzel = (zusatzLehrer != null) ? zusatzLehrer.kuerzel : "";
+					uvdexportZusatzkraft.kuerzel = (zusatzLehrer != null) ? zusatzLehrer.kuerzelStatistik : "";
 
 					uvdExportList.add(uvdexportZusatzkraft);
 				}
@@ -990,7 +991,7 @@ public class AggregationUvdStatistikExport {
 				uvdexportZusatzkraft.kopplungsnummer = String.format("%03d", kopplungsnr++);
 				// weitererLehrer und kursLehrer sind unterschiedliche Datenmodelle zu demselben Lehrer
 				final LehrerStatistikGesamt weitererLehrer = lehrerIdMap.get(kursLehrer.idLehrer);
-				uvdexportZusatzkraft.kuerzel = (weitererLehrer != null) ? weitererLehrer.kuerzel : "";
+				uvdexportZusatzkraft.kuerzel = (weitererLehrer != null) ? weitererLehrer.kuerzelStatistik : "";
 				uvdexportZusatzkraft.wochenstunden = kursLehrer.wochenstundenLehrer;
 
 				uvdExportList.add(uvdexportZusatzkraft);

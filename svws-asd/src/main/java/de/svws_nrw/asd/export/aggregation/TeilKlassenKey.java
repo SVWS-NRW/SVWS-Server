@@ -161,7 +161,7 @@ public class TeilKlassenKey {
 								+ " existieren zu folgender Klasse keine Klassenleitungen - ID: "
 								+ lernabschnitt.idKlasse);
 			} else {
-				labk = lehrer.kuerzel == null ? "" : lehrer.kuerzel;
+				labk = lehrer.kuerzelStatistik == null ? "" : lehrer.kuerzelStatistik;
 			}
 
 

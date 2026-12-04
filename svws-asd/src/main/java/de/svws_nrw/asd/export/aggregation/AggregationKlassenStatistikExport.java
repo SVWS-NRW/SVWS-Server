@@ -906,8 +906,8 @@ public class AggregationKlassenStatistikExport {
 									.orElse(null);
 							if (idSchulform != null) {
 								schulform_Bezeichner =
-										HerkunftSchulform.data().getWertByIDOrNull(idSchulform) == null ? null
-												: HerkunftSchulform.data().getWertByIDOrNull(idSchulform).name();
+										Schulform.data().getWertByIDOrNull(idSchulform) == null ? null
+												: Schulform.data().getWertByIDOrNull(idSchulform).name();
 							}
 
 							if ((relevanteHerkunft || Arrays.asList(herkunftSchulformen).contains(schulform_Bezeichner)) && jahrgang05
