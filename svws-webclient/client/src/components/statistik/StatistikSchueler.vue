@@ -36,7 +36,7 @@
 				</template>
 			</template>
 		</ui-table-grid>
-		<div v-if="schuelerAuswahlState.idSelected !== null" class="flex min-w-0 flex-1 flex-col">
+		<div v-if="hasAuswahl && (schuelerAuswahlState.idSelected !== null)" class="flex min-w-0 flex-1 flex-col">
 			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="schuelerAuswahlState.gotoSchueler(schuelerAuswahlState.selected)"><span class="mr-2 icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<schueler-individualdaten v-if="tabManager.tab.name === 'SS'" :zeige-alles="false" />
@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 
-	import { computed, watch } from "vue";
+	import { computed } from "vue";
 
 	import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerStatistikGesamt";
 	import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
@@ -66,6 +66,7 @@
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import { TabManager } from "@ui/ui/nav/TabManager";
 
+	import { useStatistikFehlerAuswahl } from "~/composables/useStatistikFehlerAuswahl";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
@@ -123,36 +124,6 @@
 		],
 	});
 
-	watch([() => gridManager.daten, () => gridManager.focusRow], async () => {
-		let index = gridManager.focusRow;
-		const datenSize = gridManager.daten.size();
-		if ((index === null) || (datenSize === 0)) {
-			return;
-		}
-		if (index >= datenSize) {
-			index = (datenSize - 1);
-			gridManager.doFocusRowIfNotFocussed(index);
-		} else {
-			gridManager.doFocus(true);
-		}
-		const [eintrag, fehler] = gridManager.daten.get(index);
-		if ((eintrag === null) || (eintrag.id === schuelerAuswahlState.idSelected)) {
-			return;
-		}
-		await statistikState.setSchueler(eintrag.id);
-		let tab = tabManager.getTab("SS");
-		if (fehler !== null) {
-			const validator = fehler.getValidator();
-			if (validator !== null) {
-				const key = validator.getFehlercodePraefix().slice(0, 2);
-				if (tabManager.existsTab(key)) {
-					tab = tabManager.getTab(key);
-				}
-			}
-			await tabManager.setTab(tab);
-		}
-	});
-
 	const tabs = [
 		{ name: "SS", text: "Stammdaten" },
 		{ name: "SB", text: "Schulbesuch" },
@@ -183,6 +154,15 @@
 		} else if (tab.name === "SL") {
 			await statistikState.loadSchuelerLernabschnitte();
 		}
+	});
+
+	const { hasAuswahl } = useStatistikFehlerAuswahl({
+		gridManager,
+		tabManager,
+		getIdSelected: () => schuelerAuswahlState.idSelected,
+		setEintrag: statistikState.setSchueler,
+		tabDefault: "SS",
+		laengePraefix: 2,
 	});
 
 </script>

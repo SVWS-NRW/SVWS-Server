@@ -36,7 +36,7 @@
 				</template>
 			</template>
 		</ui-table-grid>
-		<div v-if="lehrerAuswahlState.idSelected !== null" class="flex min-w-0 flex-1 flex-col">
+		<div v-if="hasAuswahl && (lehrerAuswahlState.idSelected !== null)" class="flex min-w-0 flex-1 flex-col">
 			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="lehrerAuswahlState.gotoLehrer(lehrerAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ lehrerAuswahlState.selected.nachname }}, {{ lehrerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<lehrer-individualdaten v-if="tabManager.tab.name === 'LS'" :zeige-alles="false" />
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-	import { computed, watch } from 'vue';
+	import { computed } from 'vue';
 
 	import type { LehrerStatistikGesamt } from '@core/asd/data/statistik/LehrerStatistikGesamt';
 	import type { ValidatorFehler } from '@core/asd/validate/ValidatorFehler';
@@ -59,6 +59,7 @@
 	import { GridManager } from '@ui/ui/controls/tablegrid/GridManager';
 	import { TabManager } from '@ui/ui/nav/TabManager';
 
+	import { useStatistikFehlerAuswahl } from "~/composables/useStatistikFehlerAuswahl";
 	import { useLehrerAuswahlState } from "~/states/lehrer/LehrerAuswahlState";
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
@@ -108,36 +109,6 @@
 		],
 	});
 
-	watch([() => gridManager.daten, () => gridManager.focusRow], async () => {
-		let index = gridManager.focusRow;
-		const datenSize = gridManager.daten.size();
-		if ((index === null) || (datenSize === 0)) {
-			return;
-		}
-		if (index >= datenSize) {
-			index = (datenSize - 1);
-			gridManager.doFocusRowIfNotFocussed(index);
-		} else {
-			gridManager.doFocus(true);
-		}
-		const [eintrag, fehler] = gridManager.daten.get(index);
-		if ((eintrag === null) || (eintrag.id === lehrerAuswahlState.idSelected)) {
-			return;
-		}
-		await statistikState.setLehrer(eintrag.id);
-		let tab = tabManager.getTab("LS");
-		if (fehler !== null) {
-			const validator = fehler.getValidator();
-			if (validator !== null) {
-				const key = validator.getFehlercodePraefix().slice(0, 2);
-				if (tabManager.existsTab(key)) {
-					tab = tabManager.getTab(key);
-				}
-			}
-			await tabManager.setTab(tab);
-		}
-	});
-
 	const tabs = [
 		{ name: "LS", text: "Stammdaten" },
 		{ name: "LP", text: "Personaldaten" },
@@ -153,6 +124,15 @@
 		} else if (tabManager.tab.name === "LP") {
 			await lehrerAuswahlState.unloadPersonaldaten();
 		}
+	});
+
+	const { hasAuswahl } = useStatistikFehlerAuswahl({
+		gridManager,
+		tabManager,
+		getIdSelected: () => lehrerAuswahlState.idSelected,
+		setEintrag: statistikState.setLehrer,
+		tabDefault: "LS",
+		laengePraefix: 2,
 	});
 
 </script>

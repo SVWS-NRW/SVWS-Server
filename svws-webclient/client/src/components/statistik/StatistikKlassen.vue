@@ -36,7 +36,7 @@
 				</template>
 			</template>
 		</ui-table-grid>
-		<div v-if="klassenAuswahlState.idSelected !== null" class="flex min-w-0 flex-1 flex-col">
+		<div v-if="hasAuswahl && (klassenAuswahlState.idSelected !== null)" class="flex min-w-0 flex-1 flex-col">
 			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="klassenAuswahlState.gotoKlasse(klassenAuswahlState.selected)"><span class="icon cursor-pointer i-ri-link" /> {{ klassenAuswahlState.selected.kuerzel }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<klassen-daten v-if="tabManager.tab.name === 'K'" />
@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-	import { computed, watch } from 'vue';
+	import { computed } from 'vue';
 
 	import type { KlassenStatistikGesamt } from '@core/asd/data/statistik/KlassenStatistikGesamt';
 	import { Jahrgaenge } from '@core/asd/types/jahrgang/Jahrgaenge';
@@ -59,6 +59,7 @@
 	import { GridManager } from '@ui/ui/controls/tablegrid/GridManager';
 	import { TabManager } from '@ui/ui/nav/TabManager';
 
+	import { useStatistikFehlerAuswahl } from "~/composables/useStatistikFehlerAuswahl";
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
@@ -108,40 +109,19 @@
 		],
 	});
 
-	watch([() => gridManager.daten, () => gridManager.focusRow], async () => {
-		let index = gridManager.focusRow;
-		const datenSize = gridManager.daten.size();
-		if ((index === null) || (datenSize === 0)) {
-			return;
-		}
-		if (index >= datenSize) {
-			index = (datenSize - 1);
-			gridManager.doFocusRowIfNotFocussed(index);
-		} else {
-			gridManager.doFocus(true);
-		}
-		const [eintrag, fehler] = gridManager.daten.get(index);
-		if ((eintrag === null) || (eintrag.id === klassenAuswahlState.idSelected)) {
-			return;
-		}
-		await statistikState.setKlasse(eintrag.id);
-		let tab = tabManager.getTab("K");
-		if (fehler !== null) {
-			const validator = fehler.getValidator();
-			if (validator !== null) {
-				const key = validator.getFehlercodePraefix().slice(0, 1);
-				if (tabManager.existsTab(key)) {
-					tab = tabManager.getTab(key);
-				}
-			}
-			await tabManager.setTab(tab);
-		}
-	});
-
 	const tabs = [
 		{ name: "K", text: "Klassendaten" },
 	];
 
 	const tabManager = new TabManager(tabs, tabs[0], async () => void 0);
+
+	const { hasAuswahl } = useStatistikFehlerAuswahl({
+		gridManager,
+		tabManager,
+		getIdSelected: () => klassenAuswahlState.idSelected,
+		setEintrag: statistikState.setKlasse,
+		tabDefault: "K",
+		laengePraefix: 1,
+	});
 
 </script>
