@@ -1,6 +1,5 @@
 package de.svws_nrw.service.schueler;
 
-import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.mapper.gost.GostJahrgangMapper;
 import de.svws_nrw.mapper.schueler.SchuelerListeEintragMapper;
@@ -209,12 +208,11 @@ public final class SchuelerServiceFactory {
 	 */
 	public SchuelerBisherigeSchuleService getSchuelerBisherigeSchuleService() {
 		final var dataSchulen = new DataSchulen(DbConnectionProvider.getConnection());
-		final var dataEntlassgruende = new DataKatalogEntlassgruende(DbConnectionProvider.getConnection());
 		return new SchuelerBisherigeSchuleService(
 				schuelerRepositoryFactory.getSchuelerBisherigeSchuleRepository(),
 				SchuelerBisherigeSchuleMapper.INSTANCE,
 				dataSchulen,
-				dataEntlassgruende);
+				katalogServiceFactory.getEntlassgrundService());
 	}
 
 	/**
@@ -242,7 +240,7 @@ public final class SchuelerServiceFactory {
 				schuelerRepositoryFactory.getSchuelerRepository(),
 				this.getSchuelerMerkmalService(),
 				this.getSchuelerBisherigeSchuleService(),
-				new DataKatalogEntlassgruende(DbConnectionProvider.getConnection()),
+				katalogServiceFactory.getEntlassgrundService(),
 				new DataSchulen(DbConnectionProvider.getConnection()),
 				SchulbesuchMapper.INSTANCE
 		);

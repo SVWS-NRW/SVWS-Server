@@ -25,6 +25,8 @@ import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRep
 import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepositoryImpl;
+import de.svws_nrw.repo.schule.kataloge.entlassgrund.EntlassgrundRepository;
+import de.svws_nrw.repo.schule.kataloge.entlassgrund.EntlassgrundRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.fahrschuelerart.FahrschuelerartRepository;
@@ -301,4 +303,14 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 	public BeschaeftigungsartRepository getBeschaeftigungsartRepository() {
 		return this.getOrCreate(BeschaeftigungsartRepository.class, () -> new BeschaeftigungsartRepositoryImpl(this.conn));
 	}
+
+	/**
+	 * Erstellt ein neues Repository.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public EntlassgrundRepository getEntlassgrundRepository() {
+		return this.getOrCreate(EntlassgrundRepository.class, () -> new EntlassgrundRepositoryImpl(this.conn));
+	}
+
 }

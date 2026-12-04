@@ -8,7 +8,6 @@ import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
 import de.svws_nrw.asd.types.schueler.HerkunftSonstige;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
-import de.svws_nrw.db.dto.current.schild.schueler.DTOEntlassarten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchPatchRequest;
 import org.junit.jupiter.api.BeforeAll;
@@ -257,10 +256,9 @@ class SchulbesuchMapperTest {
 		@Test
 		@DisplayName("mapIdEntlassgrund | Löst bekannte Bezeichnung auf ID auf (LSEntlassgrund)")
 		void toApi_mapptBekanntenEntlassgrundVorige() {
-			final var entlassart = new DTOEntlassarten(3L, "Schulwechsel");
 			final var entity = createEntity(1L);
 			entity.LSEntlassgrund = "Schulwechsel";
-			final var ctx = new SchulbesuchMappingContext(Map.of("Schulwechsel", entlassart), Map.of(), List.of(), List.of(), 2020);
+			final var ctx = new SchulbesuchMappingContext(Map.of("Schulwechsel", 3L), Map.of(), List.of(), List.of(), 2020);
 
 			final var result = mapper.toApi(entity, ctx);
 
@@ -270,10 +268,9 @@ class SchulbesuchMapperTest {
 		@Test
 		@DisplayName("mapIdEntlassgrund | Löst bekannte Bezeichnung auf ID auf (Entlassgrund)")
 		void toApi_mapptBekanntenEntlassgrundEigen() {
-			final var entlassart = new DTOEntlassarten(5L, "Abschluss");
 			final var entity = createEntity(1L);
 			entity.Entlassgrund = "Abschluss";
-			final var ctx = new SchulbesuchMappingContext(Map.of("Abschluss", entlassart), Map.of(), List.of(), List.of(), 2020);
+			final var ctx = new SchulbesuchMappingContext(Map.of("Abschluss", 5L), Map.of(), List.of(), List.of(), 2020);
 
 			final var result = mapper.toApi(entity, ctx);
 

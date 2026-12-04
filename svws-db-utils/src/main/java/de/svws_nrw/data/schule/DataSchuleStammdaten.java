@@ -708,7 +708,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 		entlassart.add(new DTOEntlassarten(3L, "Ohne Angabe"));
 		entlassart.add(new DTOEntlassarten(4L, "Wechsel zu anderer Schule"));
 		for (int i = 0; i < entlassart.size(); i++) {
-			entlassart.get(i).Sortierung = i + 1;
+			entlassart.get(i).sortierung = i + 1;
 		}
 		conn.transactionPersistAll(entlassart);
 		conn.transactionFlush();

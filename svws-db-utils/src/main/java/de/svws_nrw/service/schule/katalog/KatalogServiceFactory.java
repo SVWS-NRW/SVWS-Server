@@ -8,6 +8,7 @@ import de.svws_nrw.mapper.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzMapper
 import de.svws_nrw.mapper.schule.katalog.betriebsart.BetriebsartMapper;
 import de.svws_nrw.mapper.schule.katalog.beschaeftigungsart.BeschaeftigungsartMapper;
 import de.svws_nrw.mapper.schule.katalog.einwilligungsart.EinwilligungsartMapper;
+import de.svws_nrw.mapper.schule.katalog.entlassgrund.EntlassgrundMapper;
 import de.svws_nrw.mapper.schule.katalog.fachklasse.FachklasseMapper;
 import de.svws_nrw.mapper.schule.katalog.fahrschuelerart.FahrschuelerartMapper;
 import de.svws_nrw.mapper.schule.katalog.haltestelle.HaltestelleMapper;
@@ -38,6 +39,7 @@ import de.svws_nrw.service.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzServi
 import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartService;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartService;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartService;
+import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseService;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartService;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleService;
@@ -326,5 +328,15 @@ public final class KatalogServiceFactory {
 	public BetriebsartService getBetriebsartService() {
 		return new BetriebsartService(katalogRepositoryFactory.getBetriebsartRepository(), BetriebsartMapper.INSTANCE);
 	}
+
+	/**
+	 * Erstellt eine neue Instanz des EntlassgrundService.
+	 *
+	 * @return eine neue Instanz des EntlassgrundService
+	 */
+	public EntlassgrundService getEntlassgrundService() {
+		return new EntlassgrundService(katalogRepositoryFactory.getEntlassgrundRepository(), EntlassgrundMapper.INSTANCE);
+	}
+
 }
 

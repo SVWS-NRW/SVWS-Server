@@ -202,9 +202,7 @@ public interface SchulbesuchMapper {
 		if (bezeichnung == null) {
 			return null;
 		}
-		return Optional.ofNullable(ctx.entlassartenByBezeichnung().get(bezeichnung))
-				.map(s -> s.ID)
-				.orElse(null);
+		return ctx.entlassartenByBezeichnung().get(bezeichnung);
 	}
 
 	/**

@@ -21,7 +21,6 @@ import de.svws_nrw.core.data.schule.ReligionEintrag;
 import de.svws_nrw.core.data.schule.Telefonart;
 import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.data.erzieher.DataErzieherarten;
-import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.schueler.DataKatalogSchuelerFoerderschwerpunkte;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.data.schule.DataTelefonarten;
@@ -86,7 +85,7 @@ public class ReportingRepositoryKataloge {
 		if (katalogEntlassgruende == null) {
 			try {
 				this.reportingContext.logger().logLn(LogLevel.DEBUG, 8, "Lade Katalog Entlassgründe.");
-				katalogEntlassgruende = new DataKatalogEntlassgruende(this.reportingContext.conn()).getAll().stream()
+				katalogEntlassgruende = getKatalogServiceFactory().getEntlassgrundService().getAll().stream()
 						.collect(Collectors.toMap(e -> e.id, e -> e));
 			} catch (final Exception e) {
 				throw fehlerKatalogdatenLaden("Entlassgründe", e);

@@ -12,6 +12,8 @@ import de.svws_nrw.controller.schule.katalog.betriebsart.BetriebsartController;
 import de.svws_nrw.controller.schule.katalog.betriebsart.BetriebsartControllerImpl;
 import de.svws_nrw.controller.schule.katalog.einwilligungsart.EinwilligungsartController;
 import de.svws_nrw.controller.schule.katalog.einwilligungsart.EinwilligungsartControllerImpl;
+import de.svws_nrw.controller.schule.katalog.entlassgrund.EntlassgrundController;
+import de.svws_nrw.controller.schule.katalog.entlassgrund.EntlassgrundControllerImpl;
 import de.svws_nrw.controller.schule.katalog.fachklasse.FachklasseController;
 import de.svws_nrw.controller.schule.katalog.fachklasse.FachklasseControllerImpl;
 import de.svws_nrw.controller.schule.katalog.fahrschuelerart.FahrschuelerartController;
@@ -265,6 +267,15 @@ public final class KatalogControllerFactory {
 	 */
 	public BetriebsartController getBetriebsartController() {
 		return new BetriebsartControllerImpl(serviceFactory.getBetriebsartService());
+	}
+
+	/**
+	 * Erstellt einen neuen EntlassgrundController.
+	 *
+	 * @return {@link EntlassgrundController} - neu erzeugter Controller
+	 */
+	public EntlassgrundController getEntlassgrundController() {
+		return new EntlassgrundControllerImpl(serviceFactory.getEntlassgrundService());
 	}
 
 }

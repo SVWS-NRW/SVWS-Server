@@ -2,6 +2,7 @@ package de.svws_nrw.service.schueler.schulbesuch;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -17,7 +18,6 @@ import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.kataloge.SchulEintrag;
 import de.svws_nrw.data.TransactionSupport;
-import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOEntlassarten;
@@ -26,6 +26,7 @@ import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMappingContext;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
+import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import org.junit.jupiter.api.AfterEach;
@@ -68,7 +69,7 @@ class SchuelerSchulbesuchServiceTest {
 	private SchuelerBisherigeSchuleService schuelerBisherigeSchuleService;
 
 	@Mock
-	private DataKatalogEntlassgruende dataKatalogEntlassgruende;
+	private EntlassgrundService entlassgrundService;
 
 	@Mock
 	private DataSchulen dataSchulen;
@@ -138,7 +139,7 @@ class SchuelerSchulbesuchServiceTest {
 		when(schuelerMerkmalService.getAllByIdSchueler(idSchueler)).thenReturn(merkmale);
 		when(schuelerBisherigeSchuleService.getAllByIdSchueler(idSchueler)).thenReturn(bisherigeSchulen);
 		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
-		when(dataKatalogEntlassgruende.getAllEntities()).thenReturn(List.of(entlassart));
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of(entlassart.bezeichnung, entlassart.id));
 		when(schulbesuchMapper.toApi(eq(schueler), any(SchulbesuchMappingContext.class))).thenReturn(apiModel);
 
 		final var result = schuelerSchulbesuchService.getById(idSchueler);
@@ -167,7 +168,7 @@ class SchuelerSchulbesuchServiceTest {
 		assertThat(schuelerSchulbesuchService.getByIds(List.of(idSchueler))).isEmpty();
 
 		verifyNoInteractions(dataSchulen);
-		verifyNoInteractions(dataKatalogEntlassgruende);
+		verifyNoInteractions(entlassgrundService);
 	}
 
 	@Test
@@ -189,7 +190,7 @@ class SchuelerSchulbesuchServiceTest {
 		when(schuelerMerkmalService.getAllByIdSchueler(anyLong())).thenReturn(List.of());
 		when(schuelerBisherigeSchuleService.getAllByIdSchueler(anyLong())).thenReturn(List.of());
 		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
-		when(dataKatalogEntlassgruende.getAllEntities()).thenReturn(List.of(entlassart));
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of(entlassart.bezeichnung, entlassart.id));
 		when(schulbesuchMapper.toApi(eq(schueler1), any())).thenReturn(apiModel1);
 		when(schulbesuchMapper.toApi(eq(schueler2), any())).thenReturn(apiModel2);
 		when(schulbesuchMapper.toApi(eq(schueler3), any())).thenReturn(apiModel3);
@@ -539,7 +540,7 @@ class SchuelerSchulbesuchServiceTest {
 		patchRequest.idEntlassgrundVorherigeSchule = JsonNullable.of(1L);
 		schueler.LSEntlassgrund = "beforePatch";
 		when(schuelerRepository.findById(idSchueler)).thenReturn(Optional.of(schueler));
-		when(dataKatalogEntlassgruende.getEntityById(1L)).thenReturn(entlassart);
+		when(entlassgrundService.getBezeichnungById(1L)).thenReturn(entlassart.bezeichnung);
 
 		schuelerSchulbesuchService.patch(idSchueler, patchRequest);
 
@@ -572,7 +573,7 @@ class SchuelerSchulbesuchServiceTest {
 		patchRequest.idEntlassgrundDieseSchule = JsonNullable.of(1L);
 		schueler.Entlassgrund = "beforePatch";
 		when(schuelerRepository.findById(idSchueler)).thenReturn(Optional.of(schueler));
-		when(dataKatalogEntlassgruende.getEntityById(1L)).thenReturn(entlassart);
+		when(entlassgrundService.getBezeichnungById(1L)).thenReturn(entlassart.bezeichnung);
 
 		schuelerSchulbesuchService.patch(idSchueler, patchRequest);
 

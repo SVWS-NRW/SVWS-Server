@@ -6,6 +6,7 @@ import de.svws_nrw.repo.schule.kataloge.ankreuzkompetenz.AnkreuzkompetenzReposit
 import de.svws_nrw.repo.schule.kataloge.beschaeftigungsart.BeschaeftigungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.betriebsart.BetriebsartRepository;
 import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartRepository;
+import de.svws_nrw.repo.schule.kataloge.entlassgrund.EntlassgrundRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.haltestelle.HaltestelleRepository;
@@ -91,6 +92,9 @@ class KatalogServiceFactoryTest {
 
 	@Mock
 	private BetriebsartRepository betriebsartRepository;
+
+	@Mock
+	private EntlassgrundRepository entlassgrundRepository;
 
 	private KatalogServiceFactory underTest;
 
@@ -918,6 +922,43 @@ class KatalogServiceFactoryTest {
 			underTest.getBetriebsartService();
 
 			verify(katalogRepositoryFactory, atLeastOnce()).getBetriebsartRepository();
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getEntlassgrundService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getEntlassgrundService()")
+	class GetEntlassgrundService {
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getEntlassgrundRepository())
+					.thenReturn(entlassgrundRepository);
+		}
+
+		@Test
+		@DisplayName("gibt eine nicht-null EntlassgrundService-Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getEntlassgrundService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getEntlassgrundService()).isNotSameAs(underTest.getEntlassgrundService());
+		}
+
+		@Test
+		@DisplayName("ruft getEntlassgrundRepository() auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getEntlassgrundService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getEntlassgrundRepository();
 		}
 	}
 

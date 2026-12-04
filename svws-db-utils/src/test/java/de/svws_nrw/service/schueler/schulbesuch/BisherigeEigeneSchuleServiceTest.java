@@ -1,11 +1,11 @@
 package de.svws_nrw.service.schueler.schulbesuch;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
 import de.svws_nrw.data.TransactionSupport;
-import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOEntlassarten;
@@ -13,6 +13,7 @@ import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerAbgaenge;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerBisherigeSchuleMapper;
 import de.svws_nrw.repo.schueler.schulbesuch.SchuelerBisherigeSchuleRepository;
+import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,7 +48,7 @@ class BisherigeEigeneSchuleServiceTest {
 	private DataSchulen dataSchulen;
 
 	@Mock
-	private DataKatalogEntlassgruende dataKatalogEntlassgruende;
+	private EntlassgrundService entlassgrundService;
 
 	private SchuelerBisherigeSchuleService service;
 
@@ -61,7 +63,7 @@ class BisherigeEigeneSchuleServiceTest {
 		schule = new DTOSchuleNRW(10L, "123456");
 		entlassgrund = new DTOEntlassarten(20L, "Abschluss");
 
-		service = new SchuelerBisherigeSchuleService(repository, mapper, dataSchulen, dataKatalogEntlassgruende);
+		service = new SchuelerBisherigeSchuleService(repository, mapper, dataSchulen, entlassgrundService);
 		transactionSupportMock = mockStatic(TransactionSupport.class);
 		transactionSupportMock.when(() -> TransactionSupport.transactional(ArgumentMatchers.<Supplier<Object>>any()))
 				.thenAnswer(invocation -> invocation.getArgument(0, Supplier.class).get());
@@ -82,14 +84,14 @@ class BisherigeEigeneSchuleServiceTest {
 		final var idSchueler = 1L;
 		final var entity = new DTOSchuelerAbgaenge(1L, idSchueler);
 		entity.schulnummer = schule.SchulNr;
-		entity.bezeichnungEntlassgrund = entlassgrund.Bezeichnung;
+		entity.bezeichnungEntlassgrund = entlassgrund.bezeichnung;
 
 		final var apiModel = mock(SchuelerSchulbesuchSchule.class);
 
 		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
-		when(dataKatalogEntlassgruende.getAllEntities()).thenReturn(List.of(entlassgrund));
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of(entlassgrund.bezeichnung, entlassgrund.id));
 		when(repository.getAllByIdSchueler(idSchueler)).thenReturn(List.of(entity));
-		when(mapper.toApi(entity, entlassgrund.ID, schule.ID)).thenReturn(apiModel);
+		when(mapper.toApi(entity, entlassgrund.id, schule.ID)).thenReturn(apiModel);
 
 		final var result = service.getAllByIdSchueler(idSchueler);
 
@@ -99,7 +101,7 @@ class BisherigeEigeneSchuleServiceTest {
 				.containsExactly(apiModel);
 
 		verify(repository, times(1)).getAllByIdSchueler(idSchueler);
-		verify(mapper, times(1)).toApi(entity, entlassgrund.ID, schule.ID);
+		verify(mapper, times(1)).toApi(entity, entlassgrund.id, schule.ID);
 	}
 
 	@Test
@@ -108,7 +110,7 @@ class BisherigeEigeneSchuleServiceTest {
 		final var idSchueler = 99L;
 
 		when(dataSchulen.getAllEntities()).thenReturn(List.of());
-		when(dataKatalogEntlassgruende.getAllEntities()).thenReturn(List.of());
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of());
 		when(repository.getAllByIdSchueler(idSchueler)).thenReturn(List.of());
 
 		final var result = service.getAllByIdSchueler(idSchueler);
@@ -128,7 +130,7 @@ class BisherigeEigeneSchuleServiceTest {
 		final var apiModel = mock(SchuelerSchulbesuchSchule.class);
 
 		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
-		when(dataKatalogEntlassgruende.getAllEntities()).thenReturn(List.of(entlassgrund));
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of(entlassgrund.bezeichnung, entlassgrund.id));
 		when(repository.getAllByIdSchueler(idSchueler)).thenReturn(List.of(entity));
 		when(mapper.toApi(entity, null, null)).thenReturn(apiModel);
 
@@ -149,7 +151,7 @@ class BisherigeEigeneSchuleServiceTest {
 		final var apiModel = mock(SchuelerSchulbesuchSchule.class);
 
 		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
-		when(dataKatalogEntlassgruende.getAllEntities()).thenReturn(List.of(entlassgrund));
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of(entlassgrund.bezeichnung, entlassgrund.id));
 		when(repository.getAllByIdSchueler(idSchueler)).thenReturn(List.of(entity));
 		when(mapper.toApi(entity, null, null)).thenReturn(apiModel);
 
@@ -167,21 +169,21 @@ class BisherigeEigeneSchuleServiceTest {
 	void create_success() {
 		final var dto = new SchuelerBisherigeSchuleCreateRequest();
 		dto.idSchule = schule.ID;
-		dto.idEntlassgrund = entlassgrund.ID;
+		dto.idEntlassgrund = entlassgrund.id;
 		dto.datumVon = "2020-09-01";
 		dto.datumBis = "2023-06-30";
 
 		final var entity = new DTOSchuelerAbgaenge(1L, 42L);
 		entity.schulnummer = schule.SchulNr;
-		entity.bezeichnungEntlassgrund = entlassgrund.Bezeichnung;
+		entity.bezeichnungEntlassgrund = entlassgrund.bezeichnung;
 
 		final var apiModel = mock(SchuelerSchulbesuchSchule.class);
 
-		when(dataKatalogEntlassgruende.getEntityById(entlassgrund.ID)).thenReturn(entlassgrund);
+		when(entlassgrundService.getBezeichnungById(entlassgrund.id)).thenReturn(entlassgrund.bezeichnung);
 		when(dataSchulen.getEntityById(schule.ID)).thenReturn(schule);
-		when(mapper.toDomain(dto, entlassgrund.Bezeichnung, schule.SchulNr)).thenReturn(entity);
+		when(mapper.toDomain(dto, entlassgrund.bezeichnung, schule.SchulNr)).thenReturn(entity);
 		when(repository.create(entity)).thenReturn(entity);
-		when(mapper.toApi(entity, entlassgrund.ID, schule.ID)).thenReturn(apiModel);
+		when(mapper.toApi(entity, entlassgrund.id, schule.ID)).thenReturn(apiModel);
 
 		final var result = service.create(dto);
 
@@ -252,7 +254,7 @@ class BisherigeEigeneSchuleServiceTest {
 		dto.idSchule = schule.ID;
 		dto.idEntlassgrund = 999L;
 
-		when(dataKatalogEntlassgruende.getEntityById(999L))
+		when(entlassgrundService.getBezeichnungById(999L))
 				.thenThrow(new ApiOperationException(Response.Status.NOT_FOUND, "999"));
 
 		assertThatThrownBy(() -> service.create(dto))
@@ -312,20 +314,20 @@ class BisherigeEigeneSchuleServiceTest {
 		final var id = 1L;
 		final var dto = new SchuelerBisherigeSchulePatchRequest();
 		dto.idSchule = JsonNullable.of(schule.ID);
-		dto.idEntlassgrund = JsonNullable.of(entlassgrund.ID);
+		dto.idEntlassgrund = JsonNullable.of(entlassgrund.id);
 		dto.datumVon = JsonNullable.of("2020-09-01");
 		dto.datumBis = JsonNullable.of("2023-06-30");
 
 		final var entity = new DTOSchuelerAbgaenge(id, 42L);
 		entity.schulnummer = schule.SchulNr;
-		entity.bezeichnungEntlassgrund = entlassgrund.Bezeichnung;
+		entity.bezeichnungEntlassgrund = entlassgrund.bezeichnung;
 
 		final var apiModel = mock(SchuelerSchulbesuchSchule.class);
 
 		when(repository.getById(id)).thenReturn(entity);
 		when(dataSchulen.getEntityById(schule.ID)).thenReturn(schule);
-		when(dataKatalogEntlassgruende.getEntityById(entlassgrund.ID)).thenReturn(entlassgrund);
-		when(mapper.toApi(entity, entlassgrund.ID, schule.ID)).thenReturn(apiModel);
+		when(entlassgrundService.getBezeichnungById(entlassgrund.id)).thenReturn(entlassgrund.bezeichnung);
+		when(mapper.toApi(entity, entlassgrund.id, schule.ID)).thenReturn(apiModel);
 
 		final var result = service.patch(id, dto);
 
@@ -346,7 +348,7 @@ class BisherigeEigeneSchuleServiceTest {
 
 		final var entity = new DTOSchuelerAbgaenge(id, 42L);
 		entity.schulnummer = schule.SchulNr;
-		entity.bezeichnungEntlassgrund = entlassgrund.Bezeichnung;
+		entity.bezeichnungEntlassgrund = entlassgrund.bezeichnung;
 		entity.datumVon = "2020-09-01";
 		entity.datumBis = "2023-06-30";
 
@@ -354,12 +356,32 @@ class BisherigeEigeneSchuleServiceTest {
 
 		when(repository.getById(id)).thenReturn(entity);
 		when(dataSchulen.getEntityBySchulnummer(schule.SchulNr)).thenReturn(schule);
-		when(dataKatalogEntlassgruende.getEntityByBezeichnung(entlassgrund.Bezeichnung)).thenReturn(entlassgrund);
-		when(mapper.toApi(entity, entlassgrund.ID, schule.ID)).thenReturn(apiModel);
+		when(entlassgrundService.getIdByBezeichnung(entlassgrund.bezeichnung)).thenReturn(entlassgrund.id);
+		when(mapper.toApi(entity, entlassgrund.id, schule.ID)).thenReturn(apiModel);
 
 		final var result = service.patch(id, dto);
 
 		assertThat(result).isEqualTo(apiModel);
+	}
+
+	@Test
+	@DisplayName("patch | Erfolg – ohne gespeicherten Entlassgrund")
+	void patch_success_ohneEntlassgrund() {
+		final var id = 1L;
+		final var dto = new SchuelerBisherigeSchulePatchRequest();
+		dto.datumVon = JsonNullable.of("2020-09-01");
+
+		final var entity = new DTOSchuelerAbgaenge(id, 42L);
+		entity.schulnummer = schule.SchulNr;
+
+		final var apiModel = mock(SchuelerSchulbesuchSchule.class);
+
+		when(repository.getById(id)).thenReturn(entity);
+		when(dataSchulen.getEntityBySchulnummer(schule.SchulNr)).thenReturn(schule);
+		when(mapper.toApi(entity, null, schule.ID)).thenReturn(apiModel);
+
+		assertThat(service.patch(id, dto)).isEqualTo(apiModel);
+		verifyNoInteractions(entlassgrundService);
 	}
 
 	@Test
@@ -420,7 +442,7 @@ class BisherigeEigeneSchuleServiceTest {
 		entity.schulnummer = schule.SchulNr;
 
 		when(repository.getById(id)).thenReturn(entity);
-		when(dataKatalogEntlassgruende.getEntityById(999L))
+		when(entlassgrundService.getBezeichnungById(999L))
 				.thenThrow(new ApiOperationException(Response.Status.NOT_FOUND, "999"));
 
 		assertThatThrownBy(() -> service.patch(id, dto))

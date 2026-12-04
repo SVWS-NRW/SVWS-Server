@@ -10,45 +10,54 @@ import java.util.stream.Collectors;
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
-import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
-import de.svws_nrw.db.dto.current.schild.schueler.DTOEntlassarten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerAbgaenge;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerBisherigeSchuleMapper;
 import de.svws_nrw.repo.schueler.schulbesuch.SchuelerBisherigeSchuleRepository;
+import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import jakarta.ws.rs.core.Response;
 
+/**
+ * Service für die Verwaltung der bisher besuchten Schulen eines Schülers.
+ * <p>
+ * Stellt das Lesen, Erstellen, Aktualisieren und Löschen der Einträge bereit, validiert die Eingaben
+ * und löst Schulen und Entlassgründe über ihre Kataloge auf.
+ */
 public final class SchuelerBisherigeSchuleService {
+
+	private static final String ID_SCHULE_MISSING = "idSchule ist ein Pflichtfeld.";
+
+	private static final String DATUM_BIS_BEFORE_DATUM_VON = "Das Enddatum %s darf nicht vor dem Startdatum %s liegen";
 
 	private final SchuelerBisherigeSchuleRepository repository;
 	private final SchuelerBisherigeSchuleMapper mapper;
 
 	private final DataSchulen dataSchulen;
-	private final DataKatalogEntlassgruende dataKatalogEntlassgruende;
+	private final EntlassgrundService entlassgrundService;
 
 	/**
-	 * Erstellt einen neuen {@code BisherigeSchulenService}.
+	 * Erstellt einen neuen {@code SchuelerBisherigeSchuleService}.
 	 * <p>
-	 * Schulen und Entlassarten werden beim Erzeugen einmalig aus den übergebenen
+	 * Schulen und Entlassgründe werden beim Erzeugen einmalig aus den übergebenen
 	 * Katalog-Datenquellen in Maps überführt, um spätere Lookups effizient zu halten.
 	 * </p>
 	 *
 	 * @param repository                  das Repository für {@link DTOSchuelerAbgaenge}-Einträge
 	 * @param mapper                      der Mapper zur Konvertierung zwischen Entity und API-Modell
 	 * @param dataSchulen                 Datenquelle für den Schulkatalog (Lookup via Schulnummer)
-	 * @param dataKatalogEntlassgruende   Datenquelle für den Entlassgrundkatalog (Lookup via Bezeichnung)
+	 * @param entlassgrundService         Service für den Entlassgrundkatalog (Lookup via Bezeichnung)
 	 */
 	public SchuelerBisherigeSchuleService(
 			final SchuelerBisherigeSchuleRepository repository,
 			final SchuelerBisherigeSchuleMapper mapper,
 			final DataSchulen dataSchulen,
-			final DataKatalogEntlassgruende dataKatalogEntlassgruende) {
+			final EntlassgrundService entlassgrundService) {
 		this.mapper = mapper;
 		this.repository = repository;
 		this.dataSchulen = dataSchulen;
-		this.dataKatalogEntlassgruende = dataKatalogEntlassgruende;
+		this.entlassgrundService = entlassgrundService;
 	}
 
 	/**
@@ -61,9 +70,7 @@ public final class SchuelerBisherigeSchuleService {
 		final var schulenBySchulnummer = this.dataSchulen.getAllEntities()
 				.stream()
 				.collect(Collectors.toMap(s -> s.SchulNr, s -> s));
-		final var entlassartenByBezeichnung = this.dataKatalogEntlassgruende.getAllEntities()
-				.stream()
-				.collect(Collectors.toMap(e -> e.Bezeichnung, e -> e));
+		final var entlassartenByBezeichnung = this.entlassgrundService.getIdsByBezeichnung();
 		return this.repository
 				.getAllByIdSchueler(idSchueler)
 				.stream()
@@ -74,10 +81,9 @@ public final class SchuelerBisherigeSchuleService {
 	private SchuelerSchulbesuchSchule map(
 			final DTOSchuelerAbgaenge entity,
 			final Map<String, DTOSchuleNRW> schulenBySchulnummer,
-			final Map<String, DTOEntlassarten> entlassartenByBezeichnung) {
+			final Map<String, Long> entlassartenByBezeichnung) {
 		final var idEntlassgrund = Optional.ofNullable(entity.bezeichnungEntlassgrund)
 				.map(entlassartenByBezeichnung::get)
-				.map(e -> e.ID)
 				.orElse(null);
 		final var idSchule = Optional.ofNullable(entity.schulnummer)
 				.map(schulenBySchulnummer::get)
@@ -87,14 +93,11 @@ public final class SchuelerBisherigeSchuleService {
 	}
 
 	/**
-	 * Erstellt ein neuen Eintrag einer bisherigen Schule.
+	 * Erstellt einen neuen Eintrag einer bisherigen Schule.
 	 * Validiert die Eingabedaten und erstellt den Eintrag in einer Transaktion.
 	 *
 	 * @param dto die Daten für den neuen Eintrag
 	 * @return der erstellte Eintrag
-	 *
-	 * @throws ApiOperationException wenn die Schule oder Entlassart nicht gefunden wurde,
-	 *                               das Enddatum vor dem Startdatum liegt
 	 */
 	public SchuelerSchulbesuchSchule create(final SchuelerBisherigeSchuleCreateRequest dto) {
 		return TransactionSupport.transactional(() -> {
@@ -109,16 +112,13 @@ public final class SchuelerBisherigeSchuleService {
 	 * Nur die im Request angegebenen Felder werden aktualisiert.
 	 * Die Operation wird in einer Transaktion ausgeführt.
 	 * <p>
-	 * Schule und Entlassart werden anhand ihrer IDs validiert und aufgelöst,
+	 * Schule und Entlassgrund werden anhand ihrer IDs validiert und aufgelöst,
 	 * bevor der Mapper die übrigen Felder auf die Entity anwendet.
 	 * </p>
 	 *
 	 * @param id  die ID des zu aktualisierenden Eintrags
 	 * @param dto die zu aktualisierenden Felder
 	 * @return der aktualisierte Eintrag als API-Modell
-	 * @throws ApiOperationException wenn die Schule oder Entlassart nicht gefunden wurde,
-	 *                               das Enddatum vor dem Startdatum liegt
-	 *                               oder der Eintrag nicht gefunden wurde
 	 */
 	public SchuelerSchulbesuchSchule patch(final long id, final SchuelerBisherigeSchulePatchRequest dto) {
 		return TransactionSupport.transactional(() -> {
@@ -127,9 +127,9 @@ public final class SchuelerBisherigeSchuleService {
 			mapper.patch(dto, entity);
 			return this.mapper.toApi(
 					entity,
-					dto.idEntlassgrund.orElseGet(() -> this.dataKatalogEntlassgruende.getEntityByBezeichnung(entity.bezeichnungEntlassgrund).ID),
-					dto.idSchule.orElseGet(()  -> this.dataSchulen.getEntityBySchulnummer(entity.schulnummer).ID)
-					);
+					dto.idEntlassgrund.orElseGet(() -> this.findIdEntlassgrund(entity.bezeichnungEntlassgrund).orElse(null)),
+					dto.idSchule.orElseGet(() -> this.dataSchulen.getEntityBySchulnummer(entity.schulnummer).ID)
+			);
 		});
 	}
 
@@ -175,12 +175,17 @@ public final class SchuelerBisherigeSchuleService {
 		if (idEntlassgrund == null) {
 			return null;
 		}
-		return this.dataKatalogEntlassgruende.getEntityById(idEntlassgrund).Bezeichnung;
+		return this.entlassgrundService.getBezeichnungById(idEntlassgrund);
+	}
+
+	private Optional<Long> findIdEntlassgrund(final String bezeichnung) {
+		return Optional.ofNullable(bezeichnung)
+				.map(this.entlassgrundService::getIdByBezeichnung);
 	}
 
 	private String validateAndResolveSchulnummer(final Long idSchule) {
 		if (idSchule == null) {
-			throw new ApiOperationException(Response.Status.BAD_REQUEST, "idSchule ist ein Pflichtfeld.");
+			throw new ApiOperationException(Response.Status.BAD_REQUEST, ID_SCHULE_MISSING);
 		}
 		return this.dataSchulen.getEntityById(idSchule).SchulNr;
 	}
@@ -190,7 +195,7 @@ public final class SchuelerBisherigeSchuleService {
 			final var von = LocalDate.parse(datumVon);
 			final var bis = LocalDate.parse(datumBis);
 			if (bis.isBefore(von)) {
-				throw new ApiOperationException(Response.Status.BAD_REQUEST, "Das Enddatum %s darf nicht vor dem Startdatum %s liegen".formatted(bis, von));
+				throw new ApiOperationException(Response.Status.BAD_REQUEST, DATUM_BIS_BEFORE_DATUM_VON.formatted(bis, von));
 			}
 		}
 	}

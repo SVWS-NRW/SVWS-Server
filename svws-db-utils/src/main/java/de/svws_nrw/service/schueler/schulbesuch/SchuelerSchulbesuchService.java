@@ -18,25 +18,30 @@ import de.svws_nrw.asd.types.schule.Kindergartenbesuch;
 import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
 import de.svws_nrw.asd.types.schule.SchulabschlussBerufsbildend;
 import de.svws_nrw.data.TransactionSupport;
-import de.svws_nrw.data.kataloge.DataKatalogEntlassgruende;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
-import de.svws_nrw.db.dto.current.schild.schueler.DTOEntlassarten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMappingContext;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
+import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import jakarta.ws.rs.core.Response.Status;
 import org.apache.commons.lang3.StringUtils;
 
+/**
+ * Service für die Verwaltung der Schulbesuchsdaten von Schülern.
+ * <p>
+ * Stellt das Lesen und teilweise Aktualisieren (PATCH) der Daten bereit, validiert die Eingaben
+ * und löst Schulen und Entlassgründe über ihre Kataloge auf.
+ */
 public final class SchuelerSchulbesuchService {
 
 	private final SchuelerRepository repository;
 	private final SchuelerMerkmalService schuelerMerkmalService;
 	private final SchuelerBisherigeSchuleService schuelerBisherigeSchuleService;
 
-	private final DataKatalogEntlassgruende dataEntlassgruende;
+	private final EntlassgrundService entlassgrundService;
 	private final DataSchulen dataSchulen;
 
 	private final SchulbesuchMapper mapper;
@@ -47,7 +52,7 @@ public final class SchuelerSchulbesuchService {
 	 * @param schuelerRepository schuelerRepository
 	 * @param schuelerMerkmalService schuelerMerkmalService
 	 * @param schuelerBisherigeSchuleService bisherigeSchuleService
-	 * @param dataEntlassgruende dataEntlassgruende
+	 * @param entlassgrundService Service für den Entlassgrundkatalog
 	 * @param dataSchulen dataSchulen
 	 * @param schulbesuchMapper schulbesuchMapper
 	 */
@@ -55,13 +60,13 @@ public final class SchuelerSchulbesuchService {
 			final SchuelerRepository schuelerRepository,
 			final SchuelerMerkmalService schuelerMerkmalService,
 			final SchuelerBisherigeSchuleService schuelerBisherigeSchuleService,
-			final DataKatalogEntlassgruende dataEntlassgruende,
+			final EntlassgrundService entlassgrundService,
 			final DataSchulen dataSchulen,
 			final SchulbesuchMapper schulbesuchMapper) {
 		this.repository = schuelerRepository;
 		this.schuelerMerkmalService = schuelerMerkmalService;
 		this.schuelerBisherigeSchuleService = schuelerBisherigeSchuleService;
-		this.dataEntlassgruende = dataEntlassgruende;
+		this.entlassgrundService = entlassgrundService;
 		this.dataSchulen = dataSchulen;
 		this.mapper = schulbesuchMapper;
 	}
@@ -74,7 +79,7 @@ public final class SchuelerSchulbesuchService {
 	 */
 	public SchuelerSchulbesuchsdaten getById(final long id) {
 		final var schueler = getSchueler(id);
-		return this.map(schueler, getSchulenBySchulnummer(), getEntlassartenByBezeichnung());
+		return this.map(schueler, getSchulenBySchulnummer(), this.entlassgrundService.getIdsByBezeichnung());
 	}
 
 	/**
@@ -92,7 +97,7 @@ public final class SchuelerSchulbesuchService {
 			return Collections.emptyList();
 		}
 		final var schulenBySchulnummer = getSchulenBySchulnummer();
-		final var entlassartenByBezeichnung = getEntlassartenByBezeichnung();
+		final var entlassartenByBezeichnung = this.entlassgrundService.getIdsByBezeichnung();
 		return schueler.stream()
 				.map(s -> this.map(s, schulenBySchulnummer, entlassartenByBezeichnung))
 				.sorted(Comparator.comparing(s -> s.id))
@@ -113,7 +118,7 @@ public final class SchuelerSchulbesuchService {
 			final var schueler = getSchueler(idSchueler);
 			validateAndResolvePatch(schueler, patchRequest);
 			mapper.patch(patchRequest, schueler);
-			return map(schueler, getSchulenBySchulnummer(), getEntlassartenByBezeichnung());
+			return map(schueler, getSchulenBySchulnummer(), this.entlassgrundService.getIdsByBezeichnung());
 		});
 	}
 
@@ -126,7 +131,8 @@ public final class SchuelerSchulbesuchService {
 		patchRequest.idEingangsphaseGrundschule.ifPresent(id -> patchEPJahre(entity, id));
 		patchRequest.idUebergangsempfehlungGrundschule.ifPresent(id -> patchUebergangsempfehlung(entity, id));
 		patchRequest.idDauerKindergartenbesuch.ifPresent(id -> patchKindergartenbesuch(entity, id));
-		patchRequest.schluesselAbschlussartAllgemeinbildendVorherigeSchule.ifPresent(schluessel -> patchAbschlussartAllgemeinbildendVorherigeSchule(entity, schluessel));
+		patchRequest.schluesselAbschlussartAllgemeinbildendVorherigeSchule.ifPresent(
+				schluessel -> patchAbschlussartAllgemeinbildendVorherigeSchule(entity, schluessel));
 		patchRequest.idSchulgliederungVorherigeSchule.ifPresent(id -> SchuelerSchulbesuchResolver.patchHerkunftbildungsgang(entity, id));
 		patchRequest.schluesselCoreTypeFachklasseVorherigeSchule.ifPresent(schluessel -> patchFachklasse(entity, schluessel));
 		patchRequest.idHerkunftSonstigeVorherigeSchule.ifPresent(id -> SchuelerSchulbesuchResolver.patchHerkunftSonstigeVorherigeSchule(entity, id));
@@ -232,7 +238,7 @@ public final class SchuelerSchulbesuchService {
 		if (id == null) {
 			entity.LSEntlassgrund = null;
 		} else {
-			entity.LSEntlassgrund = this.dataEntlassgruende.getEntityById(id).Bezeichnung;
+			entity.LSEntlassgrund = this.entlassgrundService.getBezeichnungById(id);
 		}
 	}
 
@@ -240,7 +246,7 @@ public final class SchuelerSchulbesuchService {
 		if (id == null) {
 			entity.Entlassgrund = null;
 		} else {
-			entity.Entlassgrund = this.dataEntlassgruende.getEntityById(id).Bezeichnung;
+			entity.Entlassgrund = this.entlassgrundService.getBezeichnungById(id);
 		}
 	}
 
@@ -327,13 +333,8 @@ public final class SchuelerSchulbesuchService {
 				.collect(Collectors.toMap(s -> s.SchulNr, s -> s));
 	}
 
-	private Map<String, DTOEntlassarten> getEntlassartenByBezeichnung() {
-		return this.dataEntlassgruende.getAllEntities().stream()
-				.collect(Collectors.toMap(e -> e.Bezeichnung, e -> e));
-	}
-
 	private SchuelerSchulbesuchsdaten map(final DTOSchueler schueler, final Map<String, DTOSchuleNRW> schulenBySchulnummer,
-			final Map<String, DTOEntlassarten> entlassartenByBezeichnung) {
+			final Map<String, Long> entlassartenByBezeichnung) {
 		final var merkmale = this.schuelerMerkmalService.getAllByIdSchueler(schueler.ID);
 		final var bisherigeSchulen = this.schuelerBisherigeSchuleService.getAllByIdSchueler(schueler.ID);
 		final var schuljahr = extractYearOrNull(schueler.LSSchulEntlassDatum);

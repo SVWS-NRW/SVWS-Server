@@ -276,4 +276,14 @@ class KatalogControllerFactoryTest {
 		assertNotNull(controller);
 	}
 
+	@Test
+	@DisplayName("getEntlassgrundController | gibt einen Controller zurück")
+	void getEntlassgrundController() {
+		final var controller = KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getEntlassgrundController();
+
+		assertNotNull(controller);
+	}
+
 }

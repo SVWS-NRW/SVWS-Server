@@ -66,6 +66,7 @@ class KatalogRepositoryFactoryTest {
 		assertNotNull(factory.getSchuleRepository());
 		assertNotNull(factory.getFahrschuelerartRepository());
 		assertNotNull(factory.getHaltestelleRepository());
+		assertNotNull(factory.getEntlassgrundRepository());
 		assertNotNull(factory.getBeschaeftigungsartRepository());
 		assertNotNull(factory.getBetriebsartRepository());
 	}
