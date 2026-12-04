@@ -53,6 +53,7 @@ import de.svws_nrw.asd.data.schueler.HochschulabschlussKatalogEintrag;
 import de.svws_nrw.asd.data.schueler.SchuelerStatusKatalogEintrag;
 import de.svws_nrw.asd.data.schueler.UebergangsempfehlungKatalogEintrag;
 import de.svws_nrw.asd.data.schueler.VersetzungsvermerkKatalogEintrag;
+import de.svws_nrw.asd.data.schule.AdressTypenKatalogEintrag;
 import de.svws_nrw.asd.data.schule.BeruflichesGymnasiumPruefungsordnungAnlageKatalogEintrag;
 import de.svws_nrw.asd.data.schule.BerufskollegAnlageKatalogEintrag;
 import de.svws_nrw.asd.data.schule.BerufskollegBerufsebeneKatalogEintrag;
@@ -127,6 +128,7 @@ import de.svws_nrw.asd.types.schueler.Hochschulabschluss;
 import de.svws_nrw.asd.types.schueler.SchuelerStatus;
 import de.svws_nrw.asd.types.schueler.Uebergangsempfehlung;
 import de.svws_nrw.asd.types.schueler.Versetzungsvermerk;
+import de.svws_nrw.asd.types.schule.AdressTypen;
 import de.svws_nrw.asd.types.schule.AllgemeinbildendOrganisationsformen;
 import de.svws_nrw.asd.types.schule.BeruflichesGymnasiumPruefungsordnungAnlage;
 import de.svws_nrw.asd.types.schule.BerufskollegAnlage;
@@ -542,6 +544,8 @@ public final class CoreTypeRessource<T extends CoreTypeData, U extends CoreType<
 				"de/svws_nrw/asd/types/schule/Talentschule.json");
 		add(InternatArt.class, InternatArtKatalogEintrag.class, InternatArt.values(),
 				"de/svws_nrw/asd/types/schule/InternatArt.json");
+		add(AdressTypen.class, AdressTypenKatalogEintrag.class, AdressTypen.values(),
+				"de/svws_nrw/asd/types/schule/AdressTypen.json");
 		addSimple(Einschulungsart.class, EinschulungsartKatalogEintrag.class,
 				"de/svws_nrw/asd/types/schueler/Einschulungsart.json");
 		addSimple(LehrerAnrechnungsgrund.class, LehrerAnrechnungsgrundKatalogEintrag.class,

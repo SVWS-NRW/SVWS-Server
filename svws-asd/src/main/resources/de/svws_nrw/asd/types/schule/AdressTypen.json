@@ -1,0 +1,52 @@
+{
+	"version": 1,
+	"daten": [ {
+		"bezeichner": "SCHULBETRIEB",
+		"idStatistik": "1",
+		"historie": [ {
+			"id": 1,
+			"schluessel": "1",
+			"kuerzel": "1",
+			"text": "Schulbetrieb",
+			"gueltigVon": null,
+			"gueltigBis": null,
+			"auslaufdauer": 0
+		} ]
+	}, {
+		"bezeichner": "VERWALTUNGSSITZ_OHNE_SCHULBETRIEB",
+		"idStatistik": "2",
+		"historie": [ {
+			"id": 2,
+			"schluessel": "3",
+			"kuerzel": "3",
+			"text": "Verwaltungssitz ohne Schulbetrieb",
+			"gueltigVon": null,
+			"gueltigBis": null,
+			"auslaufdauer": 0
+		} ]
+	}, {
+		"bezeichner": "SONSTIGE_ADRESSE",
+		"idStatistik": "3",
+		"historie": [ {
+			"id": 3,
+			"schluessel": "4",
+			"kuerzel": "4",
+			"text": "sonstige Adresse",
+			"gueltigVon": null,
+			"gueltigBis": null,
+			"auslaufdauer": 0
+		} ]
+	}, {
+		"bezeichner": "AUSSERSCHULISCHER_LERNORT",
+		"idStatistik": "4",
+		"historie": [ {
+			"id": 4,
+			"schluessel": "9",
+			"kuerzel": "9",
+			"text": "außerschulischer Lernort",
+			"gueltigVon": null,
+			"gueltigBis": null,
+			"auslaufdauer": 0
+		} ]
+	} ]
+}

@@ -157,6 +157,8 @@ import { Talentschule } from "../types/schule/Talentschule";
 import { TalentschuleKatalogEintrag } from "../data/schule/TalentschuleKatalogEintrag";
 import { InternatArtKatalogEintrag } from "../data/schule/InternatArtKatalogEintrag";
 import { InternatArt } from "../types/schule/InternatArt";
+import { AdressTypenKatalogEintrag } from "../data/schule/AdressTypenKatalogEintrag";
+import { AdressTypen } from "../types/schule/AdressTypen";
 
 /**
  * Die Klasse dient dem Einlesen der Daten für Core-Types und der Fehlerart-Kontexte von Validatoren.
@@ -248,6 +250,7 @@ export class JsonCoreTypeReader {
 		{ key: "FormGebundenerGanztag", entry: FormGebundenerGanztagKatalogEintrag, type: FormGebundenerGanztag },
 		{ key: "Talentschule", entry: TalentschuleKatalogEintrag, type: Talentschule },
 		{ key: "InternatArt", entry: InternatArtKatalogEintrag, type: InternatArt },
+		{ key: "AdressTypen", entry: AdressTypenKatalogEintrag, type: AdressTypen },
 	];
 
 	/**
