@@ -1,7 +1,6 @@
 package de.svws_nrw.core.abschluss.gost;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import de.svws_nrw.core.abschluss.gost.belegpruefung.abi2030.Abi30BelegpruefungAbiFaecher;
@@ -39,9 +38,6 @@ public final class Abi30GostAbiturMarkierungspruefung {
 	/** Das Ergebnis der Prüfung */
 	private final @NotNull GostAbiturMarkierungspruefungErgebnis ergebnis = new GostAbiturMarkierungspruefungErgebnis();
 
-	/** Die aktuelle Einrückung für das Logging */
-	private @NotNull String logIndent = "";
-
 	/** Der Abiturdaten-Manager */
 	private final @NotNull AbiturdatenManager manager;
 
@@ -76,7 +72,6 @@ public final class Abi30GostAbiturMarkierungspruefung {
 	 */
 	private Abi30GostAbiturMarkierungspruefung(final @NotNull AbiturdatenManager manager, final @NotNull List<GostBelegpruefung> belegpruefungen) {
 		this.manager = manager;
-		this.logIndent = "";
 		// Bestimme die zuvor durchgeführten Belegprüfungen zu den Projektkursen, dem Schwerpunkt und den Abiturfächern
 		Abi30BelegpruefungProjektkurse tmpBelegpruefungProjektkurse = null;
 		Abi30BelegpruefungAbiFaecher tmpBelegpruefungAbiturfaecher = null;
@@ -123,91 +118,161 @@ public final class Abi30GostAbiturMarkierungspruefung {
 
 
 	/**
-	 * Führt die Prüfung der aktuellen Markierung der Abiturdaten des Abiturdaten-Manager durch.
+	 * Führt die Prüfung der aktuellen Markierung der Abiturdaten des Abiturdaten-Manager durch. Alle Bedingungen werden
+	 * geprüft und als Checkliste in das Log geschrieben. Die Prüfung ist nur erfolgreich, wenn die Markierung regelkonform
+	 * ist und auch die Zulassungsbedingungen erfüllt sind.
 	 *
 	 * @return true, falls die Prüfung erfolgreich war, und ansonsten false
 	 */
 	private boolean pruefung() {
 		this.fremdsprache = null;
+		this.naturwissenschaft = null;
+		ergebnis.log.add("Markierprüfung Abitur 2030");
 
-		// Schritt 1: Leistungskurs-Defizite prüfen
-		boolean success = pruefeLeistungskursDefizite();
+		// Teil 1: Ist die Markierung regelkonform?
+		int start = ergebnis.log.size();
+		boolean ok = pruefeAbiturfachNullPunkte() && pruefeAbiturfachMarkierung();
+		boolean regelkonform = punkt(start, ok, "Abiturfächer durchgehend markiert");
 
-		// Schritt 2: Prüfe den Abiturbereich auf 0-Punkte-Belegungen
-		success = success && pruefeAbiturfachNullPunkte();
+		start = ergebnis.log.size();
+		ok = pruefeDeutschMarkierung();
+		ok = pruefeAnzahlMarkierungen(GostFachbereich.MATHEMATIK, 4, "Mathematik muss durchgehend markiert sein.") && ok;
+		ok = pruefeFremdsprachenMarkierung() && ok;
+		ok = pruefeNaturwissenschaftMarkierung() && ok;
+		regelkonform = punkt(start, ok, "Deutsch, Mathematik, Fremdsprache, Naturwissenschaft") && regelkonform;
 
-		// Schritt 3: Prüfe auf Markierung aller Abiturfächer
-		success = success && pruefeAbiturfachMarkierung();
-
-		// Schritt 4: Prüfe auf Markierung von Deutsch
-		success = success && pruefeDeutschMarkierung();
-
-		// Schritt 5: Prüfe auf Markierung einer Fremdsprache (diese wird zwischengespeichert)
-		success = success && pruefeFremdsprachenMarkierung();
-
-		// evtl. die Prüfung schon beenden
-		if (!success) {
-			return success;
-		}
-
-		// Schritt 6: Prüfe, ob eine weitere Fremdsprache oder ein Bili-Sachfach markiert wurde
+		start = ergebnis.log.size();
 		pruefeAufWeitereFremdsprache();
-
-		// Schritt 7: Prüfe ggf. auf zwei Kurse einer neu einsetzenden Fremdsprache, wenn keine zweite Fremdsprache in der Sek I belegt wurde
-		success = pruefeNeuEinsetzendeFremdsprache();
-
-		// Schritt 8: Prüfe, ob mindestes 2 Kurse in Kunst, Musik oder Literatur markiert sind
-		success = success && pruefeKunstMusikOderLiteraturMarkierung();
-
-		// Schritt 9: Prüfe, ob bei Literatur als Ersatzfach für Kunst oder Musik maximal 2 Kurse markiert sind
-		success = success && pruefeLiteraturAnzahlMarkierung();
-
-		// Schritt 10: Prüfe die Anzahl der Markierungen von Musik je nach ob Musik LK-Abiturfach, GK-Abiturfach oder kein Abiturfach ist
-		success = success && pruefeMusikMarkierung();
-
-		// Schritt 11: Prüfe auf mind. zwei markierte Kurse in Geschichte
-		success = success && pruefeAnzahlMarkierungen(GostFachbereich.GESCHICHTE, 2, "Es müssen mindestens zwei Kurse in Geschichte markiert werden.");
-
-		// Schritt 12: Prüfe auf mind. zwei markierte Kurse in Geschichte
-		success = success && pruefeAnzahlMarkierungen(GostFachbereich.SOZIALWISSENSCHAFTEN, 2,
-				"Es müssen mindestens zwei Kurse in Sozialwissenschaften markiert werden.");
-
-		// Schritt 13: Prüfe, ob eine Gesellschaftswissenschaft mit Markierungen in allen Halbjahren der QPhase existiert
-		success = success && pruefeGesellschaftswissenschaftMarkierung();
-
-		// Schritt 14/15: Prüfe, ob Religion oder ein Ersatzfach mit zwei Markierungen berücksichtigt wurde
-		success = success && pruefeReligionsOderErsatzMarkierungen();
-
-		// Schritt 16: auf Markierung von Mathematik
-		success = success && pruefeAnzahlMarkierungen(GostFachbereich.MATHEMATIK, 4, "Mathematik muss durchgehend markiert sein.");
-
-		// Schritt 17: Prüfe auf Markierung einer klassischen Naturwissenschaft (diese wird zwischengespeichert)
-		success = success && pruefeNaturwissenschaftMarkierung();
-
-		// evtl. die Prüfung schon beenden
-		if (!success) {
-			return success;
-		}
-
-		// Schritt 18: Prüfe, ob eine weitere Naturwissenschaft markiert wurde
 		pruefeAufWeitereNaturwissenschaft();
+		ok = pruefeNeuEinsetzendeFremdsprache();
+		ok = pruefeSchwerpunkt() && ok;
+		regelkonform = punkt(start, ok, "Schwerpunkt / neuntes Pflichtfach") && regelkonform;
 
-		// Schritt 19: Prüfe, ob ein mind. eine Schwerpunktbedingung für Fremdsprachen oder Naturwissenschaften existiert
-		success = pruefeSchwerpunkt();
+		start = ergebnis.log.size();
+		ok = pruefeKunstMusikOderLiteraturMarkierung();
+		ok = pruefeLiteraturAnzahlMarkierung() && ok;
+		ok = pruefeMusikMarkierung() && ok;
+		regelkonform = punkt(start, ok, "Kunst, Musik oder Literatur") && regelkonform;
 
-		// Schritt 20: Prüfe die Markierung von Projektkursbelegungen
-		success = success && pruefeProjektkurs();
+		start = ergebnis.log.size();
+		ok = pruefeAnzahlMarkierungen(GostFachbereich.GESCHICHTE, 2, "Es müssen mindestens zwei Kurse in Geschichte markiert werden.");
+		ok = pruefeAnzahlMarkierungen(GostFachbereich.SOZIALWISSENSCHAFTEN, 2, "Es müssen mindestens zwei Kurse in Sozialwissenschaften markiert werden.") && ok;
+		ok = pruefeGesellschaftswissenschaftMarkierung() && ok;
+		regelkonform = punkt(start, ok, "Gesellschaftswissenschaften und Zusatzkurse") && regelkonform;
 
-		// Schritte 21-26: Prüfe Anzahl der markierten Kurse und Anzahl der markierten Defizite
-		success = success && pruefeAnzahlUndDefizite();
+		start = ergebnis.log.size();
+		regelkonform = punkt(start, pruefeReligionsOderErsatzMarkierungen(), "Religionslehre oder Ersatzfach") && regelkonform;
 
-		// evtl. die Prüfung schon beenden
-		if (!success) {
-			return success;
+		start = ergebnis.log.size();
+		regelkonform = punkt(start, pruefeProjektkurs(), "Projektkurs") && regelkonform;
+
+		start = ergebnis.log.size();
+		regelkonform = punkt(start, pruefeAnzahl(), "36 Kurse") && regelkonform;
+
+		// Teil 2: Sind die Zulassungsbedingungen erfüllt (§ 27 (2), § 24 (2))?
+		start = ergebnis.log.size();
+		boolean zulassung = punkt(start, pruefeNichtBelegt(), "40 Kurse belegt");
+
+		start = ergebnis.log.size();
+		zulassung = punkt(start, pruefeDefizite(), "höchstens 7 Defizite") && zulassung;
+
+		start = ergebnis.log.size();
+		zulassung = punkt(start, pruefeLeistungskursDefizite(), "höchstens 3 Defizite im LK") && zulassung;
+
+		start = ergebnis.log.size();
+		zulassung = punkt(start, pruefePunktsumme(), "mindestens 200 Punkte") && zulassung;
+
+		// Teil 3: Gibt es eine bessere Markierung? Eine schlechtere Wahl ist regelkonform (VV 26.3.2), es erfolgt nur ein Hinweis.
+		final boolean optimal = pruefeOptimierung();
+		final @NotNull String textOptimal = optimal ? "" : ", aber nicht optimal";
+
+		if (!regelkonform) {
+			ergebnis.log.add("=> Die Markierung ist nicht regelkonform.");
+		} else if (!zulassung) {
+			ergebnis.log.add("=> Die Markierung ist regelkonform" + textOptimal + ", die Zulassungsbedingungen sind nicht erfüllt.");
+		} else {
+			ergebnis.log.add("=> Die Markierung ist regelkonform" + textOptimal + ", die Zulassungsbedingungen sind erfüllt.");
 		}
+		return regelkonform && zulassung;
+	}
 
-		// Schritt 27/28: Prüfe, ob noch Kurse markiert werden können, welche die Durchschnittsnote verbessern würden
-		return pruefeOptimierung();
+
+	/**
+	 * Fasst die seit dem angegebenen Index in das Log geschriebenen Meldungen einer Prüfung zu einem Punkt der Checkliste zusammen.
+	 *
+	 * @param start      der Index im Log, ab dem die Meldungen der Prüfung stehen
+	 * @param erfuellt   gibt an, ob die Bedingung erfüllt ist
+	 * @param name       die Bezeichnung der Bedingung
+	 *
+	 * @return der Wert von erfuellt
+	 */
+	private boolean punkt(final int start, final boolean erfuellt, final @NotNull String name) {
+		final @NotNull StringBuilder sb = new StringBuilder();
+		for (int i = start; i < ergebnis.log.size(); i++) {
+			sb.append((i == start) ? ": " : " ").append(ergebnis.log.get(i));
+		}
+		while (ergebnis.log.size() > start) {
+			ergebnis.log.removeLast();
+		}
+		ergebnis.log.add((erfuellt ? "  ✓ " : "  ✗ ") + name + (erfuellt ? "" : sb.toString()));
+		return erfuellt;
+	}
+
+
+	/**
+	 * Prüft, ob ein Kurs der Qualifikationsphase als nicht belegt gilt (§ 26 (1) S. 6): ein Kurs mit 0 Punkten oder ein
+	 * Vertiefungskurs mit „nicht teilgenommen“. Dann werden die 40 zu belegenden Kurse nicht erreicht.
+	 *
+	 * @return true, wenn kein Kurs als nicht belegt gilt
+	 */
+	private boolean pruefeNichtBelegt() {
+		final @NotNull List<String> nichtBelegt = manager.getNichtBelegteKurseQualifikationsphase();
+		if (nichtBelegt.isEmpty()) {
+			return true;
+		}
+		final @NotNull StringBuilder sb = new StringBuilder();
+		for (final @NotNull String kurs : nichtBelegt) {
+			sb.append((sb.length() == 0) ? "" : ", ").append(kurs);
+		}
+		ergebnis.log.add("Als nicht belegt %s %s (§ 26 (1) S. 6).".formatted((nichtBelegt.size() == 1) ? "gilt" : "gelten", sb.toString()));
+		return false;
+	}
+
+
+	private boolean pruefeAnzahl() {
+		// Prüfe, ob Kurse ohne Wertung oder mit 0 Punkten markiert wurden
+		if (manager.zaehleMarkierungenOhneWertungOderMitNullPunkten(manager.daten().fachbelegungen) > 0) {
+			ergebnis.log.add(
+					"Es wurden Kurse markiert, welche mit 0 Punkten bewertet wurden. Diese gelten aber als nicht belegt und dürfen nicht markiert werden.");
+			return false;
+		}
+		// Prüfe die Anzahl der Kurse
+		final int count = manager.zaehleAlleMarkierungenQualifikationsphase(manager.daten().fachbelegungen);
+		if (count != 36) {
+			ergebnis.log.add("%d Kurse markiert, es müssen genau 36 sein (§ 26 (1)).".formatted(count));
+			return false;
+		}
+		return true;
+	}
+
+
+	private boolean pruefeDefizite() {
+		final int countDefizite = manager.zaehleMarkierungenMitDefiziten(manager.daten().fachbelegungen);
+		if (countDefizite > 7) {
+			ergebnis.log.add("%d Defizite (§ 27 (2) Nr. 1).".formatted(countDefizite));
+			return false;
+		}
+		return true;
+	}
+
+
+	private boolean pruefePunktsumme() {
+		final int punkte = manager.berechneBlock1PunktSummeNormiertAbi30();
+		if (punkte < 200) {
+			ergebnis.log.add("%d Punkte (§ 27 (2) Nr. 2).".formatted(punkte));
+			return false;
+		}
+		return true;
 	}
 
 
@@ -238,7 +303,7 @@ public final class Abi30GostAbiturMarkierungspruefung {
 			}
 		}
 		if (defiziteLK > 3) {
-			ergebnis.log.add("Es liegen mehr als drei Leistungskursdefizite vor. Keine Zulassung zum Abitur.");
+			ergebnis.log.add("%d Defizite im LK (§ 27 (2) Nr. 1).".formatted(defiziteLK));
 			return false;
 		}
 		return true;
@@ -252,10 +317,12 @@ public final class Abi30GostAbiturMarkierungspruefung {
 		}
 		// Projektkurse als Abiturfächer werden gesondert behandelt (Referentfächer). Prüfe daher, ob das 5. Fach ein PJK-Fach ist
 		final boolean istAbiPJK = GostKursart.PJK.kuerzel.equals(abi[4].letzteKursart);
+		// Bei einer externen besonderen Lernleistung muss das 5. Abiturfach nicht belegt sein (§ 12 (4) S. 2)
+		final boolean istAbi5BLL = GostBesondereLernleistung.EXTERNE.is(manager.daten().besondereLernleistung);
 		for (final GostHalbjahr halbjahr : GostHalbjahr.getQualifikationsphase()) {
 			if ((abi[0].belegungen[halbjahr.id] == null) || (abi[1].belegungen[halbjahr.id] == null)
 					|| (abi[2].belegungen[halbjahr.id] == null) || (abi[3].belegungen[halbjahr.id] == null)
-					|| (!istAbiPJK && (abi[4].belegungen[halbjahr.id] == null))
+					|| (!istAbiPJK && !istAbi5BLL && (abi[4].belegungen[halbjahr.id] == null))
 					|| (istAbiPJK && ((halbjahr == GostHalbjahr.Q21) || (halbjahr == GostHalbjahr.Q22)) && (abi[4].belegungen[halbjahr.id] == null))) {
 				ergebnis.log.add("Alle Abiturfächer müssen im Halbjahr %s belegt sein, damit eine Abiturzulassung möglich ist."
 						.formatted(halbjahr.kuerzel));
@@ -270,12 +337,12 @@ public final class Abi30GostAbiturMarkierungspruefung {
 			if (istAbiPJK && halbjahr.istIn(GostHalbjahr.EF1, GostHalbjahr.EF2, GostHalbjahr.Q11, GostHalbjahr.Q12)) {
 				continue;
 			}
-			if ((np1 == null) || (np2 == null) || (np3 == null) || (np4 == null) || (np5 == null)) {
+			if ((np1 == null) || (np2 == null) || (np3 == null) || (np4 == null) || (!istAbi5BLL && (np5 == null))) {
 				ergebnis.log.add("Alle Abiturfächer müssen im Halbjahr %s bewertet sein, damit eine Abiturzulassung möglich ist."
 						.formatted(halbjahr.kuerzel));
 				return false;
 			}
-			if ((np1 == 0) || (np2 == 0) || (np3 == 0) || (np4 == 0) || (np5 == 0)) {
+			if ((np1 == 0) || (np2 == 0) || (np3 == 0) || (np4 == 0) || (!istAbi5BLL && (np5 == 0))) {
 				ergebnis.log.add("Abiturfächer mit 0 Notenpunkten gelten als nicht belegt. Keine Zulassung zum Abitur.");
 				return false;
 			}
@@ -298,6 +365,10 @@ public final class Abi30GostAbiturMarkierungspruefung {
 				}
 				ergebnis.log.add("Ein Projektkursfach als 5. Abiturfach muss in der Q2 markiert sein.");
 				return false;
+			}
+			// Bei einer Besonderen Lernleistung im 5. Abiturfach entfällt die Pflicht zu vier Kursen (§ 26 (2) S. 3)
+			if ((i == 5) && GostBesondereLernleistung.EXTERNE.is(manager.daten().besondereLernleistung)) {
+				continue;
 			}
 			if (!manager.hatMarkierungQualifikationsphase(abi[i - 1])) {
 				ergebnis.log.add("Es müssen alle Abiturfächer durchgehend markiert sein. Dies ist mindestens bei dem %d. Abiturfach nicht der Fall."
@@ -555,9 +626,9 @@ public final class Abi30GostAbiturMarkierungspruefung {
 
 
 	private boolean pruefeMusikMarkierung() {
-		final AbiturFachbelegung belVP = manager.getFachbelegungByKuerzel("VP");
+		final AbiturFachbelegung belVO = manager.getFachbelegungByKuerzel("VO");
 		final AbiturFachbelegung belIN = manager.getFachbelegungByKuerzel("IN");
-		if ((manager.zaehleMarkierungenQualifikationsphase(belVP) > 0) || (manager.zaehleMarkierungenQualifikationsphase(belIN) > 0)) {
+		if ((manager.zaehleMarkierungenQualifikationsphase(belVO) > 0) || (manager.zaehleMarkierungenQualifikationsphase(belIN) > 0)) {
 			ergebnis.log.add("Vokal- und Instrumentalpraktischer Grundkurse können nicht für die Abiturzulassung markiert werden.");
 			return false;
 		}
@@ -594,46 +665,84 @@ public final class Abi30GostAbiturMarkierungspruefung {
 
 
 	private boolean pruefeReligionsOderErsatzMarkierungen() {
-		final boolean hatAbiRE = manager.hatFachbereichInAbiturfaechern(GostFachbereich.RELIGION);
-		final boolean hatAbiPL = manager.hatFachbereichInAbiturfaechern(GostFachbereich.PHILOSOPHIE);
+		if (manager.hatFachbereichInAbiturfaechern(GostFachbereich.RELIGION)) {
+			return true;
+		}
 		final @NotNull List<AbiturFachbelegung> belRE = manager.getFachbelegungen(GostFachbereich.RELIGION);
-		final int countRE = manager.zaehleAlleMarkierungenQualifikationsphase(belRE);
-		final int countPL = manager.zaehleAlleMarkierungenQualifikationsphase(manager.getFachbelegungen(GostFachbereich.PHILOSOPHIE));
-		if (!hatAbiRE && !hatAbiPL && ((countRE + countPL) < 2)) {
-			ergebnis.log.add("Es müssen mindestens zwei Kurse aus der Fächergruppe Religionslehre und Philosophie markiert werden.");
-			return false;
-		}
-		final int countGW = manager.zaehleAlleMarkierungenQualifikationsphase(
-				manager.getFachbelegungen(GostFachbereich.GESCHICHTE, GostFachbereich.SOZIALWISSENSCHAFTEN,
-						GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH_SONSTIGE));
-		final boolean hatAbiGW = manager.hatFachbereichInAbiturfaechern(GostFachbereich.GESCHICHTE, GostFachbereich.SOZIALWISSENSCHAFTEN,
-				GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH_SONSTIGE);
-		if (!(!hatAbiRE && hatAbiPL && !hatAbiGW)) {
+		// Wurde Religionslehre in mindestens zwei Halbjahren der Qualifikationsphase belegt, so sind zwei Kurse einzubringen, auch wenn Philosophie Abiturfach ist
+		if (manager.zaehleBelegungInHalbjahren(belRE, GostHalbjahr.getQualifikationsphase()) >= 2) {
+			if (manager.zaehleAlleMarkierungenQualifikationsphase(belRE) < 2) {
+				ergebnis.log.add("Es müssen mindestens zwei Kurse aus der Fächergruppe Religionslehre markiert werden.");
+				return false;
+			}
 			return true;
 		}
-		// Wurden zwei Kurse Religionslehre in Q2.1 bis Q2.2 markiert?
-		if (countRE >= 2) {
+		// Ansonsten wird wie in der Belegprüfung der Gesellschaftswissenschaften halbjahresgenau für die Q1 geprüft: Ist Religionslehre
+		// in einem Halbjahr belegt, so muss dieser Kurs markiert sein, für jedes andere Halbjahr ein Kurs des Ersatzfaches (§ 8 (4), § 11 (7))
+		final @NotNull List<GostHalbjahr> halbjahreErsatz = new ArrayList<>();
+		for (final @NotNull GostHalbjahr halbjahr : GostHalbjahr.getHalbjahreFromJahrgang("Q1")) {
+			AbiturFachbelegung religion = null;
+			for (final @NotNull AbiturFachbelegung belegung : belRE) {
+				if (manager.pruefeBelegung(belegung, halbjahr)) {
+					religion = belegung;
+				}
+			}
+			if (religion == null) {
+				halbjahreErsatz.add(halbjahr);
+			} else if (!manager.hatMarkierungHalbjahr(religion, halbjahr)) {
+				ergebnis.log.add("Religionslehre ist in der %s belegt und muss dort markiert werden.".formatted(halbjahr.kuerzel));
+				return false;
+			}
+		}
+		if (halbjahreErsatz.isEmpty()) {
 			return true;
 		}
-		if (manager.pruefeBelegungExistiert(belRE, GostHalbjahr.Q11, GostHalbjahr.Q12)) {
-			ergebnis.log.add("Es müssen mindestens zwei Kurse aus der Fächergruppe Religionslehre markiert werden.");
-			return false;
+		final @NotNull List<AbiturFachbelegung> belGW = manager.getFachbelegungen(GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH);
+		for (final @NotNull AbiturFachbelegung belegung : belGW) {
+			if (istErsatzfachFuerReligionMarkiert(belegung, belGW, halbjahreErsatz)) {
+				return true;
+			}
 		}
-		// Wurden ein Kurs Religionslehre in Q1.1 bis Q2.2 und wurden mindestens 9 Kurse aller gesellschaftswissenschaftlichen Fächer (auch Zusatzkurse) in Q1.1 bis Q2.2 markiert?
-		if ((countRE == 1) && (countGW + countPL >= 9)) {
-			return true;
-		}
-		if (manager.pruefeBelegungExistiert(belRE, GostHalbjahr.Q11) || manager.pruefeBelegungExistiert(belRE, GostHalbjahr.Q11)) {
-			ergebnis.log.add("Es müssen zwei Kurse Religionslehre oder ein Kurs Religionslehre und ein Kurs des Ersatzfaches markiert werden.");
-			return false;
-		}
-		// Wurden mindestens 10 Kurse aller gesellschaftswissenschaftlichen Fächer (auch Zusatzkurse) markiert?
-		if (countGW + countPL >= 10) {
-			return true;
-		}
-		ergebnis.log.add(
-				"Es müssen zwei Kurse Religionslehre oder ein Kurs Religionslehre und ein Kurs des Ersatzfaches oder zwei Kurse des Ersatzfaches markiert werden.");
+		ergebnis.log.add("In den Halbjahren der Q1 ohne Religionslehre muss jeweils ein Kurs des Ersatzfaches markiert werden. Philosophie ist nur dann"
+				+ " Ersatzfach, wenn eine andere Gesellschaftswissenschaft durchgehend markiert ist, ansonsten eine weitere Gesellschaftswissenschaft (§ 8 (4)).");
 		return false;
+	}
+
+
+	/**
+	 * Prüft, ob die übergebene Fachbelegung als Ersatzfach für Religionslehre in den übergebenen Halbjahren markiert ist. Das
+	 * Ersatzfach darf nicht die einzige durchgehend markierte Gesellschaftswissenschaft sein (§ 8 (4) S. 2). Bei Geschichte und
+	 * Sozialwissenschaften müssen zusätzlich die beiden Pflichtkurse markiert sein, sofern das Fach nicht Referenzfach des
+	 * Projektkurses als 5. Abiturfach ist, dessen Q1-Kurse zugleich die Pflicht erfüllen.
+	 *
+	 * @param belegung    die Fachbelegung
+	 * @param belGW       alle Fachbelegungen der Gesellschaftswissenschaften
+	 * @param halbjahre   die Halbjahre, in denen ein Kurs des Ersatzfaches markiert sein muss
+	 *
+	 * @return true, wenn die Fachbelegung als Ersatzfach markiert ist
+	 */
+	private boolean istErsatzfachFuerReligionMarkiert(final @NotNull AbiturFachbelegung belegung, final @NotNull List<AbiturFachbelegung> belGW,
+			final @NotNull List<GostHalbjahr> halbjahre) {
+		for (final @NotNull GostHalbjahr halbjahr : halbjahre) {
+			if (!manager.hatMarkierungHalbjahr(belegung, halbjahr)) {
+				return false;
+			}
+		}
+		boolean hatAndereDurchgaengig = false;
+		for (final @NotNull AbiturFachbelegung andere : belGW) {
+			if ((andere.fachID != belegung.fachID) && (manager.zaehleMarkierungenQualifikationsphase(andere) == 4)) {
+				hatAndereDurchgaengig = true;
+			}
+		}
+		if (!hatAndereDurchgaengig) {
+			return false;
+		}
+		final GostFach fach = manager.faecher().get(belegung.fachID);
+		final boolean istGEoderSW = (fach != null) && (GostFachbereich.GESCHICHTE.hat(fach) || GostFachbereich.SOZIALWISSENSCHAFTEN.hat(fach));
+		final AbiturFachbelegung projektkurs = belegpruefungProjektkurse.getProjektkurs();
+		final boolean istReferenzfach = (projektkurs != null) && (projektkurs.abiturFach != null) && (projektkurs.idReferenzfach != null)
+				&& (projektkurs.idReferenzfach == belegung.fachID);
+		return !istGEoderSW || istReferenzfach || (manager.zaehleMarkierungenQualifikationsphase(belegung) >= (2 + halbjahre.size()));
 	}
 
 
@@ -725,15 +834,25 @@ public final class Abi30GostAbiturMarkierungspruefung {
 			return false;
 		}
 
-		// Prüfe, ob die Markierungen bei den Referenzfach-Belegungen geeignet sind
+		// Das Referenzfach ist nur dann in der Q1 einzubringen, wenn das Projektkursfach fünftes Abiturfach ist
+		if (projektkurs.abiturFach == null) {
+			return true;
+		}
+
+		// Prüfe, ob die Markierungen bei den Referenzfach-Belegungen geeignet sind. Maßgeblich ist das in der Laufbahn gewählte Referenzfach,
+		// nur ohne Wahl werden die möglichen Leitfächer geprüft.
 		final @NotNull List<AbiturFachbelegung> referenzfachBelegungen = new ArrayList<>();
-		if (fach.projektKursLeitfach1ID != null) {
+		final AbiturFachbelegung gewaehltesReferenzfach = (projektkurs.idReferenzfach == null) ? null : manager.getFachbelegungByID(projektkurs.idReferenzfach);
+		if (gewaehltesReferenzfach != null) {
+			referenzfachBelegungen.add(gewaehltesReferenzfach);
+		}
+		if (referenzfachBelegungen.isEmpty() && (fach.projektKursLeitfach1ID != null)) {
 			final AbiturFachbelegung fb1 = manager.getFachbelegungByID(fach.projektKursLeitfach1ID);
 			if (fb1 != null) {
 				referenzfachBelegungen.add(fb1);
 			}
 		}
-		if (fach.projektKursLeitfach2ID != null) {
+		if ((gewaehltesReferenzfach == null) && (fach.projektKursLeitfach2ID != null)) {
 			final AbiturFachbelegung fb2 = manager.getFachbelegungByID(fach.projektKursLeitfach2ID);
 			if (fb2 != null) {
 				referenzfachBelegungen.add(fb2);
@@ -771,119 +890,62 @@ public final class Abi30GostAbiturMarkierungspruefung {
 	}
 
 
-	private boolean pruefeAnzahlUndDefizite() {
-		// Prüfe, ob Kurse ohne Wertung oder mit 0 Punkten markiert wurden
-		if (manager.zaehleMarkierungenOhneWertungOderMitNullPunkten(manager.daten().fachbelegungen) > 0) {
-			ergebnis.log.add(
-					"Es wurden Kurse markiert, welche mit 0 Punkten bewertet wurden. Diese gelten aber als nicht belegt und dürfen nicht markiert werden.");
-			return false;
-		}
-		// Prüfe die Anzahl der Kurse
-		final int count = manager.zaehleAlleMarkierungenQualifikationsphase(manager.daten().fachbelegungen);
-		if ((count != 36)) {
-			ergebnis.log.add("Es müssen genau 36 Kurse markiert werden.");
-			return false;
-		}
-		// Prüfe die Gesamtzahl der Defizite in Abhängigkeit der Anzahl der markierten Kurse
-		final int countDefizite = manager.zaehleMarkierungenMitDefiziten(manager.daten().fachbelegungen);
-		if (countDefizite > 7) {
-			ergebnis.log.add("Keine Zulassung zum Abitur. Es wurden zu viele Kurse mit Defizit markiert.");
-			return false;
-		}
-		return true;
-	}
-
-
+	/**
+	 * Prüft, ob die Markierung die beste Wahl ist, und schreibt das Ergebnis in das Log. Die beste Wahl bestimmt der
+	 * Markierungsalgorithmus, der unter allen zulässigen Markierungen die mit der höchsten Punktsumme in Block I wählt.
+	 * Eine Markierung mit einer geringeren Punktsumme bleibt regelkonform (VV 26.3.2), ist aber nicht optimal. Dann wird
+	 * ein Hinweis in das Log geschrieben.
+	 *
+	 * @return true, wenn es keine bessere zulässige Markierung gibt, und ansonsten false
+	 */
 	private boolean pruefeOptimierung() {
-		// Prüfe die Anzahl der Kurse
-		final int count = manager.zaehleAlleMarkierungenQualifikationsphase(manager.daten().fachbelegungen);
-		if (count >= 36) {
+		final @NotNull GostAbiturMarkierungsalgorithmusErgebnis algorithmus = manager.getErgebnisMarkierungsalgorithmus();
+		if (!algorithmus.erfolgreich) {
+			ergebnis.log.add("  ✓ keine bessere zulässige Markierung");
 			return true;
 		}
-		// Berechne die Durchschnittspunkte aller markierten Kurse. Zähle LK-Kurse und LK-Punkte dabei doppelt.
-		final double durchschnitt = manager.berechneMarkierungenDurchschnittspunkte();
-
-		// Erstelle eine absteigend nach Notepunkten sortierte Restmenge der nicht markierten Kurse
-		// Ein Projektkurs fließt nur ein, wenn dieser nicht als besondere Lernleistung eingebracht wird
-		final boolean hatPjkBLL = GostBesondereLernleistung.PROJEKTKURS.kuerzel.equals(manager.daten().besondereLernleistung);
-		final @NotNull List<GostAbiturMarkierungsalgorithmusBelegung> auswahlliste = new ArrayList<>();
-		for (final @NotNull AbiturFachbelegung belegung : manager.daten().fachbelegungen) {
-			// Prüfe das Fach, Projektkurse fließen nur ein, falls dieser nicht als BLL eingebracht wird
-			final GostFach fach = manager.getFach(belegung);
-			if ((fach == null) || (hatPjkBLL && "PX".equals(fach.kuerzel))) {
-				continue;
+		int summeAlgorithmus = 0;
+		for (final @NotNull GostAbiturMarkierungsalgorithmusMarkierung markierung : algorithmus.markierungen) {
+			final AbiturFachbelegung belegung = manager.getFachbelegungByID(markierung.idFach);
+			if (markierung.markiert && (belegung != null) && (markierung.idHalbjahr >= 0) && (markierung.idHalbjahr < belegung.belegungen.length)) {
+				summeAlgorithmus += getGewichtetePunkte(belegung.belegungen[markierung.idHalbjahr]);
 			}
+		}
+		int summeMarkierung = 0;
+		for (final @NotNull AbiturFachbelegung belegung : manager.daten().fachbelegungen) {
 			for (final @NotNull GostHalbjahr hj : GostHalbjahr.getQualifikationsphase()) {
 				final AbiturFachbelegungHalbjahr belHj = belegung.belegungen[hj.id];
-				if ((belHj == null) || ((belHj.block1gewertet != null) && belHj.block1gewertet)) {
-					continue;
+				if ((belHj != null) && (belHj.block1gewertet != null) && belHj.block1gewertet) {
+					summeMarkierung += getGewichtetePunkte(belHj);
 				}
-				final Integer np = manager.getNotenpunkteOfFachbelegungHalbjahr(belHj);
-				if ((np == null) || (np == 0)) {
-					continue;
-				}
-				auswahlliste.add(new GostAbiturMarkierungsalgorithmusBelegung(belegung, belHj, np));
 			}
 		}
-		if (auswahlliste.isEmpty()) {
-			return true;
-		}
-
-		// Bestimme zunächst die Markierungen bei Musik und den Ersatzfächern
-		final AbiturFachbelegung belMU = manager.getFachbelegungByKuerzel("MU");
-		final AbiturFachbelegung belLI = manager.getFachbelegungByKuerzel("LI");
-		final int countMU = manager.zaehleMarkierungenQualifikationsphase(belMU);
-		final int countLI = manager.zaehleMarkierungenQualifikationsphase(belLI);
-		final int countMoeglichLiteratur = 2 - countLI;
-		final int countMoeglichMusik = 4 - countMU;
-
-		// Sortiere die Auswahlliste und bestimme ggf. den ersten geeigneten Eintrag in der Liste
-		sort(auswahlliste);
-		while (!auswahlliste.isEmpty()) {
-			final @NotNull GostAbiturMarkierungsalgorithmusBelegung bel = auswahlliste.getFirst();
-			auswahlliste.removeFirst();
-			if (bel.notenpunkte <= durchschnitt) {
-				break;
-			}
-			final GostFach fach = manager.getFach(bel.belegung);
-			if ((fach == null)
-					|| ("LI".equals(fach.kuerzel) && (countMoeglichLiteratur <= 0))
-					|| ("MU".equals(fach.kuerzel) && (countMoeglichMusik <= 0))) {
-				continue;
-			}
-			ergebnis.log.add("Es existieren nicht markierte Kurse, die durch Markierung den Abiturdurchschnitt verbessern können.");
+		if (summeAlgorithmus > summeMarkierung) {
+			ergebnis.log.add(("  Hinweis: Die Markierung ist regelkonform (VV 26.3.2), aber nicht optimal. Die beste zulässige Markierung "
+					+ "(Markierungsalgorithmus) ergibt P = %d, diese Markierung P = %d.").formatted(summeAlgorithmus, summeMarkierung));
 			return false;
 		}
+		ergebnis.log.add("  ✓ keine bessere zulässige Markierung");
 		return true;
 	}
 
 
-	private void sort(final @NotNull List<GostAbiturMarkierungsalgorithmusBelegung> auswahlliste) {
-		final @NotNull Comparator<GostAbiturMarkierungsalgorithmusBelegung> comparatorBelegungen =
-				(final @NotNull GostAbiturMarkierungsalgorithmusBelegung a, final @NotNull GostAbiturMarkierungsalgorithmusBelegung b) -> {
-					int tmp = b.notenpunkte - a.notenpunkte;
-					if (tmp != 0) {
-						return tmp;
-					}
-					// Ansonsten gilt die Sortierung des Faches ...
-					final GostFach aFach = manager.getFach(a.belegung);
-					final GostFach bFach = manager.getFach(b.belegung);
-					if ((aFach == null) || (bFach == null)) { // Kann hier nicht auftreten - nur für den Compiler...
-						return -1;
-					}
-					tmp = GostFachbereich.compareGostFach(aFach, bFach);
-					if (tmp != 0) {
-						return tmp;
-					}
-					// Ansonsten die des Halbjahres
-					final GostHalbjahr hjA = GostHalbjahr.fromKuerzel(a.belegungHalbjahr.halbjahrKuerzel);
-					final GostHalbjahr hjB = GostHalbjahr.fromKuerzel(b.belegungHalbjahr.halbjahrKuerzel);
-					if ((hjA == null) || (hjB == null)) { // Kann hier nicht auftreten - nur für den Compiler...
-						return -1;
-					}
-					return hjB.id - hjA.id;
-				};
-		auswahlliste.sort(comparatorBelegungen);
+	/**
+	 * Gibt die Notenpunkte der Halbjahresbelegung zurück, bei Leistungskursen doppelt gewichtet (§ 27 (2) Nr. 1).
+	 *
+	 * @param belHj   die Halbjahresbelegung
+	 *
+	 * @return die gewichteten Notenpunkte oder 0, wenn keine Belegung oder Note vorliegt
+	 */
+	private int getGewichtetePunkte(final AbiturFachbelegungHalbjahr belHj) {
+		if (belHj == null) {
+			return 0;
+		}
+		final Integer np = manager.getNotenpunkteOfFachbelegungHalbjahr(belHj);
+		if (np == null) {
+			return 0;
+		}
+		return (GostKursart.LK.kuerzel.equals(belHj.kursartKuerzel) ? 2 : 1) * np;
 	}
 
 }

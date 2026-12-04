@@ -930,7 +930,8 @@ public final class GostAbiturMarkierungsalgorithmus {
 		final boolean hatSchwerpunktNaturwissenschaften =
 				2 <= manager.zaehleBelegungInHalbjahren(manager.getFachbelegungen(GostFachbereich.NATURWISSENSCHAFTLICH), GostHalbjahr.Q22);
 		// Bestimme alle Fachbelegungen, die noch möglich sind: Fremdsprachen, Naturwissenschaften und bilinguale Sachfächer
-		final @NotNull Set<AbiturFachbelegung> belegungen = new HashSet<>();
+		// Die Liste behält die Reihenfolge bei, damit die Auswahl bei gleichwertigen Varianten reproduzierbar ist (die Teilmengen sind disjunkt)
+		final @NotNull List<AbiturFachbelegung> belegungen = new ArrayList<>();
 		if (hatSchwerpunktFremdsprachen) {
 			for (final @NotNull AbiturFachbelegung belegung : manager.getRelevanteFachbelegungen(GostFachbereich.FREMDSPRACHE)) {
 				if (setBelegungenSprachenschwerpunkt.contains(belegung)

@@ -3151,6 +3151,59 @@ public class AbiturdatenManager {
 
 
 	/**
+	 * Berechnet für das Abitur ab 2030 die normierte Punktsumme von Block I aus den markierten Kursen nach § 27 (3) APO-GOSt:
+	 * Die Notenpunkte der Leistungskurse zählen doppelt, die Summe wird durch 44 geteilt und mit 40 multipliziert. Der Teiler
+	 * bleibt auch bei einer unvollständigen Markierung (Teilmarkierung) bei 44.
+	 *
+	 * @return die normierte Punktsumme von Block I
+	 */
+	public int berechneBlock1PunktSummeNormiertAbi30() {
+		int summe = 0;
+		for (final @NotNull AbiturFachbelegung belegung : this.abidaten.fachbelegungen) {
+			for (final @NotNull GostHalbjahr halbjahr : GostHalbjahr.getQualifikationsphase()) {
+				final AbiturFachbelegungHalbjahr belegungHalbjahr = belegung.belegungen[halbjahr.id];
+				if ((belegungHalbjahr == null) || (belegungHalbjahr.block1gewertet == null) || (!belegungHalbjahr.block1gewertet)) {
+					continue;
+				}
+				final Integer np = getNotenpunkteOfFachbelegungHalbjahr(belegungHalbjahr);
+				if (np != null) {
+					summe += (GostKursart.LK.kuerzel.equals(belegungHalbjahr.kursartKuerzel) ? 2 : 1) * np;
+				}
+			}
+		}
+		return (int) Math.round((40.0 * summe) / 44.0);
+	}
+
+
+	/**
+	 * Gibt für das Abitur ab 2030 die Kurse der Qualifikationsphase zurück, die nach § 26 (1) S. 6 APO-GOSt als nicht belegt
+	 * gelten: Kurse mit 0 Punkten und Vertiefungskurse mit der Bemerkung „nicht teilgenommen“ (NT).
+	 *
+	 * @return die Kurse als Text, z. B. "SP Q2.2 (0 Punkte)"
+	 */
+	public @NotNull List<String> getNichtBelegteKurseQualifikationsphase() {
+		final @NotNull List<String> result = new ArrayList<>();
+		for (final @NotNull AbiturFachbelegung belegung : this.abidaten.fachbelegungen) {
+			final GostFach fach = getFach(belegung);
+			final @NotNull String kuerzel = ((fach == null) || (fach.kuerzelAnzeige == null)) ? ("" + belegung.fachID) : fach.kuerzelAnzeige;
+			for (final @NotNull GostHalbjahr halbjahr : GostHalbjahr.getQualifikationsphase()) {
+				final AbiturFachbelegungHalbjahr belegungHalbjahr = belegung.belegungen[halbjahr.id];
+				if (belegungHalbjahr == null) {
+					continue;
+				}
+				if (istNullPunkteBelegungInQPhase(belegungHalbjahr)) {
+					result.add(kuerzel + " " + halbjahr.kuerzel + " (0 Punkte)");
+				} else if (GostKursart.VTF.kuerzel.equals(belegungHalbjahr.kursartKuerzel)
+						&& (Note.fromKuerzel(belegungHalbjahr.notenkuerzel) == Note.NICHT_TEILGENOMMEN)) {
+					result.add(kuerzel + " " + halbjahr.kuerzel + " (NT)");
+				}
+			}
+		}
+		return result;
+	}
+
+
+	/**
 	 * Berechnet den Durchschnitte der Notenpunkte aller markierten Kurse.
 	 * Dabei fließen die Notenpunkte der Leistungskurse doppelt ein.
 	 *
@@ -3349,12 +3402,20 @@ public class AbiturdatenManager {
 		}
 		final int summeNotenpunkteGanzzahl = abidaten.block1PunktSummeLK + abidaten.block1PunktSummeGK;
 		final double summeNotenpunkte = summeNotenpunkteGanzzahl; // Sonar kritisiert die implizite Umwandlung einer Summe zu double.
-		final double anzahlKurse = (abidaten.block1AnzahlKurse + 8.0); // LK-Belegungen doppelt zählen, also + 2*4, da auch die Notenpunkte doppelt gezählt wurden
-		abidaten.block1PunktSummeNormiert = (int) Math.round((40.0 * summeNotenpunkte) / anzahlKurse);
-		abidaten.block1NotenpunkteDurchschnitt = Math.round((summeNotenpunkte / anzahlKurse) * 100.0) / 100.0;
-		abidaten.block1Zulassung = (abidaten.block1PunktSummeNormiert >= 200)
-				&& (((abidaten.block1AnzahlKurse >= 35) && (abidaten.block1AnzahlKurse <= 37) && (abidaten.block1DefiziteGesamt <= 7))
-						|| ((abidaten.block1AnzahlKurse >= 38) && (abidaten.block1DefiziteGesamt <= 8)));
+		if (istAbi2030()) {
+			// Ab dem Abitur 2030 gilt S = 44 nach § 27 (3) APO-GOSt, auch bei einer Teilmarkierung mit weniger als 36 Kursen
+			abidaten.block1PunktSummeNormiert = (int) Math.round((40.0 * summeNotenpunkte) / 44.0);
+			abidaten.block1NotenpunkteDurchschnitt = Math.round((summeNotenpunkte / 44.0) * 100.0) / 100.0;
+			abidaten.block1Zulassung = (abidaten.block1PunktSummeNormiert >= 200) && (abidaten.block1AnzahlKurse == 36)
+					&& (abidaten.block1DefiziteGesamt <= 7) && (abidaten.block1DefiziteLK <= 3);
+		} else {
+			final double anzahlKurse = (abidaten.block1AnzahlKurse + 8.0); // LK-Belegungen doppelt zählen, also + 2*4, da auch die Notenpunkte doppelt gezählt wurden
+			abidaten.block1PunktSummeNormiert = (int) Math.round((40.0 * summeNotenpunkte) / anzahlKurse);
+			abidaten.block1NotenpunkteDurchschnitt = Math.round((summeNotenpunkte / anzahlKurse) * 100.0) / 100.0;
+			abidaten.block1Zulassung = (abidaten.block1PunktSummeNormiert >= 200)
+					&& (((abidaten.block1AnzahlKurse >= 35) && (abidaten.block1AnzahlKurse <= 37) && (abidaten.block1DefiziteGesamt <= 7))
+							|| ((abidaten.block1AnzahlKurse >= 38) && (abidaten.block1DefiziteGesamt <= 8)));
+		}
 		pruefeMarkierungen();
 		if (!markierpruefungsergebnis.erfolgreich) {
 			abidaten.block1Zulassung = false;
@@ -3368,8 +3429,10 @@ public class AbiturdatenManager {
 	 * @return true, wenn es erfolgreich angewendet wurde, und ansonsten false
 	 */
 	public boolean applyErgebnisMarkierungsalgorithmus() {
-		// Wenn der Algorithmus nicht erfolgreich gelaufen ist, dann sollte er auch nicht angewendet werden...
-		if (!this.markierungsErgebnis.erfolgreich) {
+		// Wenn der Algorithmus nicht erfolgreich gelaufen ist, dann sollte er auch nicht angewendet werden. Ab dem Abitur 2030 wird
+		// jedoch auch eine Teilmarkierung übernommen, wenn keine Zulassung möglich ist.
+		final boolean istTeilmarkierung = istAbi2030() && !this.markierungsErgebnis.markierungen.isEmpty();
+		if (!this.markierungsErgebnis.erfolgreich && !istTeilmarkierung) {
 			abidaten.block1Zulassung = null;
 			return false;
 		}
@@ -3503,8 +3566,10 @@ public class AbiturdatenManager {
 
 		final boolean istAbi30ff = istAbitur2030(abidaten.abiturjahr);
 
-		// Bestimme die Anzahl der Abiturfächer (BLL zählt ggf. als 5. Abiturfach), um die Punkte pro Notenpunkt festzulegen
-		final boolean hatBLL = !"K".equals(abidaten.besondereLernleistung);
+		// Bestimme die Anzahl der Abiturfächer (BLL zählt ggf. als 5. Abiturfach), um die Punkte pro Notenpunkt festzulegen.
+		// Ab dem Abitur 2030 ist die BLL die Prüfung im 5. Abiturfach (§ 36 (1)) und deren Note die Prüfungsnote des 5. Faches.
+		// Sie kommt daher nicht als weitere Prüfung hinzu, die gesonderte BLL-Note gilt nur bis zur alten APO-GOSt.
+		final boolean hatBLL = !istAbi30ff && !"K".equals(abidaten.besondereLernleistung);
 		final int faktor = (istAbi30ff || hatBLL) ? 4 : 5;
 
 		// Bestimme die Prüfungsergebnisse in den Abiturfächern (erster Durchgang ohne mdl. Prüfungen im 1.-3. Fach)
@@ -3665,6 +3730,12 @@ public class AbiturdatenManager {
 				abidaten.gesamtPunkteVerbesserung = null;
 				abidaten.gesamtPunkteVerschlechterung = null;
 			}
+		}
+
+		// Ab dem Abitur 2030 kann die Prüfung ohne Zulassung nicht bestanden sein
+		if (istAbitur2030(abidaten.abiturjahr) && ((abidaten.block1Zulassung == null) || !abidaten.block1Zulassung)) {
+			abidaten.pruefungBestanden = (abidaten.block1Zulassung == null) ? null : false;
+			return true;
 		}
 
 		// Stelle fest, ob noch Prüfungsdaten fehlen oder nicht. Wenn nicht, dann prüfe, ob das Abitur bestanden ist

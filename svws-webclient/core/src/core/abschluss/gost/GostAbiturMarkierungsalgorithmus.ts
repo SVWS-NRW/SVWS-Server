@@ -862,7 +862,7 @@ export class GostAbiturMarkierungsalgorithmus extends JavaObject {
 		const setBelegungenSprachenschwerpunkt: JavaSet<AbiturFachbelegung> = this.getSprachbelegungenFuerSchwerpunkt();
 		const hatSchwerpunktFremdsprachen: boolean = 2 <= setBelegungenSprachenschwerpunkt.size();
 		const hatSchwerpunktNaturwissenschaften: boolean = 2 <= this.manager.zaehleBelegungInHalbjahren(this.manager.getFachbelegungen(GostFachbereich.NATURWISSENSCHAFTLICH), GostHalbjahr.Q22);
-		const belegungen: JavaSet<AbiturFachbelegung> = new HashSet<AbiturFachbelegung>();
+		const belegungen: List<AbiturFachbelegung> = new ArrayList<AbiturFachbelegung>();
 		if (hatSchwerpunktFremdsprachen) {
 			for (const belegung of this.manager.getRelevanteFachbelegungen(GostFachbereich.FREMDSPRACHE)) {
 				if (setBelegungenSprachenschwerpunkt.contains(belegung) && (!this.markiert.contains(belegung.fachID, GostHalbjahr.Q21.id) && !this.markiert.contains(belegung.fachID, GostHalbjahr.Q22.id))) {

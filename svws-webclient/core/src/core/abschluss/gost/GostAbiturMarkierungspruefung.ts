@@ -456,27 +456,27 @@ export class GostAbiturMarkierungspruefung extends JavaObject {
 
 	private pruefeMusikAnzahlMarkierung(): boolean {
 		const belMU: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("MU");
-		const belVP: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("VP");
+		const belVO: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("VO");
 		const belIN: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("IN");
 		const istAbiLK: boolean = (this.abi[0] as unknown === belMU as unknown) || (this.abi[1] as unknown === belMU as unknown);
 		const istAbiGK: boolean = (this.abi[2] as unknown === belMU as unknown) || (this.abi[3] as unknown === belMU as unknown);
-		const anzahl: number = this.manager.zaehleMarkierungenQualifikationsphase(belMU) + this.manager.zaehleMarkierungenQualifikationsphase(belVP) + this.manager.zaehleMarkierungenQualifikationsphase(belIN);
+		const anzahl: number = this.manager.zaehleMarkierungenQualifikationsphase(belMU) + this.manager.zaehleMarkierungenQualifikationsphase(belVO) + this.manager.zaehleMarkierungenQualifikationsphase(belIN);
 		if (istAbiLK) {
 			if (anzahl > 4) {
-				this.ergebnis.log.add("Wenn Musik als Leistungskurs belegt ist, dann dürfen keine weiteren Kurse in MU,VP und IN markiert werden.");
+				this.ergebnis.log.add("Wenn Musik als Leistungskurs belegt ist, dann dürfen keine weiteren Kurse in MU, VO und IN markiert werden.");
 				return false;
 			}
 			return true;
 		}
 		if (istAbiGK) {
 			if (anzahl > 6) {
-				this.ergebnis.log.add("Wenn Musik als Grundkurs im Abitur belegt ist, dann dürfen maximal sechs Kurse in MU,VP und IN markiert werden.");
+				this.ergebnis.log.add("Wenn Musik als Grundkurs im Abitur belegt ist, dann dürfen maximal sechs Kurse in MU, VO und IN markiert werden.");
 				return false;
 			}
 			return true;
 		}
 		if (anzahl > 6) {
-			this.ergebnis.log.add("Es dürfen maximal fünf Kurse in MU,VP und IN markiert werden.");
+			this.ergebnis.log.add("Es dürfen maximal fünf Kurse in MU, VO und IN markiert werden.");
 			return false;
 		}
 		return true;
@@ -683,16 +683,16 @@ export class GostAbiturMarkierungspruefung extends JavaObject {
 			return true;
 		}
 		const belMU: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("MU");
-		const belVP: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("VP");
+		const belVO: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("VO");
 		const belIN: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("IN");
 		const belLI: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("LI");
 		const istMusikAbiLK: boolean = (this.abi[0] as unknown === belMU as unknown) || (this.abi[1] as unknown === belMU as unknown);
 		const istMusikAbiGK: boolean = (this.abi[2] as unknown === belMU as unknown) || (this.abi[3] as unknown === belMU as unknown);
 		const countMU: number = this.manager.zaehleMarkierungenQualifikationsphase(belMU);
-		const countVP: number = this.manager.zaehleMarkierungenQualifikationsphase(belVP);
+		const countVO: number = this.manager.zaehleMarkierungenQualifikationsphase(belVO);
 		const countIN: number = this.manager.zaehleMarkierungenQualifikationsphase(belIN);
 		const countLI: number = this.manager.zaehleMarkierungenQualifikationsphase(belLI);
-		const countMoeglichErsatz: number = 2 - (countLI + countVP + countIN);
+		const countMoeglichErsatz: number = 2 - (countLI + countVO + countIN);
 		let maxMU: number = 5;
 		if (istMusikAbiLK) {
 			maxMU--;
@@ -700,7 +700,7 @@ export class GostAbiturMarkierungspruefung extends JavaObject {
 			if (istMusikAbiGK) {
 				maxMU++;
 			}
-		const countMoeglichMusik: number = maxMU - (countMU + countVP + countIN);
+		const countMoeglichMusik: number = maxMU - (countMU + countVO + countIN);
 		this.sort(auswahlliste);
 		while (!auswahlliste.isEmpty()) {
 			const bel: GostAbiturMarkierungsalgorithmusBelegung = auswahlliste.getFirst();
@@ -709,7 +709,7 @@ export class GostAbiturMarkierungspruefung extends JavaObject {
 				break;
 			}
 			const fach: GostFach | null = this.manager.getFach(bel.belegung);
-			if ((fach === null) || (JavaObject.equalsTranspiler("LI", (fach.kuerzel)) && (countMoeglichErsatz <= 0)) || (JavaObject.equalsTranspiler("MU", (fach.kuerzel)) && (countMoeglichMusik <= 0)) || ((JavaObject.equalsTranspiler("VP", (fach.kuerzel)) || JavaObject.equalsTranspiler("IN", (fach.kuerzel))) && ((countMoeglichErsatz <= 0) || (countMoeglichMusik <= 0)))) {
+			if ((fach === null) || (JavaObject.equalsTranspiler("LI", (fach.kuerzel)) && (countMoeglichErsatz <= 0)) || (JavaObject.equalsTranspiler("MU", (fach.kuerzel)) && (countMoeglichMusik <= 0)) || ((JavaObject.equalsTranspiler("VO", (fach.kuerzel)) || JavaObject.equalsTranspiler("IN", (fach.kuerzel))) && ((countMoeglichErsatz <= 0) || (countMoeglichMusik <= 0)))) {
 				continue;
 			}
 			this.ergebnis.log.add("Es existieren nicht markierte Kurse, die durch Markierung den Abiturdurchschnitt verbessern können.");

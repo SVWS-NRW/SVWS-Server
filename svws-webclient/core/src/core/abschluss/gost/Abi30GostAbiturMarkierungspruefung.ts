@@ -1,26 +1,26 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
-import { GostFach } from '../../../core/data/gost/GostFach';
-import { Abi30BelegpruefungProjektkurse } from '../../../core/abschluss/gost/belegpruefung/abi2030/Abi30BelegpruefungProjektkurse';
-import { GostAbiturFach } from '../../../core/types/gost/GostAbiturFach';
-import { AbiturFachbelegung } from '../../../core/data/gost/AbiturFachbelegung';
+import { StringBuilder } from '../../../java/lang/StringBuilder';
 import { GostFachUtils } from '../../../core/utils/gost/GostFachUtils';
-import { ArrayList } from '../../../java/util/ArrayList';
 import { GostBesondereLernleistung } from '../../../core/types/gost/GostBesondereLernleistung';
+import { ArrayList } from '../../../java/util/ArrayList';
 import { AbiturFachbelegungHalbjahr } from '../../../core/data/gost/AbiturFachbelegungHalbjahr';
-import { JavaString } from '../../../java/lang/JavaString';
 import { AbiturdatenManager } from '../../../core/abschluss/gost/AbiturdatenManager';
-import { GostBelegpruefung } from '../../../core/abschluss/gost/GostBelegpruefung';
 import { DeveloperNotificationException } from '../../../core/exceptions/DeveloperNotificationException';
+import { JavaString } from '../../../java/lang/JavaString';
 import { GostKursart } from '../../../core/types/gost/GostKursart';
-import { SprachendatenUtils } from '../../../core/utils/schueler/SprachendatenUtils';
 import { Abi30BelegpruefungAbiFaecher } from '../../../core/abschluss/gost/belegpruefung/abi2030/Abi30BelegpruefungAbiFaecher';
-import { GostAbiturMarkierungsalgorithmusBelegung } from '../../../core/abschluss/gost/GostAbiturMarkierungsalgorithmusBelegung';
-import type { Comparator } from '../../../java/util/Comparator';
 import { GostFachbereich } from '../../../core/types/gost/GostFachbereich';
 import { GostAbiturMarkierungspruefungErgebnis } from '../../../core/abschluss/gost/GostAbiturMarkierungspruefungErgebnis';
 import { GostHalbjahr } from '../../../core/types/gost/GostHalbjahr';
 import { GostSchriftlichkeit } from '../../../core/types/gost/GostSchriftlichkeit';
 import type { List } from '../../../java/util/List';
+import { GostFach } from '../../../core/data/gost/GostFach';
+import { Abi30BelegpruefungProjektkurse } from '../../../core/abschluss/gost/belegpruefung/abi2030/Abi30BelegpruefungProjektkurse';
+import { GostAbiturFach } from '../../../core/types/gost/GostAbiturFach';
+import { AbiturFachbelegung } from '../../../core/data/gost/AbiturFachbelegung';
+import { GostBelegpruefung } from '../../../core/abschluss/gost/GostBelegpruefung';
+import { SprachendatenUtils } from '../../../core/utils/schueler/SprachendatenUtils';
+import { GostAbiturMarkierungsalgorithmusErgebnis } from '../../../core/abschluss/gost/GostAbiturMarkierungsalgorithmusErgebnis';
 import { Class } from '../../../java/lang/Class';
 
 export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
@@ -29,11 +29,6 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 	 * Das Ergebnis der Prüfung
 	 */
 	private readonly ergebnis: GostAbiturMarkierungspruefungErgebnis = new GostAbiturMarkierungspruefungErgebnis();
-
-	/**
-	 * Die aktuelle Einrückung für das Logging
-	 */
-	private logIndent: string = "";
 
 	/**
 	 * Der Abiturdaten-Manager
@@ -86,7 +81,6 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 	private constructor(manager: AbiturdatenManager, belegpruefungen: List<GostBelegpruefung>) {
 		super();
 		this.manager = manager;
-		this.logIndent = "";
 		let tmpBelegpruefungProjektkurse: Abi30BelegpruefungProjektkurse | null = null;
 		let tmpBelegpruefungAbiturfaecher: Abi30BelegpruefungAbiFaecher | null = null;
 		for (const pruefung of belegpruefungen) {
@@ -129,42 +123,137 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 	}
 
 	/**
-	 * Führt die Prüfung der aktuellen Markierung der Abiturdaten des Abiturdaten-Manager durch.
+	 * Führt die Prüfung der aktuellen Markierung der Abiturdaten des Abiturdaten-Manager durch. Alle Bedingungen werden
+	 * geprüft und als Checkliste in das Log geschrieben. Die Prüfung ist nur erfolgreich, wenn die Markierung regelkonform
+	 * ist und auch die Zulassungsbedingungen erfüllt sind.
 	 *
 	 * @return true, falls die Prüfung erfolgreich war, und ansonsten false
 	 */
 	private pruefung(): boolean {
 		this.fremdsprache = null;
-		let success: boolean = this.pruefeLeistungskursDefizite();
-		success = success && this.pruefeAbiturfachNullPunkte();
-		success = success && this.pruefeAbiturfachMarkierung();
-		success = success && this.pruefeDeutschMarkierung();
-		success = success && this.pruefeFremdsprachenMarkierung();
-		if (!success) {
-			return success;
-		}
+		this.naturwissenschaft = null;
+		this.ergebnis.log.add("Markierprüfung Abitur 2030");
+		let start: number = this.ergebnis.log.size();
+		let ok: boolean = this.pruefeAbiturfachNullPunkte() && this.pruefeAbiturfachMarkierung();
+		let regelkonform: boolean = this.punkt(start, ok, "Abiturfächer durchgehend markiert");
+		start = this.ergebnis.log.size();
+		ok = this.pruefeDeutschMarkierung();
+		ok = this.pruefeAnzahlMarkierungen(GostFachbereich.MATHEMATIK, 4, "Mathematik muss durchgehend markiert sein.") && ok;
+		ok = this.pruefeFremdsprachenMarkierung() && ok;
+		ok = this.pruefeNaturwissenschaftMarkierung() && ok;
+		regelkonform = this.punkt(start, ok, "Deutsch, Mathematik, Fremdsprache, Naturwissenschaft") && regelkonform;
+		start = this.ergebnis.log.size();
 		this.pruefeAufWeitereFremdsprache();
-		success = this.pruefeNeuEinsetzendeFremdsprache();
-		success = success && this.pruefeKunstMusikOderLiteraturMarkierung();
-		success = success && this.pruefeLiteraturAnzahlMarkierung();
-		success = success && this.pruefeMusikMarkierung();
-		success = success && this.pruefeAnzahlMarkierungen(GostFachbereich.GESCHICHTE, 2, "Es müssen mindestens zwei Kurse in Geschichte markiert werden.");
-		success = success && this.pruefeAnzahlMarkierungen(GostFachbereich.SOZIALWISSENSCHAFTEN, 2, "Es müssen mindestens zwei Kurse in Sozialwissenschaften markiert werden.");
-		success = success && this.pruefeGesellschaftswissenschaftMarkierung();
-		success = success && this.pruefeReligionsOderErsatzMarkierungen();
-		success = success && this.pruefeAnzahlMarkierungen(GostFachbereich.MATHEMATIK, 4, "Mathematik muss durchgehend markiert sein.");
-		success = success && this.pruefeNaturwissenschaftMarkierung();
-		if (!success) {
-			return success;
-		}
 		this.pruefeAufWeitereNaturwissenschaft();
-		success = this.pruefeSchwerpunkt();
-		success = success && this.pruefeProjektkurs();
-		success = success && this.pruefeAnzahlUndDefizite();
-		if (!success) {
-			return success;
+		ok = this.pruefeNeuEinsetzendeFremdsprache();
+		ok = this.pruefeSchwerpunkt() && ok;
+		regelkonform = this.punkt(start, ok, "Schwerpunkt / neuntes Pflichtfach") && regelkonform;
+		start = this.ergebnis.log.size();
+		ok = this.pruefeKunstMusikOderLiteraturMarkierung();
+		ok = this.pruefeLiteraturAnzahlMarkierung() && ok;
+		ok = this.pruefeMusikMarkierung() && ok;
+		regelkonform = this.punkt(start, ok, "Kunst, Musik oder Literatur") && regelkonform;
+		start = this.ergebnis.log.size();
+		ok = this.pruefeAnzahlMarkierungen(GostFachbereich.GESCHICHTE, 2, "Es müssen mindestens zwei Kurse in Geschichte markiert werden.");
+		ok = this.pruefeAnzahlMarkierungen(GostFachbereich.SOZIALWISSENSCHAFTEN, 2, "Es müssen mindestens zwei Kurse in Sozialwissenschaften markiert werden.") && ok;
+		ok = this.pruefeGesellschaftswissenschaftMarkierung() && ok;
+		regelkonform = this.punkt(start, ok, "Gesellschaftswissenschaften und Zusatzkurse") && regelkonform;
+		start = this.ergebnis.log.size();
+		regelkonform = this.punkt(start, this.pruefeReligionsOderErsatzMarkierungen(), "Religionslehre oder Ersatzfach") && regelkonform;
+		start = this.ergebnis.log.size();
+		regelkonform = this.punkt(start, this.pruefeProjektkurs(), "Projektkurs") && regelkonform;
+		start = this.ergebnis.log.size();
+		regelkonform = this.punkt(start, this.pruefeAnzahl(), "36 Kurse") && regelkonform;
+		start = this.ergebnis.log.size();
+		let zulassung: boolean = this.punkt(start, this.pruefeNichtBelegt(), "40 Kurse belegt");
+		start = this.ergebnis.log.size();
+		zulassung = this.punkt(start, this.pruefeDefizite(), "höchstens 7 Defizite") && zulassung;
+		start = this.ergebnis.log.size();
+		zulassung = this.punkt(start, this.pruefeLeistungskursDefizite(), "höchstens 3 Defizite im LK") && zulassung;
+		start = this.ergebnis.log.size();
+		zulassung = this.punkt(start, this.pruefePunktsumme(), "mindestens 200 Punkte") && zulassung;
+		const optimal: boolean = this.pruefeOptimierung();
+		const textOptimal: string = optimal ? "" : ", aber nicht optimal";
+		if (!regelkonform) {
+			this.ergebnis.log.add("=> Die Markierung ist nicht regelkonform.");
+		} else
+			if (!zulassung) {
+				this.ergebnis.log.add("=> Die Markierung ist regelkonform" + textOptimal + ", die Zulassungsbedingungen sind nicht erfüllt.");
+			} else {
+				this.ergebnis.log.add("=> Die Markierung ist regelkonform" + textOptimal + ", die Zulassungsbedingungen sind erfüllt.");
+			}
+		return regelkonform && zulassung;
+	}
+
+	/**
+	 * Fasst die seit dem angegebenen Index in das Log geschriebenen Meldungen einer Prüfung zu einem Punkt der Checkliste zusammen.
+	 *
+	 * @param start      der Index im Log, ab dem die Meldungen der Prüfung stehen
+	 * @param erfuellt   gibt an, ob die Bedingung erfüllt ist
+	 * @param name       die Bezeichnung der Bedingung
+	 *
+	 * @return der Wert von erfuellt
+	 */
+	private punkt(start: number, erfuellt: boolean, name: string): boolean {
+		const sb: StringBuilder = new StringBuilder();
+		for (let i: number = start; i < this.ergebnis.log.size(); i++) {
+			sb.append((i === start) ? ": " : " ").append(this.ergebnis.log.get(i));
 		}
-		return this.pruefeOptimierung();
+		while (this.ergebnis.log.size() > start) {
+			this.ergebnis.log.removeLast();
+		}
+		this.ergebnis.log.add((erfuellt ? "  ✓ " : "  ✗ ") + name + (erfuellt ? "" : sb.toString()));
+		return erfuellt;
+	}
+
+	/**
+	 * Prüft, ob ein Kurs der Qualifikationsphase als nicht belegt gilt (§ 26 (1) S. 6): ein Kurs mit 0 Punkten oder ein
+	 * Vertiefungskurs mit „nicht teilgenommen“. Dann werden die 40 zu belegenden Kurse nicht erreicht.
+	 *
+	 * @return true, wenn kein Kurs als nicht belegt gilt
+	 */
+	private pruefeNichtBelegt(): boolean {
+		const nichtBelegt: List<string> = this.manager.getNichtBelegteKurseQualifikationsphase();
+		if (nichtBelegt.isEmpty()) {
+			return true;
+		}
+		const sb: StringBuilder = new StringBuilder();
+		for (const kurs of nichtBelegt) {
+			sb.append((sb.length() === 0) ? "" : ", ").append(kurs);
+		}
+		this.ergebnis.log.add(JavaString.format("Als nicht belegt %s %s (§ 26 (1) S. 6).", (nichtBelegt.size() === 1) ? "gilt" : "gelten", sb.toString()));
+		return false;
+	}
+
+	private pruefeAnzahl(): boolean {
+		if (this.manager.zaehleMarkierungenOhneWertungOderMitNullPunkten(this.manager.daten().fachbelegungen) > 0) {
+			this.ergebnis.log.add("Es wurden Kurse markiert, welche mit 0 Punkten bewertet wurden. Diese gelten aber als nicht belegt und dürfen nicht markiert werden.");
+			return false;
+		}
+		const count: number = this.manager.zaehleAlleMarkierungenQualifikationsphase(this.manager.daten().fachbelegungen);
+		if (count !== 36) {
+			this.ergebnis.log.add(JavaString.format("%d Kurse markiert, es müssen genau 36 sein (§ 26 (1)).", count));
+			return false;
+		}
+		return true;
+	}
+
+	private pruefeDefizite(): boolean {
+		const countDefizite: number = this.manager.zaehleMarkierungenMitDefiziten(this.manager.daten().fachbelegungen);
+		if (countDefizite > 7) {
+			this.ergebnis.log.add(JavaString.format("%d Defizite (§ 27 (2) Nr. 1).", countDefizite));
+			return false;
+		}
+		return true;
+	}
+
+	private pruefePunktsumme(): boolean {
+		const punkte: number = this.manager.berechneBlock1PunktSummeNormiertAbi30();
+		if (punkte < 200) {
+			this.ergebnis.log.add(JavaString.format("%d Punkte (§ 27 (2) Nr. 2).", punkte));
+			return false;
+		}
+		return true;
 	}
 
 	private pruefeLeistungskursDefizite(): boolean {
@@ -192,7 +281,7 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 			}
 		}
 		if (defiziteLK > 3) {
-			this.ergebnis.log.add("Es liegen mehr als drei Leistungskursdefizite vor. Keine Zulassung zum Abitur.");
+			this.ergebnis.log.add(JavaString.format("%d Defizite im LK (§ 27 (2) Nr. 1).", defiziteLK));
 			return false;
 		}
 		return true;
@@ -204,8 +293,9 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 			return false;
 		}
 		const istAbiPJK: boolean = JavaObject.equalsTranspiler(GostKursart.PJK.kuerzel, (this.abi[4].letzteKursart));
+		const istAbi5BLL: boolean = GostBesondereLernleistung.EXTERNE.is(this.manager.daten().besondereLernleistung);
 		for (const halbjahr of GostHalbjahr.getQualifikationsphase()) {
-			if ((this.abi[0].belegungen[halbjahr.id] === null) || (this.abi[1].belegungen[halbjahr.id] === null) || (this.abi[2].belegungen[halbjahr.id] === null) || (this.abi[3].belegungen[halbjahr.id] === null) || (!istAbiPJK && (this.abi[4].belegungen[halbjahr.id] === null)) || (istAbiPJK && ((halbjahr as unknown === GostHalbjahr.Q21 as unknown) || (halbjahr as unknown === GostHalbjahr.Q22 as unknown)) && (this.abi[4].belegungen[halbjahr.id] === null))) {
+			if ((this.abi[0].belegungen[halbjahr.id] === null) || (this.abi[1].belegungen[halbjahr.id] === null) || (this.abi[2].belegungen[halbjahr.id] === null) || (this.abi[3].belegungen[halbjahr.id] === null) || (!istAbiPJK && !istAbi5BLL && (this.abi[4].belegungen[halbjahr.id] === null)) || (istAbiPJK && ((halbjahr as unknown === GostHalbjahr.Q21 as unknown) || (halbjahr as unknown === GostHalbjahr.Q22 as unknown)) && (this.abi[4].belegungen[halbjahr.id] === null))) {
 				this.ergebnis.log.add(JavaString.format("Alle Abiturfächer müssen im Halbjahr %s belegt sein, damit eine Abiturzulassung möglich ist.", halbjahr.kuerzel));
 				return false;
 			}
@@ -217,11 +307,11 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 			if (istAbiPJK && halbjahr.istIn(GostHalbjahr.EF1, GostHalbjahr.EF2, GostHalbjahr.Q11, GostHalbjahr.Q12)) {
 				continue;
 			}
-			if ((np1 === null) || (np2 === null) || (np3 === null) || (np4 === null) || (np5 === null)) {
+			if ((np1 === null) || (np2 === null) || (np3 === null) || (np4 === null) || (!istAbi5BLL && (np5 === null))) {
 				this.ergebnis.log.add(JavaString.format("Alle Abiturfächer müssen im Halbjahr %s bewertet sein, damit eine Abiturzulassung möglich ist.", halbjahr.kuerzel));
 				return false;
 			}
-			if ((np1 === 0) || (np2 === 0) || (np3 === 0) || (np4 === 0) || (np5 === 0)) {
+			if ((np1 === 0) || (np2 === 0) || (np3 === 0) || (np4 === 0) || (!istAbi5BLL && (np5 === 0))) {
 				this.ergebnis.log.add("Abiturfächer mit 0 Notenpunkten gelten als nicht belegt. Keine Zulassung zum Abitur.");
 				return false;
 			}
@@ -241,6 +331,9 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 				}
 				this.ergebnis.log.add("Ein Projektkursfach als 5. Abiturfach muss in der Q2 markiert sein.");
 				return false;
+			}
+			if ((i === 5) && GostBesondereLernleistung.EXTERNE.is(this.manager.daten().besondereLernleistung)) {
+				continue;
 			}
 			if (!this.manager.hatMarkierungQualifikationsphase(this.abi[i - 1])) {
 				this.ergebnis.log.add(JavaString.format("Es müssen alle Abiturfächer durchgehend markiert sein. Dies ist mindestens bei dem %d. Abiturfach nicht der Fall.", i));
@@ -462,9 +555,9 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 	}
 
 	private pruefeMusikMarkierung(): boolean {
-		const belVP: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("VP");
+		const belVO: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("VO");
 		const belIN: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("IN");
-		if ((this.manager.zaehleMarkierungenQualifikationsphase(belVP) > 0) || (this.manager.zaehleMarkierungenQualifikationsphase(belIN) > 0)) {
+		if ((this.manager.zaehleMarkierungenQualifikationsphase(belVO) > 0) || (this.manager.zaehleMarkierungenQualifikationsphase(belIN) > 0)) {
 			this.ergebnis.log.add("Vokal- und Instrumentalpraktischer Grundkurse können nicht für die Abiturzulassung markiert werden.");
 			return false;
 		}
@@ -498,39 +591,78 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 	}
 
 	private pruefeReligionsOderErsatzMarkierungen(): boolean {
-		const hatAbiRE: boolean = this.manager.hatFachbereichInAbiturfaechern(GostFachbereich.RELIGION);
-		const hatAbiPL: boolean = this.manager.hatFachbereichInAbiturfaechern(GostFachbereich.PHILOSOPHIE);
+		if (this.manager.hatFachbereichInAbiturfaechern(GostFachbereich.RELIGION)) {
+			return true;
+		}
 		const belRE: List<AbiturFachbelegung> = this.manager.getFachbelegungen(GostFachbereich.RELIGION);
-		const countRE: number = this.manager.zaehleAlleMarkierungenQualifikationsphase(belRE);
-		const countPL: number = this.manager.zaehleAlleMarkierungenQualifikationsphase(this.manager.getFachbelegungen(GostFachbereich.PHILOSOPHIE));
-		if (!hatAbiRE && !hatAbiPL && ((countRE + countPL) < 2)) {
-			this.ergebnis.log.add("Es müssen mindestens zwei Kurse aus der Fächergruppe Religionslehre und Philosophie markiert werden.");
-			return false;
-		}
-		const countGW: number = this.manager.zaehleAlleMarkierungenQualifikationsphase(this.manager.getFachbelegungen(GostFachbereich.GESCHICHTE, GostFachbereich.SOZIALWISSENSCHAFTEN, GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH_SONSTIGE));
-		const hatAbiGW: boolean = this.manager.hatFachbereichInAbiturfaechern(GostFachbereich.GESCHICHTE, GostFachbereich.SOZIALWISSENSCHAFTEN, GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH_SONSTIGE);
-		if (!(!hatAbiRE && hatAbiPL && !hatAbiGW)) {
+		if (this.manager.zaehleBelegungInHalbjahren(belRE, ...GostHalbjahr.getQualifikationsphase()) >= 2) {
+			if (this.manager.zaehleAlleMarkierungenQualifikationsphase(belRE) < 2) {
+				this.ergebnis.log.add("Es müssen mindestens zwei Kurse aus der Fächergruppe Religionslehre markiert werden.");
+				return false;
+			}
 			return true;
 		}
-		if (countRE >= 2) {
+		const halbjahreErsatz: List<GostHalbjahr> = new ArrayList<GostHalbjahr>();
+		for (const halbjahr of GostHalbjahr.getHalbjahreFromJahrgang("Q1")) {
+			let religion: AbiturFachbelegung | null = null;
+			for (const belegung of belRE) {
+				if (this.manager.pruefeBelegung(belegung, halbjahr)) {
+					religion = belegung;
+				}
+			}
+			if (religion === null) {
+				halbjahreErsatz.add(halbjahr);
+			} else
+				if (!this.manager.hatMarkierungHalbjahr(religion, halbjahr)) {
+					this.ergebnis.log.add(JavaString.format("Religionslehre ist in der %s belegt und muss dort markiert werden.", halbjahr.kuerzel));
+					return false;
+				}
+		}
+		if (halbjahreErsatz.isEmpty()) {
 			return true;
 		}
-		if (this.manager.pruefeBelegungExistiert(belRE, GostHalbjahr.Q11, GostHalbjahr.Q12)) {
-			this.ergebnis.log.add("Es müssen mindestens zwei Kurse aus der Fächergruppe Religionslehre markiert werden.");
-			return false;
+		const belGW: List<AbiturFachbelegung> = this.manager.getFachbelegungen(GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH);
+		for (const belegung of belGW) {
+			if (this.istErsatzfachFuerReligionMarkiert(belegung, belGW, halbjahreErsatz)) {
+				return true;
+			}
 		}
-		if ((countRE === 1) && (countGW + countPL >= 9)) {
-			return true;
-		}
-		if (this.manager.pruefeBelegungExistiert(belRE, GostHalbjahr.Q11) || this.manager.pruefeBelegungExistiert(belRE, GostHalbjahr.Q11)) {
-			this.ergebnis.log.add("Es müssen zwei Kurse Religionslehre oder ein Kurs Religionslehre und ein Kurs des Ersatzfaches markiert werden.");
-			return false;
-		}
-		if (countGW + countPL >= 10) {
-			return true;
-		}
-		this.ergebnis.log.add("Es müssen zwei Kurse Religionslehre oder ein Kurs Religionslehre und ein Kurs des Ersatzfaches oder zwei Kurse des Ersatzfaches markiert werden.");
+		this.ergebnis.log.add("In den Halbjahren der Q1 ohne Religionslehre muss jeweils ein Kurs des Ersatzfaches markiert werden. Philosophie ist nur dann Ersatzfach, wenn eine andere Gesellschaftswissenschaft durchgehend markiert ist, ansonsten eine weitere Gesellschaftswissenschaft (§ 8 (4)).");
 		return false;
+	}
+
+	/**
+	 * Prüft, ob die übergebene Fachbelegung als Ersatzfach für Religionslehre in den übergebenen Halbjahren markiert ist. Das
+	 * Ersatzfach darf nicht die einzige durchgehend markierte Gesellschaftswissenschaft sein (§ 8 (4) S. 2). Bei Geschichte und
+	 * Sozialwissenschaften müssen zusätzlich die beiden Pflichtkurse markiert sein, sofern das Fach nicht Referenzfach des
+	 * Projektkurses als 5. Abiturfach ist, dessen Q1-Kurse zugleich die Pflicht erfüllen.
+	 *
+	 * @param belegung    die Fachbelegung
+	 * @param belGW       alle Fachbelegungen der Gesellschaftswissenschaften
+	 * @param halbjahre   die Halbjahre, in denen ein Kurs des Ersatzfaches markiert sein muss
+	 *
+	 * @return true, wenn die Fachbelegung als Ersatzfach markiert ist
+	 */
+	private istErsatzfachFuerReligionMarkiert(belegung: AbiturFachbelegung, belGW: List<AbiturFachbelegung>, halbjahre: List<GostHalbjahr>): boolean {
+		for (const halbjahr of halbjahre) {
+			if (!this.manager.hatMarkierungHalbjahr(belegung, halbjahr)) {
+				return false;
+			}
+		}
+		let hatAndereDurchgaengig: boolean = false;
+		for (const andere of belGW) {
+			if ((andere.fachID !== belegung.fachID) && (this.manager.zaehleMarkierungenQualifikationsphase(andere) === 4)) {
+				hatAndereDurchgaengig = true;
+			}
+		}
+		if (!hatAndereDurchgaengig) {
+			return false;
+		}
+		const fach: GostFach | null = this.manager.faecher().get(belegung.fachID);
+		const istGEoderSW: boolean = (fach !== null) && (GostFachbereich.GESCHICHTE.hat(fach) || GostFachbereich.SOZIALWISSENSCHAFTEN.hat(fach));
+		const projektkurs: AbiturFachbelegung | null = this.belegpruefungProjektkurse.getProjektkurs();
+		const istReferenzfach: boolean = (projektkurs !== null) && (projektkurs.abiturFach !== null) && (projektkurs.idReferenzfach !== null) && (projektkurs.idReferenzfach === belegung.fachID);
+		return !istGEoderSW || istReferenzfach || (this.manager.zaehleMarkierungenQualifikationsphase(belegung) >= (2 + halbjahre.size()));
 	}
 
 	private pruefeNaturwissenschaftMarkierung(): boolean {
@@ -610,14 +742,21 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 			this.ergebnis.log.add("Es konnte kein Fach für die Projektkurs-Fachbelegung bestimmt werden.");
 			return false;
 		}
+		if (projektkurs.abiturFach === null) {
+			return true;
+		}
 		const referenzfachBelegungen: List<AbiturFachbelegung> = new ArrayList<AbiturFachbelegung>();
-		if (fach.projektKursLeitfach1ID !== null) {
+		const gewaehltesReferenzfach: AbiturFachbelegung | null = (projektkurs.idReferenzfach === null) ? null : this.manager.getFachbelegungByID(projektkurs.idReferenzfach);
+		if (gewaehltesReferenzfach !== null) {
+			referenzfachBelegungen.add(gewaehltesReferenzfach);
+		}
+		if (referenzfachBelegungen.isEmpty() && (fach.projektKursLeitfach1ID !== null)) {
 			const fb1: AbiturFachbelegung | null = this.manager.getFachbelegungByID(fach.projektKursLeitfach1ID);
 			if (fb1 !== null) {
 				referenzfachBelegungen.add(fb1);
 			}
 		}
-		if (fach.projektKursLeitfach2ID !== null) {
+		if ((gewaehltesReferenzfach === null) && (fach.projektKursLeitfach2ID !== null)) {
 			const fb2: AbiturFachbelegung | null = this.manager.getFachbelegungByID(fach.projektKursLeitfach2ID);
 			if (fb2 !== null) {
 				referenzfachBelegungen.add(fb2);
@@ -646,98 +785,60 @@ export class Abi30GostAbiturMarkierungspruefung extends JavaObject {
 		return false;
 	}
 
-	private pruefeAnzahlUndDefizite(): boolean {
-		if (this.manager.zaehleMarkierungenOhneWertungOderMitNullPunkten(this.manager.daten().fachbelegungen) > 0) {
-			this.ergebnis.log.add("Es wurden Kurse markiert, welche mit 0 Punkten bewertet wurden. Diese gelten aber als nicht belegt und dürfen nicht markiert werden.");
-			return false;
-		}
-		const count: number = this.manager.zaehleAlleMarkierungenQualifikationsphase(this.manager.daten().fachbelegungen);
-		if ((count !== 36)) {
-			this.ergebnis.log.add("Es müssen genau 36 Kurse markiert werden.");
-			return false;
-		}
-		const countDefizite: number = this.manager.zaehleMarkierungenMitDefiziten(this.manager.daten().fachbelegungen);
-		if (countDefizite > 7) {
-			this.ergebnis.log.add("Keine Zulassung zum Abitur. Es wurden zu viele Kurse mit Defizit markiert.");
-			return false;
-		}
-		return true;
-	}
-
+	/**
+	 * Prüft, ob die Markierung die beste Wahl ist, und schreibt das Ergebnis in das Log. Die beste Wahl bestimmt der
+	 * Markierungsalgorithmus, der unter allen zulässigen Markierungen die mit der höchsten Punktsumme in Block I wählt.
+	 * Eine Markierung mit einer geringeren Punktsumme bleibt regelkonform (VV 26.3.2), ist aber nicht optimal. Dann wird
+	 * ein Hinweis in das Log geschrieben.
+	 *
+	 * @return true, wenn es keine bessere zulässige Markierung gibt, und ansonsten false
+	 */
 	private pruefeOptimierung(): boolean {
-		const count: number = this.manager.zaehleAlleMarkierungenQualifikationsphase(this.manager.daten().fachbelegungen);
-		if (count >= 36) {
+		const algorithmus: GostAbiturMarkierungsalgorithmusErgebnis = this.manager.getErgebnisMarkierungsalgorithmus();
+		if (!algorithmus.erfolgreich) {
+			this.ergebnis.log.add("  ✓ keine bessere zulässige Markierung");
 			return true;
 		}
-		const durchschnitt: number = this.manager.berechneMarkierungenDurchschnittspunkte();
-		const hatPjkBLL: boolean = JavaObject.equalsTranspiler(GostBesondereLernleistung.PROJEKTKURS.kuerzel, (this.manager.daten().besondereLernleistung));
-		const auswahlliste: List<GostAbiturMarkierungsalgorithmusBelegung> = new ArrayList<GostAbiturMarkierungsalgorithmusBelegung>();
-		for (const belegung of this.manager.daten().fachbelegungen) {
-			const fach: GostFach | null = this.manager.getFach(belegung);
-			if ((fach === null) || (hatPjkBLL && JavaObject.equalsTranspiler("PX", (fach.kuerzel)))) {
-				continue;
+		let summeAlgorithmus: number = 0;
+		for (const markierung of algorithmus.markierungen) {
+			const belegung: AbiturFachbelegung | null = this.manager.getFachbelegungByID(markierung.idFach);
+			if (markierung.markiert && (belegung !== null) && (markierung.idHalbjahr >= 0) && (markierung.idHalbjahr < belegung.belegungen.length)) {
+				summeAlgorithmus += this.getGewichtetePunkte(belegung.belegungen[markierung.idHalbjahr]);
 			}
+		}
+		let summeMarkierung: number = 0;
+		for (const belegung of this.manager.daten().fachbelegungen) {
 			for (const hj of GostHalbjahr.getQualifikationsphase()) {
 				const belHj: AbiturFachbelegungHalbjahr | null = belegung.belegungen[hj.id];
-				if ((belHj === null) || ((belHj.block1gewertet !== null) && belHj.block1gewertet)) {
-					continue;
+				if ((belHj !== null) && (belHj.block1gewertet !== null) && belHj.block1gewertet) {
+					summeMarkierung += this.getGewichtetePunkte(belHj);
 				}
-				const np: number | null = this.manager.getNotenpunkteOfFachbelegungHalbjahr(belHj);
-				if ((np === null) || (np === 0)) {
-					continue;
-				}
-				auswahlliste.add(new GostAbiturMarkierungsalgorithmusBelegung(belegung, belHj, np));
 			}
 		}
-		if (auswahlliste.isEmpty()) {
-			return true;
-		}
-		const belMU: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("MU");
-		const belLI: AbiturFachbelegung | null = this.manager.getFachbelegungByKuerzel("LI");
-		const countMU: number = this.manager.zaehleMarkierungenQualifikationsphase(belMU);
-		const countLI: number = this.manager.zaehleMarkierungenQualifikationsphase(belLI);
-		const countMoeglichLiteratur: number = 2 - countLI;
-		const countMoeglichMusik: number = 4 - countMU;
-		this.sort(auswahlliste);
-		while (!auswahlliste.isEmpty()) {
-			const bel: GostAbiturMarkierungsalgorithmusBelegung = auswahlliste.getFirst();
-			auswahlliste.removeFirst();
-			if (bel.notenpunkte <= durchschnitt) {
-				break;
-			}
-			const fach: GostFach | null = this.manager.getFach(bel.belegung);
-			if ((fach === null) || (JavaObject.equalsTranspiler("LI", (fach.kuerzel)) && (countMoeglichLiteratur <= 0)) || (JavaObject.equalsTranspiler("MU", (fach.kuerzel)) && (countMoeglichMusik <= 0))) {
-				continue;
-			}
-			this.ergebnis.log.add("Es existieren nicht markierte Kurse, die durch Markierung den Abiturdurchschnitt verbessern können.");
+		if (summeAlgorithmus > summeMarkierung) {
+			this.ergebnis.log.add(JavaString.format(("  Hinweis: Die Markierung ist regelkonform (VV 26.3.2), aber nicht optimal. Die beste zulässige Markierung (Markierungsalgorithmus) ergibt P = %d, diese Markierung P = %d."), summeAlgorithmus, summeMarkierung));
 			return false;
 		}
+		this.ergebnis.log.add("  ✓ keine bessere zulässige Markierung");
 		return true;
 	}
 
-	private sort(auswahlliste: List<GostAbiturMarkierungsalgorithmusBelegung>): void {
-		const comparatorBelegungen: Comparator<GostAbiturMarkierungsalgorithmusBelegung> = { compare: (a: GostAbiturMarkierungsalgorithmusBelegung, b: GostAbiturMarkierungsalgorithmusBelegung) => {
-			let tmp: number = b.notenpunkte - a.notenpunkte;
-			if (tmp !== 0) {
-				return tmp;
-			}
-			const aFach: GostFach | null = this.manager.getFach(a.belegung);
-			const bFach: GostFach | null = this.manager.getFach(b.belegung);
-			if ((aFach === null) || (bFach === null)) {
-				return -1;
-			}
-			tmp = GostFachbereich.compareGostFach(aFach, bFach);
-			if (tmp !== 0) {
-				return tmp;
-			}
-			const hjA: GostHalbjahr | null = GostHalbjahr.fromKuerzel(a.belegungHalbjahr.halbjahrKuerzel);
-			const hjB: GostHalbjahr | null = GostHalbjahr.fromKuerzel(b.belegungHalbjahr.halbjahrKuerzel);
-			if ((hjA === null) || (hjB === null)) {
-				return -1;
-			}
-			return hjB.id - hjA.id;
-		} };
-		auswahlliste.sort(comparatorBelegungen);
+	/**
+	 * Gibt die Notenpunkte der Halbjahresbelegung zurück, bei Leistungskursen doppelt gewichtet (§ 27 (2) Nr. 1).
+	 *
+	 * @param belHj   die Halbjahresbelegung
+	 *
+	 * @return die gewichteten Notenpunkte oder 0, wenn keine Belegung oder Note vorliegt
+	 */
+	private getGewichtetePunkte(belHj: AbiturFachbelegungHalbjahr | null): number {
+		if (belHj === null) {
+			return 0;
+		}
+		const np: number | null = this.manager.getNotenpunkteOfFachbelegungHalbjahr(belHj);
+		if (np === null) {
+			return 0;
+		}
+		return (JavaObject.equalsTranspiler(GostKursart.LK.kuerzel, (belHj.kursartKuerzel)) ? 2 : 1) * np;
 	}
 
 	transpilerCanonicalName(): string {

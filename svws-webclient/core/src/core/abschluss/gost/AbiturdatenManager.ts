@@ -2948,6 +2948,57 @@ export class AbiturdatenManager extends JavaObject {
 	}
 
 	/**
+	 * Berechnet für das Abitur ab 2030 die normierte Punktsumme von Block I aus den markierten Kursen nach § 27 (3) APO-GOSt:
+	 * Die Notenpunkte der Leistungskurse zählen doppelt, die Summe wird durch 44 geteilt und mit 40 multipliziert. Der Teiler
+	 * bleibt auch bei einer unvollständigen Markierung (Teilmarkierung) bei 44.
+	 *
+	 * @return die normierte Punktsumme von Block I
+	 */
+	public berechneBlock1PunktSummeNormiertAbi30(): number {
+		let summe: number = 0;
+		for (const belegung of this.abidaten.fachbelegungen) {
+			for (const halbjahr of GostHalbjahr.getQualifikationsphase()) {
+				const belegungHalbjahr: AbiturFachbelegungHalbjahr | null = belegung.belegungen[halbjahr.id];
+				if ((belegungHalbjahr === null) || (belegungHalbjahr.block1gewertet === null) || (!belegungHalbjahr.block1gewertet)) {
+					continue;
+				}
+				const np: number | null = this.getNotenpunkteOfFachbelegungHalbjahr(belegungHalbjahr);
+				if (np !== null) {
+					summe += (JavaObject.equalsTranspiler(GostKursart.LK.kuerzel, (belegungHalbjahr.kursartKuerzel)) ? 2 : 1) * np;
+				}
+			}
+		}
+		return Math.round((40.0 * summe) / 44.0) as number;
+	}
+
+	/**
+	 * Gibt für das Abitur ab 2030 die Kurse der Qualifikationsphase zurück, die nach § 26 (1) S. 6 APO-GOSt als nicht belegt
+	 * gelten: Kurse mit 0 Punkten und Vertiefungskurse mit der Bemerkung „nicht teilgenommen“ (NT).
+	 *
+	 * @return die Kurse als Text, z. B. "SP Q2.2 (0 Punkte)"
+	 */
+	public getNichtBelegteKurseQualifikationsphase(): List<string> {
+		const result: List<string> = new ArrayList<string>();
+		for (const belegung of this.abidaten.fachbelegungen) {
+			const fach: GostFach | null = this.getFach(belegung);
+			const kuerzel: string = ((fach === null) || (fach.kuerzelAnzeige === null)) ? ("" + belegung.fachID) : fach.kuerzelAnzeige;
+			for (const halbjahr of GostHalbjahr.getQualifikationsphase()) {
+				const belegungHalbjahr: AbiturFachbelegungHalbjahr | null = belegung.belegungen[halbjahr.id];
+				if (belegungHalbjahr === null) {
+					continue;
+				}
+				if (AbiturdatenManager.istNullPunkteBelegungInQPhase(belegungHalbjahr)) {
+					result.add(kuerzel + " " + halbjahr.kuerzel + " (0 Punkte)");
+				} else
+					if (JavaObject.equalsTranspiler(GostKursart.VTF.kuerzel, (belegungHalbjahr.kursartKuerzel)) && (Note.fromKuerzel(belegungHalbjahr.notenkuerzel) as unknown === Note.NICHT_TEILGENOMMEN as unknown)) {
+						result.add(kuerzel + " " + halbjahr.kuerzel + " (NT)");
+					}
+			}
+		}
+		return result;
+	}
+
+	/**
 	 * Berechnet den Durchschnitte der Notenpunkte aller markierten Kurse.
 	 * Dabei fließen die Notenpunkte der Leistungskurse doppelt ein.
 	 *
@@ -3139,10 +3190,16 @@ export class AbiturdatenManager extends JavaObject {
 		}
 		const summeNotenpunkteGanzzahl: number = this.abidaten.block1PunktSummeLK + this.abidaten.block1PunktSummeGK;
 		const summeNotenpunkte: number = summeNotenpunkteGanzzahl;
-		const anzahlKurse: number = (this.abidaten.block1AnzahlKurse + 8.0);
-		this.abidaten.block1PunktSummeNormiert = Math.round((40.0 * summeNotenpunkte) / anzahlKurse) as number;
-		this.abidaten.block1NotenpunkteDurchschnitt = Math.round((summeNotenpunkte / anzahlKurse) * 100.0) / 100.0;
-		this.abidaten.block1Zulassung = (this.abidaten.block1PunktSummeNormiert >= 200) && (((this.abidaten.block1AnzahlKurse >= 35) && (this.abidaten.block1AnzahlKurse <= 37) && (this.abidaten.block1DefiziteGesamt <= 7)) || ((this.abidaten.block1AnzahlKurse >= 38) && (this.abidaten.block1DefiziteGesamt <= 8)));
+		if (this.istAbi2030()) {
+			this.abidaten.block1PunktSummeNormiert = Math.round((40.0 * summeNotenpunkte) / 44.0) as number;
+			this.abidaten.block1NotenpunkteDurchschnitt = Math.round((summeNotenpunkte / 44.0) * 100.0) / 100.0;
+			this.abidaten.block1Zulassung = (this.abidaten.block1PunktSummeNormiert >= 200) && (this.abidaten.block1AnzahlKurse === 36) && (this.abidaten.block1DefiziteGesamt <= 7) && (this.abidaten.block1DefiziteLK <= 3);
+		} else {
+			const anzahlKurse: number = (this.abidaten.block1AnzahlKurse + 8.0);
+			this.abidaten.block1PunktSummeNormiert = Math.round((40.0 * summeNotenpunkte) / anzahlKurse) as number;
+			this.abidaten.block1NotenpunkteDurchschnitt = Math.round((summeNotenpunkte / anzahlKurse) * 100.0) / 100.0;
+			this.abidaten.block1Zulassung = (this.abidaten.block1PunktSummeNormiert >= 200) && (((this.abidaten.block1AnzahlKurse >= 35) && (this.abidaten.block1AnzahlKurse <= 37) && (this.abidaten.block1DefiziteGesamt <= 7)) || ((this.abidaten.block1AnzahlKurse >= 38) && (this.abidaten.block1DefiziteGesamt <= 8)));
+		}
 		this.pruefeMarkierungen();
 		if (!this.markierpruefungsergebnis.erfolgreich) {
 			this.abidaten.block1Zulassung = false;
@@ -3155,7 +3212,8 @@ export class AbiturdatenManager extends JavaObject {
 	 * @return true, wenn es erfolgreich angewendet wurde, und ansonsten false
 	 */
 	public applyErgebnisMarkierungsalgorithmus(): boolean {
-		if (!this.markierungsErgebnis.erfolgreich) {
+		const istTeilmarkierung: boolean = this.istAbi2030() && !this.markierungsErgebnis.markierungen.isEmpty();
+		if (!this.markierungsErgebnis.erfolgreich && !istTeilmarkierung) {
 			this.abidaten.block1Zulassung = null;
 			return false;
 		}
@@ -3279,7 +3337,7 @@ export class AbiturdatenManager extends JavaObject {
 			}
 		}
 		const istAbi30ff: boolean = AbiturdatenManager.istAbitur2030(abidaten.abiturjahr);
-		const hatBLL: boolean = !JavaObject.equalsTranspiler("K", (abidaten.besondereLernleistung));
+		const hatBLL: boolean = !istAbi30ff && !JavaObject.equalsTranspiler("K", (abidaten.besondereLernleistung));
 		const faktor: number = (istAbi30ff || hatBLL) ? 4 : 5;
 		let summe: number = 0;
 		let defizite: number = 0;
@@ -3423,6 +3481,10 @@ export class AbiturdatenManager extends JavaObject {
 				abidaten.gesamtPunkteVerbesserung = null;
 				abidaten.gesamtPunkteVerschlechterung = null;
 			}
+		}
+		if (AbiturdatenManager.istAbitur2030(abidaten.abiturjahr) && ((abidaten.block1Zulassung === null) || !abidaten.block1Zulassung)) {
+			abidaten.pruefungBestanden = (abidaten.block1Zulassung === null) ? null : false;
+			return true;
 		}
 		if (hatNotenPruefung && (fehlendeNotenMdlFreiwillig === 0)) {
 			const hatBestanden: boolean = (defizite <= (2 + (hatBLL ? 1 : 0))) && (defiziteLK <= 1) && (summe >= 100);

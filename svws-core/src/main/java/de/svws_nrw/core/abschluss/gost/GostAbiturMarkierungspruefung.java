@@ -535,29 +535,29 @@ public final class GostAbiturMarkierungspruefung {
 
 	private boolean pruefeMusikAnzahlMarkierung() {
 		final AbiturFachbelegung belMU = manager.getFachbelegungByKuerzel("MU");
-		final AbiturFachbelegung belVP = manager.getFachbelegungByKuerzel("VP");
+		final AbiturFachbelegung belVO = manager.getFachbelegungByKuerzel("VO");
 		final AbiturFachbelegung belIN = manager.getFachbelegungByKuerzel("IN");
 		final boolean istAbiLK = (abi[0] == belMU) || (abi[1] == belMU);
 		final boolean istAbiGK = (abi[2] == belMU) || (abi[3] == belMU);
 		final int anzahl = manager.zaehleMarkierungenQualifikationsphase(belMU)
-				+ manager.zaehleMarkierungenQualifikationsphase(belVP)
+				+ manager.zaehleMarkierungenQualifikationsphase(belVO)
 				+ manager.zaehleMarkierungenQualifikationsphase(belIN);
 		if (istAbiLK) {
 			if (anzahl > 4) {
-				ergebnis.log.add("Wenn Musik als Leistungskurs belegt ist, dann dürfen keine weiteren Kurse in MU,VP und IN markiert werden.");
+				ergebnis.log.add("Wenn Musik als Leistungskurs belegt ist, dann dürfen keine weiteren Kurse in MU, VO und IN markiert werden.");
 				return false;
 			}
 			return true;
 		}
 		if (istAbiGK) {
 			if (anzahl > 6) {
-				ergebnis.log.add("Wenn Musik als Grundkurs im Abitur belegt ist, dann dürfen maximal sechs Kurse in MU,VP und IN markiert werden.");
+				ergebnis.log.add("Wenn Musik als Grundkurs im Abitur belegt ist, dann dürfen maximal sechs Kurse in MU, VO und IN markiert werden.");
 				return false;
 			}
 			return true;
 		}
 		if (anzahl > 6) {
-			ergebnis.log.add("Es dürfen maximal fünf Kurse in MU,VP und IN markiert werden.");
+			ergebnis.log.add("Es dürfen maximal fünf Kurse in MU, VO und IN markiert werden.");
 			return false;
 		}
 		return true;
@@ -800,23 +800,23 @@ public final class GostAbiturMarkierungspruefung {
 
 		// Bestimme zunächst die Markierungen bei Musik und den Ersatzfächern
 		final AbiturFachbelegung belMU = manager.getFachbelegungByKuerzel("MU");
-		final AbiturFachbelegung belVP = manager.getFachbelegungByKuerzel("VP");
+		final AbiturFachbelegung belVO = manager.getFachbelegungByKuerzel("VO");
 		final AbiturFachbelegung belIN = manager.getFachbelegungByKuerzel("IN");
 		final AbiturFachbelegung belLI = manager.getFachbelegungByKuerzel("LI");
 		final boolean istMusikAbiLK = (abi[0] == belMU) || (abi[1] == belMU);
 		final boolean istMusikAbiGK = (abi[2] == belMU) || (abi[3] == belMU);
 		final int countMU = manager.zaehleMarkierungenQualifikationsphase(belMU);
-		final int countVP = manager.zaehleMarkierungenQualifikationsphase(belVP);
+		final int countVO = manager.zaehleMarkierungenQualifikationsphase(belVO);
 		final int countIN = manager.zaehleMarkierungenQualifikationsphase(belIN);
 		final int countLI = manager.zaehleMarkierungenQualifikationsphase(belLI);
-		final int countMoeglichErsatz = 2 - (countLI + countVP + countIN);
+		final int countMoeglichErsatz = 2 - (countLI + countVO + countIN);
 		int maxMU = 5;
 		if (istMusikAbiLK) {
 			maxMU--;
 		} else if (istMusikAbiGK) {
 			maxMU++;
 		}
-		final int countMoeglichMusik = maxMU - (countMU + countVP + countIN);
+		final int countMoeglichMusik = maxMU - (countMU + countVO + countIN);
 
 		// Sortiere die Auswahlliste und bestimme ggf. den ersten geeigneten Eintrag in der Liste
 		sort(auswahlliste);
@@ -830,7 +830,7 @@ public final class GostAbiturMarkierungspruefung {
 			if ((fach == null)
 					|| ("LI".equals(fach.kuerzel) && (countMoeglichErsatz <= 0))
 					|| ("MU".equals(fach.kuerzel) && (countMoeglichMusik <= 0))
-					|| (("VP".equals(fach.kuerzel) || "IN".equals(fach.kuerzel)) && ((countMoeglichErsatz <= 0) || (countMoeglichMusik <= 0)))) {
+					|| (("VO".equals(fach.kuerzel) || "IN".equals(fach.kuerzel)) && ((countMoeglichErsatz <= 0) || (countMoeglichMusik <= 0)))) {
 				continue;
 			}
 			ergebnis.log.add("Es existieren nicht markierte Kurse, die durch Markierung den Abiturdurchschnitt verbessern können.");
