@@ -24,6 +24,8 @@ import jakarta.ws.rs.core.StreamingOutput;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.function.BiFunction;
@@ -127,6 +129,13 @@ public final class DataSQLite {
 				zipOut.flush();
 			} catch (final Exception e) {
 				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e);
+			} finally {
+				// Die temporäre Datei wird auch bei einem abgebrochenen Download gelöscht, da APITempDBFile sie beim Export nicht entfernt.
+				try {
+					Files.deleteIfExists(Path.of(sqlite.getFilename()));
+				} catch (@SuppressWarnings("unused") final IOException e) {
+					logger.logLn(2, "Fehler beim Löschen der temporären Datenbank unter dem Namen \"" + sqlite.getFilename() + "\".");
+				}
 			}
 		}).header("Content-Disposition", "attachment; filename=\"" + filename + ".zip\"").build();
 	}
