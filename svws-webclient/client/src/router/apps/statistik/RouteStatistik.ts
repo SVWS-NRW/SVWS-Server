@@ -32,6 +32,7 @@ import { telefonartenStateImpl } from "~/states/kataloge/TelefonartenStateImpl";
 import { vermerkartenStateImpl } from "~/states/kataloge/VermerkartenStateImpl";
 import { statistikStateImpl } from "~/states/statistik/StatistikStateImpl";
 
+import { routeStatistikAbitur } from "./RouteStatistikAbitur";
 import { routeStatistikKlassen } from "./RouteStatistikKlassen";
 import { routeStatistikKurse } from "./RouteStatistikKurse";
 import { routeStatistikLehrer } from "./RouteStatistikLehrer";
@@ -63,6 +64,7 @@ export class RouteStatistik extends RouteNode<any, RouteApp> {
 			routeStatistikLehrer,
 			routeStatistikKurse,
 			routeStatistikKlassen,
+			routeStatistikAbitur,
 			routeStatistikZusatzerhebungen,
 		];
 		super.defaultChild = routeStatistikUebersicht;
