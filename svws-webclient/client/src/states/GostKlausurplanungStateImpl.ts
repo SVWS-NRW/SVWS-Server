@@ -416,21 +416,12 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 	};
 
 	public get vorgabenSchreibvorgangLaeuft(): boolean {
-		return useApiStatusState().isOperationPending(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN);
+		return useApiStatusState().isPending(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN);
 	}
 
 	private async schreibeVorgaben(aktion: () => Promise<void>): Promise<void> {
-		if (!useApiStatusState().startOperation(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN)) {
-			return;
-		}
-		const apiStatusGestartet = useApiStatusState().start();
-		try {
-			await aktion();
-		} finally {
-			if (apiStatusGestartet) {
-				useApiStatusState().stop();
-			}
-			useApiStatusState().stopOperation(GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN);
+		if (!this.vorgabenSchreibvorgangLaeuft) {
+			await useApiStatusState().call(aktion, GostKlausurplanungStateImpl.OPERATION_VORGABEN_SCHREIBEN);
 		}
 	}
 

@@ -1,6 +1,8 @@
 <template>
 	<Teleport to=".svws-ui-header--actions" defer>
-		<svws-ui-button type="secondary" @click="statistikState.reload">
+		<svws-ui-button type="secondary" @click="statistikState.reload()" :disabled="statistikState.hasPendingReload">
+			<span v-if="!statistikState.hasPendingReload" class="icon i-ri-loop-right-line" />
+			<svws-ui-spinner v-else spinning />
 			Daten aktualisieren
 		</svws-ui-button>
 	</Teleport>
@@ -21,7 +23,8 @@
 		<div class="svws-ui-header--actions" />
 	</header>
 
-	<svws-ui-tab-bar :tab-manager :focus-switching-enabled :focus-help-visible>
+	<!-- Während des Aktualisierens werden Reiter und Inhalt ausgegraut und sind nicht bedienbar, da die Auswahl-States neu initialisiert werden -->
+	<svws-ui-tab-bar :tab-manager :focus-switching-enabled :focus-help-visible :class="{ 'svws-api--pending': statistikState.hasPendingReload }" :inert="statistikState.hasPendingReload">
 		<template #badge="{ tab }">
 			<template v-if="tab.name !== 'statistik.uebersicht'">
 				<svws-ui-badge size="big" v-if="badges(tab.name) !== 0" class="ml-1" type="error">{{ badges(tab.name) }}</svws-ui-badge>

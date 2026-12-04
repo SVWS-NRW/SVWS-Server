@@ -37,15 +37,26 @@ describe("Tests für das Schreiben von Klausurvorgaben im GostKlausurplanungStat
 		mocks.patchGostKlausurenVorgabenMultiple.mockReturnValueOnce(new Promise((_, reject) => beendeAufruf = reject));
 		const erster = state.patchKlausurvorgaben(vorgaben());
 		expect(state.vorgabenSchreibvorgangLaeuft).toBe(true);
-		expect(apiStatus.pending).toBe(true);
-		// Auch wenn ein anderer Aufruf den API-Status beendet, bleibt die Sperre bestehen
-		apiStatus.stop();
+		expect(apiStatus.isPending("gost.klausurvorgaben.schreiben")).toBe(true);
+		// Gesperrt werden nur die Vorgaben über den benannten Vorgang, nicht die gesamte Oberfläche
+		expect(apiStatus.pending).toBe(false);
 		await state.patchKlausurvorgaben(vorgaben());
 		expect(mocks.patchGostKlausurenVorgabenMultiple).toHaveBeenCalledOnce();
 		expect(state.vorgabenSchreibvorgangLaeuft).toBe(true);
 		beendeAufruf(new Error("Abbruch"));
 		await expect(erster).rejects.toThrow("Abbruch");
 		expect(state.vorgabenSchreibvorgangLaeuft).toBe(false);
+	});
+
+	test("Schreibvorgang | Ein bereits laufender API-Aufruf (z. B. ein Routing) bleibt danach bestehen", async () => {
+		const state = new GostKlausurplanungStateImpl();
+		const apiStatus = useApiStatusState();
+		mocks.patchGostKlausurenVorgabenMultiple.mockRejectedValueOnce(new Error("Abbruch"));
+		apiStatus.start();
+		await expect(state.patchKlausurvorgaben(vorgaben())).rejects.toThrow("Abbruch");
+		expect(state.vorgabenSchreibvorgangLaeuft).toBe(false);
+		expect(apiStatus.pending).toBe(true);
+		apiStatus.stop();
 	});
 
 });

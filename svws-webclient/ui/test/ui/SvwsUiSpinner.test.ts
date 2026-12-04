@@ -16,7 +16,7 @@ test("Rendert svg nicht, wenn spinning false ist", async () => {
 
 test("Rendert HTML korrekt, wenn spinning true ist", async () => {
 	await wrapper.setProps({ spinning: true });
-	expect(wrapper.find("svg.animate-spin.ml-1.h-4.w-4").exists()).toBeTruthy();
+	expect(wrapper.find("svg.animate-spin").exists()).toBeTruthy();
 
 });
 

@@ -20,62 +20,37 @@ export interface ApiStatusState {
 	get pending(): boolean;
 
 	/**
-	 * Gibt zurück, ob beim letzten API-Aufruf ein Fehler gemeldet wurde.
+	 * Setzt ohne Namen den Schalter pending und mit Namen nur den benannten Vorgang. Der jeweils andere Status
+	 * bleibt unberührt.
 	 *
-	 * @returns true, wenn ein Fehler vorliegt
+	 * @param name   der eindeutige Name des Vorgangs oder null für den Schalter pending
+	 *
+	 * @returns true, falls der Status gesetzt wurde, und false, falls er bereits gesetzt war
 	 */
-	get hasError(): boolean;
+	start(name?: string | null): boolean;
 
 	/**
-	 * Gibt den beim letzten API-Aufruf gemeldeten Fehler zurück.
+	 * Beendet ohne Namen den Schalter pending und mit Namen nur den benannten Vorgang. Der jeweils andere Status
+	 * bleibt unberührt.
 	 *
-	 * @returns der Fehler oder undefined, wenn kein Fehler aufgetreten ist
+	 * @param name   der eindeutige Name des Vorgangs oder null für den Schalter pending
+	 *
+	 * @returns true, falls der Status gesetzt war, und false, falls nicht
 	 */
-	get error(): Error | undefined;
+	stop(name?: string | null): boolean;
 
 	/**
-	 * Setzt, dass derzeit ein API-Aufruf läuft.
-	 *
-	 * @returns true, falls der Status gesetzt werden konnte, und false, falls bereits ein API-Aufruf läuft
-	 */
-	start(): boolean;
-
-	/**
-	 * Setzt, dass der API-Aufruf beendet wurde, und merkt sich ggf. den aufgetretenen Fehler.
-	 *
-	 * @param error   ggf. der Fehler, der beim API-Aufruf aufgetreten ist
-	 *
-	 * @returns true, falls ein API-Aufruf am Laufen war, und false, falls kein API-Aufruf aktiv war
-	 */
-	stop(error?: Error): boolean;
-
-	/**
-	 * Führt die übergebene Funktion als API-Zugriff aus. Der API-Status wird davor gestartet und danach – auch im
-	 * Fehlerfall – wieder beendet.
+	 * Führt die übergebene Funktion als API-Zugriff aus. Der Status (ohne Namen der Schalter pending, mit Namen der
+	 * benannte Vorgang) wird davor gestartet und danach – auch im Fehlerfall – wieder beendet. War der Status bereits
+	 * gesetzt, so bleibt er auch danach bestehen. Die Funktion wird in jedem Fall ausgeführt: Soll sie bei einem bereits
+	 * laufenden Vorgang nicht erneut ausgeführt werden, so muss der Aufrufer dies vorher prüfen.
 	 *
 	 * @param func   die auszuführende Funktion
+	 * @param name   der eindeutige Name des Vorgangs oder null für den Schalter pending
 	 *
 	 * @returns die Rückgabe der Funktion
 	 */
-	call<T>(func: () => Promise<T>): Promise<T>;
-
-	/**
-	 * Startet den Vorgang mit dem übergebenen Namen. Der Schalter pending bleibt davon unberührt.
-	 *
-	 * @param name   der eindeutige Name des Vorgangs
-	 *
-	 * @returns true, falls der Vorgang gestartet wurde, und false, falls er bereits läuft
-	 */
-	startOperation(name: string): boolean;
-
-	/**
-	 * Beendet den Vorgang mit dem übergebenen Namen.
-	 *
-	 * @param name   der eindeutige Name des Vorgangs
-	 *
-	 * @returns true, falls der Vorgang lief, und false, falls er nicht lief
-	 */
-	stopOperation(name: string): boolean;
+	call<T>(func: () => Promise<T>, name?: string | null): Promise<T>;
 
 	/**
 	 * Gibt zurück, ob der Vorgang mit dem übergebenen Namen derzeit läuft.
@@ -84,7 +59,7 @@ export interface ApiStatusState {
 	 *
 	 * @returns true, wenn der Vorgang läuft
 	 */
-	isOperationPending(name: string): boolean;
+	isPending(name: string): boolean;
 
 	/**
 	 * Setzt den Status auf den Ausgangszustand zurück.

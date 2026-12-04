@@ -15,6 +15,13 @@ import { AppContext } from "@ui/AppContext";
 export interface StatistikState {
 
 	/**
+	 * Gibt zurück, ob die Statistikdaten derzeit über reload aktualisiert werden.
+	 *
+	 * @returns true, wenn das Aktualisieren läuft
+	 */
+	get hasPendingReload(): boolean;
+
+	/**
 	 * Gibt die Gesamtstatistik zurück
 	 *
 	 * @returns die Gesamtstatistik
@@ -69,7 +76,7 @@ export interface StatistikState {
 	 *
 	 * @returns ein leeres Promise
 	 */
-	reload: () => Promise<void>;
+	reload(): Promise<void>;
 
 	get mapSchueler(): Map<number, SchuelerListeEintrag>;
 	get mapSchuelerStatistik(): Map<number, SchuelerStatistikGesamt>;

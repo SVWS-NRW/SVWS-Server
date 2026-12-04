@@ -9,9 +9,6 @@ interface ApiStatusReactiveState {
 	/** Gibt an, ob die API derzeit einen laufenden Befehl hat */
 	pending: boolean;
 
-	/** Der zuletzt gemeldete Fehler, falls ein API-Aufruf fehlgeschlagen ist */
-	error: Error | undefined;
-
 	/** Die Namen der derzeit laufenden Vorgänge */
 	operations: ReadonlySet<string>;
 
@@ -26,7 +23,6 @@ export class ApiStatusStateImpl extends StateManager<ApiStatusReactiveState> imp
 	public constructor() {
 		super({
 			pending: false,
-			error: undefined,
 			operations: new Set(),
 		});
 	}
@@ -35,60 +31,53 @@ export class ApiStatusStateImpl extends StateManager<ApiStatusReactiveState> imp
 		return this.state.pending;
 	}
 
-	public get hasError(): boolean {
-		return this.state.error !== undefined;
-	}
-
-	public get error(): Error | undefined {
-		return this.state.error;
-	}
-
-	public start(): boolean {
-		if (this.state.pending) {
-			return false;
+	public start(name: string | null = null): boolean {
+		if (name !== null) {
+			if (this.state.operations.has(name)) {
+				return false;
+			}
+			const operations = new Set(this.state.operations);
+			operations.add(name);
+			this.setPatchedState({ operations });
+		} else {
+			if (this.state.pending) {
+				return false;
+			}
+			this.setPatchedState({ pending: true });
 		}
-		this.setPatchedState({ pending: true, error: undefined });
 		return true;
 	}
 
-	public stop(error?: Error): boolean {
-		if (!this.state.pending) {
-			return false;
+	public stop(name: string | null = null): boolean {
+		if (name !== null) {
+			if (!this.state.operations.has(name)) {
+				return false;
+			}
+			const operations = new Set(this.state.operations);
+			operations.delete(name);
+			this.setPatchedState({ operations });
+		} else {
+			if (!this.state.pending) {
+				return false;
+			}
+			this.setPatchedState({ pending: false });
 		}
-		this.setPatchedState({ pending: false, error });
 		return true;
 	}
 
-	public async call<T>(func: () => Promise<T>): Promise<T> {
-		this.start();
+	public async call<T>(func: () => Promise<T>, name: string | null = null): Promise<T> {
+		// Beendet wird nur, was hier auch gestartet wurde, damit ein bereits laufender Vorgang bestehen bleibt
+		const gestartet = this.start(name);
 		try {
 			return await func();
 		} finally {
-			this.stop();
+			if (gestartet) {
+				this.stop(name);
+			}
 		}
 	}
 
-	public startOperation(name: string): boolean {
-		if (this.state.operations.has(name)) {
-			return false;
-		}
-		const operations = new Set(this.state.operations);
-		operations.add(name);
-		this.setPatchedState({ operations });
-		return true;
-	}
-
-	public stopOperation(name: string): boolean {
-		if (!this.state.operations.has(name)) {
-			return false;
-		}
-		const operations = new Set(this.state.operations);
-		operations.delete(name);
-		this.setPatchedState({ operations });
-		return true;
-	}
-
-	public isOperationPending(name: string): boolean {
+	public isPending(name: string): boolean {
 		return this.state.operations.has(name);
 	}
 

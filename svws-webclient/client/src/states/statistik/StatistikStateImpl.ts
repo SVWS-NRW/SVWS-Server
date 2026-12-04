@@ -8,6 +8,7 @@ import type { ZusatzerhebungenStatistikGesamt } from "@core/asd/data/statistik/Z
 import { ValidatorGesamt } from "@core/asd/validate/ValidatorGesamt";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { StatistikState } from "@ui/states/statistik/StatistikState";
 import { StateManager } from "@ui/ui/StateManager";
 
@@ -34,6 +35,9 @@ interface StatistikReactiveState {
  * Die Schnittstelle für den Zustand des Servers
  */
 export class StatistikStateImpl extends StateManager<StatistikReactiveState> implements StatistikState {
+
+	/** Der Name des Vorgangs beim Aktualisieren der Statistikdaten im ApiStatusState */
+	private static readonly PENDING_RELOAD = "statistik:Reload";
 
 	public constructor() {
 		super({
@@ -79,7 +83,17 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 		this.setPatchedState({ mapLehrer, mapSchueler, statistikGesamt, mapStatistikSchueler });
 	}
 
-	public reload = () => this.init();
+	public get hasPendingReload(): boolean {
+		return useApiStatusState().isPending(StatistikStateImpl.PENDING_RELOAD);
+	}
+
+	public async reload(): Promise<void> {
+		// Ein laufendes Aktualisieren wird nicht erneut gestartet, da sonst die Auswahl-States parallel neu initialisiert würden
+		if (this.hasPendingReload) {
+			return;
+		}
+		await useApiStatusState().call(async () => await this.init(), StatistikStateImpl.PENDING_RELOAD);
+	}
 
 	public get statistikGesamt(): StatistikGesamt {
 		return this.state.statistikGesamt;
