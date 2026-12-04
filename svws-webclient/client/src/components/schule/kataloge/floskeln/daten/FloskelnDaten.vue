@@ -59,6 +59,7 @@
 	import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
+	import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { FloskelModelProxy } from "~/components/schule/kataloge/floskeln/modelproxy/FloskelModelProxy";
@@ -67,6 +68,7 @@
 
 	const props = defineProps<FloskelnDatenProps>();
 	const benutzerState = useBenutzerState();
+	const floskelgruppenState = useFloskelgruppenState();
 
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const model = new FloskelModelProxy(
@@ -79,7 +81,7 @@
 	// --- manager ---
 
 	const floskelgruppenManager = new SelectManager<Floskelgruppe>({
-		options: computed(() => props.manager().floskelgruppenById.values()),
+		options: computed(() => floskelgruppenState.floskelgruppen.list),
 		optionDisplayText: (v: Floskelgruppe) => v.bezeichnung,
 		selectionDisplayText: (v: Floskelgruppe) => v.bezeichnung,
 	});

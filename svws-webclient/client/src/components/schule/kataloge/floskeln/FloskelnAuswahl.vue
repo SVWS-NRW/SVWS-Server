@@ -61,6 +61,7 @@
 	import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
+	import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
 	import type { DataTableColumn } from "@ui/types";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
@@ -70,6 +71,7 @@
 
 	const props = defineProps<FloskelnAuswahlProps>();
 	const benutzerState = useBenutzerState();
+	const floskelgruppenState = useFloskelgruppenState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 	const manager = () => props.manager();
@@ -130,7 +132,7 @@
 		},
 	});
 
-	const floskelgruppen = computed<Floskelgruppe[]>(() => [...manager().floskelgruppenById.values()]);
+	const floskelgruppen = computed<Floskelgruppe[]>(() => [...floskelgruppenState.floskelgruppen.list]);
 	const filterFloskelgruppe = computed<Floskelgruppe[]>({
 		get: () => manager().filterFloskelgruppen,
 		set: (values: Floskelgruppe[]) => {

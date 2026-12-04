@@ -41,6 +41,7 @@
 
 	import type { Floskel } from "@core/core/data/schule/Floskel";
 	import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
+	import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { ViewType } from "@ui/ui/nav/ViewType";
 
@@ -50,8 +51,10 @@
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 
+	const floskelgruppenState = useFloskelgruppenState();
+
 	const floskelgruppe = computed<Floskelgruppe | null>(() =>
-		props.manager().floskelgruppenById.get(props.manager().auswahl().idFloskelgruppe ?? -1) ?? null
+		floskelgruppenState.floskelgruppen.byId.get(props.manager().auswahl().idFloskelgruppe ?? -1) ?? null
 	);
 
 	const floskelnSubline = computed(() => {

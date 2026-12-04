@@ -14,12 +14,13 @@ import { routeFloskelnNeu } from "~/router/apps/schule/kataloge/floskeln/RouteFl
 import type { RouteStateAuswahlInterface } from "~/router/RouteDataAuswahl";
 import { RouteDataAuswahl } from "~/router/RouteDataAuswahl";
 import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
+import { floskelgruppenStateImpl } from "~/states/kataloge/FloskelgruppenStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 const defaultState = {
 	idSchuljahresabschnitt: -1,
 	manager: new FloskelnListeManager(-1, -1, new ArrayList(), new ArrayList(),
-		null, new ArrayList(), new ArrayList(), new ArrayList()),
+		null, new ArrayList(), new ArrayList()),
 	view: routeFloskelnDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
@@ -32,13 +33,15 @@ export class RouteDataFloskeln extends RouteDataAuswahl<FloskelnListeManager, Ro
 	}
 
 	protected async createManager(_: number): Promise<Partial<RouteStateAuswahlInterface<FloskelnListeManager>>> {
-		const floskeln = await api.server.getFloskeln(api.schema);
-		const floskelgruppen = await api.server.getFloskelgruppen(api.schema);
-		const jahrgaenge = await api.server.getJahrgaenge(api.schema);
-		const faecher = await api.server.getFaecher(api.schema);
+		const [floskeln, jahrgaenge, faecher] = await Promise.all([
+			api.server.getFloskeln(api.schema),
+			api.server.getJahrgaenge(api.schema),
+			api.server.getFaecher(api.schema),
+			floskelgruppenStateImpl.init(),
+		]);
 
 		const manager = new FloskelnListeManager(schuleStateImpl.abschnitt.id, schuleStateImpl.abschnitt.id, abschnittStateImpl.alle, jahrgaenge,
-			schuleStateImpl.schulform, floskeln, floskelgruppen, faecher);
+			schuleStateImpl.schulform, floskeln, faecher);
 		return { manager };
 	}
 

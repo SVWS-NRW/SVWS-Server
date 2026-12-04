@@ -8,6 +8,7 @@ import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import { ArrayList } from "@core/java/util/ArrayList";
 import { ModelProxy } from "@ui/model/ModelProxy";
+import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
 import type { FloskelnListeManager } from "@ui/ui/manager/kataloge/FloskelnListeManager";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
@@ -17,6 +18,7 @@ import { ValidatorFloskelKuerzel } from "~/components/schule/kataloge/floskeln/m
 export class FloskelModelProxy extends ModelProxy<Floskel> {
 
 	private readonly manager: () => FloskelnListeManager;
+	private readonly floskelgruppenState = useFloskelgruppenState();
 
 	constructor(
 		data: () => Floskel,
@@ -48,7 +50,7 @@ export class FloskelModelProxy extends ModelProxy<Floskel> {
 	});
 
 	selectedFloskelgruppe = computed<Floskelgruppe | null>({
-		get: (): Floskelgruppe | null => this.manager().floskelgruppenById.get(this.proxy.idFloskelgruppe ?? -1) ?? null,
+		get: (): Floskelgruppe | null => this.floskelgruppenState.floskelgruppen.byId.get(this.proxy.idFloskelgruppe ?? -1) ?? null,
 		set: (value: Floskelgruppe | null) => {
 			this.proxy.idFloskelgruppe = value?.id ?? null;
 			if (!this.istFloskelgruppeArtFach(value?.idFloskelgruppenart ?? null)) {
