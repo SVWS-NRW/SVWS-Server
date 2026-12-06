@@ -14,12 +14,12 @@ import de.svws_nrw.asd.utils.json.JsonReader;
 /**
  * Testklasse für den Validator Gesamt
  *
- * Testdaten 1: de/svws_nrw/asd/validate/Testdaten_001_SchuleStatistikdatenGesamt.json
+ * Testdaten 1: de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json
  *
  * Die Testdaten sind fehlerfrei und werden mit Jackson in die entsprechende statische Datenstruktur eingelesen.
  *
  *
- * CoreType: SchuleStatistikdatenGesamt
+ * CoreType: StatistikGesamt
  */
 @DisplayName("Teste den Validator für die Gesamt-Statistikdaten von Schulen")
 class TestValidatorGesamt {
@@ -42,7 +42,7 @@ class TestValidatorGesamt {
 	/**
 	 * Test von ValidatorGesamt mit validen Daten
 	 *
-	 * CoreType: SchuleStatistikdatenGesamt
+	 * CoreType: StatistikGesamt
 	 * Testfall: Daten zulässig
 	 * Ergebnis: Validator soll TRUE liefern
 	 */

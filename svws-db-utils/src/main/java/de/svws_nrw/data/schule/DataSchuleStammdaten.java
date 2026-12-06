@@ -60,8 +60,10 @@ import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schule.SchuljahresabschnittMapper;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryImpl;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepositoryImpl;
+import de.svws_nrw.repo.schule.schulgliederung.SchuleSchulgliederungRepositoryImpl;
 import de.svws_nrw.service.schule.SchuljahresabschnittService;
 import de.svws_nrw.service.schule.schuldatei.SchuldateiService;
+import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungService;
 import jakarta.annotation.Nonnull;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.MediaType;
@@ -165,6 +167,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 		}
 		final SchuleStammdaten daten = map(schule);
 		daten.abschnitte.addAll(createSchuljahresabschnittService(conn).getList());
+		daten.schulgliederungen.addAll(SchuleSchulgliederungService.getAll(new SchuleSchulgliederungRepositoryImpl(conn), schuljahresabschnitt.Jahr));
 		return daten;
 	}
 
@@ -333,6 +336,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 					case "idTalentschule" -> schule.idTalentschule = convertToKatalogId(value, Talentschule.data(), key);
 					case "idReformpaedagogik" -> schule.idReformpaedagogik = convertToKatalogId(value, Reformpaedagogik.data(), key);
 					case "abschnitte" -> throw new ApiOperationException(Status.BAD_REQUEST);
+					case "schulgliederungen" -> throw new ApiOperationException(Status.BAD_REQUEST);
 
 					default -> throw new ApiOperationException(Status.BAD_REQUEST);
 				}
@@ -533,12 +537,8 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 			case GY -> Schulgliederung.GY9;
 			case WB -> Schulgliederung.G02;
 		};
-		schulgliederung.SGL = sgl.daten(schuljahr).kuerzel;
-		schulgliederung.SF_SGL = schulform.daten(schuljahr).kuerzel + "" + sgl.daten(schuljahr).kuerzel;
-		schulgliederung.Schulform = sgl.daten(schuljahr).text;
+		SchuleSchulgliederungService.setDatenAusKatalogEintrag(schulgliederung, schulform.daten(schuljahr).kuerzel, sgl.daten(schuljahr));
 		schulgliederung.Sortierung = 1;
-		schulgliederung.BKIndex = sgl.daten(schuljahr).bkIndex;
-		schulgliederung.Schulform2 = sgl.daten(schuljahr).kuerzel + ": " + sgl.daten(schuljahr).text;
 		conn.transactionPersist(schulgliederung);
 		conn.transactionFlush();
 

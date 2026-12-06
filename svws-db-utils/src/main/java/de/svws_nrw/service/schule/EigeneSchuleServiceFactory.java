@@ -3,6 +3,7 @@ package de.svws_nrw.service.schule;
 import de.svws_nrw.mapper.schule.SchuljahresabschnittMapper;
 import de.svws_nrw.mapper.schule.teilstandort.TeilstandortMapper;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
+import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungService;
 import de.svws_nrw.service.schule.teilstandort.TeilstandortService;
 
 /**
@@ -56,6 +57,15 @@ public final class EigeneSchuleServiceFactory {
 	public SchuljahresabschnittService getSchuljahresabschnittService() {
 		return new SchuljahresabschnittService(eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(), eigeneSchuleRepositoryFactory.getSchuleRepository(),
 				SchuljahresabschnittMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt einen neuen Service für den Zugriff auf die an der Schule vorhandenen Schulgliederungen.
+	 *
+	 * @return der Service für die Schulgliederungen der Schule
+	 */
+	public SchuleSchulgliederungService getSchuleSchulgliederungService() {
+		return new SchuleSchulgliederungService(eigeneSchuleRepositoryFactory.getSchuleSchulgliederungRepository(), getSchuleService());
 	}
 
 	/**

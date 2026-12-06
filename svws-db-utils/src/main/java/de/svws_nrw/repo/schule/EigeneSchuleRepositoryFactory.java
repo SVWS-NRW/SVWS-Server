@@ -5,6 +5,7 @@ import de.svws_nrw.db.dto.current.schild.lehrer.DTOSchulleitung;
 import de.svws_nrw.db.dto.current.schild.schule.DTOAbteilungen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOAbteilungsKlassen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOEigeneSchule;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchulformen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.dto.current.schild.schule.DTOStatistikZusatzerhebungen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOTeilstandorte;
@@ -13,6 +14,8 @@ import de.svws_nrw.repo.schule.kataloge.abteilung.AbteilungKlasseRepository;
 import de.svws_nrw.repo.schule.kataloge.abteilung.AbteilungKlasseRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.abteilung.AbteilungenRepository;
 import de.svws_nrw.repo.schule.kataloge.abteilung.AbteilungenRepositoryImpl;
+import de.svws_nrw.repo.schule.schulgliederung.SchuleSchulgliederungRepository;
+import de.svws_nrw.repo.schule.schulgliederung.SchuleSchulgliederungRepositoryImpl;
 import de.svws_nrw.repo.schule.schulinternefunktion.SchulinterneFunktionRepository;
 import de.svws_nrw.repo.schule.schulinternefunktion.SchulinterneFunktionRepositoryImpl;
 import de.svws_nrw.repo.schule.schulleitung.SchulleitungRepository;
@@ -92,6 +95,15 @@ public final class EigeneSchuleRepositoryFactory extends RepositoryFactory {
 	 */
 	public AbteilungKlasseRepository getAbteilungenKlassenRepository() {
 		return getOrCreate(AbteilungKlasseRepository.class, () -> new AbteilungKlasseRepositoryImpl(conn));
+	}
+
+	/**
+	 * Erstellt ein neues Repository für {@link DTOSchulformen}, d.h. für die an der Schule vorhandenen Schulgliederungen.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public SchuleSchulgliederungRepository getSchuleSchulgliederungRepository() {
+		return getOrCreate(SchuleSchulgliederungRepository.class, () -> new SchuleSchulgliederungRepositoryImpl(conn));
 	}
 
 	/**

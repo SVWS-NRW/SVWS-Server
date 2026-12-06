@@ -3,6 +3,8 @@ package de.svws_nrw.data.schule;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -25,8 +28,10 @@ import de.svws_nrw.asd.data.schule.SchuleStammdaten;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.schule.DTOEigeneSchule;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchulformen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.utils.ApiOperationException;
+import jakarta.persistence.TypedQuery;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 
@@ -218,6 +223,44 @@ class DataSchuleStammdatenTest {
 		when(conn.querySingle(DTOEigeneSchule.class)).thenReturn(createSchule());
 
 		assertThatThrownBy(() -> patch("{\"" + attribut + "\": \"vielleicht\"}"))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verify(conn, never()).transactionPersist(any());
+	}
+
+	@Test
+	@DisplayName("get: Die Schulgliederungen der Schule werden mit der ID des Historieneintrags für das Schuljahr der Schule geliefert")
+	void testGetLiefertSchulgliederungen() {
+		when(conn.querySingle(DTOEigeneSchule.class)).thenReturn(createSchule());
+		final var abschnitt = mock(DTOSchuljahresabschnitte.class);
+		abschnitt.Jahr = 2025;
+		when(conn.queryByKey(DTOSchuljahresabschnitte.class, 14L)).thenReturn(abschnitt);
+		final var gliederung = new DTOSchulformen(7L);
+		gliederung.SGL = "B01";
+		gliederung.Sortierung = 2;
+		when(conn.queryAll(DTOSchuljahresabschnitte.class)).thenReturn(List.of());
+		when(conn.queryAll(DTOSchulformen.class)).thenReturn(List.of(gliederung));
+		@SuppressWarnings("unchecked")
+		final TypedQuery<Long> query = mock(TypedQuery.class);
+		when(conn.query(anyString(), eq(Long.class))).thenReturn(query);
+		when(query.setParameter("ids", List.of(7L))).thenReturn(query);
+		when(query.getResultList()).thenReturn(List.of(7L));
+
+		final SchuleStammdaten daten = DataSchuleStammdaten.getStammdaten(conn);
+
+		assertThat(daten.schulgliederungen).hasSize(1);
+		assertThat(daten.schulgliederungen.getFirst().id).isEqualTo(7L);
+		assertThat(daten.schulgliederungen.getFirst().idSchulgliederung).isEqualTo(2001001L);
+		assertThat(daten.schulgliederungen.getFirst().sortierung).isEqualTo(2);
+		assertThat(daten.schulgliederungen.getFirst().referenziertInAnderenTabellen).isTrue();
+	}
+
+	@Test
+	@DisplayName("patch: Die Schulgliederungen können nicht über die Stammdaten geändert werden (BAD_REQUEST)")
+	void testPatchSchulgliederungenWirdAbgelehnt() {
+		when(conn.querySingle(DTOEigeneSchule.class)).thenReturn(createSchule());
+
+		assertThatThrownBy(() -> patch("{\"schulgliederungen\": []}"))
 				.isInstanceOf(ApiOperationException.class)
 				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
 		verify(conn, never()).transactionPersist(any());

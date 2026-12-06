@@ -3,6 +3,7 @@ import { SchuleAbschnitte } from '../../../asd/data/schule/SchuleAbschnitte';
 import { ArrayList } from '../../../java/util/ArrayList';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
+import { SchuleSchulgliederung } from '../../../asd/data/schule/SchuleSchulgliederung';
 import { Schuljahresabschnitt } from '../../../asd/data/schule/Schuljahresabschnitt';
 
 export class SchuleStammdaten extends JavaObject {
@@ -147,6 +148,11 @@ export class SchuleStammdaten extends JavaObject {
 	 */
 	public readonly abschnitte: List<Schuljahresabschnitt> = new ArrayList<Schuljahresabschnitt>();
 
+	/**
+	 * Die Liste der Schulgliederungen, welche an der Schule vorhanden sind.
+	 */
+	public readonly schulgliederungen: List<SchuleSchulgliederung> = new ArrayList<SchuleSchulgliederung>();
+
 
 	/**
 	 * Leerer Standardkonstruktor.
@@ -232,6 +238,11 @@ export class SchuleStammdaten extends JavaObject {
 				result.abschnitte.add(Schuljahresabschnitt.transpilerFromJSON(JSON.stringify(elem)));
 			}
 		}
+		if (obj.schulgliederungen !== undefined) {
+			for (const elem of obj.schulgliederungen) {
+				result.schulgliederungen.add(SchuleSchulgliederung.transpilerFromJSON(JSON.stringify(elem)));
+			}
+		}
 		return result;
 	}
 
@@ -269,6 +280,14 @@ export class SchuleStammdaten extends JavaObject {
 			const elem = obj.abschnitte.get(i);
 			result += Schuljahresabschnitt.transpilerToJSON(elem);
 			if (i < obj.abschnitte.size() - 1)
+				result += ',';
+		}
+		result += ' ]' + ',';
+		result += '"schulgliederungen" : [ ';
+		for (let i = 0; i < obj.schulgliederungen.size(); i++) {
+			const elem = obj.schulgliederungen.get(i);
+			result += SchuleSchulgliederung.transpilerToJSON(elem);
+			if (i < obj.schulgliederungen.size() - 1)
 				result += ',';
 		}
 		result += ' ]' + ',';
@@ -366,6 +385,16 @@ export class SchuleStammdaten extends JavaObject {
 				const elem = obj.abschnitte.get(i);
 				result += Schuljahresabschnitt.transpilerToJSON(elem);
 				if (i < obj.abschnitte.size() - 1)
+					result += ',';
+			}
+			result += ' ]' + ',';
+		}
+		if (obj.schulgliederungen !== undefined) {
+			result += '"schulgliederungen" : [ ';
+			for (let i = 0; i < obj.schulgliederungen.size(); i++) {
+				const elem = obj.schulgliederungen.get(i);
+				result += SchuleSchulgliederung.transpilerToJSON(elem);
+				if (i < obj.schulgliederungen.size() - 1)
 					result += ',';
 			}
 			result += ' ]' + ',';

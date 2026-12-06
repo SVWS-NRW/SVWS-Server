@@ -6,6 +6,7 @@ import type { RouteSchule } from "../RouteSchule";
 import { RouteSchuleMenuGroup } from "../RouteSchuleMenuGroup";
 import type { SchuleStammdatenProps } from "~/components/schule/stammdaten/SchuleStammdatenProps";
 import { routeSchuleAdressdaten } from "~/router/apps/schule/stammdaten/adressdaten/RouteSchuleAdressdaten";
+import { routeSchuleGliederungen } from "~/router/apps/schule/stammdaten/gliederungen/RouteSchuleGliederungen";
 import { routeSchuleLogoverwaltung } from "~/router/apps/schule/stammdaten/logoverwaltung/RouteSchuleLogoverwaltung";
 import { routeSchuleMerkmale } from "~/router/apps/schule/stammdaten/merkmale/RouteSchuleMerkmale";
 import { RouteDataSchuleStammdaten } from "~/router/apps/schule/stammdaten/RouteDataSchuleStammdaten";
@@ -31,6 +32,7 @@ export class RouteSchuleStammdaten extends RouteTabNode<RouteDataSchuleStammdate
 		});
 		super.children = [
 			routeSchuleAdressdaten,
+			routeSchuleGliederungen,
 			routeSchuleMerkmale,
 			routeSchuleLogoverwaltung,
 			routeSchuleSchuljahreswechsel,

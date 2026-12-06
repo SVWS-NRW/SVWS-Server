@@ -1,3 +1,4 @@
+import type { SchuleSchulgliederung } from "@core/asd/data/schule/SchuleSchulgliederung";
 import type { SchuleStammdaten } from "@core/asd/data/schule/SchuleStammdaten";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import { Schulform } from "@core/asd/types/schule/Schulform";
@@ -61,6 +62,41 @@ export class SchuleStateImpl extends StateManager<SchuleReactiveState> implement
 	public async patchStammdaten(patch: Partial<SchuleStammdaten>): Promise<void> {
 		await api.server.patchSchuleStammdaten(patch, api.schema);
 		Object.assign(this.stammdaten, patch);
+		this.commit();
+	}
+
+	public async addSchulgliederung(data: Partial<SchuleSchulgliederung>): Promise<void> {
+		const schulgliederung = await api.server.addSchuleSchulgliederung(data, api.schema);
+		this.stammdaten.schulgliederungen.add(schulgliederung);
+		this.commit();
+	}
+
+	public async patchSchulgliederung(data: Partial<SchuleSchulgliederung>, id: number): Promise<boolean> {
+		const result = await api.server.patchSchuleSchulgliederung(data, api.schema, id);
+		for (const schulgliederung of this.stammdaten.schulgliederungen) {
+			if (schulgliederung.id === id) {
+				Object.assign(schulgliederung, result);
+				break;
+			}
+		}
+		this.commit();
+		return true;
+	}
+
+	public async deleteSchulgliederungen(ids: List<number>): Promise<void> {
+		const responses = await api.server.deleteSchuleSchulgliederungen(ids, api.schema);
+		const geloescht = new Set<number>();
+		for (const response of responses) {
+			if (response.success && (response.id !== null)) {
+				geloescht.add(response.id);
+			}
+		}
+		const schulgliederungen = this.stammdaten.schulgliederungen;
+		for (let i = schulgliederungen.size() - 1; i >= 0; i--) {
+			if (geloescht.has(schulgliederungen.get(i).id)) {
+				schulgliederungen.removeElementAt(i);
+			}
+		}
 		this.commit();
 	}
 

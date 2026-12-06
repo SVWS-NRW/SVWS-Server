@@ -14,12 +14,14 @@ import de.svws_nrw.asd.data.schule.NationalitaetenKatalogEintrag;
 import de.svws_nrw.asd.data.schule.OrganisationsformKatalogEintrag;
 import de.svws_nrw.asd.data.schule.SchulabschlussAllgemeinbildendKatalogEintrag;
 import de.svws_nrw.asd.data.schule.SchulabschlussBerufsbildendKatalogEintrag;
+import de.svws_nrw.asd.data.schule.SchuleSchulgliederung;
 import de.svws_nrw.asd.data.schule.SchuleStammdaten;
 import de.svws_nrw.asd.data.schule.SchulformKatalogEintrag;
 import de.svws_nrw.asd.data.schule.SchulgliederungKatalogEintrag;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.data.schule.Schulleitung;
 import de.svws_nrw.asd.data.schule.VerkehrsspracheKatalogEintrag;
+import de.svws_nrw.controller.schule.SchuleControllerFactory;
 import de.svws_nrw.controller.schule.katalog.KatalogControllerFactory;
 import de.svws_nrw.controller.schule.logoverwaltung.LogoverwaltungControllerFactory;
 import de.svws_nrw.controller.schule.schuldatei.SchuldateiControllerFactory;
@@ -104,6 +106,8 @@ import de.svws_nrw.service.schule.katalog.religion.ReligionCreateRequest;
 import de.svws_nrw.service.schule.katalog.religion.ReligionPatchRequest;
 import de.svws_nrw.service.schule.logoverwaltung.LogoCreateRequest;
 import de.svws_nrw.service.schule.logoverwaltung.LogoPatchRequest;
+import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungCreateRequest;
+import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungPatchRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungCreateRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungPatchRequest;
 import de.svws_nrw.service.schule.teilstandort.TeilstandortCreateRequest;
@@ -3480,6 +3484,99 @@ public class APISchule {
 		return TeilstandortControllerFactory
 				.withDeleteAccess(request)
 				.getController()
+				.delete(ids);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Hinzufügen einer Schulgliederung zu den an der Schule vorhandenen Schulgliederungen.
+	 *
+	 * @param schema       das Datenbankschema
+	 * @param create       der Request mit den Daten der Schulgliederung
+	 * @param request      die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit der hinzugefügten Schulgliederung
+	 */
+	@POST
+	@Path("/schulgliederungen/create")
+	@Operation(summary = "Fügt der Schule eine Schulgliederung hinzu und gibt das erstellte Objekt zurück.",
+			description = "Fügt der Schule eine Schulgliederung hinzu, insofern die notwendigen Berechtigungen vorliegen. "
+					+ "Die Schulgliederung muss im Schuljahr der Schule für deren Schulform gültig und an der Schule noch nicht vorhanden sein.")
+	@ApiResponse(responseCode = "201", description = "Die Schulgliederung wurde erfolgreich hinzugefügt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuleSchulgliederung.class)))
+	@ApiResponse(responseCode = "400", description = "Die Schulgliederung ist nicht zulässig oder bereits vorhanden.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schulgliederungen hinzuzufügen.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addSchuleSchulgliederung(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der hinzuzufügenden Schulgliederung", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = SchuleSchulgliederung.class))) final SchuleSchulgliederungCreateRequest create,
+			@Context final HttpServletRequest request) {
+		return SchuleControllerFactory
+				.withWriteAccess(request)
+				.getSchulgliederungController()
+				.create(create);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen einer an der Schule vorhandenen Schulgliederung.
+	 *
+	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
+	 * @param id        die ID der Schulgliederung
+	 * @param patch     das Patchobjekt
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return das Ergebnis der Patch-Operation
+	 */
+	@PATCH
+	@Path("/schulgliederungen/{id : \\d+}")
+	@Operation(summary = "Patched die Schulgliederung der Schule mit der angegebenen ID.",
+			description = "Patched die Schulgliederung der Schule mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen. "
+					+ "Änderbar sind nur die Doppelqualifikation (nur bei den Schulformen BK und SB), die Sortierung und die Sichtbarkeit.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuleSchulgliederung.class)))
+	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
+	public Response patchSchuleSchulgliederung(@PathParam("schema") final String schema, @PathParam("id") final long id,
+			@RequestBody(description = "Der Patch einer Schulgliederung der Schule", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = SchuleSchulgliederung.class))) final SchuleSchulgliederungPatchRequest patch,
+			@Context final HttpServletRequest request) {
+		return SchuleControllerFactory
+				.withWriteAccess(request)
+				.getSchulgliederungController()
+				.patch(id, patch);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen mehrerer an der Schule vorhandener Schulgliederungen.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param ids       die Liste der IDs der zu entfernenden Schulgliederungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
+	 */
+	@DELETE
+	@Path("/schulgliederungen/delete/multiple")
+	@Operation(summary = "Entfernt mehrere Schulgliederungen der Schule.",
+			description = "Entfernt mehrere Schulgliederungen der Schule, insofern die notwendigen Berechtigungen vorhanden sind. "
+					+ "Schulgliederungen, die in anderen Tabellen verwendet werden, und die letzte Schulgliederung der Schule werden nicht entfernt.")
+	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die letzte Schulgliederung der Schule kann nicht entfernt werden.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schulgliederungen zu entfernen.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response deleteSchuleSchulgliederungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu entfernenden Schulgliederungen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return SchuleControllerFactory
+				.withWriteAccess(request)
+				.getSchulgliederungController()
 				.delete(ids);
 	}
 

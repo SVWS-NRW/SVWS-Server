@@ -130,6 +130,10 @@ public class SchuleStammdaten {
 	@ArraySchema(schema = @Schema(implementation = Schuljahresabschnitt.class))
 	public final @NotNull List<Schuljahresabschnitt> abschnitte = new ArrayList<>();
 
+	/** Die Liste der Schulgliederungen, welche an der Schule vorhanden sind. */
+	@ArraySchema(schema = @Schema(implementation = SchuleSchulgliederung.class))
+	public final @NotNull List<SchuleSchulgliederung> schulgliederungen = new ArrayList<>();
+
 	/**
 	 * Leerer Standardkonstruktor.
 	 */

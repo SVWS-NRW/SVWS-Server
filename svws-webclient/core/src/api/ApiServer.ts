@@ -214,6 +214,7 @@ import { SchuldateiOrganisationseinheit } from '../schulen/v1/data/SchuldateiOrg
 import { SchuldateiTeilstandort } from '../core/data/schule/SchuldateiTeilstandort';
 import { SchulEintrag } from '../core/data/kataloge/SchulEintrag';
 import { SchulenKatalogEintrag } from '../core/data/schule/SchulenKatalogEintrag';
+import { SchuleSchulgliederung } from '../asd/data/schule/SchuleSchulgliederung';
 import { SchuleStammdaten } from '../asd/data/schule/SchuleStammdaten';
 import { SchulformKatalogEintrag } from '../asd/data/schule/SchulformKatalogEintrag';
 import { SchulgliederungKatalogEintrag } from '../asd/data/schule/SchulgliederungKatalogEintrag';
@@ -19773,6 +19774,98 @@ export class ApiServer extends BaseApi {
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
 			ret.add(SchulEintrag.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchSchuleSchulgliederung für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/schulgliederungen/{id : \d+}
+	 *
+	 * Patched die Schulgliederung der Schule mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen. Änderbar sind nur die Doppelqualifikation (nur bei den Schulformen BK und SB), die Sortierung und die Sichtbarkeit.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuleSchulgliederung
+	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
+	 *   Code 500: Unspezifizierter Fehler (z. B. beim Datenbankzugriff)
+	 *
+	 * @param {Partial<SchuleSchulgliederung>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der Patch wurde erfolgreich integriert.
+	 */
+	public async patchSchuleSchulgliederung(data: Partial<SchuleSchulgliederung>, schema: string, id: number): Promise<SchuleSchulgliederung> {
+		const path = "/db/{schema}/schule/schulgliederungen/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const body: string = SchuleSchulgliederung.transpilerToJSONPatch(data);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return SchuleSchulgliederung.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode addSchuleSchulgliederung für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/schulgliederungen/create
+	 *
+	 * Fügt der Schule eine Schulgliederung hinzu, insofern die notwendigen Berechtigungen vorliegen. Die Schulgliederung muss im Schuljahr der Schule für deren Schulform gültig und an der Schule noch nicht vorhanden sein.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die Schulgliederung wurde erfolgreich hinzugefügt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuleSchulgliederung
+	 *   Code 400: Die Schulgliederung ist nicht zulässig oder bereits vorhanden.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schulgliederungen hinzuzufügen.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {Partial<SchuleSchulgliederung>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Schulgliederung wurde erfolgreich hinzugefügt.
+	 */
+	public async addSchuleSchulgliederung(data: Partial<SchuleSchulgliederung>, schema: string): Promise<SchuleSchulgliederung> {
+		const path = "/db/{schema}/schule/schulgliederungen/create"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = SchuleSchulgliederung.transpilerToJSONPatch(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return SchuleSchulgliederung.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteSchuleSchulgliederungen für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/schulgliederungen/delete/multiple
+	 *
+	 * Entfernt mehrere Schulgliederungen der Schule, insofern die notwendigen Berechtigungen vorhanden sind. Schulgliederungen, die in anderen Tabellen verwendet werden, und die letzte Schulgliederung der Schule werden nicht entfernt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Die letzte Schulgliederung der Schule kann nicht entfernt werden.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schulgliederungen zu entfernen.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Lösch-Operationen wurden ausgeführt.
+	 */
+	public async deleteSchuleSchulgliederungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
+		const path = "/db/{schema}/schule/schulgliederungen/delete/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<LongIdOperationResponse>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}

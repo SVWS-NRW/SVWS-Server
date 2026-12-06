@@ -1,5 +1,6 @@
 import type { InjectionKey } from "vue";
 
+import type { SchuleSchulgliederung } from "@core/asd/data/schule/SchuleSchulgliederung";
 import type { SchuleStammdaten } from "@core/asd/data/schule/SchuleStammdaten";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { Schulform } from "@core/asd/types/schule/Schulform";
@@ -58,6 +59,31 @@ export interface SchuleState {
 	 * @returns der aktuelle Schulabschnitt
 	 */
 	get abschnitt(): Schuljahresabschnitt;
+
+	/**
+	 * Fügt der Schule eine Schulgliederung hinzu und ergänzt sie in den Stammdaten.
+	 *
+	 * @param data   die Daten der Schulgliederung
+	 */
+	addSchulgliederung(data: Partial<SchuleSchulgliederung>): Promise<void>;
+
+	/**
+	 * Ändert die Schulgliederung der Schule mit der angegebenen ID und übernimmt die Änderung in die Stammdaten.
+	 *
+	 * @param data   die zu ändernden Daten
+	 * @param id     die ID der Schulgliederung
+	 *
+	 * @returns true, wenn die Änderung erfolgreich war
+	 */
+	patchSchulgliederung(data: Partial<SchuleSchulgliederung>, id: number): Promise<boolean>;
+
+	/**
+	 * Entfernt die Schulgliederungen der Schule mit den angegebenen IDs. Aus den Stammdaten werden nur die
+	 * Schulgliederungen entfernt, deren Löschung erfolgreich war.
+	 *
+	 * @param ids   die IDs der Schulgliederungen
+	 */
+	deleteSchulgliederungen(ids: List<number>): Promise<void>;
 
 }
 
