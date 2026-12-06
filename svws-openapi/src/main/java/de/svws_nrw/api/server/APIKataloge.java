@@ -1277,7 +1277,7 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "404", description = "Keine Fachklassen gefunden")
 	public Response getFachklassen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
 		return KatalogControllerFactory
-				.withReadAccessDev(request)
+				.withReadAccessStable(request)
 				.getFachklasseController()
 				.getAll();
 	}

@@ -24,6 +24,7 @@
 					<svws-ui-spacing />
 
 					<svws-ui-select title="Schulgliederung" v-model="modelProxy.schulgliederung.value" :items="modelProxy.schulgliederungen.value" :item-text="getSelectText" />
+					<svws-ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" title="Fachklasse" v-model="modelProxy.fachklasse.value" :items="modelProxy.fachklassen.value" :item-text="getSelectTextFachklasse" removable />
 					<svws-ui-text-input placeholder="Prüfungsordnung" v-model="modelProxy.proxy.pruefungsordnung" disabled />
 					<svws-ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" title="Klassenart" v-model="modelProxy.klassenart.value" :items="modelProxy.klassenarten.value" :item-text="getSelectText" />
 					<svws-ui-select v-if="schuleState.schulform.istAllgemeinbildend()" title="Organisationsform" v-model="modelProxy.organisationsformAllgemeinbildend.value" :items="modelProxy.organisationsformenAllgemeinbildend.value" :item-text="getSelectText" />
@@ -51,9 +52,11 @@
 	import { Klassenart } from "@core/asd/types/klassen/Klassenart";
 	import { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
 	import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
+	import { Schulform } from "@core/asd/types/schule/Schulform";
 	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 	import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+	import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 	import { useSchuleState } from "@ui/states/SchuleState";
 
 	import type { KlassenNeuProps } from "~/components/klassen/KlassenNeuProps";
@@ -83,6 +86,10 @@
 
 	function getSelectText(value: Klassenart | Schulgliederung | AllgemeinbildendOrganisationsformen | BerufskollegOrganisationsformen | WeiterbildungskollegOrganisationsformen) {
 		return value.daten(schuleState.schuljahr)?.kuerzel + ' - ' + value.daten(schuleState.schuljahr)?.text;
+	}
+
+	function getSelectTextFachklasse(fk: FachklasseEintrag): string {
+		return (fk.kuerzel ?? '') + ' - ' + (fk.bezeichnung ?? '');
 	}
 
 	function getSelectTextJahrgang(jg: JahrgangsDaten): string {

@@ -68,6 +68,7 @@ import de.svws_nrw.repo.klassen.KlassenRepository;
 import de.svws_nrw.repo.klassen.KlassenleitungenRepository;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
+import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
 import de.svws_nrw.repo.schule.teilstandort.TeilstandortRepository;
 import de.svws_nrw.service.schule.EigeneSchuleService;
@@ -114,6 +115,9 @@ class KlassenServiceTest {
 	private TeilstandortRepository teilstandortRepository;
 
 	@Mock
+	private FachklasseRepository fachklasseRepository;
+
+	@Mock
 	private KlassenleitungService klassenleitungService;
 
 	private final Map<Long, Schuljahresabschnitt> abschnitte = new HashMap<>();
@@ -151,7 +155,7 @@ class KlassenServiceTest {
 		kontextLoader = spy(new KlassenMappingContextLoader(klassenRepository, klassenleitungenRepository, schuelerLoader,
 				eigeneSchuleService, schuljahresabschnittService));
 		service = new KlassenService(
-				new KlassenRepositories(klassenRepository, jahrgangRepository, teilstandortRepository, lernabschnittRepository),
+				new KlassenRepositories(klassenRepository, jahrgangRepository, teilstandortRepository, lernabschnittRepository, fachklasseRepository),
 				schuljahresabschnittService,
 				eigeneSchuleService,
 				kontextLoader,
@@ -746,6 +750,23 @@ class KlassenServiceTest {
 		}
 
 		@Test
+		@DisplayName("Fachklasse: beim Anlegen wird die ID aus dem Fachklassen-Katalog der Schule übernommen, eine unbekannte ID mit 400 abgelehnt")
+		void createMitFachklasse() {
+			stubCreate();
+			stubJahrgang("05");
+			when(fachklasseRepository.existsById(5L)).thenReturn(true);
+			when(fachklasseRepository.existsById(6L)).thenReturn(false);
+			final var request = createRequest();
+			request.idFachklasse = 5L;
+
+			assertThat(createAndCapture(request).Fachklasse_ID).isEqualTo(5L);
+
+			final var requestUnbekannt = createRequest();
+			requestUnbekannt.idFachklasse = 6L;
+			assertApiError(() -> service.create(requestUnbekannt), Response.Status.BAD_REQUEST, "Es konnte keine Fachklasse für die ID 6 gefunden werden.");
+		}
+
+		@Test
 		@DisplayName("Ein Jahrgang null legt eine jahrgangsübergreifende Klasse an (JU)")
 		void jahrgangNull() {
 			stubCreate();
@@ -1059,6 +1080,30 @@ class KlassenServiceTest {
 			when(teilstandortRepository.existsById("Z")).thenReturn(false);
 
 			assertApiError(() -> service.patch(ID_KLASSE, requestTeilstandort), Response.Status.NOT_FOUND);
+		}
+
+		@Test
+		@DisplayName("Fachklasse: die ID eines Eintrags im Fachklassen-Katalog der Schule (EigeneSchule_Fachklassen) wird übernommen")
+		void fachklasseAusKatalogDerSchule() {
+			when(fachklasseRepository.existsById(5L)).thenReturn(true);
+			final var request = new KlassenPatchRequest();
+			request.idFachklasse = JsonNullable.of(5L);
+
+			service.patch(ID_KLASSE, request);
+
+			assertThat(klasse.Fachklasse_ID).isEqualTo(5L);
+		}
+
+		@Test
+		@DisplayName("Fachklasse: eine ID, die nicht im Fachklassen-Katalog der Schule existiert, wird mit 400 abgelehnt und nichts gespeichert")
+		void fachklasseNichtImKatalogDerSchule() {
+			when(fachklasseRepository.existsById(5L)).thenReturn(false);
+			final var request = new KlassenPatchRequest();
+			request.idFachklasse = JsonNullable.of(5L);
+
+			assertApiError(() -> service.patch(ID_KLASSE, request), Response.Status.BAD_REQUEST,
+					"Es konnte keine Fachklasse für die ID 5 gefunden werden.");
+			verify(klassenRepository, never()).update(any(DTOKlassen.class));
 		}
 
 		@Test

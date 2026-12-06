@@ -19,7 +19,6 @@ import de.svws_nrw.asd.types.schule.WeiterbildungskollegOrganisationsformen;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.utils.ApiOperationException;
-import de.svws_nrw.json.JsonDaten;
 import de.svws_nrw.service.klassen.KlassenCreateRequest;
 import de.svws_nrw.service.klassen.KlassenPatchRequest;
 import jakarta.ws.rs.core.Response;
@@ -124,9 +123,6 @@ public interface KlassenMapper {
 
 	/** Die Meldung, wenn die Klassenart im Schuljahr der Klasse nicht gültig ist. */
 	String KLASSENART_UNGUELTIG_IM_SCHULJAHR = "Die Klassenart mit der ID %d ist für das Schuljahr %d ungültig.";
-
-	/** Die Meldung, wenn die ID keiner Fachklasse im Katalog entspricht. */
-	String FACHKLASSE_UNBEKANNT = "Es konnte keine Fachklasse für die ID %d gefunden werden.";
 
 	/** Instanz des Mappers */
 	KlassenMapper INSTANCE = Mappers.getMapper(KlassenMapper.class);
@@ -629,21 +625,13 @@ public interface KlassenMapper {
 	}
 
 	/**
-	 * Setzt die Fachklasse der Klasse. Die Fachklasse muss im Fachklassen-Katalog existieren.
+	 * Setzt die Fachklasse der Klasse. Ob die Fachklasse im Fachklassen-Katalog der Schule existiert, prüft der KlassenService.
 	 *
 	 * @param dto            die Klasse
 	 * @param idFachklasse   die ID der Fachklasse oder null
 	 */
 	default void applyFachklasse(final DTOKlassen dto, final Long idFachklasse) {
-		if (idFachklasse == null) {
-			dto.Fachklasse_ID = null;
-			return;
-		}
-		final var fachklasse = JsonDaten.fachklassenManager.getDatenByID(idFachklasse);
-		if (fachklasse == null) {
-			throw new ApiOperationException(Response.Status.BAD_REQUEST, FACHKLASSE_UNBEKANNT.formatted(idFachklasse));
-		}
-		dto.Fachklasse_ID = fachklasse.id;
+		dto.Fachklasse_ID = idFachklasse;
 	}
 
 	private static void validateAllgemeinbildendeSchulform(final Schulform schulform) {

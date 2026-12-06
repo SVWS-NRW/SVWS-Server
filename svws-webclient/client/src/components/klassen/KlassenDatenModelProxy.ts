@@ -10,6 +10,7 @@ import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/Berufsko
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -54,6 +55,28 @@ export class KlassenDatenModelProxy extends ModelProxy<KlassenDaten> {
 		set: (value) => this.proxy.idSchulgliederung = value?.daten(schuleStateImpl.schuljahr)?.id ?? -1,
 	});
 	schulgliederungen = computed(() => Schulgliederung.getBySchuljahrAndSchulform(schuleStateImpl.schuljahr, schuleStateImpl.schulform));
+
+	fachklasse = computed<FachklasseEintrag | null>({
+		get: () => (this.proxy.idFachklasse === null) ? null : this.klassenState.fachklassen.get(this.proxy.idFachklasse),
+		set: (value) => this.proxy.idFachklasse = value?.id ?? null,
+	});
+
+	/**
+	 * Die Fachklassen zur Auswahl: die sichtbaren Fachklassen des Katalogs, deren Schulgliederung der Schulgliederung der Klasse
+	 * entspricht. Verglichen wird über das Kürzel, da die Historieneinträge abweichen können. Eine bereits gesetzte Fachklasse
+	 * bleibt auswählbar, auch wenn sie nicht passt.
+	 */
+	fachklassen = computed<List<FachklasseEintrag>>(() => {
+		const kuerzel = Schulgliederung.data().getEintragByID(this.proxy.idSchulgliederung)?.kuerzel ?? null;
+		const result = new ArrayList<FachklasseEintrag>();
+		for (const fk of this.klassenState.fachklassen.list()) {
+			const kuerzelFachklasse = Schulgliederung.data().getEintragByID(fk.idSchulgliederung)?.kuerzel ?? null;
+			if ((fk.id === this.proxy.idFachklasse) || (fk.istSichtbar && (kuerzel !== null) && (kuerzelFachklasse === kuerzel))) {
+				result.add(fk);
+			}
+		}
+		return result;
+	});
 
 	klassenart = computed<Klassenart | null>({
 		get: () => ((this.proxy.idKlassenart === null) || (this.proxy.idKlassenart === -1)) ? null : Klassenart.data().getWertByIDOrNull(this.proxy.idKlassenart),

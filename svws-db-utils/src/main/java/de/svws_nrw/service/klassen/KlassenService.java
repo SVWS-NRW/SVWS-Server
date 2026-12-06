@@ -21,6 +21,7 @@ import de.svws_nrw.mapper.klassen.KlassenMappingContext;
 import de.svws_nrw.repo.RepositoryException;
 import de.svws_nrw.repo.klassen.KlassenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
+import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
 import de.svws_nrw.repo.schule.teilstandort.TeilstandortRepository;
 import de.svws_nrw.service.schule.EigeneSchuleService;
@@ -49,6 +50,7 @@ public final class KlassenService {
 	private static final String JAHRGANG_NICHT_GEFUNDEN = "Der Jahrgang mit der ID %d konnte nicht gefunden werden.";
 	private static final String KEIN_TEILSTANDORT = "Es ist kein Teilstandort definiert, es muss mindestens ein Teilstandort hinterlegt sein.";
 	private static final String TEILSTANDORT_NICHT_GEFUNDEN = "Der Teilstandort %s wurde nicht gefunden.";
+	private static final String FACHKLASSE_NICHT_GEFUNDEN = "Es konnte keine Fachklasse für die ID %d gefunden werden.";
 	private static final String VORGAENGERKLASSE_NICHT_GEFUNDEN = "Die Vorgängerklasse mit der ID %d wurde nicht gefunden.";
 	private static final String FOLGEKLASSE_NICHT_GEFUNDEN = "Die Folgeklasse mit der ID %d wurde nicht gefunden.";
 	private static final String VORGAENGERKLASSE_FALSCHER_ABSCHNITT =
@@ -60,6 +62,7 @@ public final class KlassenService {
 	private final JahrgangRepository jahrgangRepository;
 	private final TeilstandortRepository teilstandortRepository;
 	private final SchuelerLernabschnittRepository lernabschnittRepository;
+	private final FachklasseRepository fachklasseRepository;
 	private final SchuljahresabschnittService schuljahresabschnittService;
 	private final KlassenMappingContextLoader kontextLoader;
 	private final KlassenMapper klassenMapper;
@@ -90,6 +93,7 @@ public final class KlassenService {
 		this.jahrgangRepository = repositories.jahrgangRepository();
 		this.teilstandortRepository = repositories.teilstandortRepository();
 		this.lernabschnittRepository = repositories.lernabschnittRepository();
+		this.fachklasseRepository = repositories.fachklasseRepository();
 		this.schuljahresabschnittService = schuljahresabschnittService;
 		this.eigeneSchuleService = eigeneSchuleService;
 		this.kontextLoader = kontextLoader;
@@ -286,6 +290,7 @@ public final class KlassenService {
 		if (request.teilstandort != null) {
 			validateTeilstandort(request.teilstandort);
 		}
+		validateFachklasse(request.idFachklasse);
 	}
 
 	/**
@@ -316,6 +321,7 @@ public final class KlassenService {
 	private void validatePatchRequest(final DTOKlassen dto, final KlassenPatchRequest request) {
 		request.kuerzel.ifPresent(kuerzel -> validateKuerzelPatch(dto, kuerzel));
 		request.teilstandort.ifPresent(this::validateTeilstandort);
+		request.idFachklasse.ifPresent(this::validateFachklasse);
 	}
 
 	private void validateKuerzelPatch(final DTOKlassen dto, final String kuerzel) {
@@ -341,6 +347,17 @@ public final class KlassenService {
 	private void validateTeilstandort(final String adrMerkmal) {
 		if (!teilstandortRepository.existsById(adrMerkmal)) {
 			throw new ApiOperationException(Response.Status.NOT_FOUND, TEILSTANDORT_NICHT_GEFUNDEN.formatted(adrMerkmal));
+		}
+	}
+
+	/**
+	 * Prüft, ob die Fachklasse im Fachklassen-Katalog der Schule (EigeneSchule_Fachklassen) existiert.
+	 *
+	 * @param idFachklasse   die ID der Fachklasse oder null, wenn keine Fachklasse gesetzt wird
+	 */
+	private void validateFachklasse(final Long idFachklasse) {
+		if ((idFachklasse != null) && !fachklasseRepository.existsById(idFachklasse)) {
+			throw new ApiOperationException(Response.Status.BAD_REQUEST, FACHKLASSE_NICHT_GEFUNDEN.formatted(idFachklasse));
 		}
 	}
 

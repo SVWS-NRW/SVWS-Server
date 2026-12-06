@@ -8,6 +8,7 @@ import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabsc
 import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenStatistikGesamt";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import type { JavaSet } from "@core/java/util/JavaSet";
 import type { List } from "@core/java/util/List";
@@ -39,6 +40,13 @@ export interface KlassenAuswahlState extends GenericAuswahlState<KlassenListeEin
 	 * @returns die Liste der Jahrgänge
 	 */
 	get jahrgaenge(): AuswahlKatalog<JahrgangsDaten>;
+
+	/**
+	 * Gibt den Fachklassen-Katalog der Schule zurück. Er wird nur bei den Schulformen BK und SB geladen.
+	 *
+	 * @returns der Katalog der Fachklassen
+	 */
+	get fachklassen(): AuswahlKatalog<FachklasseEintrag>;
 
 	/**
 	 * Gibt die Klassen des Vorabschnittes zugeordnet zu deren ID zurück.

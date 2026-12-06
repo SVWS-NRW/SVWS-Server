@@ -105,7 +105,7 @@ public final class KlassenServiceFactory {
 				schuljahresabschnittService);
 		final var jahrgangRepository = katalogRepositoryFactory.getJahrgangRepository();
 		final var repositories = new KlassenRepositories(klassenRepository, jahrgangRepository, eigeneSchuleRepositoryFactory.getTeilstandortRepository(),
-				lernabschnittRepository);
+				lernabschnittRepository, katalogRepositoryFactory.getFachklasseRepository());
 		final var defaultSorter = new KlassenDefaultSorter(klassenRepository, jahrgangRepository);
 
 		return new KlassenService(

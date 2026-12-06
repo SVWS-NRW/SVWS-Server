@@ -28,7 +28,6 @@ import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.utils.ApiOperationException;
-import de.svws_nrw.json.JsonDaten;
 import de.svws_nrw.service.klassen.KlassenCreateRequest;
 import de.svws_nrw.service.klassen.KlassenPatchRequest;
 import jakarta.ws.rs.core.Response;
@@ -853,14 +852,13 @@ class KlassenMapperTest {
 	class ApplyFachklasse {
 
 		@Test
-		@DisplayName("setzt die ID einer Fachklasse aus dem Katalog")
+		@DisplayName("setzt die ID der Fachklasse")
 		void setsFachklasse() {
 			final DTOKlassen dto = createKlasse();
-			final long id = JsonDaten.fachklassenManager.getKatalog().indizes.getFirst().fachklassen.getFirst().historie.getFirst().id;
 
-			mapper.applyFachklasse(dto, id);
+			mapper.applyFachklasse(dto, 5L);
 
-			assertThat(dto.Fachklasse_ID).isEqualTo(id);
+			assertThat(dto.Fachklasse_ID).isEqualTo(5L);
 		}
 
 		@Test
@@ -872,15 +870,6 @@ class KlassenMapperTest {
 			mapper.applyFachklasse(dto, null);
 
 			assertThat(dto.Fachklasse_ID).isNull();
-		}
-
-		@Test
-		@DisplayName("wirft 400 bei einer Fachklasse, die nicht im Katalog existiert")
-		void throwsForUnknownFachklasse() {
-			final DTOKlassen dto = createKlasse();
-
-			assertApiError(() -> mapper.applyFachklasse(dto, UNBEKANNTE_ID), Response.Status.BAD_REQUEST,
-					"Es konnte keine Fachklasse für die ID 999999999 gefunden werden.");
 		}
 
 	}

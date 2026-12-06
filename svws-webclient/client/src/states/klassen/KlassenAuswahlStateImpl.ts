@@ -6,10 +6,12 @@ import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenStatistikGesamt";
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
+import { Schulform } from "@core/asd/types/schule/Schulform";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
+import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { LehrerUtils } from "@core/core/utils/lehrer/LehrerUtils";
@@ -49,6 +51,10 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 
 	/** Der Katalog der Jahrgänge */
 	private readonly _jahrgaenge = new AuswahlKatalog<JahrgangsDaten>(j => j.id, JahrgaengeListeManager.comparator);
+
+	/** Der Fachklassen-Katalog der Schule, sortiert nach der Sortierung und dem Kürzel */
+	private readonly _fachklassen = new AuswahlKatalog<FachklasseEintrag>(f => f.id,
+		{ compare: (a, b) => (a.sortierung !== b.sortierung) ? (a.sortierung - b.sortierung) : (a.kuerzel ?? "").localeCompare(b.kuerzel ?? "", "de-DE") });
 
 	/** Der Katalog der Schüler des Schuljahresabschnittes */
 	private readonly _schueler = new AuswahlKatalog<SchuelerListeEintrag>(s => s.id, SchuelerUtils.comparator);
@@ -103,6 +109,10 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 
 	public get jahrgaenge(): AuswahlKatalog<JahrgangsDaten> {
 		return this._jahrgaenge;
+	}
+
+	public get fachklassen(): AuswahlKatalog<FachklasseEintrag> {
+		return this._fachklassen;
 	}
 
 	public get klassenByIdVorabschnitt(): AuswahlKatalog<KlassenDatenMinimal> {
@@ -164,6 +174,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		this._stammdaten.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
+		this._fachklassen.reset();
 		this._schueler.reset();
 		this._klassenByIdVorabschnitt.reset();
 		this._klassenByIdFolgeAbschnitt.reset();
@@ -195,18 +206,21 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		}
 		// Lade die Kataloge und erstelle die Auswahlliste
 
-		const [klassen, klassenVorabschnitt, klassenFolgeabschnitt, schueler, lehrer, jahrgaenge] = await Promise.all([
+		const mitFachklassen = (schuleStateImpl.schulform === Schulform.BK) || (schuleStateImpl.schulform === Schulform.SB);
+		const [klassen, klassenVorabschnitt, klassenFolgeabschnitt, schueler, lehrer, jahrgaenge, fachklassen] = await Promise.all([
 			api.server.getListKlassenListeEintragBySchuljahresabschnitt(api.schema, idSchuljahresabschnitt),
 			this.getKlassenVorabschnitt(schuljahresabschnitt),
 			this.getKlassenFolgeabschnitt(schuljahresabschnitt),
 			api.server.getSchuelerFuerAbschnitt(api.schema, idSchuljahresabschnitt),
 			api.server.getLehrerFuerAbschnitt(api.schema, idSchuljahresabschnitt),
 			api.server.getJahrgaenge(api.schema),
+			mitFachklassen ? api.server.getFachklassen(api.schema) : new ArrayList<FachklasseEintrag>(),
 		])
 		;
 		const liste = new ListeMitAuswahl(klassen, e => e.id, comparatorKlassenListeEintrag, null);
 		this._lehrer.set(lehrer);
 		this._jahrgaenge.set(jahrgaenge);
+		this._fachklassen.set(fachklassen);
 		this._schueler.set(schueler);
 		this._klassenByIdVorabschnitt.set(klassenVorabschnitt);
 		this._klassenByIdFolgeAbschnitt.set(klassenFolgeabschnitt);

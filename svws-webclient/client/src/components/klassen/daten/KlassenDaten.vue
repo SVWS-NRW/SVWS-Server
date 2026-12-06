@@ -44,6 +44,8 @@
 
 					<svws-ui-select title="Schulgliederung" v-model="modelProxy.schulgliederung.value" :disabled="!hatKompetenzUpdate"
 						:items="modelProxy.schulgliederungen.value" :item-text="getSelectText" />
+					<svws-ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" title="Fachklasse" v-model="modelProxy.fachklasse.value"
+						:disabled="!hatKompetenzUpdate" :items="modelProxy.fachklassen.value" :item-text="getSelectTextFachklasse" removable />
 					<svws-ui-text-input placeholder="Prüfungsordnung" :model-value="modelProxy.proxy.pruefungsordnung ?? '—'" @change="modelProxy.patch"
 						disabled />
 					<svws-ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" title="Klassenart"
@@ -161,6 +163,7 @@
 	import type { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+	import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -187,7 +190,7 @@
 
 	const dataNotPatched = () => klassenState.stammdaten.datenOrException();
 	const listOfAutopatchProps: Iterable<keyof KlassenDaten> = ["idJahrgang", "parallelitaet", "idVorgaengerklasse",
-		"idFolgeklasse", "idSchulgliederung", "idKlassenart", "idBerufsbildendOrganisationsform", "idAllgemeinbildendOrganisationsform",
+		"idFolgeklasse", "idSchulgliederung", "idFachklasse", "idKlassenart", "idBerufsbildendOrganisationsform", "idAllgemeinbildendOrganisationsform",
 		"idWeiterbildungOrganisationsform", "noteneingabeGesperrt", "verwendungAnkreuzkompetenzen", "beginnSommersemester",
 		"istReformpaedagogik", "istJva"];
 	const modelProxy = new KlassenDatenModelProxy(
@@ -208,6 +211,10 @@
 
 	function getSelectText(value: Klassenart | Schulgliederung | AllgemeinbildendOrganisationsformen | BerufskollegOrganisationsformen | WeiterbildungskollegOrganisationsformen) {
 		return value.daten(schuleState.schuljahr)?.kuerzel + ' - ' + value.daten(schuleState.schuljahr)?.text;
+	}
+
+	function getSelectTextFachklasse(fk: FachklasseEintrag): string {
+		return (fk.kuerzel ?? '') + ' - ' + (fk.bezeichnung ?? '');
 	}
 
 	function getSelectTextJahrgang(jg: JahrgangsDaten): string {
