@@ -86,7 +86,9 @@ class TestGostZulassungSimulationUtils {
 	}
 
 	private static Testfall lade2030() throws IOException, CompressionException {
-		final Path datei = ResourceUtils.getFilesInPackage(packageTestsAbi2030, ".lp").stream().filter(p -> p.getFileName().toString().contains("_Belegung")).findFirst().orElseThrow();
+		// Die Laufbahn wird fest gewählt, da die Reihenfolge der Dateien im Verzeichnis vom Dateisystem abhängt
+		final Path datei = ResourceUtils.getFilesInPackage(packageTestsAbi2030, ".lp").stream()
+				.filter(p -> p.getFileName().toString().startsWith("Testschule_01_Jg_10_9200_Belegung")).findFirst().orElseThrow();
 		final GostLaufbahnplanungDataHandler handler = GostLaufbahnplanungDataHandler.importV2(
 				mapper.readValue(GZip.decode(Files.readAllBytes(datei)), GostLaufbahnplanungExportV2.class));
 		return new Testfall(handler.getAbiturdaten(), handler.getGostJahrgangsdaten(), handler.getFaecherManager());

@@ -44,19 +44,6 @@ import de.svws_nrw.db.utils.ApiOperationException;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.Response.Status;
 
-/*
- * Die Implementierung enthält Teile von experimentellem Code. Für diesen gilt folgendes:
- *
- * Bei dieser Implementierung handelt es sich um eine Umsetzung in Bezug auf möglichen zukünftigen
- * Änderungen in der APO-GOSt. Diese basiert auf der aktuellen Implementierung und integriert Aspekte
- * aus dem Eckpunktepapier und auf in den Schulleiterdienstbesprechungen erläuterten Vorhaben.
- * Sie dient der Evaluierung von möglichen Umsetzungsvarianten und als Vorbereitung einer späteren
- * Implementierung der Belegprüfung. Insbesondere sollen erste Versuche mit Laufbahnen mit einem
- * 5. Abiturfach und Projektkursen erprobt werden. Detailaspekte können erst nach Erscheinen der APO-GOSt
- * umgesetzt werden.
- * Es handelt sich also um experimentellen Code, der keine Rückschlüsse auf Details einer zukünftigen APO-GOSt
- * erlaubt.
- */
 /**
  * Dies Klassen stellt Hilfmethoden für den Datenbankzugriff
  * zur Verfügung, welche in den Data-Klassen an mehreren Stellen

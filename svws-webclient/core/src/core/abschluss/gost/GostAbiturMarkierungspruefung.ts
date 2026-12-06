@@ -475,7 +475,7 @@ export class GostAbiturMarkierungspruefung extends JavaObject {
 			}
 			return true;
 		}
-		if (anzahl > 6) {
+		if (anzahl > 5) {
 			this.ergebnis.log.add("Es dürfen maximal fünf Kurse in MU, VO und IN markiert werden.");
 			return false;
 		}

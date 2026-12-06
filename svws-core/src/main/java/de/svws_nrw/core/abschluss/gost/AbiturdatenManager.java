@@ -75,17 +75,9 @@ import jakarta.validation.constraints.NotNull;
  * Diese Klasse stellt Methoden zur Verfügung um die angegebenen Abiturdaten zu
  * bearbeiten und Auswertungen durchzuführen.
  *
- * Die Implementierung enthält Teile von experimentellem Code. Für diesen gilt folgendes:
- *
- * Bei dieser Implementierung handelt es sich um eine Umsetzung in Bezug auf möglichen zukünftigen
- * Änderungen in der APO-GOSt. Diese basiert auf der aktuellen Implementierung und integriert Aspekte
- * aus dem Eckpunktepapier und auf in den Schulleiterdienstbesprechungen erläuterten Vorhaben.
- * Sie dient der Evaluierung von möglichen Umsetzungsvarianten und als Vorbereitung einer späteren
- * Implementierung der Belegprüfung. Insbesondere sollen erste Versuche mit Laufbahnen mit einem
- * 5. Abiturfach und Projektkursen erprobt werden. Detailaspekte können erst nach Erscheinen der APO-GOSt
- * umgesetzt werden.
- * Es handelt sich also um experimentellen Code, der keine Rückschlüsse auf Details einer zukünftigen APO-GOSt
- * erlaubt.
+ * Für das Abitur ab 2030 nach der APO-GOSt (2027) sind die Teile zur Markierung, zur Zulassung und zur Berechnung
+ * der Abiturergebnisse noch vorläufig. Es handelt sich dort um experimentellen Code, der noch nicht alle Regelungen der
+ * APO-GOSt und der zugehörigen Verwaltungsvorschriften abschließend umsetzt.
  */
 public class AbiturdatenManager {
 
@@ -202,9 +194,8 @@ public class AbiturdatenManager {
 	}
 
 	/**
-	 * Einbinden von experimentellem Code:
-	 * Initialisiert die Belegprüfung der Art pruefungs_art für einen Schüler durch, dessen Abiturdaten mit dem angegebenen
-	 * Manager verwaltet werden.
+	 * Initialisiert für das Abitur ab 2030 nach der APO-GOSt (2027) die Belegprüfung der Art pruefungs_art für einen Schüler
+	 * durch, dessen Abiturdaten mit dem angegebenen Manager verwaltet werden.
 	 *
 	 * @param pruefungsArt    die Art der Prüfung, die durchgeführt wird
 	 *
@@ -2435,10 +2426,8 @@ public class AbiturdatenManager {
 
 
 	/**
-	 * Experimenteller Code:
-	 *
-	 * Prüft, ob das Fach mit der übergebenen ID als Abiturfach möglich ist und mit welcher Kursart
-	 * dieses Fach aufgrund der Belegungen im Abitur gewählt werden kann.
+	 * Prüft für das Abitur ab 2030 nach der APO-GOSt (2027), ob das Fach mit der übergebenen ID als Abiturfach möglich ist
+	 * und mit welcher Kursart dieses Fach aufgrund der Belegungen im Abitur gewählt werden kann.
 	 *
 	 * @param id   die ID des Fachs
 	 *

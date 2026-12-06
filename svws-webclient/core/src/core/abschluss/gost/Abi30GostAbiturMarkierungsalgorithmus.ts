@@ -1379,7 +1379,7 @@ export class Abi30GostAbiturMarkierungsalgorithmus extends JavaObject {
 					hj[1] = GostHalbjahr.Q12;
 				}
 				if ((newState.markiereHalbjahresbelegung(belegung, hj[0])) && (newState.markiereHalbjahresbelegung(belegung, hj[1]))) {
-					if (GostFachbereich.KUNST_MUSIK_LITERATUR.hat(fach)) {
+					if (Fach.getBySchluesselOrDefault(fach.kuerzel) as unknown === Fach.LI as unknown) {
 						newState.restErlaubtKUMUErsatz = 0;
 					}
 					if (newState.markiereGeschichteBzwSozialwissenschaften(GostFachbereich.GESCHICHTE) && newState.markiereGeschichteBzwSozialwissenschaften(GostFachbereich.SOZIALWISSENSCHAFTEN)) {

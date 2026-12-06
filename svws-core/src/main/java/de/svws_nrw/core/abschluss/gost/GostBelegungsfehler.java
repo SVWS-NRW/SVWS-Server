@@ -2,19 +2,6 @@ package de.svws_nrw.core.abschluss.gost;
 
 import jakarta.validation.constraints.NotNull;
 
-/*
- * Die Implementierung enthält Teile von experimentellem Code. Für diesen gilt folgendes:
- *
- * Bei dieser Implementierung handelt es sich um eine Umsetzung in Bezug auf möglichen zukünftigen
- * Änderungen in der APO-GOSt. Diese basiert auf der aktuellen Implementierung und integriert Aspekte
- * aus dem Eckpunktepapier und auf in den Schulleiterdienstbesprechungen erläuterten Vorhaben.
- * Sie dient der Evaluierung von möglichen Umsetzungsvarianten und als Vorbereitung einer späteren
- * Implementierung der Belegprüfung. Insbesondere sollen erste Versuche mit Laufbahnen mit einem
- * 5. Abiturfach und Projektkursen erprobt werden. Detailaspekte können erst nach Erscheinen der APO-GOSt
- * umgesetzt werden.
- * Es handelt sich also um experimentellen Code, der keine Rückschlüsse auf Details einer zukünftigen APO-GOSt
- * erlaubt.
- */
 /**
  * Diese Aufzählung beinhaltet die Fehlercodes, die bei einer Belegprüfung auftreten können.
  * Die Aufzählungsobjekte enthalten zusätzlich die Textnachrichten für die unterschiedlichen
@@ -22,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
  */
 public enum GostBelegungsfehler {
 
-	// ------------------------------------ Experimenteller Code - Neue APO-Gost ab Abi 2030
+	// ------------------------------------ APO-GOSt (2027), ab dem Abitur 2030
 
 	/** BelegungsfehlerArt ABI_10: Unter den fünf Abiturfächern müssen zwei der Fächer Deutsch, Mathematik oder Fremdsprache sein. */
 	GOST30_ABI_10("ABI_10", GostBelegungsfehlerArt.BELEGUNG,

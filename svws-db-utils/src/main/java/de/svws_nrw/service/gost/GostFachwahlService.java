@@ -466,7 +466,7 @@ public class GostFachwahlService {
 						}
 					}
 					case "abiturFach" -> {
-						// experimenteller Code für das 5. Abiturfach
+						// ab dem Abitur 2030 gibt es ein 5. Abiturfach (APO-GOSt (2027))
 						final int maxAbifach = AbiturdatenManager.istAbitur2030(abiturjahr)
 								? 5 : 4;
 						fachbelegung.AbiturFach = JSONMapper.convertToIntegerInRange(value, true, 1, maxAbifach + 1);

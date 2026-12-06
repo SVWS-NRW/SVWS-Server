@@ -225,9 +225,8 @@ export class AbiturdatenManager extends JavaObject {
 	}
 
 	/**
-	 * Einbinden von experimentellem Code:
-	 * Initialisiert die Belegprüfung der Art pruefungs_art für einen Schüler durch, dessen Abiturdaten mit dem angegebenen
-	 * Manager verwaltet werden.
+	 * Initialisiert für das Abitur ab 2030 nach der APO-GOSt (2027) die Belegprüfung der Art pruefungs_art für einen Schüler
+	 * durch, dessen Abiturdaten mit dem angegebenen Manager verwaltet werden.
 	 *
 	 * @param pruefungsArt    die Art der Prüfung, die durchgeführt wird
 	 *
@@ -2281,10 +2280,8 @@ export class AbiturdatenManager extends JavaObject {
 	}
 
 	/**
-	 * Experimenteller Code:
-	 *
-	 * Prüft, ob das Fach mit der übergebenen ID als Abiturfach möglich ist und mit welcher Kursart
-	 * dieses Fach aufgrund der Belegungen im Abitur gewählt werden kann.
+	 * Prüft für das Abitur ab 2030 nach der APO-GOSt (2027), ob das Fach mit der übergebenen ID als Abiturfach möglich ist
+	 * und mit welcher Kursart dieses Fach aufgrund der Belegungen im Abitur gewählt werden kann.
 	 *
 	 * @param id   die ID des Fachs
 	 *
