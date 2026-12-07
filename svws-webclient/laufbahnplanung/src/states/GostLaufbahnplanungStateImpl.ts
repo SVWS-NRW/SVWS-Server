@@ -49,7 +49,7 @@ interface GostLaufbahnplanungReactiveState {
 export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanungReactiveState> implements GostLaufbahnplanungState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			dataHandler: null,
 			dirty: false,
 			config: new Config(async (key, value) => { }, async (key, value) => { }),
@@ -57,7 +57,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			gostBelegpruefungsArt: 'gesamt',
 			gostBelegpruefungErgebnis: new GostBelegpruefungErgebnis(),
 			zwischenspeicher: undefined,
-		});
+		}));
 		this._state.value.config.addElements([new ConfigElement("app.schueler.laufbahnplanung.modus", "user", "normal")]);
 		this._state.value.config.addElements([new ConfigElement("app.schueler.laufbahnplanung.faecher.anzeigen", "user", "alle")]);
 	}
@@ -67,7 +67,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 	}
 
 	public async clear() {
-		this.setPatchedDefaultState({});
+		this.reset();
 	}
 
 	private get dataHandler(): GostLaufbahnplanungDataHandler {

@@ -55,7 +55,7 @@ export abstract class GenericDatenStateImpl<TEintrag extends { id: number }, TDa
 	 *                     an die Auswahl anhängt (Standard: false, der State hängt sich sofort an)
 	 */
 	protected constructor(getIdDaten: (daten: TDaten) => number, auswahl: GenericAuswahlHost<TEintrag>, lazy: boolean = false) {
-		super({ daten: null, vorherige: null });
+		super(() => ({ daten: null, vorherige: null }));
 		this._getIdDaten = getIdDaten;
 		this._auswahl = auswahl;
 		this._lazy = lazy;
@@ -275,7 +275,7 @@ export abstract class GenericDatenStateImpl<TEintrag extends { id: number }, TDa
 	}
 
 	public reset(): void {
-		this.setPatchedDefaultState({});
+		super.reset();
 		this._kinder.forEach(kind => kind.reset());
 	}
 

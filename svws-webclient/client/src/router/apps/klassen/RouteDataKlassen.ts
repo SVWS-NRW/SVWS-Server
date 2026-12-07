@@ -7,15 +7,15 @@ interface RouteStateKlassen extends RouteStateInterface {
 	oldView?: RouteNode<any, any>;
 }
 
-const defaultState: RouteStateKlassen = {
+const createDefaultState = (): RouteStateKlassen => ({
 	view: routeKlassenDaten,
 	oldView: undefined,
-};
+});
 
 export class RouteDataKlassen extends RouteData<RouteStateKlassen> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 }

@@ -22,10 +22,10 @@ export class MerkmaleStateImpl extends StateManager<MerkmaleReactiveState> imple
 	private readonly _merkmale: KatalogState<Merkmal>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			merkmale: new ArrayList(),
 			merkmaleById: new Map(),
-		});
+		}));
 
 		this._merkmale = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

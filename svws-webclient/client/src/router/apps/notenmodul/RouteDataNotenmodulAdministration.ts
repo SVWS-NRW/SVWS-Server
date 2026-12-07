@@ -46,7 +46,7 @@ interface RouteStateNotenmodulAdministration extends RouteStateAuswahlInterface<
 export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAuswahlListeManager, RouteStateNotenmodulAdministration> {
 
 	public constructor() {
-		super({
+		super(() => ({
 			idSchuljahresabschnitt: -1,
 			manager: new WenomAuswahlListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 			view: routeNotenmodulKonfiguration,
@@ -57,7 +57,7 @@ export class RouteDataNotenmodulAdministration extends RouteDataAuswahl<WenomAus
 			mapNotenmodulConfigGlobal: new HashMap<string, string>(),
 			managerSperrungen: new NotenmodulConfigManagerSperrungen(new ArrayList(), new HashMap(), new HashMap(), new HashMap(), new HashMap(), async () => {}, 'Keine', async () => {}),
 			managerSichtbareSpalten: new NotenmodulConfigManagerSichtbareSpalten(new ArrayList(), new HashMap(), async () => {}),
-		}, { gruppenprozesse: routeNotenmodulVerbindungGruppenprozesse, hinzufuegen: routeNotenmodulVerbindungNeu });
+		}), { gruppenprozesse: routeNotenmodulVerbindungGruppenprozesse, hinzufuegen: routeNotenmodulVerbindungNeu });
 	}
 
 	get gruppierungAuswahl(): NotenmodulConfigManagerSperrungenGruppierung {

@@ -45,7 +45,7 @@ const StatistikApp = () => import("~/components/statistik/StatistikApp.vue");
 export class RouteDataStatistik extends RouteData<RouteStateInterface> {
 
 	public constructor() {
-		super({ view: routeStatistikUebersicht });
+		super(() => ({ view: routeStatistikUebersicht }));
 	}
 
 }

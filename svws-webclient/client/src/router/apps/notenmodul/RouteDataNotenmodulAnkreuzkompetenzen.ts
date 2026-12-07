@@ -24,13 +24,12 @@ interface RouteStateNotenmodulAnkreuzkompetenzen extends RouteStateAuswahlInterf
 export class RouteDataNotenmodulAnkreuzkompetenzen extends RouteDataAuswahl<EnmLerngruppenAuswahlListeManager, RouteStateNotenmodulAnkreuzkompetenzen> {
 
 	public constructor() {
-		super(<RouteStateNotenmodulAnkreuzkompetenzen>{
+		super((): RouteStateNotenmodulAnkreuzkompetenzen => ({
 			idSchuljahresabschnitt: -1,
 			manager: undefined,
 			view: routeNotenmodulLeistungenData,
 			activeViewType: ViewType.DEFAULT,
-			auswahl: [],
-		}, { });
+		}), { });
 	}
 
 	public async entferneDaten() {

@@ -64,7 +64,7 @@ interface RouteStateGostKursplanung extends RouteStateInterface {
 	kursauswahl: JavaSet<number>;
 }
 
-const defaultState: RouteStateGostKursplanung = {
+const createDefaultState = (): RouteStateGostKursplanung => ({
 	abiturjahr: undefined,
 	jahrgangsdaten: undefined,
 	faecherManager: new GostFaecherManager(-1),
@@ -82,12 +82,12 @@ const defaultState: RouteStateGostKursplanung = {
 	schuelerFilter: undefined,
 	auswahlSchueler: undefined,
 	kursauswahl: new HashSet<number>(),
-};
+});
 
 export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanung> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public get hatAbiturjahr(): boolean {
@@ -111,7 +111,7 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			return false;
 		}
 		if (abiturjahr === undefined) {
-			this.setDefaultState();
+			this.reset();
 			return true;
 		}
 		const { jahrgangsdaten, faecherManager, mapLehrer, mapFachwahlStatistik, mapWiederholungen } = await useApiStatusState().call(async () => {

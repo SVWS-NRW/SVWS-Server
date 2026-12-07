@@ -2,12 +2,12 @@ import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 
 interface RouteStateBenutzerprofil extends RouteStateInterface { }
 
-const defaultState = <RouteStateBenutzerprofil> { };
+const createDefaultState = (): RouteStateBenutzerprofil => ({ });
 
 export class RouteDataBenutzerprofilNutzereinstellungen extends RouteData<RouteStateBenutzerprofil> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 }

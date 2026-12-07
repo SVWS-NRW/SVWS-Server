@@ -23,10 +23,10 @@ export class EntlassgruendeStateImpl extends StateManager<EntlassgruendeReactive
 	private readonly _entlassgruende: KatalogState<KatalogEntlassgrund>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			entlassgruende: new ArrayList(),
 			entlassgruendeById: new Map(),
-		});
+		}));
 
 		this._entlassgruende = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

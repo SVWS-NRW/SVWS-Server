@@ -19,18 +19,18 @@ import { schuleStateImpl } from "~/states/SchuleStateImpl";
 import { routeSchulenDaten } from "./RouteSchulenDaten";
 
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new SchulenListeManager(-1, -1, new ArrayList(), null, new ArrayList(), new ArrayList()),
 	view: routeSchulenDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 export class RouteDataSchulen extends RouteDataAuswahl<SchulenListeManager, RouteStateAuswahlInterface<SchulenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeSchulenGruppenprozesse, hinzufuegen: routeSchulenNeu });
+		super(createDefaultState, { gruppenprozesse: routeSchulenGruppenprozesse, hinzufuegen: routeSchulenNeu });
 	}
 
 

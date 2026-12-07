@@ -40,14 +40,14 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 	private static readonly PENDING_RELOAD = "statistik:Reload";
 
 	public constructor() {
-		super({
+		super(() => ({
 			statistikGesamt: new StatistikGesamt(),
 			mapLehrer: new Map<number, LehrerListeEintrag>(),
 			mapSchueler: new Map<number, SchuelerListeEintrag>(),
 			mapStatistikSchueler: new Map<number, SchuelerStatistikGesamt>(),
 			schuelerLernabschnitteGeladen: false,
 			schuelerLernabschnittVorher: null,
-		});
+		}));
 	}
 
 	public async init(): Promise<void> {

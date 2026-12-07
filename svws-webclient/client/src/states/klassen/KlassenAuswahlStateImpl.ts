@@ -86,11 +86,11 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	);
 
 	public constructor() {
-		super({
+		super(() => ({
 			idSchuljahresabschnitt: -1,
 			liste: undefined,
 			idSelected: null,
-		}, klassenAuswahlStateRoutingAdapter);
+		}), klassenAuswahlStateRoutingAdapter);
 		this._filter.onChanged = () => void this.setFilter();
 	}
 

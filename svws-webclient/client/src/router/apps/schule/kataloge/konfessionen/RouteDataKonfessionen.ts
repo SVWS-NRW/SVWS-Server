@@ -20,17 +20,17 @@ import { routeKonfessionenDaten } from "./RouteKonfessionenDaten";
 
 type RouteStateKonfessionen = RouteStateAuswahlInterface<KonfessionenListeManager>;
 
-const defaultState: RouteStateKonfessionen = {
+const createDefaultState = (): RouteStateKonfessionen => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	view: routeKonfessionenDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataKonfessionen extends RouteDataAuswahl<KonfessionenListeManager, RouteStateKonfessionen> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeKonfessionenGruppenprozesse, hinzufuegen: routeKonfessionenNeu });
+		super(createDefaultState, { gruppenprozesse: routeKonfessionenGruppenprozesse, hinzufuegen: routeKonfessionenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

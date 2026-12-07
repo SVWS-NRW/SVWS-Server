@@ -18,18 +18,18 @@ import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new BeschaeftigungsartenListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeBeschaeftigungsartenDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 export class RouteDataBeschaeftigungsarten extends RouteDataAuswahl<BeschaeftigungsartenListeManager, RouteStateAuswahlInterface<BeschaeftigungsartenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeBeschaeftigungsartenGruppenprozesse, hinzufuegen: routeBeschaeftigungsartenNeu });
+		super(createDefaultState, { gruppenprozesse: routeBeschaeftigungsartenGruppenprozesse, hinzufuegen: routeBeschaeftigungsartenNeu });
 	}
 
 	protected async createManager(_: number): Promise<Partial<RouteStateAuswahlInterface<BeschaeftigungsartenListeManager>>> {

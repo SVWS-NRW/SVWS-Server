@@ -23,10 +23,10 @@ export class BetriebsartenStateImpl extends StateManager<BetriebsartenReactiveSt
 	private readonly _betriebsarten: KatalogState<Betriebsart>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			betriebsarten: new ArrayList(),
 			betriebsartenById: new Map(),
-		});
+		}));
 
 		this._betriebsarten = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

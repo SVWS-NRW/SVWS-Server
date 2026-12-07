@@ -20,19 +20,19 @@ import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new OrtsteileListeManager(-1, -1, new ArrayList(), null, new ArrayList(), new ArrayList()),
 	view: routeOrtsteileDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 
 export class RouteDataOrtsteile extends RouteDataAuswahl<OrtsteileListeManager, RouteStateAuswahlInterface<OrtsteileListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeOrtsteileGruppenprozesse, hinzufuegen: routeOrtsteileNeu });
+		super(createDefaultState, { gruppenprozesse: routeOrtsteileGruppenprozesse, hinzufuegen: routeOrtsteileNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

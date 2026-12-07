@@ -22,10 +22,10 @@ export class FoerderschwerpunkteStateImpl extends StateManager<Foerderschwerpunk
 	private readonly _foerderschwerpunkte: KatalogState<FoerderschwerpunktEintrag>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			foerderschwerpunkte: new ArrayList(),
 			foerderschwerpunkteById: new Map(),
-		});
+		}));
 
 		this._foerderschwerpunkte = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

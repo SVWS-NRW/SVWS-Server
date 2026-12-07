@@ -19,17 +19,17 @@ import { routeSchwerpunkteDaten } from "./RouteSchwerpunkteDaten";
 import { routeSchwerpunkteGruppenprozesse } from "./RouteSchwerpunkteGruppenprozesse";
 import { routeSchwerpunkteNeu } from "./RouteSchwerpunkteNeu";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new SchwerpunkteListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeSchwerpunkteDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataSchwerpunkte extends RouteDataAuswahl<SchwerpunkteListeManager, RouteStateAuswahlInterface<SchwerpunkteListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeSchwerpunkteGruppenprozesse, hinzufuegen: routeSchwerpunkteNeu });
+		super(createDefaultState, { gruppenprozesse: routeSchwerpunkteGruppenprozesse, hinzufuegen: routeSchwerpunkteNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

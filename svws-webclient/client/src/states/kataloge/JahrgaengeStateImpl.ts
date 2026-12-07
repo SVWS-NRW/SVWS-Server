@@ -22,10 +22,10 @@ export class JahrgaengeStateImpl extends StateManager<JahrgaengeReactiveState> i
 	private readonly _jahrgaenge: KatalogState<JahrgangsDaten>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			jahrgaenge: new ArrayList(),
 			jahrgaengeById: new Map(),
-		});
+		}));
 
 		this._jahrgaenge = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

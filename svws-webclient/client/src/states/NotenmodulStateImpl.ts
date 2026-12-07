@@ -60,7 +60,7 @@ interface NotenmodulReactiveState {
 export class NotenmodulStateImpl extends StateManager<NotenmodulReactiveState> implements NotenmodulState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			daten: null,
 			manager: null,
 			auswahlLerngruppen: [],
@@ -69,7 +69,7 @@ export class NotenmodulStateImpl extends StateManager<NotenmodulReactiveState> i
 			auswahlKlasse: null,
 			auswahlAnsicht: ENMLehrerFunktion.FACHLEHRER,
 			optionsAuswahlAnsicht: new Set<ENMLehrerFunktion>(),
-		});
+		}));
 	}
 
 

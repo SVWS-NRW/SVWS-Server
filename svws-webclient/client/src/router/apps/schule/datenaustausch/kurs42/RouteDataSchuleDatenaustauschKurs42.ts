@@ -9,15 +9,15 @@ import { routeSchuleDatenaustauschKurs42Blockung } from "./RouteSchuleDatenausta
 
 type RouteStateDatenaustauschKurs42 = RouteStateInterface;
 
-const defaultState = <RouteStateDatenaustauschKurs42> {
+const createDefaultState = (): RouteStateDatenaustauschKurs42 => ({
 	view: routeSchuleDatenaustauschKurs42Blockung,
-};
+});
 
 
 export class RouteDataSchuleDatenaustauschKurs42 extends RouteData<RouteStateDatenaustauschKurs42> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	setGostKurs42ImportZip = async (formData: FormData): Promise<OperationResponse> => {

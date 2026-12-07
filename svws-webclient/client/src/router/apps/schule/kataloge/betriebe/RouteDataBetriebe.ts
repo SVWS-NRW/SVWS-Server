@@ -22,19 +22,19 @@ import { orteStateImpl } from "~/states/kataloge/OrteStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new BetriebeListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeBetriebeDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 
 export class RouteDataBetriebe extends RouteDataAuswahl<BetriebeListeManager, RouteStateAuswahlInterface<BetriebeListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeBetriebeGruppenprozesse, hinzufuegen: routeBetriebeNeu });
+		super(createDefaultState, { gruppenprozesse: routeBetriebeGruppenprozesse, hinzufuegen: routeBetriebeNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

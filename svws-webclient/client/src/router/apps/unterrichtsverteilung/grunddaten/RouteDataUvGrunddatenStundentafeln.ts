@@ -10,14 +10,14 @@ interface RouteStateUvGrunddatenStundentafeln extends RouteStateInterface {
 	idAuswahl: number | undefined;
 }
 
-const defaultState = <RouteStateUvGrunddatenStundentafeln> {
+const createDefaultState = (): RouteStateUvGrunddatenStundentafeln => ({
 	idAuswahl: undefined,
-};
+});
 
 export class RouteDataUvGrunddatenStundentafeln extends RouteData<RouteStateUvGrunddatenStundentafeln> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public get auswahl(): UvStundentafel | undefined {

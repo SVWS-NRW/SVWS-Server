@@ -16,10 +16,9 @@ interface RouteStateNotenmodulZugangsdaten extends RouteStateInterface {
 export class RouteDataNotenmodulZugangsdaten extends RouteData<RouteStateNotenmodulZugangsdaten> {
 
 	public constructor() {
-		super(<RouteStateNotenmodulZugangsdaten>{
-			idSchuljahresabschnitt: -1,
+		super((): RouteStateNotenmodulZugangsdaten => ({
 			mapInitialKennwoerter: new HashMap<number, string>(),
-		});
+		}));
 	}
 
 	public async entferneDaten() {

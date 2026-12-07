@@ -30,11 +30,11 @@ interface WiedervorlageReactiveState {
 export class WiedervorlageStateImpl extends StateManager<WiedervorlageReactiveState> implements WiedervorlageState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			anzahlOffeneWiedervorlagen: 0,
 			wiedervorlagenListe: new ArrayList<WiedervorlageEintrag>(),
 			benutzerGruppen: new ArrayList<BenutzergruppeListeEintrag>(),
-		});
+		}));
 	}
 
 	/** Initialisierung des States - lädt alle Daten */

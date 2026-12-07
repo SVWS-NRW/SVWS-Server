@@ -30,7 +30,7 @@ export class AuswahlKatalog<T> extends StateManager<AuswahlKatalogReactiveState<
 	 * @param comparator   der Comparator, mit dem die Einträge sortiert werden
 	 */
 	public constructor(getId: (item: T) => number, comparator: Comparator<T>) {
-		super({ items: new ArrayList<T>(), byId: new Map<number, T>() });
+		super(() => ({ items: new ArrayList<T>(), byId: new Map<number, T>() }));
 		this._getId = getId;
 		this._comparator = comparator;
 	}
@@ -88,7 +88,7 @@ export class AuswahlKatalog<T> extends StateManager<AuswahlKatalogReactiveState<
 	 * Leert den Katalog.
 	 */
 	public reset(): void {
-		this.setDefaultState();
+		super.reset();
 	}
 
 }

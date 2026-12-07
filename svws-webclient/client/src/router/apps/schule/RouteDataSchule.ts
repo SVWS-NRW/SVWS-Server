@@ -12,15 +12,15 @@ interface RouteStateSchule extends RouteStateInterface {
 	smtpServerKonfiguration: SMTPServerKonfiguration;
 }
 
-const defaultState = <RouteStateSchule> {
+const createDefaultState = (): RouteStateSchule => ({
 	smtpServerKonfiguration: new SMTPServerKonfiguration(),
 	view: routeFaecher,
-};
+});
 
 export class RouteDataSchule extends RouteData<RouteStateSchule> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	setGostLupoImportMDBFuerJahrgang = async (formData: FormData, mode: 'none' | 'schueler' | 'all'): Promise<OperationResponse> => {

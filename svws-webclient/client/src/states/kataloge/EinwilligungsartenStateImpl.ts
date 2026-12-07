@@ -22,10 +22,10 @@ export class EinwilligungsartenStateImpl extends StateManager<Einwilligungsarten
 	private readonly _einwilligungsarten: KatalogState<Einwilligungsart>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			einwilligungsarten: new ArrayList(),
 			einwilligungsartenById: new Map(),
-		});
+		}));
 
 		this._einwilligungsarten = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

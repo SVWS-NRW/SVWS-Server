@@ -26,11 +26,11 @@ interface SchuleReactiveState {
 export class SchuleStateImpl extends StateManager<SchuleReactiveState> implements SchuleState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			stammdaten: null,
 			kontext: null,
 			abschnitt: null,
-		});
+		}));
 	}
 
 	/**

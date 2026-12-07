@@ -18,18 +18,18 @@ import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new LernplattformListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeLernplattformenDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 export class RouteDataLernplattformen extends RouteDataAuswahl<LernplattformListeManager, RouteStateAuswahlInterface<LernplattformListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeLernplattformenGruppenprozesse, hinzufuegen: routeLernplattformenNeu });
+		super(createDefaultState, { gruppenprozesse: routeLernplattformenGruppenprozesse, hinzufuegen: routeLernplattformenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

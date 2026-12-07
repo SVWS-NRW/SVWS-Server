@@ -15,7 +15,7 @@ interface Eintrag {
 
 type TestReactiveState = GenericAuswahlReactiveState<Eintrag>;
 
-const REACTIVE_STATE: TestReactiveState = { idSchuljahresabschnitt: -1, liste: undefined, idSelected: null };
+const createReactiveState = (): TestReactiveState => ({ idSchuljahresabschnitt: -1, liste: undefined, idSelected: null });
 
 /** Der Routing-Adapter wird vom Konstruktor nur durchgereicht und hier nicht benötigt */
 const ADAPTER = {} as GenericAuswahlStateRoutingAdapter;
@@ -50,7 +50,7 @@ abstract class TestAuswahlBasis<TGruppenprozesseState extends GenericGruppenproz
 class TestAuswahlStandard extends TestAuswahlBasis<GenericGruppenprozessState<Eintrag>> {
 
 	public constructor() {
-		super(REACTIVE_STATE, ADAPTER);
+		super(createReactiveState, ADAPTER);
 	}
 
 }
@@ -68,7 +68,7 @@ class SpezialGruppenprozessState extends GenericGruppenprozessState<Eintrag> {
 class TestAuswahlSpezial extends TestAuswahlBasis<SpezialGruppenprozessState> {
 
 	public constructor(create: (host: GenericAuswahlGruppenprozessHost<Eintrag>) => SpezialGruppenprozessState) {
-		super(REACTIVE_STATE, ADAPTER, create);
+		super(createReactiveState, ADAPTER, create);
 	}
 
 }
@@ -78,7 +78,7 @@ export class TestAuswahlSpezialOhneFactory extends TestAuswahlBasis<SpezialGrupp
 
 	public constructor() {
 		// @ts-expect-error ohne Factory ist ein spezialisierter Orchestrator nicht erlaubt
-		super(REACTIVE_STATE, ADAPTER);
+		super(createReactiveState, ADAPTER);
 	}
 
 }

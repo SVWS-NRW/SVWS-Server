@@ -22,10 +22,10 @@ export class FloskelgruppenStateImpl extends StateManager<FloskelgruppenReactive
 	private readonly _floskelgruppen: KatalogState<Floskelgruppe>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			floskelgruppen: new ArrayList(),
 			floskelgruppenById: new Map(),
-		});
+		}));
 
 		this._floskelgruppen = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

@@ -23,17 +23,17 @@ interface RouteStateDataGostLaufbahnfehler extends RouteStateInterface {
 	mapWiederholungen: Map<number, GostSchuelerWiederholung>;
 }
 
-const defaultState = <RouteStateDataGostLaufbahnfehler> {
+const createDefaultState = (): RouteStateDataGostLaufbahnfehler => ({
 	abiturjahr: -1,
 	listBelegpruefungsErgebnisse: new ArrayList(),
 	gostBelegpruefungsArt: GostBelegpruefungsArt.GESAMT,
 	mapWiederholungen: new Map<number, GostSchuelerWiederholung>(),
-};
+});
 
 export class RouteDataGostLaufbahnfehler extends RouteData<RouteStateDataGostLaufbahnfehler> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get gostBelegpruefungsArt(): GostBelegpruefungsArt {

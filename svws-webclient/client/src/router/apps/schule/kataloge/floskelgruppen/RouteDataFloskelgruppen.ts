@@ -19,17 +19,17 @@ import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new FloskelgruppenListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeFloskelgruppenDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataFloskelgruppen extends RouteDataAuswahl<FloskelgruppenListeManager, RouteStateAuswahlInterface<FloskelgruppenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeFloskelgruppenGruppenprozesse, hinzufuegen: routeFloskelgruppenNeu });
+		super(createDefaultState, { gruppenprozesse: routeFloskelgruppenGruppenprozesse, hinzufuegen: routeFloskelgruppenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

@@ -19,18 +19,18 @@ import { routeVermerkartenDaten } from "./RouteVermerkartenDaten";
 import { routeVermerkartenGruppenprozesse } from "./RouteVermerkartenGruppenprozesse";
 import { routeVermerkartenNeu } from "./RouteVermerkartenNeu";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new VermerkartenListeManager(-1, -1, new ArrayList(), null, new ArrayList(), new ArrayList()),
 	view: routeVermerkartenDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 export class RouteDataVermerkarten extends RouteDataAuswahl<VermerkartenListeManager, RouteStateAuswahlInterface<VermerkartenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeVermerkartenGruppenprozesse, hinzufuegen: routeVermerkartenNeu });
+		super(createDefaultState, { gruppenprozesse: routeVermerkartenGruppenprozesse, hinzufuegen: routeVermerkartenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

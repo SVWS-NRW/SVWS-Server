@@ -17,10 +17,10 @@ interface AuskunftReactiveState {
 export class AuskunftStateImpl extends StateManager<AuskunftReactiveState> implements AuskunftState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			datenschutz: null,
 			impressum: null,
-		});
+		}));
 	}
 
 	public get datenschutz(): string | null {

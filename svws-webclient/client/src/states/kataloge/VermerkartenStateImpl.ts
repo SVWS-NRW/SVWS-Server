@@ -22,10 +22,10 @@ export class VermerkartenStateImpl extends StateManager<VermerkartenReactiveStat
 	private readonly _vermerkarten: KatalogState<VermerkartEintrag>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			vermerkarten: new ArrayList(),
 			vermerkartenById: new Map(),
-		});
+		}));
 
 		this._vermerkarten = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

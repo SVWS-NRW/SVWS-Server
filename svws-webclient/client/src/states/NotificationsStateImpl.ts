@@ -18,10 +18,10 @@ export class NotificationsStateImpl extends StateManager<NotificationsReactiveSt
 	private readonly _timers = new Map<number, ReturnType<typeof setTimeout>>();
 
 	public constructor() {
-		super({
+		super(() => ({
 			notifications: new Map(),
 			counter: 0,
-		});
+		}));
 	}
 
 	/** Alle aktuell aktiven Notifications */

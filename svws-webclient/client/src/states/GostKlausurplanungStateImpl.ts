@@ -40,7 +40,7 @@ interface GostKlausurplanungReactiveState {
 	termin: GostKlausurtermin | undefined;
 }
 
-const defaultState = <GostKlausurplanungReactiveState> {
+const createDefaultState = (): GostKlausurplanungReactiveState => ({
 	abiturjahr: undefined,
 	abschnitt: undefined,
 	jahrgangsdaten: undefined,
@@ -48,7 +48,7 @@ const defaultState = <GostKlausurplanungReactiveState> {
 	manager: new GostKlausurplanManager(),
 	kalenderdatum: undefined,
 	termin: undefined,
-};
+});
 
 
 export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanungReactiveState> implements GostKlausurplanungState {
@@ -57,7 +57,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 	private static readonly OPERATION_VORGABEN_SCHREIBEN = "gost.klausurvorgaben.schreiben";
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public get abschnitt(): Schuljahresabschnitt | undefined {
@@ -84,7 +84,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 			return false;
 		}
 		if (abiturjahr === undefined) {
-			this._state.value = this._defaultState;
+			this.reset();
 			return true;
 		}
 		await useApiStatusState().call(async () => {
@@ -630,7 +630,7 @@ export class GostKlausurplanungStateImpl extends StateManager<GostKlausurplanung
 		if (this._state.value.abiturjahr !== undefined) {
 			return;
 		}
-		this.setPatchedDefaultState({ manager: new GostKlausurplanManager() });
+		this.reset();
 	}
 
 }

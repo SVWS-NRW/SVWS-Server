@@ -118,11 +118,11 @@ export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerLi
 	);
 
 	public constructor() {
-		super({
+		super(() => ({
 			idSchuljahresabschnitt: -1,
 			liste: undefined,
 			idSelected: null,
-		}, schuelerAuswahlStateRoutingAdapter);
+		}), schuelerAuswahlStateRoutingAdapter);
 		this._filter.onChanged = () => void this.setFilter();
 	}
 

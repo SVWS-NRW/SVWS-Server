@@ -28,11 +28,11 @@ interface AbschnittReactiveState {
 export class AbschnittStateImpl extends StateManager<AbschnittReactiveState> implements AbschnittState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			mapAbschnitte: new Map(),
 			listAbschnitte: new ArrayList(),
 			auswahl: null,
-		});
+		}));
 	}
 
 	public init(stammdaten: SchuleStammdaten, resetAuswahl: boolean = true): void {

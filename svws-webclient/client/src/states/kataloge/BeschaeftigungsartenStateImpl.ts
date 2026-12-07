@@ -20,10 +20,10 @@ export class BeschaeftigungsartenStateImpl extends StateManager<Beschaeftigungsa
 	private readonly _beschaeftigungsarten: KatalogState<Beschaeftigungsart>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			beschaeftigungsarten: new ArrayList(),
 			beschaeftigungsartenById: new Map(),
-		});
+		}));
 
 		this._beschaeftigungsarten = createKatalogState<Beschaeftigungsart>({
 			katalogLabel: 'Beschäftigungsarten',

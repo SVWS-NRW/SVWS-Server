@@ -29,11 +29,11 @@ export class SchulwechselErfolgreicheBewerbungenStateImpl extends StateManager<S
 	private previewErrorNotificationId: number | null = null;
 
 	public constructor() {
-		super({
+		super(() => ({
 			erfolgreicheBewerbungen: new ArrayList<SchulwechselErfolgreicheBewerbung>(),
 			newBewerbungenCount: null,
 			isPreviewRunning: false,
-		});
+		}));
 	}
 
 	public get erfolgreicheBewerbungen(): List<SchulwechselErfolgreicheBewerbung> {

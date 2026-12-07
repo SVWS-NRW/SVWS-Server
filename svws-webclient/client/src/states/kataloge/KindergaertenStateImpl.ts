@@ -22,10 +22,10 @@ export class KindergaertenStateImpl extends StateManager<KindergaertenReactiveSt
 	private readonly _kindergaerten: KatalogState<Kindergarten>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			kindergaerten: new ArrayList(),
 			kindergaertenById: new Map(),
-		});
+		}));
 
 		this._kindergaerten = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

@@ -28,11 +28,11 @@ export class AbteilungenStateImpl extends StateManager<AbteilungenReactiveState>
 	private _abschnittWatcher: WatchHandle | null = null;
 
 	public constructor() {
-		super({
+		super(() => ({
 			abteilungen: new ArrayList(),
 			abteilungenById: new Map(),
 			abteilungsleitungen: new Set(),
-		});
+		}));
 		this._abteilungen = createKatalogState({
 			katalogLabel: KATALOG_LABEL,
 			getList: () => this.state.abteilungen,

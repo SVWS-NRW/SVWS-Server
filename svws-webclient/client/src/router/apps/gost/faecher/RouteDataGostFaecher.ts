@@ -11,15 +11,15 @@ interface RouteStateDataGostFaecher extends RouteStateInterface {
 	mapFachkombinationen: Map<number, GostJahrgangFachkombination> | undefined;
 }
 
-const defaultState = <RouteStateDataGostFaecher> {
+const createDefaultState = (): RouteStateDataGostFaecher => ({
 	abiturjahr: undefined,
 	mapFachkombinationen: undefined,
-};
+});
 
 export class RouteDataGostFaecher extends RouteData<RouteStateDataGostFaecher> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get abiturjahr(): number {

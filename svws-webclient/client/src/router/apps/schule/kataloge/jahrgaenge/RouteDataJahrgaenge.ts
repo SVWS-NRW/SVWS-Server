@@ -20,19 +20,19 @@ import { schuleStateImpl } from "~/states/SchuleStateImpl";
 import { routeJahrgaengeDaten } from "./RouteJahrgaengeDaten";
 
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new JahrgaengeListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeJahrgaengeDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 
 export class RouteDataJahrgaenge extends RouteDataAuswahl<JahrgaengeListeManager, RouteStateAuswahlInterface<JahrgaengeListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeJahrgaengeGruppenprozesse, hinzufuegen: routeJahrgaengeNeu });
+		super(createDefaultState, { gruppenprozesse: routeJahrgaengeGruppenprozesse, hinzufuegen: routeJahrgaengeNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

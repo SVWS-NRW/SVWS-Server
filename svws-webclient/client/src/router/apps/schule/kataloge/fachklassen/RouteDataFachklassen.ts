@@ -17,17 +17,17 @@ import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	view: routeFachklassenDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataFachklassen extends RouteDataAuswahl<FachklassenListeManager, RouteStateAuswahlInterface<FachklassenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeFachklassenGruppenprozesse, hinzufuegen: routeFachklassenNeu });
+		super(createDefaultState, { gruppenprozesse: routeFachklassenGruppenprozesse, hinzufuegen: routeFachklassenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

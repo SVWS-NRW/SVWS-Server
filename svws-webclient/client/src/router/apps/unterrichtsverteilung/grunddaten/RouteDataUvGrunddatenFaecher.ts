@@ -14,15 +14,15 @@ interface RouteStateUvGrunddatenFaecher extends RouteStateInterface {
 	konfliktMitFach: UvFach | null;
 }
 
-const defaultState = <RouteStateUvGrunddatenFaecher> {
+const createDefaultState = (): RouteStateUvGrunddatenFaecher => ({
 	idAuswahl: undefined,
 	konfliktMitFach: null,
-};
+});
 
 export class RouteDataUvGrunddatenFaecher extends RouteData<RouteStateUvGrunddatenFaecher> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public get auswahl(): UvFach | undefined {

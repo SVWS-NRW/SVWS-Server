@@ -13,15 +13,15 @@ export interface RouteStateDatenaustauschENM extends RouteStateInterface {
 	listLehrer: List<LehrerListeEintrag>;
 }
 
-const defaultState = <RouteStateDatenaustauschENM>{
+const createDefaultState = (): RouteStateDatenaustauschENM => ({
 	listLehrer: new ArrayList(),
-};
+});
 
 
 export class RouteDataSchuleDatenaustauschENM extends RouteData<RouteStateDatenaustauschENM> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async ladeDaten() {

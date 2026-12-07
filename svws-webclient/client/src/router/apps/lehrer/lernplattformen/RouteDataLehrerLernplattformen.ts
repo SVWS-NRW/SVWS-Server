@@ -14,15 +14,15 @@ interface RouteStateLehrerLernplattformen extends RouteStateInterface {
 	lehrerLernplattformen: List<LehrerLernplattform>;
 }
 
-const defaultState = <RouteStateLehrerLernplattformen>{
+const createDefaultState = (): RouteStateLehrerLernplattformen => ({
 	auswahl: undefined,
 	lehrerLernplattformen: new ArrayList(),
-};
+});
 
 export class RouteDataLehrerLernplattformen extends RouteData<RouteStateLehrerLernplattformen> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get auswahl(): LehrerListeEintrag {
@@ -56,7 +56,7 @@ export class RouteDataLehrerLernplattformen extends RouteData<RouteStateLehrerLe
 
 	public async ladeDaten(auswahl: LehrerListeEintrag | null | undefined) {
 		if ((auswahl === null) || (auswahl === undefined)) {
-			this.setPatchedDefaultState({});
+			this.reset();
 		} else {
 			const lehrerLernplattformen = await api.server.getLehrerLernplattformen(api.schema, auswahl.id);
 			this.setPatchedDefaultState({ auswahl, lehrerLernplattformen });

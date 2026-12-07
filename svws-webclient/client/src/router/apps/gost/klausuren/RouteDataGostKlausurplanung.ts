@@ -19,14 +19,14 @@ import { routeGostKlausurplanungVorgaben } from "./RouteGostKlausurplanungVorgab
 interface RouteStateGostKlausurplanung extends RouteStateInterface {
 }
 
-const defaultState = <RouteStateGostKlausurplanung> {
+const createDefaultState = (): RouteStateGostKlausurplanung => ({
 	view: routeGostKlausurplanungVorgaben,
-};
+});
 
 export class RouteDataGostKlausurplanung extends RouteData<RouteStateGostKlausurplanung> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public getParamsKey(abiturjahr: number): string {

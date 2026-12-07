@@ -15,9 +15,9 @@ interface ServerReactiveState {
 export class ServerStateImpl extends StateManager<ServerReactiveState> implements ServerState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			mode: ServerMode.STABLE,
-		});
+		}));
 	}
 
 	public async init(): Promise<void> {

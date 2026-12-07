@@ -33,18 +33,18 @@ interface RouteStateDataGostFachwahlen extends RouteStateInterface {
 	auswahl: { idFach?: number, bereich: string };
 }
 
-const defaultState = <RouteStateDataGostFachwahlen> {
+const createDefaultState = (): RouteStateDataGostFachwahlen => ({
 	abiturjahr: -1,
 	fachwahlstatistik: new ArrayList<GostStatistikFachwahl>(),
 	fachwahlenManager: new GostJahrgangsFachwahlenManager(new GostJahrgangFachwahlen()),
 	mapSchueler: new Map<number, SchuelerListeEintrag>(),
 	auswahl: { bereich: 'Fach' },
-};
+});
 
 export class RouteDataGostFachwahlen extends RouteData<RouteStateDataGostFachwahlen> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get abiturjahr(): number {

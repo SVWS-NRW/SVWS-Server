@@ -20,16 +20,16 @@ interface RouteStateSchuleAdressdaten extends RouteStateInterface {
 	listLehrer: List<LehrerListeEintrag>;
 }
 
-const defaultState = <RouteStateSchuleAdressdaten>{
+const createDefaultState = (): RouteStateSchuleAdressdaten => ({
 	listTeilstandorte: new ArrayList(),
 	listLeitungsfunktionen: new ArrayList(),
 	listLehrer: new ArrayList(),
-};
+});
 
 export class RouteDataSchuleAdressdaten extends RouteData<RouteStateSchuleAdressdaten> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	/**

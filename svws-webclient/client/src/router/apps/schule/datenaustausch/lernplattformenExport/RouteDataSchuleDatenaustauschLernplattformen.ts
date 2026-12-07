@@ -12,14 +12,14 @@ interface RouteStateDatenaustauschLernplattformen extends RouteStateInterface {
 	lernplattformen: List<Lernplattform>;
 }
 
-const defaultState = <RouteStateDatenaustauschLernplattformen>{
+const createDefaultState = (): RouteStateDatenaustauschLernplattformen => ({
 	lernplattformen: new ArrayList(),
-};
+});
 
 export class RouteDataSchuleDatenaustauschLernplattformen extends RouteData<RouteStateDatenaustauschLernplattformen> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get lernplattformen(): List<Lernplattform> {

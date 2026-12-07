@@ -53,10 +53,10 @@ export abstract class RouteDataAuswahl<TAuswahlManager extends AuswahlManager<nu
 	 * Optional können die Routen für Gruppenprozesse, Hinzufügen und Schnelleingabe
 	 * übergeben werden, sofern die jeweilige Ansicht genutzt wird.
 	 *
-	 * @param defaultState   der initiale Default-State der Route
+	 * @param defaultState   die Factory für den Default-State der Route
 	 * @param routes         die optionalen Routen für die unterstützten Ansichten
 	 */
-	protected constructor(defaultState: RouteState, routes: { gruppenprozesse?: RouteNode<any, any>, hinzufuegen?: RouteNode<any, any>, schnelleingabe?: RouteNode<any, any> }) {
+	protected constructor(defaultState: () => RouteState, routes: { gruppenprozesse?: RouteNode<any, any>, hinzufuegen?: RouteNode<any, any>, schnelleingabe?: RouteNode<any, any> }) {
 		super(defaultState);
 		this._routeGruppenprozesse = routes.gruppenprozesse;
 		this._routeHinzufuegen = routes.hinzufuegen;
@@ -394,7 +394,7 @@ export abstract class RouteDataAuswahl<TAuswahlManager extends AuswahlManager<nu
 	gotoGruppenprozessView = async (navigate: boolean) => {
 		// Hier werden nur Daten geladen, wenn eine "neue" Gruppenprozess Route betreten wird
 		// TODO: Sobald alle Routen auf die "neue" Gruppenprozesslogik umgestellt wurden kann das if weg
-		if (this._defaultState.gruppenprozesseView !== undefined) {
+		if (this._createDefaultState().gruppenprozesseView !== undefined) {
 			const currentSelection: JavaMap<number, TDaten> = this.manager.getListeDaten();
 			const newSelection: JavaMap<number, TDaten> = new HashMap();
 			const deltaSelection: List<TAuswahl> = new ArrayList();
@@ -431,7 +431,7 @@ export abstract class RouteDataAuswahl<TAuswahlManager extends AuswahlManager<nu
 
 		if (navigate) {
 			// TODO: Sobald alle Routen auf die "neue" Gruppenprozesslogik umgestellt wurden kann das if weg
-			if (this._defaultState.gruppenprozesseView !== undefined) {
+			if (this._createDefaultState().gruppenprozesseView !== undefined) {
 				await RouteManager.doRoute(this.defaultGruppenprozesseView.getRoute());
 				this._state.value.view = (this._state.value.view?.name === this.view.name) ? this.view : this.defaultGruppenprozesseView;
 			} else if (this._routeGruppenprozesse !== undefined) {

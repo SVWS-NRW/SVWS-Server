@@ -22,7 +22,7 @@ interface RouteStateKlassenDataStundenplan extends RouteStateInterface {
 	kalenderwoche: StundenplanKalenderwochenzuordnung | undefined,
 }
 
-const defaultState = <RouteStateKlassenDataStundenplan> {
+const createDefaultState = (): RouteStateKlassenDataStundenplan => ({
 	idSchuljahresabschnitt: -1,
 	idKlasse: undefined,
 	auswahl: undefined,
@@ -30,13 +30,13 @@ const defaultState = <RouteStateKlassenDataStundenplan> {
 	manager: undefined,
 	wochentyp: 0,
 	kalenderwoche: undefined,
-};
+});
 
 
 export class RouteDataKlassenStundenplan extends RouteData<RouteStateKlassenDataStundenplan> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get idSchuljahresabschnitt(): number {

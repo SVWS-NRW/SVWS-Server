@@ -15,15 +15,15 @@ interface RouteStateUvGrunddatenZeitraster extends RouteStateInterface {
 	selected: UvZeitrasterSelection;
 }
 
-const defaultState = <RouteStateUvGrunddatenZeitraster> {
+const createDefaultState = (): RouteStateUvGrunddatenZeitraster => ({
 	idAuswahl: undefined,
 	selected: undefined,
-};
+});
 
 export class RouteDataUvGrunddatenZeitraster extends RouteData<RouteStateUvGrunddatenZeitraster> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public get auswahl(): UvZeitraster | undefined {

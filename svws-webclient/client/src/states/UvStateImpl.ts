@@ -23,12 +23,12 @@ interface UvReactiveState {
 	regeln: UvBlockungRegel[];
 }
 
-const defaultState = <UvReactiveState> {
+const createDefaultState = (): UvReactiveState => ({
 	bearbeitungAktiv: false,
 	uvManager: new UvManager(),
 	planungsabschnitt: null,
 	regeln: [],
-};
+});
 
 export interface UvRequestKontext {
 	manager: UvManager;
@@ -78,7 +78,7 @@ export class UvStateImpl extends StateManager<UvReactiveState> implements UvStat
 	});
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	// Zugriff auf Zustand und Berechtigungen

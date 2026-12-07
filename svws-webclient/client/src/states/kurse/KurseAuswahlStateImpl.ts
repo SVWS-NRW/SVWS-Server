@@ -84,11 +84,11 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 	);
 
 	public constructor() {
-		super({
+		super(() => ({
 			idSchuljahresabschnitt: -1,
 			liste: undefined,
 			idSelected: null,
-		}, kurseAuswahlStateRoutingAdapter);
+		}), kurseAuswahlStateRoutingAdapter);
 		this._filter.onChanged = () => {
 			// Der Schalter "Nur Sichtbare" wird in der Konfiguration des Benutzers gespeichert
 			if (this._filter.values.nurSichtbar !== this.filterNurSichtbar) {

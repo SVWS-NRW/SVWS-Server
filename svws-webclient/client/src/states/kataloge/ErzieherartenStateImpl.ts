@@ -22,10 +22,10 @@ export class ErzieherartenStateImpl extends StateManager<ErzieherartenReactiveSt
 	private readonly _erzieherarten: KatalogState<Erzieherart>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			erzieherarten: new ArrayList(),
 			erzieherartenById: new Map(),
-		});
+		}));
 
 		this._erzieherarten = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

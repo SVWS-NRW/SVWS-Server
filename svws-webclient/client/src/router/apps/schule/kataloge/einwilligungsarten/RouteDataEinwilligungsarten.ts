@@ -19,18 +19,18 @@ import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
 import { routeEinwilligungsartenDaten } from "./RouteEinwilligungsartenDaten";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new EinwilligungsartenListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
 	view: routeEinwilligungsartenDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 export class RouteDataEinwilligungsarten extends RouteDataAuswahl<EinwilligungsartenListeManager, RouteStateAuswahlInterface<EinwilligungsartenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeEinwilligungsartenGruppenprozesse, hinzufuegen: routeEinwilligungsartenNeu });
+		super(createDefaultState, { gruppenprozesse: routeEinwilligungsartenGruppenprozesse, hinzufuegen: routeEinwilligungsartenNeu });
 	}
 
 	protected async createManager(_: number): Promise<Partial<RouteStateAuswahlInterface<EinwilligungsartenListeManager>>> {

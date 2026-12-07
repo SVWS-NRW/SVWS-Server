@@ -22,10 +22,10 @@ export class LernplattformenStateImpl extends StateManager<LernplattformenReacti
 	private readonly _lernplattformen: KatalogState<Lernplattform>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			lernplattformen: new ArrayList(),
 			lernplattformenById: new Map(),
-		});
+		}));
 
 		this._lernplattformen = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

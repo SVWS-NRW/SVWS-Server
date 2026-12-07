@@ -53,7 +53,7 @@ interface RouteStateStundenplan extends RouteStateAuswahlInterface<StundenplanLi
 	selected: Wochentag | number | StundenplanZeitraster | StundenplanPausenzeit | undefined;
 }
 
-const defaultState: RouteStateStundenplan = {
+const createDefaultState = (): RouteStateStundenplan => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	stundenplanUnterrichtListeManager: undefined,
@@ -65,12 +65,12 @@ const defaultState: RouteStateStundenplan = {
 	selected: undefined,
 	view: routeStundenplanDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataStundenplan extends RouteDataAuswahl<StundenplanListeManager, RouteStateStundenplan> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeStundenplanGruppenprozesse, hinzufuegen: routeStundenplanNeu });
+		super(createDefaultState, { gruppenprozesse: routeStundenplanGruppenprozesse, hinzufuegen: routeStundenplanNeu });
 	}
 
 	protected async createManager(idSchuljahresabschnitt: number): Promise<Partial<RouteStateStundenplan>> {

@@ -83,19 +83,18 @@ interface Stories {
 	gridView: GridView;
 }
 
-const defaultState = <Stories>{
+const createDefaultState = (): Stories => ({
 	mapStories: new Map(),
 	story: new Story(),
 	gridView: 'grid',
-	events: [],
-};
+});
 
 export class StoryManager extends StateManager<Stories> {
 
 	readonly mapStories: Map<string, Story> = new Map();
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get story() {

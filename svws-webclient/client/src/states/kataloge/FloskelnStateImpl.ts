@@ -22,10 +22,10 @@ export class FloskelnStateImpl extends StateManager<FloskelnReactiveState> imple
 	private readonly _floskeln: KatalogState<Floskel>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			floskeln: new ArrayList(),
 			floskelnById: new Map(),
-		});
+		}));
 
 		this._floskeln = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

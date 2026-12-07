@@ -13,15 +13,15 @@ interface RouteStateLehrerEinwilligungen extends RouteStateInterface {
 	einwilligungen: List<LehrerEinwilligung>;
 }
 
-const defaultState = <RouteStateLehrerEinwilligungen>{
+const createDefaultState = (): RouteStateLehrerEinwilligungen => ({
 	auswahl: undefined,
 	einwilligungen: new ArrayList(),
-};
+});
 
 export class RouteDataLehrerEinwilligungen extends RouteData<RouteStateLehrerEinwilligungen> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get auswahl(): LehrerListeEintrag {
@@ -55,7 +55,7 @@ export class RouteDataLehrerEinwilligungen extends RouteData<RouteStateLehrerEin
 
 	public async ladeDaten(auswahl: LehrerListeEintrag | null | undefined) {
 		if ((auswahl === null) || (auswahl === undefined)) {
-			this.setPatchedDefaultState({});
+			this.reset();
 		} else {
 			const einwilligungen = await api.server.getLehrerEinwilligungen(api.schema, auswahl.id);
 			this.setPatchedDefaultState({ auswahl, einwilligungen });

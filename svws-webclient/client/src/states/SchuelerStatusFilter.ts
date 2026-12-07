@@ -28,7 +28,7 @@ export class SchuelerStatusFilter extends StateManager<SchuelerStatusFilterReact
 	 */
 	public constructor(defaultValues: SchuelerStatus[]) {
 		const values = Arrays.asList(...defaultValues);
-		super({ values });
+		super(() => ({ values }));
 		this._defaultValues = values;
 	}
 

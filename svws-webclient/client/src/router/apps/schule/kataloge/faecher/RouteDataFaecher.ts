@@ -19,18 +19,18 @@ import { routeFaecherDaten } from "./RouteFaecherDaten";
 import { routeFaecherGruppenprozesse } from "./RouteFaecherGruppenprozesse";
 import { routeFaecherNeu } from "./RouteFaecherNeu";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new FaecherListeManager(-1, -1, new ArrayList(), null, new ArrayList(), new ArrayList()),
 	view: routeFaecherDaten,
 	oldView: undefined,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataFaecher extends RouteDataAuswahl<FaecherListeManager, RouteStateAuswahlInterface<FaecherListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeFaecherGruppenprozesse, hinzufuegen: routeFaecherNeu });
+		super(createDefaultState, { gruppenprozesse: routeFaecherGruppenprozesse, hinzufuegen: routeFaecherNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

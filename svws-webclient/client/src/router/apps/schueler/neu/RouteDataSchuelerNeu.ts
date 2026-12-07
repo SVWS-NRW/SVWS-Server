@@ -14,14 +14,14 @@ interface RouteStateDataSchuelerNeu extends RouteStateInterface {
 	manager: SchuelerNeuManager | undefined;
 }
 
-const defaultState = <RouteStateDataSchuelerNeu> {
+const createDefaultState = (): RouteStateDataSchuelerNeu => ({
 	manager: undefined,
-};
+});
 
 export class RouteDataSchuelerNeu extends RouteData<RouteStateDataSchuelerNeu> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async ladeDaten() {

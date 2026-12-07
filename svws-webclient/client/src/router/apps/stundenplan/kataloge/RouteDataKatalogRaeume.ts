@@ -18,14 +18,14 @@ interface RouteStateKatalogRaeume extends RouteStateInterface {
 	raumListeManager: RaumListeManager;
 }
 
-const defaultState = <RouteStateKatalogRaeume> {
+const createDefaultState = (): RouteStateKatalogRaeume => ({
 	raumListeManager: new RaumListeManager(-1, -1, new ArrayList(), null, new ArrayList()),
-};
+});
 
 export class RouteDataKatalogRaeume extends RouteData<RouteStateKatalogRaeume> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get raumListeManager(): RaumListeManager {

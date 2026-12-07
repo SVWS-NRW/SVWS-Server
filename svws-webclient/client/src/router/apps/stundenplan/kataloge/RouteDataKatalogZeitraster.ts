@@ -18,16 +18,16 @@ interface RouteStateKatalogZeitraster extends RouteStateInterface {
 	selected: Wochentag | number | StundenplanZeitraster | StundenplanPausenzeit | undefined;
 }
 
-const defaultState = <RouteStateKatalogZeitraster> {
+const createDefaultState = (): RouteStateKatalogZeitraster => ({
 	listKatalogeintraege: new ArrayList(),
 	stundenplanManager: undefined,
 	selected: undefined,
-};
+});
 
 export class RouteDataKatalogZeitraster extends RouteData<RouteStateKatalogZeitraster> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get stundenplanManager(): StundenplanManager {

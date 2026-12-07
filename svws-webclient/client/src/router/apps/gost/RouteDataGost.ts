@@ -37,7 +37,7 @@ interface RouteStateGost extends RouteStateInterface {
 	selected: GostJahrgang[];
 }
 
-const defaultState = <RouteStateGost> {
+const createDefaultState = (): RouteStateGost => ({
 	idSchuljahresabschnitt: -1,
 	auswahl: undefined,
 	jahrgangsdaten: undefined,
@@ -50,12 +50,12 @@ const defaultState = <RouteStateGost> {
 	creationModeEnabled: false,
 	gruppenprozesseEnabled: false,
 	selected: [],
-};
+});
 
 export class RouteDataGost extends RouteData<RouteStateGost> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get filterNurAktuelle(): boolean {
@@ -268,7 +268,7 @@ export class RouteDataGost extends RouteData<RouteStateGost> {
 			return curState;
 		}
 		if ((jahrgang === undefined) || (this.mapJahrgaenge.size === 0)) {
-			return { ...this._defaultState, idSchuljahresabschnitt: this._state.value.idSchuljahresabschnitt };
+			return { ...this._createDefaultState(), idSchuljahresabschnitt: this._state.value.idSchuljahresabschnitt };
 		}
 		let auswahl: GostJahrgang | undefined = jahrgang;
 		if (curState.mapAbiturjahrgaenge?.get(jahrgang.abiturjahr) === undefined) {

@@ -19,15 +19,15 @@ interface RouteStateKatalogPausenzeiten extends RouteStateInterface {
 	stundenplanManager: StundenplanManager | undefined;
 }
 
-const defaultState = <RouteStateKatalogPausenzeiten> {
+const createDefaultState = (): RouteStateKatalogPausenzeiten => ({
 	auswahl: undefined,
 	stundenplanManager: undefined,
-};
+});
 
 export class RouteDataKatalogPausenzeiten extends RouteData<RouteStateKatalogPausenzeiten> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get auswahl(): StundenplanPausenzeit | undefined {

@@ -19,17 +19,17 @@ import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	view: routeSchulinterneFunktionenDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataSchulinterneFunktionen extends RouteDataAuswahl<SchulinterneFunktionenListeManager, RouteStateAuswahlInterface<SchulinterneFunktionenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeSchulinterneFunktionenGruppenprozesse, hinzufuegen: routeSchulinterneFunktionenNeu });
+		super(createDefaultState, { gruppenprozesse: routeSchulinterneFunktionenGruppenprozesse, hinzufuegen: routeSchulinterneFunktionenNeu });
 	}
 
 	protected async createManager(_: number): Promise<Partial<RouteStateAuswahlInterface<SchulinterneFunktionenListeManager>>> {

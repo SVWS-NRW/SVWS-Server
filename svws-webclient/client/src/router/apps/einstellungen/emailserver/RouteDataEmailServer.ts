@@ -11,14 +11,14 @@ interface RouteStateEmailServer extends RouteStateInterface {
 	smtpServerKonfiguration: SMTPServerKonfiguration;
 }
 
-const defaultState = <RouteStateEmailServer> {
+const createDefaultState = (): RouteStateEmailServer => ({
 	smtpServerKonfiguration: new SMTPServerKonfiguration(),
-};
+});
 
 export class RouteDataEmailServer extends RouteData<RouteStateEmailServer> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async ladeDaten() {

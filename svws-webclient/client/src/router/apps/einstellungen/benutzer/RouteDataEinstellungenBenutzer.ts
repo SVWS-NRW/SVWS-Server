@@ -32,7 +32,7 @@ interface RouteStateEinstellungenBenutzer extends RouteStateInterface {
 	mapLehrerCredentialsOhneBenutzer: Map<number, LehrerCredentialsOhneBenutzerEintrag>;
 }
 
-const defaultState = <RouteStateEinstellungenBenutzer> {
+const createDefaultState = (): RouteStateEinstellungenBenutzer => ({
 	auswahl: undefined,
 	listBenutzer: new ArrayList(),
 	mapBenutzer: new Map<number, BenutzerListeEintrag>,
@@ -42,13 +42,13 @@ const defaultState = <RouteStateEinstellungenBenutzer> {
 	listLehrer: new ArrayList(),
 	mapLehrerCredentialsOhneBenutzer: new Map<number, LehrerCredentialsOhneBenutzerEintrag>(),
 	view: routeEinstellungenBenutzerDaten,
-};
+});
 
 
 export class RouteDataEinstellungenBenutzer extends RouteData<RouteStateEinstellungenBenutzer> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	private firstBenutzer(mapBenutzer: Map<number, BenutzerListeEintrag>): BenutzerListeEintrag | undefined {

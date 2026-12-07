@@ -26,7 +26,7 @@ interface RoutStateEinstellungenBenutzergruppe extends RouteStateInterface {
 	benutzerInBenutzergruppe: List<BenutzerListeEintrag>;
 }
 
-const defaultState = <RoutStateEinstellungenBenutzergruppe> {
+const createDefaultState = (): RoutStateEinstellungenBenutzergruppe => ({
 	auswahl: undefined,
 	benutzergruppen: new ArrayList(),
 	mapBenutzergruppe: new Map<number, BenutzergruppeListeEintrag>,
@@ -35,12 +35,12 @@ const defaultState = <RoutStateEinstellungenBenutzergruppe> {
 	benutzerInBenutzergruppe: new ArrayList(),
 	daten: undefined,
 	view: routeEinstellungenBenutzergruppeDaten,
-};
+});
 
 export class RouteDataEinstellungenBenutzergruppe extends RouteData<RoutStateEinstellungenBenutzergruppe> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	private firstBenutzer(mapBenutzergruppe: Map<number, BenutzergruppeListeEintrag>): BenutzergruppeListeEintrag | undefined {
@@ -74,14 +74,7 @@ export class RouteDataEinstellungenBenutzergruppe extends RouteData<RoutStateEin
 			return;
 		}
 		if ((benutzerGruppe === undefined) || (this.mapBenutzergruppe.size === 0)) {
-			this.setPatchedDefaultState({
-				auswahl: undefined,
-				benutzergruppen: new ArrayList(),
-				mapBenutzergruppe: new Map(),
-				manager: new BenutzergruppenManager(new BenutzergruppeDaten()),
-				alleBenutzer: new ArrayList(),
-				daten: undefined,
-			});
+			this.reset();
 			await this.ladeListe();
 		}
 		const neueAuswahl = benutzerGruppe ?? this.firstBenutzer(this.mapBenutzergruppe);

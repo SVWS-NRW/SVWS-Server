@@ -18,15 +18,15 @@ interface RouteStateKatalogAufsichtsbereiche extends RouteStateInterface {
 	stundenplanManager: StundenplanManager | undefined;
 }
 
-const defaultState = <RouteStateKatalogAufsichtsbereiche> {
+const createDefaultState = (): RouteStateKatalogAufsichtsbereiche => ({
 	auswahl: undefined,
 	stundenplanManager: undefined,
-};
+});
 
 export class RouteDataKatalogAufsichtsbereiche extends RouteData<RouteStateKatalogAufsichtsbereiche> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get auswahl(): StundenplanAufsichtsbereich | undefined {

@@ -10,14 +10,14 @@ interface RouteStateUvGrunddatenRaeume extends RouteStateInterface {
 	idAuswahl: number | undefined;
 }
 
-const defaultState = <RouteStateUvGrunddatenRaeume> {
+const createDefaultState = (): RouteStateUvGrunddatenRaeume => ({
 	idAuswahl: undefined,
-};
+});
 
 export class RouteDataUvGrunddatenRaeume extends RouteData<RouteStateUvGrunddatenRaeume> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public get auswahl(): UvRaum | undefined {

@@ -24,13 +24,12 @@ interface RouteStateNotenmodulLeistungen extends RouteStateAuswahlInterface<EnmL
 export class RouteDataNotenmodulLeistungen extends RouteDataAuswahl<EnmLerngruppenAuswahlListeManager, RouteStateNotenmodulLeistungen> {
 
 	public constructor() {
-		super(<RouteStateNotenmodulLeistungen>{
+		super((): RouteStateNotenmodulLeistungen => ({
 			idSchuljahresabschnitt: -1,
 			manager: undefined,
 			view: routeNotenmodulLeistungenData,
 			activeViewType: ViewType.DEFAULT,
-			auswahl: [],
-		}, { });
+		}), { });
 	}
 
 	public async entferneDaten() {

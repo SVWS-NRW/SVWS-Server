@@ -12,7 +12,7 @@ import { type ShallowRef, shallowRef, triggerRef } from "vue";
  * Mutation des States muss daher die Methode `setPatchedState` oder `commit` genutzt werden.
  *
  * Konkrete Subklassen (wie StateImpl, Manager oder RouteData Klassen) definieren den State-Typ
- * und liefern den initialen Default-State als Argument.
+ * und liefern eine Factory für den Default-State als Argument.
  *
  * @abstract
  * @typeParam State - Der State-Typ; muss ein flaches Objekt (`Record<string, any>`) sein.
@@ -26,7 +26,7 @@ import { type ShallowRef, shallowRef, triggerRef } from "vue";
  *
  * class SchuelerStateManager extends StateManager<SchuelerState> {
  *   public constructor() {
- *     super({ id: null, name: "", isLoading: false });
+ *     super(() => ({ id: null, name: "", isLoading: false }));
  *   }
  *
  *   public async loadSchueler(id: number): Promise<void> {
@@ -39,27 +39,31 @@ import { type ShallowRef, shallowRef, triggerRef } from "vue";
  */
 export abstract class StateManager<State extends Record<string, any>> {
 
-	/** Der Default-State, welcher über den Konstruktor gesetzt wird */
-	protected _defaultState: State;
+	/** Liefert den Default-State. Bei jedem Aufruf wird ein frischer Default-State zurückgegeben. */
+	protected _createDefaultState: () => State;
 
 	/** Der aktuelle reaktive State als ShallowRef – enthält den Zustand der Subklasse */
 	protected _state: ShallowRef<State>;
 
 	/**
-	 * Setzt den übergebenen Default-State als reaktiven State (durch ShallowRef)
+	 * Setzt den Default-State und den daraus erzeugten State als reaktiven State (durch ShallowRef).
 	 *
-	 * @param defaultState   der Default-State
+	 * Die Factory wird bei jedem Zurücksetzen erneut aufgerufen und MUSS neue Objekte bzw. Collections
+	 * erzeugen (kein `() => konstanteAusserhalb`). Dadurch teilen sich Default-State und aktueller State
+	 * keine Referenzen, und eine Änderung am aktuellen State kann den Default nicht verändern.
+	 *
+	 * @param defaultState   die Factory für den Default-State
 	 */
-	protected constructor(defaultState: State) {
-		this._defaultState = defaultState;
-		this._state = shallowRef<State>(this._defaultState);
+	protected constructor(defaultState: () => State) {
+		this._createDefaultState = defaultState;
+		this._state = shallowRef<State>(defaultState());
 	}
 
 	/**
 	 * Setzt den aktuellen State reaktiv auf den Default-State zurück.
 	 */
-	protected setDefaultState() {
-		this._state.value = this._defaultState;
+	private setDefaultState() {
+		this._state.value = this._createDefaultState();
 	}
 
 	/**
@@ -68,7 +72,7 @@ export abstract class StateManager<State extends Record<string, any>> {
 	 * @param patch   der Patch, welcher auf den Default-State angewendet wird.
 	 */
 	protected setPatchedDefaultState(patch: Partial<State>) {
-		this._state.value = { ...this._defaultState, ...patch };
+		this._state.value = { ...this._createDefaultState(), ...patch };
 	}
 
 	/**

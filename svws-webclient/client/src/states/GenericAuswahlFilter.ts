@@ -25,6 +25,9 @@ interface GenericAuswahlFilterReactiveState<TValues> {
  */
 export abstract class GenericAuswahlFilter<TEntry extends { id: number }, TValues extends Record<string, any>, TOptions> extends StateManager<GenericAuswahlFilterReactiveState<TValues>> {
 
+	/** Die Filterwerte, die gelten, wenn kein Filter gesetzt ist */
+	private readonly _defaultValues: TValues;
+
 	/** Die Funktion, welche die Einträge der Auswahlliste liefert */
 	private readonly _entries: () => Iterable<TEntry>;
 
@@ -63,7 +66,12 @@ export abstract class GenericAuswahlFilter<TEntry extends { id: number }, TValue
 	 */
 	protected constructor(defaultValues: TValues, entries: () => Iterable<TEntry>, idSelected: () => number | null,
 		defaultOrder: AuswahlManagerSortierOrdnung[] = []) {
-		super({ values: defaultValues, search: "", order: defaultOrder });
+		// TODO: Bricht die Konvention des StateManagers, dass die Factory bei jedem Aufruf neue Objekte erzeugen muss.
+		//       `defaultValues` (mit Collections wie HashSet) und `defaultOrder` werden als fertige Objekte übergeben und
+		//       sind daher in jedem erzeugten State und beim Zurücksetzen dieselben Instanzen. Da der Filter ohnehin
+		//       überarbeitet wird, soll dies in diesem Zuge angepasst werden (z.B. Factory-Funktionen statt Objekten).
+		super(() => ({ values: defaultValues, search: "", order: defaultOrder }));
+		this._defaultValues = defaultValues;
 		this._entries = entries;
 		this._idSelected = idSelected;
 		this._options = computed(() => this._optionsOverride.value ?? this.createOptions());
@@ -183,7 +191,7 @@ export abstract class GenericAuswahlFilter<TEntry extends { id: number }, TValue
 	 * @returns die Default-Werte
 	 */
 	protected get defaultValues(): TValues {
-		return this._defaultState.values;
+		return this._defaultValues;
 	}
 
 

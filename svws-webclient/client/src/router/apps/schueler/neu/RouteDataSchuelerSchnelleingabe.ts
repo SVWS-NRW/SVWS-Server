@@ -18,16 +18,16 @@ interface RouteStateDataSchuelerSchnelleingabe extends RouteStateInterface {
 	vermerke: List<SchuelerVermerke>;
 }
 
-const defaultState = <RouteStateDataSchuelerSchnelleingabe> {
+const createDefaultState = (): RouteStateDataSchuelerSchnelleingabe => ({
 	manager: undefined,
 	erzieher: new ArrayList(),
 	vermerke: new ArrayList(),
-};
+});
 
 export class RouteDataSchuelerSchnelleingabe extends RouteData<RouteStateDataSchuelerSchnelleingabe> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async ladeDaten() {

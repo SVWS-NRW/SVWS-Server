@@ -28,12 +28,12 @@ interface SchuldateiReactiveState {
 export class SchuldateiStateImpl extends StateManager<SchuldateiReactiveState> implements SchuldateiState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			info: new SchuldateiInfo(),
 			isBusy: false,
 			issues: null,
 			isChecking: false,
-		});
+		}));
 	}
 
 	public get info(): SchuldateiInfo {

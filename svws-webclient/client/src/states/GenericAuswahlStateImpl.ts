@@ -72,12 +72,12 @@ export abstract class GenericAuswahlStateImpl<TAuswahl extends { id: number }, T
 	 * Für das Routing zu Ansichten wie Gruppenprozesse, Hinzufügen und Schnelleingabe wird
 	 * ein Routing-Adapter übergeben, um ein automatischen Umschalten zu den jeweiligen Ansichten zu ermöglichen.
 	 *
-	 * @param reactiveState            der reaktive State
+	 * @param reactiveState            die Factory für den reaktiven State
 	 * @param routingAdapter           der Adapter für das Routing zu den unterstützten Ansichten (Default, Gruppenprozesse, Neu, ...)
 	 * @param createGruppenprozesse    erzeugt den Orchestrator der Gruppenprozesse; optional, solange der Standard-Orchestrator genügt,
 	 *                                 für einen spezialisierten (von GenericGruppenprozessState abgeleiteten) Orchestrator Pflicht
 	 */
-	public constructor(reactiveState: R, routingAdapter: GenericAuswahlStateRoutingAdapter,
+	public constructor(reactiveState: () => R, routingAdapter: GenericAuswahlStateRoutingAdapter,
 		...createGruppenprozesse: GenericGruppenprozessState<TAuswahl> extends TGruppenprozesseState
 			? [create?: GenericGruppenprozessStateFactory<TAuswahl, TGruppenprozesseState>]
 			: [create: GenericGruppenprozessStateFactory<TAuswahl, TGruppenprozesseState>]) {

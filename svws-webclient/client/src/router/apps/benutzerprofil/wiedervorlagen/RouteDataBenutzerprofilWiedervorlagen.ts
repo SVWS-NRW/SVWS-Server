@@ -7,12 +7,12 @@ import { RouteManager } from "~/router/RouteManager";
 
 interface RouteStateWiedervorlagen extends RouteStateInterface {};
 
-const defaultState = <RouteStateWiedervorlagen> {};
+const createDefaultState = (): RouteStateWiedervorlagen => ({});
 
 export class RouteDataBenutzerprofilWiedervorlagen extends RouteData<RouteStateInterface> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	/**

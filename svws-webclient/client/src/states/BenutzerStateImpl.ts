@@ -41,7 +41,7 @@ interface BenutzerReactiveState {
 export class BenutzerStateImpl extends StateManager<BenutzerReactiveState> implements BenutzerState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			authenticated: false,
 			benutzerdaten: undefined,
 			istAdmin: false,
@@ -50,7 +50,7 @@ export class BenutzerStateImpl extends StateManager<BenutzerReactiveState> imple
 			kompetenzenAbiturjahrgaenge: new Set(),
 			benutzerEMailDaten: undefined,
 			wenomInitialkennwort: null,
-		});
+		}));
 	}
 
 	public async init(): Promise<void> {

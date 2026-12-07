@@ -11,14 +11,14 @@ interface RouteStateSchuleLogoverwaltung extends RouteStateInterface {
 	logos: List<Logo>;
 }
 
-const defaultState = <RouteStateSchuleLogoverwaltung>{
+const createDefaultState = (): RouteStateSchuleLogoverwaltung => ({
 	logos: new ArrayList(),
-};
+});
 
 export class RouteDataSchuleLogoverwaltung extends RouteData<RouteStateSchuleLogoverwaltung> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async ladeDaten() {

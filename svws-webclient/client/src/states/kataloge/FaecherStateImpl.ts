@@ -22,10 +22,10 @@ export class FaecherStateImpl extends StateManager<FaecherReactiveState> impleme
 	private readonly _faecher: KatalogState<FachDaten>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			faecher: new ArrayList(),
 			faecherById: new Map(),
-		});
+		}));
 
 		this._faecher = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

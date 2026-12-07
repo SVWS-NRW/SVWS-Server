@@ -21,10 +21,10 @@ interface ApiStatusReactiveState {
 export class ApiStatusStateImpl extends StateManager<ApiStatusReactiveState> implements ApiStatusState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			pending: false,
 			operations: new Set(),
-		});
+		}));
 	}
 
 	public get pending(): boolean {

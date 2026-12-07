@@ -13,15 +13,15 @@ interface RouteStateSchulwechselAbgang extends RouteStateInterface {
 	abgaenge: List<SchulwechselAbgang>;
 }
 
-const defaultState = {
+const createDefaultState = () => ({
 	abgaengeAuswahl: new HashMap<number, SchulwechselAbgang>(),
 	abgaenge: new ArrayList<SchulwechselAbgang>(),
-};
+});
 
 export class RouteDataSchulwechselAbgaenge extends RouteData<RouteStateSchulwechselAbgang> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async ladeDaten() {

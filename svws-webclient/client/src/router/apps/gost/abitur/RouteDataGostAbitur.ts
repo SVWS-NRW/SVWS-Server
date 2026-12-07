@@ -31,7 +31,7 @@ interface RouteStateDataGostAbitur extends RouteStateInterface {
 	managerAbiturMap: JavaMap<number, AbiturdatenManager>;
 }
 
-const defaultState = <RouteStateDataGostAbitur> {
+const createDefaultState = (): RouteStateDataGostAbitur => ({
 	abiJahrgang: null,
 	schuelerListe: new ArrayList<SchuelerListeEintrag>(),
 	mapLehrer: new HashMap<number, LehrerListeEintrag>(),
@@ -40,13 +40,13 @@ const defaultState = <RouteStateDataGostAbitur> {
 	managerLaufbahnplanungMap: new HashMap<number, AbiturdatenManager>(),
 	ergebnisBelegpruefungMap: new HashMap<number, GostBelegpruefungErgebnis>(),
 	managerAbiturMap: new HashMap<number, AbiturdatenManager>(),
-};
+});
 
 
 export class RouteDataGostAbitur extends RouteData<RouteStateDataGostAbitur> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get schuelerListe(): List<SchuelerListeEintrag> {

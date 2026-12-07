@@ -7,14 +7,14 @@ import { routeSchuleAdressdaten } from "./adressdaten/RouteSchuleAdressdaten";
 
 type RouteStateSchuleStammdaten = RouteStateInterface;
 
-const defaultState = <RouteStateSchuleStammdaten> {
+const createDefaultState = (): RouteStateSchuleStammdaten => ({
 	view: routeSchuleAdressdaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataSchuleStammdaten extends RouteData<RouteStateSchuleStammdaten> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 }

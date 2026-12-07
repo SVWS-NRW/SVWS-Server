@@ -39,7 +39,7 @@ export abstract class GenericDetailHostStateImpl<TEintrag extends { id: number }
 	 * @param auswahl   der Auswahl-State, an den sich der Rahmen nach der Aktivierung anhängt
 	 */
 	protected constructor(auswahl: GenericAuswahlHost<TEintrag>) {
-		super({ id: null });
+		super(() => ({ id: null }));
 		this._auswahl = auswahl;
 	}
 
@@ -135,7 +135,7 @@ export abstract class GenericDetailHostStateImpl<TEintrag extends { id: number }
 	 * Setzt den Rahmen und die Detail-States zurück. Ein aktiver Rahmen bleibt an die Auswahl angehängt.
 	 */
 	public override reset(): void {
-		this.setDefaultState();
+		super.reset();
 		this._children.forEach(child => child.reset());
 	}
 

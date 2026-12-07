@@ -15,7 +15,7 @@ interface StundenplaeneListeReactiveState {
 export class StundenplaeneListeState extends StateManager<StundenplaeneListeReactiveState> {
 
 	public constructor() {
-		super({ mapStundenplaene: new Map() });
+		super(() => ({ mapStundenplaene: new Map() }));
 	}
 
 	/**

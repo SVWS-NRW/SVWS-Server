@@ -17,9 +17,9 @@ interface SerververbindungenReactiveState {
 export class SerververbindungenStateImpl extends StateManager<SerververbindungenReactiveState> implements SerververbindungenState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			credentials: new ArrayList<OAuthCredentials>(),
-		});
+		}));
 	}
 
 	/**

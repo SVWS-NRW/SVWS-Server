@@ -75,7 +75,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	 * @param idField       der Name des ID-Attributes der Daten (Default: "id")
 	 */
 	protected constructor(getId: (daten: TDaten) => number, idField: keyof TDaten = "id" as keyof TDaten) {
-		super({ mapDaten: new HashMap<number, TDaten>() });
+		super(() => ({ mapDaten: new HashMap<number, TDaten>() }));
 		this._getId = getId;
 		this._idField = idField;
 	}

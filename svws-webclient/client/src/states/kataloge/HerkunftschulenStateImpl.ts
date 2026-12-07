@@ -24,12 +24,12 @@ export class HerkunftschulenStateImpl extends StateManager<HerkunftschulenReacti
 	private readonly _herkunftschulen: HerkunftSchuleKatalogState;
 
 	public constructor() {
-		super({
+		super(() => ({
 			schulen: new ArrayList(),
 			schulenById: new Map(),
 			// Die Map enthält nur Schulen der eigenen Schulform
 			bySchulnummerStatistikFilteredByEigeneSchulform: new Map(),
-		});
+		}));
 
 		const katalogState = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

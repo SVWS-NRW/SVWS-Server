@@ -18,17 +18,17 @@ import { uvStateImpl } from "~/states/UvStateImpl";
 interface RouteStateUnterrichtsverteilung extends RouteStateAuswahlInterface<UvPlanungsabschnitteListeManager> {
 }
 
-const defaultState = {
+const createDefaultState = (): RouteStateUnterrichtsverteilung => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	view: routeUvPlanungsabschnitt,
 	activeViewType: ViewType.DEFAULT,
-} as RouteStateUnterrichtsverteilung;
+} as RouteStateUnterrichtsverteilung);
 
 export class RouteDataUv extends RouteDataAuswahl<UvPlanungsabschnitteListeManager, RouteStateUnterrichtsverteilung> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeUvPlanungsabschnittGruppenprozesse, hinzufuegen: routeUvPlanungsabschnittNeu });
+		super(createDefaultState, { gruppenprozesse: routeUvPlanungsabschnittGruppenprozesse, hinzufuegen: routeUvPlanungsabschnittNeu });
 	}
 
 	public async setSchuljahresabschnitt(idSchuljahresabschnitt: number, isEntering: boolean, forceReload: boolean = false): Promise<number | null> {

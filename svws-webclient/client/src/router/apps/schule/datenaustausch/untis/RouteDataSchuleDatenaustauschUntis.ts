@@ -14,15 +14,15 @@ import { routeSchuleDatenaustauschUntisImporte } from "./RouteSchuleDatenaustaus
 
 type RouteStateDatenaustauschUntis = RouteStateInterface;
 
-const defaultState = <RouteStateDatenaustauschUntis> {
+const createDefaultState = (): RouteStateDatenaustauschUntis => ({
 	view: routeSchuleDatenaustauschUntisImporte,
-};
+});
 
 
 export class RouteDataSchuleDatenaustauschUntis extends RouteData<RouteStateDatenaustauschUntis> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async importUntisGPU(apimethod: () => Promise<OperationResponse>): Promise<OperationResponse> {

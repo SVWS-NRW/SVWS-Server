@@ -5,18 +5,18 @@ export interface RouteStateApp extends RouteStateInterface {
 	view: any;
 }
 
-const defaultState = <RouteStateApp>{
+const createDefaultState = (): RouteStateApp => ({
 	view: routeSchueler,
-};
+});
 
 export class RouteDataApp extends RouteData<RouteStateApp> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	public async leave() {
-		this._state.value = this._defaultState;
+		this.reset();
 	}
 
 }

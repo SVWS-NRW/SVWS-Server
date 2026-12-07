@@ -20,19 +20,19 @@ interface RouteStateDataSchuelerAbitur extends RouteStateInterface {
 	managerAbitur: AbiturdatenManager | null;
 }
 
-const defaultState = <RouteStateDataSchuelerAbitur> {
+const createDefaultState = (): RouteStateDataSchuelerAbitur => ({
 	schueler: null,
 	view: routeSchuelerAbiturZulassung,
 	managerLaufbahnplanung: null,
 	ergebnisBelegpruefung: null,
 	managerAbitur: null,
-};
+});
 
 
 export class RouteDataSchuelerAbitur extends RouteData<RouteStateDataSchuelerAbitur> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 	get schueler(): SchuelerListeEintrag {

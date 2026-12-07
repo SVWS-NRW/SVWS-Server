@@ -3,13 +3,13 @@ import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 
 type RouteStateSchulwechsel = RouteStateInterface;
 
-const defaultState = <RouteStateSchulwechsel> {
+const createDefaultState = (): RouteStateSchulwechsel => ({
 	view: routeSchulwechselAbgaenge,
-};
+});
 
 export class RouteDataSchulwechsel extends RouteData<RouteStateSchulwechsel> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 }

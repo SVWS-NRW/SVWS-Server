@@ -20,10 +20,10 @@ export class SchulinterneFunktionenStateImpl extends StateManager<SchulinterneFu
 	private readonly _schulinterneFunktionen: KatalogState<SchulinterneFunktion>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			schulinterneFunktionen: new ArrayList(),
 			schulinterneFunktionenById: new Map(),
-		});
+		}));
 
 		this._schulinterneFunktionen = createKatalogState<SchulinterneFunktion>({
 			katalogLabel: 'Schulinterne Funktionen',

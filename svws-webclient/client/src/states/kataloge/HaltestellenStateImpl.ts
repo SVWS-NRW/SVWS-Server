@@ -22,10 +22,10 @@ export class HaltestellenStateImpl extends StateManager<HaltestellenReactiveStat
 	private readonly _haltestellen: KatalogState<Haltestelle>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			haltestellen: new ArrayList(),
 			haltestellenById: new Map(),
-		});
+		}));
 
 		this._haltestellen = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

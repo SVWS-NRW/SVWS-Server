@@ -4,9 +4,9 @@ import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 export class RouteDataLehrer extends RouteData<RouteStateInterface> {
 
 	public constructor() {
-		super({
+		super(() => ({
 			view: routeLehrerIndividualdaten,
-		});
+		}));
 	}
 
 }

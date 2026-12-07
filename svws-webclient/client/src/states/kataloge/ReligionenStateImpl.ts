@@ -23,10 +23,10 @@ export class ReligionenStateImpl extends StateManager<ReligionenReactiveState> i
 	private readonly _religionen: KatalogState<ReligionEintrag>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			religionen: new ArrayList(),
 			religionenById: new Map(),
-		});
+		}));
 
 		this._religionen = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

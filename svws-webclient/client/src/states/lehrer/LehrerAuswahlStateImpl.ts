@@ -52,11 +52,11 @@ export class LehrerAuswahlStateImpl extends GenericAuswahlStateImpl<LehrerListeE
 	);
 
 	public constructor() {
-		super({
+		super(() => ({
 			idSchuljahresabschnitt: -1,
 			liste: undefined,
 			idSelected: null,
-		}, lehrerAuswahlStateRoutingAdapter);
+		}), lehrerAuswahlStateRoutingAdapter);
 		this._filter.onChanged = () => {
 			// Die Schalter "Nur Sichtbare" und "Nur Statistik-Relevante" werden in der Konfiguration des Benutzers gespeichert
 			if (this._filter.values.nurSichtbar !== this.filterNurSichtbar) {

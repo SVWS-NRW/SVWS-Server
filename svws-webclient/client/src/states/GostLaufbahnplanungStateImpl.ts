@@ -68,7 +68,7 @@ interface GostLaufbahnplanungReactiveState {
 export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanungReactiveState> implements GostLaufbahnplanungState {
 
 	public constructor() {
-		super({
+		super(() => ({
 			mode: undefined,
 			auswahlSchueler: undefined,
 			auswahlAbiturjahrgang: undefined,
@@ -87,12 +87,12 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			listeLehrer: new ArrayList<LehrerListeEintrag>(),
 			mapLehrer: new Map<number, LehrerListeEintrag>(),
 			zwischenspeicher: undefined,
-		});
+		}));
 	}
 
 
 	public async clear() {
-		this.setPatchedDefaultState({});
+		this.reset();
 	}
 
 	public get valid(): boolean {
@@ -714,7 +714,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 			return;
 		}
 		if (auswahlSchueler === null) {
-			this.setPatchedDefaultState({});
+			this.reset();
 		} else {
 			await this.ladeSchuelerDatenIntern(auswahlSchueler, false);
 		}

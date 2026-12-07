@@ -23,12 +23,12 @@ interface RouteStateNotenmodulKlassenleitung extends RouteStateAuswahlInterface<
 export class RouteDataNotenmodulKlassenleitung extends RouteDataAuswahl<EnmKlassenleitungAuswahlListeManager, RouteStateNotenmodulKlassenleitung> {
 
 	public constructor() {
-		super({
+		super(() => ({
 			idSchuljahresabschnitt: -1,
 			manager: undefined,
 			view: routeNotenmodulKlassenleitungData,
 			activeViewType: ViewType.DEFAULT,
-		}, { });
+		}), { });
 	}
 
 	public async entferneDaten() {

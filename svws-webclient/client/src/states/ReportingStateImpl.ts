@@ -34,7 +34,7 @@ interface ReportingReactiveState {
 export class ReportingStateImpl extends StateManager<ReportingReactiveState> implements ReportingState {
 
 	public constructor() {
-		super({});
+		super(() => ({}));
 	}
 
 	public async fetchEMailJobStatus(jobId: number): Promise<OperationResponse> {

@@ -20,10 +20,10 @@ export class FahrschuelerartenStateImpl extends StateManager<FahrschuelerartenRe
 	private readonly _fahrschuelerarten: KatalogState<Fahrschuelerart>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			fahrschuelerarten: new ArrayList(),
 			fahrschuelerartenById: new Map(),
-		});
+		}));
 
 		this._fahrschuelerarten = createKatalogState<Fahrschuelerart>({
 			katalogLabel: 'Fahrschülerarten',

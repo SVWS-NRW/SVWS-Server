@@ -19,17 +19,17 @@ import { routeTeilleistungsartenDaten } from "./RouteTeilleistungsartenDaten";
 import { routeTeilleistungsartenGruppenprozesse } from "./RouteTeilleistungsartenGruppenprozesse";
 import { routeTeilleistungsartenNeu } from "./RouteTeilleistungsartenNeu";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	view: routeTeilleistungsartenDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataTeilleistungsarten extends RouteDataAuswahl<TeilleistungsartenListeManager, RouteStateAuswahlInterface<TeilleistungsartenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeTeilleistungsartenGruppenprozesse, hinzufuegen: routeTeilleistungsartenNeu });
+		super(createDefaultState, { gruppenprozesse: routeTeilleistungsartenGruppenprozesse, hinzufuegen: routeTeilleistungsartenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

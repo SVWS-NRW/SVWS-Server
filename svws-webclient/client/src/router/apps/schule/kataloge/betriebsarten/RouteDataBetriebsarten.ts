@@ -19,17 +19,17 @@ import { routeBetriebsartenDaten } from "./RouteBetriebsartenDaten";
 import { routeBetriebsartenGruppenprozesse } from "./RouteBetriebsartenGruppenprozesse";
 import { routeBetriebsartenNeu } from "./RouteBetriebsartenNeu";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: undefined,
 	view: routeBetriebsartenDaten,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataBetriebsarten extends RouteDataAuswahl<BetriebsartenListeManager, RouteStateAuswahlInterface<BetriebsartenListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeBetriebsartenGruppenprozesse, hinzufuegen: routeBetriebsartenNeu });
+		super(createDefaultState, { gruppenprozesse: routeBetriebsartenGruppenprozesse, hinzufuegen: routeBetriebsartenNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

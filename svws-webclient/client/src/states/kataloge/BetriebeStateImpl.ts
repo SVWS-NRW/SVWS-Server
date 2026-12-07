@@ -21,10 +21,10 @@ export class BetriebeStateImpl extends StateManager<BetriebeReactiveState> imple
 	private readonly _betriebe: KatalogState<Betrieb>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			betriebe: new ArrayList(),
 			betriebeById: new Map(),
-		});
+		}));
 
 		this._betriebe = createKatalogState({
 			katalogLabel: 'Betriebe',

@@ -26,12 +26,12 @@ export class OrteStateImpl extends StateManager<OrteReactiveState> implements Or
 	private readonly _ortsteile: OrtsteileKatalogState;
 
 	public constructor() {
-		super({
+		super(() => ({
 			orte: new ArrayList(),
 			orteById: new Map(),
 			ortsteile: new ArrayList(),
 			ortsteileById: new Map(),
-		});
+		}));
 
 		this._orte = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

@@ -22,10 +22,10 @@ export class TelefonartenStateImpl extends StateManager<TelefonartenReactiveStat
 	private readonly _telefonarten: KatalogState<Telefonart>;
 
 	public constructor() {
-		super({
+		super(() => ({
 			telefonarten: new ArrayList(),
 			telefonartenById: new Map(),
-		});
+		}));
 
 		this._telefonarten = createKatalogState({
 			katalogLabel: KATALOG_LABEL,

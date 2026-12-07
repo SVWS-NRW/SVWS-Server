@@ -8,9 +8,9 @@ import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 export class RouteDataSchuelerLernabschnitte extends RouteData<RouteStateInterface> {
 
 	public constructor() {
-		super({
+		super(() => ({
 			view: routeSchuelerLernabschnittLeistungen,
-		});
+		}));
 	}
 
 }

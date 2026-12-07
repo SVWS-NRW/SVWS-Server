@@ -39,10 +39,10 @@ export interface RouteStateInterface {
  *
  * export class RouteDataSchueler extends RouteData<SchuelerState> {
  *   public constructor() {
- *     super({
+ *     super(() => ({
  *       schuelerListe: [],
  *       ausgewaehlterSchueler: null,
- *     });
+ *     }));
  *   }
  * }
  * ```
@@ -56,9 +56,9 @@ export abstract class RouteData<RouteState extends RouteStateInterface> extends 
 	 * Erzeugt ein neues `RouteData`-Objekt mit dem übergebenen Default-State.
 	 * Delegiert die Initialisierung an {@link StateManager}.
 	 *
-	 * @param defaultState - Der initiale Default-State der Route.
+	 * @param defaultState - Die Factory für den Default-State der Route.
 	 */
-	protected constructor(defaultState: RouteState) {
+	protected constructor(defaultState: () => RouteState) {
 		super(defaultState);
 	}
 
@@ -101,17 +101,19 @@ export abstract class RouteData<RouteState extends RouteStateInterface> extends 
 	 * Getter für die Default-View
 	 */
 	public get defaultView(): RouteNode<any, any> {
-		if (this._defaultState.view === undefined) {
+		const view = this._createDefaultState().view;
+		if (view === undefined) {
 			throw new DeveloperNotificationException("Bei dieser Route wurde keine Ansicht im Default-State definiert.");
 		}
-		return this._defaultState.view;
+		return view;
 	}
 
 	public get defaultGruppenprozesseView(): RouteNode<any, any> {
-		if (this._defaultState.gruppenprozesseView === undefined) {
+		const gruppenprozesseView = this._createDefaultState().gruppenprozesseView;
+		if (gruppenprozesseView === undefined) {
 			throw new DeveloperNotificationException("Bei dieser Route wurde keine Gruppenprozess Ansicht im Default-State definiert.");
 		}
-		return this._defaultState.gruppenprozesseView;
+		return gruppenprozesseView;
 	}
 
 	/**

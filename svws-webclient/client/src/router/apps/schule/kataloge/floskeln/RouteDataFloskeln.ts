@@ -17,19 +17,19 @@ import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { floskelgruppenStateImpl } from "~/states/kataloge/FloskelgruppenStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
-const defaultState = {
+const createDefaultState = () => ({
 	idSchuljahresabschnitt: -1,
 	manager: new FloskelnListeManager(-1, -1, new ArrayList(), new ArrayList(),
 		null, new ArrayList(), new ArrayList()),
 	view: routeFloskelnDaten,
 	activeViewType: ViewType.DEFAULT,
 	oldView: undefined,
-};
+});
 
 export class RouteDataFloskeln extends RouteDataAuswahl<FloskelnListeManager, RouteStateAuswahlInterface<FloskelnListeManager>> {
 
 	public constructor() {
-		super(defaultState, { gruppenprozesse: routeFloskelnGruppenprozesse, hinzufuegen: routeFloskelnNeu });
+		super(createDefaultState, { gruppenprozesse: routeFloskelnGruppenprozesse, hinzufuegen: routeFloskelnNeu });
 	}
 
 	protected async createManager(_: number): Promise<Partial<RouteStateAuswahlInterface<FloskelnListeManager>>> {

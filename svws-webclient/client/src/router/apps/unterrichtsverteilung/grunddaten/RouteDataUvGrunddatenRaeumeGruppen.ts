@@ -6,15 +6,15 @@ import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 interface RouteStateUvGrunddatenRaeumeGruppen extends RouteStateInterface {
 }
 
-const defaultState = <RouteStateUvGrunddatenRaeumeGruppen> {
+const createDefaultState = (): RouteStateUvGrunddatenRaeumeGruppen => ({
 	view: routeUvGrunddatenRaeume,
 	activeViewType: ViewType.DEFAULT,
-};
+});
 
 export class RouteDataUvGrunddatenRaeumeGruppen extends RouteData<RouteStateUvGrunddatenRaeumeGruppen> {
 
 	public constructor() {
-		super(defaultState);
+		super(createDefaultState);
 	}
 
 }

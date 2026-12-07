@@ -28,7 +28,7 @@ export abstract class GenericDetailListStateImpl<TEintrag extends object, TId = 
 	 * @param getId   die Funktion, welche die ID eines Detail-Eintrags liefert
 	 */
 	protected constructor(getId: (entry: TEintrag) => TId) {
-		super({ entries: new ArrayList<TEintrag>() });
+		super(() => ({ entries: new ArrayList<TEintrag>() }));
 		this._getId = getId;
 	}
 
@@ -109,7 +109,7 @@ export abstract class GenericDetailListStateImpl<TEintrag extends object, TId = 
 	}
 
 	public reset(): void {
-		this.setDefaultState();
+		super.reset();
 	}
 
 }
