@@ -7,8 +7,11 @@ import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.export.data.SchuleAdressenStatistikExport;
 import de.svws_nrw.asd.export.data.SchuleStatistikExport;
 import de.svws_nrw.asd.export.data.StatistikExport;
+import de.svws_nrw.asd.types.schule.FormBilingualerUnterricht;
+import de.svws_nrw.asd.types.schule.FormGebundenerGanztag;
 import de.svws_nrw.asd.types.schule.FormOffenerGanztag;
 import de.svws_nrw.asd.types.schule.Reformpaedagogik;
+import de.svws_nrw.asd.types.schule.Talentschule;
 
 /*
  * AggregationStatistikExport.java
@@ -146,23 +149,45 @@ public class AggregationSchuleStatistikExport {
 		statistikExport.schuleStatistikExport.email = statistikGesamt.schule.email;
 		statistikExport.schuleStatistikExport.webAdresse = statistikGesamt.schule.webAdresse;
 		statistikExport.schuleStatistikExport.zeitmodel = statistikGesamt.schule.dauerUnterrichtseinheit != 45 ? 1 : 45;
-		//TODO: Wo ist der zugehörige Katalog? Einbinden.
-		statistikExport.schuleStatistikExport.gebundenerGanztag = (int) statistikGesamt.schule.idGebundenerGanztag; // ?Katalog
+		statistikExport.schuleStatistikExport.gebundenerGanztag = getGebundenerGanztag(statistikGesamt.schule.idGebundenerGanztag);
 		statistikExport.schuleStatistikExport.istOffenerGanztag = statistikGesamt.schule.istOffenerGanztag;
 		statistikExport.schuleStatistikExport.formOffenerGanztag =
-				FormOffenerGanztag.data().getNameByIDOrNull(statistikGesamt.schule.idFormOffenerGanztag);
+				FormOffenerGanztag.data().getSchluesselByIDOrNull(statistikGesamt.schule.idFormOffenerGanztag) == null ? ""
+						: FormOffenerGanztag.data().getSchluesselByIDOrNull(statistikGesamt.schule.idFormOffenerGanztag);
 		statistikExport.schuleStatistikExport.istJva = statistikGesamt.schule.istJva;
-		//TODO: Wo ist der zugehörige Katalog? Einbinden.
-//		statistikExport.schuleStatistikExport.bilingualerUnterricht = statistikGesamt.schule.idBilingualerUnterricht; // ?Katalog
+		statistikExport.schuleStatistikExport.bilingualerUnterricht = getBilingualerUnterricht(statistikGesamt.schule.idBilingualerUnterricht);
 		statistikExport.schuleStatistikExport.hatRealschuleHauptschulbildungsgang = statistikGesamt.schule.hatRealschuleHauptschulbildungsgang;
 		statistikExport.schuleStatistikExport.hatInternationaleKontakte = statistikGesamt.zusatzerhebungen.hatInternationaleKontakte;
 		statistikExport.schuleStatistikExport.hatKonfessionelleKooperation = statistikGesamt.schule.hatKonfessionelleKooperation;
-		//TODO: 2027 Ausgelaufen-noch erhalten?
-		statistikExport.schuleStatistikExport.talentschule = (int) statistikGesamt.schule.idTalentschule; // ?2027 Ausgelaufen-noch erhalten?
-		statistikExport.schuleStatistikExport.reformpaedagogik = Reformpaedagogik.data().getNameByIDOrNull(statistikGesamt.schule.idReformpaedagogik);
+		statistikExport.schuleStatistikExport.talentschule = getTalentschule(statistikGesamt.schule.idTalentschule);
+		statistikExport.schuleStatistikExport.reformpaedagogik =
+				(Reformpaedagogik.data().getSchluesselByIDOrNull(statistikGesamt.schule.idReformpaedagogik) == null)
+						|| Reformpaedagogik.data().getSchluesselByIDOrNull(statistikGesamt.schule.idReformpaedagogik).equals("*")
+								? ""
+								: Reformpaedagogik.data().getSchluesselByIDOrNull(statistikGesamt.schule.idReformpaedagogik);
 
 		statistikGesamt.schule.adressen.stream().forEach(this::erstellenSchuleAdressenStatistikExport);
 	}
+
+	private static Integer getBilingualerUnterricht(final Long idBilingualerUnterricht) {
+		final String schluessel = FormBilingualerUnterricht.data().getSchluesselByIDOrNull(idBilingualerUnterricht);
+
+		return Integer.parseInt(((schluessel != null) && schluessel.matches("\\d+")) ? schluessel : "0");
+
+	}
+
+	private static Integer getTalentschule(final Long idTalentschule) {
+		final String schluessel = Talentschule.data().getSchluesselByIDOrNull(idTalentschule);
+
+		return Integer.parseInt(((schluessel != null) && schluessel.matches("\\d+")) ? schluessel : "0");
+	}
+
+	private static Integer getGebundenerGanztag(final Long idGebundenerGanztag) {
+		final String schluessel = FormGebundenerGanztag.data().getSchluesselByIDOrNull(idGebundenerGanztag);
+
+		return Integer.parseInt(((schluessel != null) && schluessel.matches("\\d+")) ? schluessel : "0");
+	}
+
 
 
 }

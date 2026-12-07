@@ -856,7 +856,13 @@ public class AggregationKlassenStatistikExport {
 									herkunftsschulform = "";
 								}
 							} else {
-								herkunftsschulform = Schulform.data().getEintragByID(idSchulform).kuerzel;
+								if (idSchulform != null) {
+									herkunftsschulform =
+											Schulform.data().getEintragByID(idSchulform) == null ? "" : Schulform.data().getEintragByID(idSchulform).kuerzel;
+								} else {
+									herkunftsschulform = "";
+								}
+
 							}
 
 						}
