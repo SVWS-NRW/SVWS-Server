@@ -1,7 +1,9 @@
 package de.svws_nrw.service.benutzer;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.db.Benutzer;
@@ -183,6 +185,26 @@ public class BenutzerKompetenzService {
 		if (hatBenutzerNurFunktionsbezogeneKompetenz(funktionsbezogeneKompetenzen, allgemeineKompetenzen)) {
 			pruefeBeratungslehrerKompetenzEinerVon(abiturjahrgaenge);
 		}
+	}
+
+	/**
+	 * Bestimmt, ob der Benutzer auf die Abiturdaten eines Schülers zugreifen darf. Besitzt der Benutzer nur die funktionsbezogene
+	 * Kompetenz, so muss er für die Klasse des Schülers zuständig oder Beratungslehrer in einem seiner Abiturjahrgänge sein.
+	 *
+	 * @param idKlasse           die ID der aktuellen Klasse des Schülers oder null
+	 * @param abiturjahrgaenge   bestimmt bei Bedarf die Abiturjahrgänge des Schülers
+	 *
+	 * @return true, wenn der Benutzer auf die Abiturdaten zugreifen darf
+	 */
+	public boolean hatKompetenzAbitur(final Long idKlasse, final @NotNull Supplier<List<Integer>> abiturjahrgaenge) {
+		if (!hatBenutzerNurFunktionsbezogeneKompetenz(
+				Set.of(BenutzerKompetenz.ABITUR_ANSEHEN_FUNKTIONSBEZOGEN, BenutzerKompetenz.ABITUR_AENDERN_FUNKTIONSBEZOGEN),
+				Set.of(BenutzerKompetenz.ABITUR_ANSEHEN_ALLGEMEIN, BenutzerKompetenz.ABITUR_AENDERN_ALLGEMEIN))) {
+			return true;
+		}
+		final Benutzer benutzer = benutzerRepository.getAktuellerBenutzer();
+		return ((idKlasse != null) && benutzer.getKlassenIDs().contains(idKlasse))
+				|| abiturjahrgaenge.get().stream().anyMatch(benutzer.getAbiturjahrgaenge()::contains);
 	}
 
 	/**

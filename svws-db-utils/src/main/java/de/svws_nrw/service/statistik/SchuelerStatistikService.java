@@ -410,7 +410,7 @@ public final class SchuelerStatistikService {
 							final List<String> kuerzel = new ArrayList<>();
 							for (int i = 0; i < list.size(); i++) {
 								final var abiFach = list.get(i);
-								if ((i + 1) != abiFach.AbiturFach.id) {
+								if ((i + 1) != abiFach.AbiturFach) {
 									return Collections.emptyList();
 								}
 								final var fachkuerzel = mapFaecher.get(abiFach.Fach_ID);

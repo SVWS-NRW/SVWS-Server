@@ -18,7 +18,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import de.svws_nrw.core.types.gost.GostAbiturFach;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.schueler.abitur.DTOSchuelerAbiturFach;
 
@@ -58,7 +57,7 @@ class SchuelerAbiturFachRepositoryImplTest {
 		final String query = "SELECT e FROM DTOSchuelerAbiturFach e WHERE e.Schueler_ID IN ?1 AND e.AbiturFach IS NOT NULL";
 
 		final DTOSchuelerAbiturFach testAbiFach = new DTOSchuelerAbiturFach(1L, 100L, 10L);
-		testAbiFach.AbiturFach = GostAbiturFach.LK1;
+		testAbiFach.AbiturFach = 1;
 
 		when(conn.queryList(query, DTOSchuelerAbiturFach.class, idsSchueler)).thenReturn(List.of(testAbiFach));
 

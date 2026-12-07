@@ -6,14 +6,18 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -24,8 +28,11 @@ import de.svws_nrw.asd.types.Geschlecht;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.db.Benutzer;
+import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
+import de.svws_nrw.db.dto.current.schild.schueler.abitur.DTOSchuelerAbitur;
+import de.svws_nrw.db.dto.current.schild.schueler.abitur.DTOSchuelerAbiturFach;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMapper;
 import de.svws_nrw.repo.benutzer.BenutzerAllgemeinRepository;
 import de.svws_nrw.repo.schueler.abitur.SchuelerAbiturFachRepository;
@@ -150,4 +157,32 @@ class SchuelerStatistikServiceTest {
 
 		assertThat(result.getFirst().lernabschnitte.getFirst().idBetreuung).isEqualTo(1L);
 	}
+
+	@ParameterizedTest(name = "{0} Prüfungsfächer")
+	@ValueSource(ints = { 4, 5, 8 })
+	@DisplayName("getList: Alle Prüfungsfächer des Abiturs werden in der Reihenfolge ihrer Nummer übernommen")
+	void testGetListUebernimmtPruefungsfaecher(final int anzahl) {
+		final var service = createService(1L, 1L);
+		final var abitur = new DTOSchuelerAbitur(1L, 1L);
+		abitur.Schuljahresabschnitts_ID = ID_ABSCHNITT_VORHER;
+		when(abiturRepository.getListBySchuelerIds(anyCollection())).thenReturn(List.of(abitur));
+		final List<DTOSchuelerAbiturFach> abiturFaecher = new ArrayList<>();
+		final List<DTOFach> faecher = new ArrayList<>();
+		for (int nummer = anzahl; nummer > 0; nummer--) {
+			final var abiturFach = new DTOSchuelerAbiturFach(nummer, 1L, nummer);
+			abiturFach.AbiturFach = nummer;
+			abiturFaecher.add(abiturFach);
+			final var fach = new DTOFach(nummer, true);
+			fach.StatistikKuerzel = "F" + nummer;
+			faecher.add(fach);
+		}
+		when(abiturFachRepository.getListBySchuelerIdsNurPruefungsfaecher(anyCollection())).thenReturn(abiturFaecher);
+		when(fachRepository.findListByIds(anyCollection())).thenReturn(faecher);
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().abitur.abifach)
+				.containsExactlyElementsOf(IntStream.rangeClosed(1, anzahl).mapToObj(n -> "F" + n).toList());
+	}
+
 }

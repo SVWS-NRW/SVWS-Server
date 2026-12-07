@@ -432,25 +432,25 @@ public enum BenutzerKompetenz {
 
 	/** Berechtigung zum Ansehen von Abiturdaten der Oberstufe (allgemein). */
 	ABITUR_ANSEHEN_ALLGEMEIN(new BenutzerKompetenzKatalogEintrag(
-			191, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ansehen (allgemein)", getSchulformenGymOb(),
+			191, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ansehen (allgemein)", getSchulformenAbitur(),
 			"Erlaubt das Anzeigen der Abiturdaten eines Jahrgangs."
 	)),
 
 	/** Berechtigung zum Ansehen von Abiturdaten der Oberstufe (funktionsbezogen). */
 	ABITUR_ANSEHEN_FUNKTIONSBEZOGEN(new BenutzerKompetenzKatalogEintrag(
-			192, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ansehen (funktionsbezogen)", getSchulformenGymOb(),
+			192, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ansehen (funktionsbezogen)", getSchulformenAbitur(),
 			"Erlaubt das Anzeigen der Abiturdaten eines Jahrgangs nur für Abteilungs- oder Stufenleitungen."
 	)),
 
 	/** Berechtigung zum Ändern aller Daten zum Abitur (allgemein). */
 	ABITUR_AENDERN_ALLGEMEIN(new BenutzerKompetenzKatalogEintrag(
-			193, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ändern (allgemein)", getSchulformenGymOb(),
+			193, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ändern (allgemein)", getSchulformenAbitur(),
 			"Erlaubt das Bearbeiten der Abiturdaten wie Noteneintragungen oder Gesamtberechnungen."
 	)),
 
 	/** Berechtigung zum Ändern aller Daten zum Abitur (funktionsbezogen). */
 	ABITUR_AENDERN_FUNKTIONSBEZOGEN(new BenutzerKompetenzKatalogEintrag(
-			194, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ändern (funktionsbezogen)", getSchulformenGymOb(),
+			194, BenutzerKompetenzGruppe.OBERSTUFE, "Abiturdaten ändern (funktionsbezogen)", getSchulformenAbitur(),
 			"Erlaubt das Bearbeiten der Abiturdaten wie Noteneintragungen oder Gesamtberechnungen nur für Abteilungs- oder Stufenleitungen."
 	)),
 
@@ -777,5 +777,14 @@ public enum BenutzerKompetenz {
 		return result;
 	}
 
-}
 
+	private static @NotNull List<Schulform> getSchulformenAbitur() {
+		final @NotNull List<Schulform> result = getSchulformenGymOb();
+		result.add(Schulform.BK);
+		result.add(Schulform.HI);
+		result.add(Schulform.SB);
+		result.add(Schulform.WB);
+		return result;
+	}
+
+}

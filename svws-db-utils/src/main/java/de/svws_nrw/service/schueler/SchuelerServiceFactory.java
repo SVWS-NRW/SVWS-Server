@@ -3,6 +3,7 @@ package de.svws_nrw.service.schueler;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.mapper.gost.GostJahrgangMapper;
 import de.svws_nrw.mapper.schueler.SchuelerListeEintragMapper;
+import de.svws_nrw.mapper.schueler.abitur.SchuelerAbiturMapper;
 import de.svws_nrw.mapper.schueler.einwilligung.SchuelerEinwilligungMapper;
 import de.svws_nrw.mapper.schueler.foto.SchuelerFotoMapper;
 import de.svws_nrw.mapper.schueler.foerderempfehlung.SchuelerFoerderempfehlungMapper;
@@ -28,8 +29,11 @@ import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.service.benutzer.BenutzerServiceFactory;
 import de.svws_nrw.service.gost.GostJahrgangslisteService;
+import de.svws_nrw.service.gost.GostSchuelerService;
 import de.svws_nrw.service.klassen.KlassenServiceFactory;
 import de.svws_nrw.service.kurse.KursServiceFactory;
+import de.svws_nrw.service.schueler.abitur.SchuelerAbiturRepositories;
+import de.svws_nrw.service.schueler.abitur.SchuelerAbiturService;
 import de.svws_nrw.service.schueler.create.SchuelerCreateService;
 import de.svws_nrw.service.schueler.einwilligung.SchuelerEinwilligungService;
 import de.svws_nrw.service.schueler.foto.SchuelerFotoService;
@@ -491,6 +495,27 @@ public final class SchuelerServiceFactory {
 				gostRepositoryFactory.getGostJahrgangsinformationenRepository(),
 				GostJahrgangMapper.INSTANCE
 		);
+	}
+
+	/**
+	 * Erstellt einen neuen Service für den Import und Export der Abiturdaten eines Schülers.
+	 *
+	 * @param gostSchuelerService   der Service zum Bestimmen der Abiturjahrgänge eines Schülers
+	 *
+	 * @return der Service
+	 */
+	public SchuelerAbiturService getSchuelerAbiturService(final GostSchuelerService gostSchuelerService) {
+		final var repos = new SchuelerAbiturRepositories(
+				benutzerRepositoryFactory.getBenutzerAllgemeinRepository(),
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				schuelerRepositoryFactory.getSchuelerAbiturRepository(),
+				schuelerRepositoryFactory.getSchuelerAbiturFachRepository(),
+				katalogRepositoryFactory.getFachRepository(),
+				kurseRepositoryFactory.getKurseRepository(),
+				LehrerRepositoryFactory.getNewInstance().getLehrerRepository());
+		return new SchuelerAbiturService(repos, gostSchuelerService,
+				BenutzerServiceFactory.getNewInstance(benutzerRepositoryFactory).getBenutzerKompetenzService(), SchuelerAbiturMapper.INSTANCE);
 	}
 
 }

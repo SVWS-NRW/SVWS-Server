@@ -40,7 +40,7 @@
         <class>de.svws_nrw.db.converter.current.VerkehrssprachenConverter</class>
         <class>de.svws_nrw.db.converter.current.gost.AbiturBelegungsartConverter</class>
         <class>de.svws_nrw.db.converter.current.gost.AbiturKursMarkierungConverter</class>
-        <class>de.svws_nrw.db.converter.current.gost.GOStAbiturFachConverter</class>
+        <class>de.svws_nrw.db.converter.current.gost.AbiturFachConverter</class>
         <class>de.svws_nrw.db.converter.current.gost.GOStBesondereLernleistungConverter</class>
         <class>de.svws_nrw.db.converter.current.gost.GOStHalbjahrConverter</class>
         <class>de.svws_nrw.db.converter.current.gost.GOStKursartConverter</class>

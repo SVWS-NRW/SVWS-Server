@@ -1,5 +1,6 @@
 package de.svws_nrw.service.benutzer;
 
+import java.util.List;
 import java.util.Set;
 
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
@@ -12,11 +13,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -169,4 +175,35 @@ class BenutzerKompetenzServiceTest {
 			when(benutzer.getKlassenIDs()).thenReturn(klassenIDs);
 		}
 	}
+
+	// -------------------------------------------------------------------------
+	// hatKompetenzAbitur
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("hatKompetenzAbitur")
+	class HatKompetenzAbitur {
+
+		@Test
+		@DisplayName("Allgemeine Kompetenz - Zugriff ohne Prüfung der Zuständigkeit")
+		void allgemein() {
+			when(benutzer.hatVerwendeteKompetenz(any())).thenAnswer(i -> i.getArgument(0) == BenutzerKompetenz.ABITUR_AENDERN_ALLGEMEIN);
+
+			assertThat(service.hatKompetenzAbitur(null, List::of)).isTrue();
+			verify(benutzer, never()).getKlassenIDs();
+		}
+
+		@ParameterizedTest(name = "Klasse {0}, Abiturjahrgang {1}: {2}")
+		@CsvSource({ "46, 2028, true", "59, 2027, true", "59, 2028, false", ", 2028, false" })
+		@DisplayName("Nur funktionsbezogene Kompetenz - eigene Klasse oder eigener Abiturjahrgang nötig")
+		void funktionsbezogen(final Long idKlasse, final int abiturjahrgang, final boolean erwartet) {
+			when(benutzer.hatVerwendeteKompetenz(any())).thenAnswer(i -> i.getArgument(0) == BenutzerKompetenz.ABITUR_ANSEHEN_FUNKTIONSBEZOGEN);
+			lenient().when(benutzer.getKlassenIDs()).thenReturn(Set.of(46L));
+			lenient().when(benutzer.getAbiturjahrgaenge()).thenReturn(Set.of(2027));
+
+			assertThat(service.hatKompetenzAbitur(idKlasse, () -> List.of(abiturjahrgang))).isEqualTo(erwartet);
+		}
+
+	}
+
 }

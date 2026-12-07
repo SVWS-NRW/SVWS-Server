@@ -6,22 +6,21 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 
-import de.svws_nrw.core.types.gost.GostAbiturFach;
-import de.svws_nrw.db.converter.current.gost.GOStAbiturFachConverter;
+import de.svws_nrw.db.converter.current.gost.AbiturFachConverter;
 
 /**
  * Diese Klasse ist ein Deserialisierer und deserialisiert die Datenbankdarstellung
- * als GOStAbiturFach.
+ * als Nummer des Abiturfaches.
  */
-public final class GOStAbiturFachConverterDeserializer extends StdDeserializer<GostAbiturFach> {
+public final class AbiturFachConverterDeserializer extends StdDeserializer<Integer> {
 
 	private static final long serialVersionUID = 3985680930817774032L;
 
 	/**
 	 * Erzeugt einen neuen Deserialisierer
 	 */
-	public GOStAbiturFachConverterDeserializer() {
-		super(GostAbiturFach.class);
+	public AbiturFachConverterDeserializer() {
+		super(Integer.class);
 	}
 
 	/**
@@ -29,13 +28,13 @@ public final class GOStAbiturFachConverterDeserializer extends StdDeserializer<G
 	 *
 	 * @param t   das Klassen-Objekt
 	 */
-	protected GOStAbiturFachConverterDeserializer(final Class<GostAbiturFach> t) {
+	protected AbiturFachConverterDeserializer(final Class<Integer> t) {
 		super(t);
 	}
 
 	@Override
-	public GostAbiturFach deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
-		return GOStAbiturFachConverter.instance.convertToEntityAttribute(p.getText());
+	public Integer deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
+		return AbiturFachConverter.instance.convertToEntityAttribute(p.getText());
 	}
 
 }

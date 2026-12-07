@@ -29,7 +29,7 @@ import de.svws_nrw.db.converter.current.UhrzeitConverterString;
 import de.svws_nrw.db.converter.current.VerkehrssprachenConverter;
 import de.svws_nrw.db.converter.current.gost.AbiturBelegungsartConverter;
 import de.svws_nrw.db.converter.current.gost.AbiturKursMarkierungConverter;
-import de.svws_nrw.db.converter.current.gost.GOStAbiturFachConverter;
+import de.svws_nrw.db.converter.current.gost.AbiturFachConverter;
 import de.svws_nrw.db.converter.current.gost.GOStBesondereLernleistungConverter;
 import de.svws_nrw.db.converter.current.gost.GOStHalbjahrConverter;
 import de.svws_nrw.db.converter.current.gost.GOStKursartConverter;
@@ -118,7 +118,7 @@ public abstract class DBAttributeConverter<X, Y> implements AttributeConverter<X
 		add(new StringToIntegerConverter());
 		add(new AbiturBelegungsartConverter());
 		add(new AbiturKursMarkierungConverter());
-		add(new GOStAbiturFachConverter());
+		add(new AbiturFachConverter());
 		add(new GOStBesondereLernleistungConverter());
 		add(new GOStHalbjahrConverter());
 		add(new GOStKursartConverter());

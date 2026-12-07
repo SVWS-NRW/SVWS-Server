@@ -20,4 +20,13 @@ public interface SchuelerAbiturRepository extends Repository<DTOSchuelerAbitur> 
 	 */
 	List<DTOSchuelerAbitur> getListBySchuelerIds(Collection<Long> idsSchueler);
 
+	/**
+	 * Bestimmt die Schüler-Abitur-Datenbank-Objekte, die dem Schuljahresabschnitt zugeordnet sind.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die Liste mit den DB-DTOs
+	 */
+	List<DTOSchuelerAbitur> getListBySchuljahresabschnitt(long idSchuljahresabschnitt);
+
 }

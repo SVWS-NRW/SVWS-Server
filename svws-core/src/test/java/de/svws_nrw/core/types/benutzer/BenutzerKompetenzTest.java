@@ -15,6 +15,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import de.svws_nrw.asd.types.schule.Schulform;
 
 @DisplayName("Tests für BenutzerKompetenz")
 class BenutzerKompetenzTest {
@@ -55,6 +59,15 @@ class BenutzerKompetenzTest {
 		assertThat(Arrays.stream(BenutzerKompetenz.values()).toList())
 				.isNotEmpty()
 				.allSatisfy(k -> assertThat(BenutzerKompetenz.getByID(k.daten.id)).isNotNull());
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Schulform.class, names = { "BK", "FW", "GE", "GY", "HI", "SB", "SG", "WB", "WF" })
+	@DisplayName("Die Kompetenzen zum Ansehen und Ändern der Abiturdaten gelten bei allen Schulformen mit Abitur")
+	void abiturKompetenzenGeltenBeiSchulformenMitAbitur(final Schulform schulform) {
+		assertThat(List.of(BenutzerKompetenz.ABITUR_ANSEHEN_ALLGEMEIN, BenutzerKompetenz.ABITUR_ANSEHEN_FUNKTIONSBEZOGEN,
+				BenutzerKompetenz.ABITUR_AENDERN_ALLGEMEIN, BenutzerKompetenz.ABITUR_AENDERN_FUNKTIONSBEZOGEN))
+				.allMatch(k -> k.hatSchulform(2026, schulform));
 	}
 
 	private static List<BenutzerKompetenz> loadKompetenzParallel(final long id) {

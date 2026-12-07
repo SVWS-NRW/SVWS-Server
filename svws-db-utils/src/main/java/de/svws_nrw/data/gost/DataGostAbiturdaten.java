@@ -333,7 +333,7 @@ public final class DataGostAbiturdaten extends DataManagerRevised<Long, DTOSchue
 				dto.BlockI_HatZulassung = freiwilligerRuecktritt ? "R" : (block1Zulassung ? "+" : "-");
 			}
 
-			case "block2DefiziteGesamt" -> dto.Pruefung_AnzahlDefizite = JSONMapper.convertToIntegerInRange(value, true, 0, 5);
+			case "block2DefiziteGesamt" -> dto.Pruefung_AnzahlDefizite = JSONMapper.convertToIntegerInRange(value, true, 0, 6);
 			case "block2DefiziteLK" -> dto.Pruefung_AnzahlDefiziteLK = JSONMapper.convertToIntegerInRange(value, true, 0, 3);
 			case "block2PunktSumme" -> dto.Pruefung_Punktsumme = JSONMapper.convertToIntegerInRange(value, true, 0, 301);
 
@@ -634,7 +634,7 @@ public final class DataGostAbiturdaten extends DataManagerRevised<Long, DTOSchue
 			final GostFach gostFach = gostFaecher.get(dto.Fach_ID);
 			fach.fachID = dto.Fach_ID;
 			fach.letzteKursart = (dto.KursartAllgemein == null) ? null : dto.KursartAllgemein.kuerzel;
-			fach.abiturFach = (dto.AbiturFach == null) ? null : dto.AbiturFach.id;
+			fach.abiturFach = (GostAbiturFach.fromID(dto.AbiturFach) == null) ? null : dto.AbiturFach;
 			if (dto.KursartAllgemein == GostKursart.PJK) {
 				if (gostFach == null) {
 					final DTOFach dtoFach = conn.queryByKey(DTOFach.class, dto.Fach_ID);
@@ -856,7 +856,7 @@ public final class DataGostAbiturdaten extends DataManagerRevised<Long, DTOSchue
 			dto.FachKuerzel = fach.kuerzelAnzeige;
 			dto.FachSortierung = fach.sortierung;
 			dto.KursartAllgemein = GostKursart.fromKuerzel(belegung.letzteKursart);
-			dto.AbiturFach = GostAbiturFach.fromID(belegung.abiturFach);
+			dto.AbiturFach = (GostAbiturFach.fromID(belegung.abiturFach) == null) ? null : belegung.abiturFach;
 			// TODO Datenbank-Tabelle für das Abitur um das Feld idReferenzfach erweitern und aus der Belegung hier mit abspeichern. Bei erzeugeAbiturdaten dann auch entsprechend anpassen...
 			// Information zu den einzelnen Halbjahren ermitteln
 			Long idKurs = null;

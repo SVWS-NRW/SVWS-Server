@@ -4,7 +4,7 @@ import de.svws_nrw.asd.adt.Pair;
 import de.svws_nrw.db.converter.current.BooleanPlusMinusDefaultMinusConverter;
 import de.svws_nrw.db.converter.current.gost.AbiturBelegungsartConverter;
 import de.svws_nrw.db.converter.current.gost.AbiturKursMarkierungConverter;
-import de.svws_nrw.db.converter.current.gost.GOStAbiturFachConverter;
+import de.svws_nrw.db.converter.current.gost.AbiturFachConverter;
 import de.svws_nrw.db.converter.current.gost.GOStKursartConverter;
 import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.schema.SchemaDatentypen;
@@ -63,9 +63,9 @@ public class Tabelle_SchuelerAbiFaecher extends SchemaTabelle {
 	/** Die Definition der Tabellenspalte AbiFach */
 	public final SchemaTabelleSpalte col_AbiFach = add("AbiFach", SchemaDatentypen.VARCHAR, false).setDatenlaenge(1)
 			.setJavaName("AbiturFach")
-			.setConverter(GOStAbiturFachConverter.class)
+			.setConverter(AbiturFachConverter.class)
 			.setConverterRevision(SchemaRevisionen.REV_1)
-			.setJavaComment("Gibt an, ob das Fach bei der Abiturprüfung gewählt wurde und dann die Nummer des Abiturfaches (1-4)");
+			.setJavaComment("Gibt an, ob das Fach bei der Abiturprüfung gewählt wurde und dann die Nummer des Abiturfaches (1-5, an Waldorfschulen 1-8)");
 
 	/** Die Definition der Tabellenspalte P11_1 */
 	public final SchemaTabelleSpalte col_P11_1 = add("P11_1", SchemaDatentypen.VARCHAR, false).setDatenlaenge(2)

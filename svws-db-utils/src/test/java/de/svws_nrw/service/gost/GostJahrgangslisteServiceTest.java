@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.Schulgliederung;
+import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.types.gost.GostHalbjahr;
 import de.svws_nrw.db.dto.current.gost.DTOGostJahrgangsdaten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
@@ -61,6 +63,11 @@ class GostJahrgangslisteServiceTest {
 	private GostJahrgangsinformationenRepository gostJahrgangsinformationenRepository;
 
 	private GostJahrgangslisteService service;
+
+	@BeforeAll
+	static void setUpAll() {
+		ASDCoreTypeUtils.initAll();
+	}
 
 	@BeforeEach
 	void setUp() {

@@ -3,13 +3,12 @@ package de.svws_nrw.db.dto.current.schild.schueler.abitur;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.converter.current.BooleanPlusMinusDefaultMinusConverter;
 import de.svws_nrw.db.converter.current.gost.AbiturBelegungsartConverter;
+import de.svws_nrw.db.converter.current.gost.AbiturFachConverter;
 import de.svws_nrw.db.converter.current.gost.AbiturKursMarkierungConverter;
-import de.svws_nrw.db.converter.current.gost.GOStAbiturFachConverter;
 import de.svws_nrw.db.converter.current.gost.GOStKursartConverter;
 
 import de.svws_nrw.core.data.gost.AbiturKursMarkierung;
 import de.svws_nrw.core.types.gost.AbiturBelegungsart;
-import de.svws_nrw.core.types.gost.GostAbiturFach;
 import de.svws_nrw.core.types.gost.GostKursart;
 
 
@@ -28,10 +27,10 @@ import de.svws_nrw.csv.converter.current.BooleanPlusMinusDefaultMinusConverterSe
 import de.svws_nrw.csv.converter.current.BooleanPlusMinusDefaultMinusConverterDeserializer;
 import de.svws_nrw.csv.converter.current.gost.AbiturBelegungsartConverterSerializer;
 import de.svws_nrw.csv.converter.current.gost.AbiturBelegungsartConverterDeserializer;
+import de.svws_nrw.csv.converter.current.gost.AbiturFachConverterSerializer;
+import de.svws_nrw.csv.converter.current.gost.AbiturFachConverterDeserializer;
 import de.svws_nrw.csv.converter.current.gost.AbiturKursMarkierungConverterSerializer;
 import de.svws_nrw.csv.converter.current.gost.AbiturKursMarkierungConverterDeserializer;
-import de.svws_nrw.csv.converter.current.gost.GOStAbiturFachConverterSerializer;
-import de.svws_nrw.csv.converter.current.gost.GOStAbiturFachConverterDeserializer;
 import de.svws_nrw.csv.converter.current.gost.GOStKursartConverterSerializer;
 import de.svws_nrw.csv.converter.current.gost.GOStKursartConverterDeserializer;
 
@@ -348,13 +347,13 @@ public final class DTOSchuelerAbiturFach {
 	@JsonProperty
 	public Long Fachlehrer_ID;
 
-	/** Gibt an, ob das Fach bei der Abiturprüfung gewählt wurde und dann die Nummer des Abiturfaches (1-4) */
+	/** Gibt an, ob das Fach bei der Abiturprüfung gewählt wurde und dann die Nummer des Abiturfaches (1-5, an Waldorfschulen 1-8) */
 	@Column(name = "AbiFach")
 	@JsonProperty
-	@Convert(converter = GOStAbiturFachConverter.class)
-	@JsonSerialize(using = GOStAbiturFachConverterSerializer.class)
-	@JsonDeserialize(using = GOStAbiturFachConverterDeserializer.class)
-	public GostAbiturFach AbiturFach;
+	@Convert(converter = AbiturFachConverter.class)
+	@JsonSerialize(using = AbiturFachConverterSerializer.class)
+	@JsonDeserialize(using = AbiturFachConverterDeserializer.class)
+	public Integer AbiturFach;
 
 	/** EF, 1. HJ: Die Notenpunkte für das Fach, NULL falls das Fach in dieserm Halbjahr nicht belegt wurde */
 	@Column(name = "P11_1")

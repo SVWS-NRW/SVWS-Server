@@ -75,4 +75,13 @@ class SchuelerAbiturRepositoryImplTest {
 		verify(conn).transactionPersist(neu);
 	}
 
+	@Test
+	@DisplayName("Teste, ob die DTOs zu einem Schuljahresabschnitt zurückgegeben werden.")
+	void testGetListBySchuljahresabschnitt() {
+		final var dto = new DTOSchuelerAbitur(1L, 100L);
+		when(conn.queryList(DTOSchuelerAbitur.QUERY_BY_SCHULJAHRESABSCHNITTS_ID, DTOSchuelerAbitur.class, 20L)).thenReturn(List.of(dto));
+
+		assertEquals(List.of(dto), repository.getListBySchuljahresabschnitt(20L));
+	}
+
 }

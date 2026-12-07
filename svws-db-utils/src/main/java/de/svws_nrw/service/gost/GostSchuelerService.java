@@ -513,14 +513,28 @@ public class GostSchuelerService {
 	 * @return der Abiturjahrgang oder null, wenn er nicht bestimmt werden kann
 	 */
 	private Integer getAbiturjahrLernabschnitt(final @NotNull Benutzer benutzer, final @NotNull DTOSchueler schueler) {
+		final DTOSchuelerLernabschnittsdaten lernabschnitt = schuelerLernabschnittRepository.findAktuellBySchuelerID(schueler.ID).orElse(null);
+		final DTOJahrgang jahrgang = ((lernabschnitt == null) || (lernabschnitt.Jahrgang_ID == null)) ? null
+				: jahrgangRepository.findById(lernabschnitt.Jahrgang_ID).orElse(null);
+		return berechneAbiturjahr(benutzer, schueler, lernabschnitt, jahrgang);
+	}
+
+
+	/**
+	 * Berechnet den Abiturjahrgang aus dem aktuellen Lernabschnitt des Schülers.
+	 *
+	 * @param benutzer        der angemeldete Benutzer mit den Informationen zur Schule
+	 * @param schueler        der Schüler
+	 * @param lernabschnitt   der aktuelle Lernabschnitt des Schülers oder null
+	 * @param jahrgang        der Jahrgang des Lernabschnitts oder null
+	 *
+	 * @return der Abiturjahrgang oder null, wenn er nicht bestimmt werden kann
+	 */
+	private static Integer berechneAbiturjahr(final @NotNull Benutzer benutzer, final @NotNull DTOSchueler schueler,
+			final DTOSchuelerLernabschnittsdaten lernabschnitt, final DTOJahrgang jahrgang) {
 		final Schuljahresabschnitt abschnitt = (schueler.Schuljahresabschnitts_ID == null) ? null
 				: benutzer.schuleGetAbschnittById(schueler.Schuljahresabschnitts_ID);
-		final DTOSchuelerLernabschnittsdaten lernabschnitt = schuelerLernabschnittRepository.findAktuellBySchuelerID(schueler.ID).orElse(null);
-		if ((abschnitt == null) || (lernabschnitt == null) || (lernabschnitt.Jahrgang_ID == null)) {
-			return null;
-		}
-		final DTOJahrgang jahrgang = jahrgangRepository.findById(lernabschnitt.Jahrgang_ID).orElse(null);
-		if ((jahrgang == null) || (jahrgang.ASDJahrgang == null)) {
+		if ((abschnitt == null) || (lernabschnitt == null) || (jahrgang == null) || (jahrgang.ASDJahrgang == null)) {
 			return null;
 		}
 		final Schulform schulform = benutzer.schuleGetSchulform();
@@ -591,17 +605,42 @@ public class GostSchuelerService {
 	 * @return die Liste der Abiturjahrgänge, ggf. leer, wenn keiner bestimmt werden kann
 	 */
 	public List<Integer> getAbiturjahrgaenge(final long idSchueler) {
+		final List<Integer> result = getMapAbiturjahrgaenge(List.of(idSchueler)).get(idSchueler);
+		if (result == null) {
+			throw new ApiOperationException(Status.NOT_FOUND, "Es wurde kein Schüler mit der ID %d gefunden.".formatted(idSchueler));
+		}
+		return result;
+	}
+
+
+	/**
+	 * Bestimmt die Abiturjahrgänge mehrerer Schüler mit gemeinsamen Datenbankabfragen, siehe {@link #getAbiturjahrgaenge(long)}.
+	 *
+	 * @param idsSchueler   die IDs der Schüler
+	 *
+	 * @return die Abiturjahrgänge zugeordnet zur ID des Schülers, nicht vorhandene Schüler sind nicht enthalten
+	 */
+	public Map<Long, List<Integer>> getMapAbiturjahrgaenge(final Collection<Long> idsSchueler) {
 		return transactional(() -> {
 			final Benutzer benutzer = benutzerRepository.getAktuellerBenutzer();
-			final DTOSchueler schueler = getSchuelerOrException(idSchueler);
-			final List<Integer> result = new ArrayList<>();
-			final Integer abiturjahrLernabschnitt = getAbiturjahrLernabschnitt(benutzer, schueler);
-			if (abiturjahrLernabschnitt != null) {
-				result.add(abiturjahrLernabschnitt);
-			}
-			final GostSchuelerWiederholung wiederholung = getMapWiederholungen(List.of(idSchueler)).get(idSchueler);
-			if ((wiederholung != null) && !result.contains(wiederholung.abiturjahr)) {
-				result.add(wiederholung.abiturjahr);
+			final Map<Long, DTOSchuelerLernabschnittsdaten> mapLernabschnitte = schuelerLernabschnittRepository.getMapAktuelleBySchuelerIDs(idsSchueler);
+			final Map<Long, DTOJahrgang> mapJahrgaenge = jahrgangRepository.findMapByIds(
+					mapLernabschnitte.values().stream().map(l -> l.Jahrgang_ID).filter(Objects::nonNull).distinct().toList());
+			final Map<Long, GostSchuelerWiederholung> mapWiederholungen = getMapWiederholungen(idsSchueler);
+			final Map<Long, List<Integer>> result = new HashMap<>();
+			for (final DTOSchueler schueler : schuelerRepository.findMapByIds(idsSchueler).values()) {
+				final List<Integer> abiturjahrgaenge = new ArrayList<>();
+				final DTOSchuelerLernabschnittsdaten lernabschnitt = mapLernabschnitte.get(schueler.ID);
+				final DTOJahrgang jahrgang = (lernabschnitt == null) ? null : mapJahrgaenge.get(lernabschnitt.Jahrgang_ID);
+				final Integer abiturjahrLernabschnitt = berechneAbiturjahr(benutzer, schueler, lernabschnitt, jahrgang);
+				if (abiturjahrLernabschnitt != null) {
+					abiturjahrgaenge.add(abiturjahrLernabschnitt);
+				}
+				final GostSchuelerWiederholung wiederholung = mapWiederholungen.get(schueler.ID);
+				if ((wiederholung != null) && !abiturjahrgaenge.contains(wiederholung.abiturjahr)) {
+					abiturjahrgaenge.add(wiederholung.abiturjahr);
+				}
+				result.put(schueler.ID, abiturjahrgaenge);
 			}
 			return result;
 		});

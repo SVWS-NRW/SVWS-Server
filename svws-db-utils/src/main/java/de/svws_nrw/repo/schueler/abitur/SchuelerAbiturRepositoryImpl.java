@@ -30,4 +30,9 @@ public final class SchuelerAbiturRepositoryImpl extends RepositoryImpl<DTOSchuel
 		return conn.queryList(DTOSchuelerAbitur.QUERY_LIST_BY_SCHUELER_ID, DTOSchuelerAbitur.class, idsSchueler);
 	}
 
+	@Override
+	public List<DTOSchuelerAbitur> getListBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
+		return conn.queryList(DTOSchuelerAbitur.QUERY_BY_SCHULJAHRESABSCHNITTS_ID, DTOSchuelerAbitur.class, idSchuljahresabschnitt);
+	}
+
 }

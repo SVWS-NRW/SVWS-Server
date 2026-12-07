@@ -184,6 +184,8 @@ import { Schild3KatalogEintragPruefungsordnung } from '../core/data/schild3/Schi
 import { Schild3KatalogEintragPruefungsordnungOption } from '../core/data/schild3/Schild3KatalogEintragPruefungsordnungOption';
 import { Schild3KatalogEintragUnicodeUmwandlung } from '../core/data/schild3/Schild3KatalogEintragUnicodeUmwandlung';
 import { Schild3KatalogEintragVersetzungsvermerke } from '../core/data/schild3/Schild3KatalogEintragVersetzungsvermerke';
+import { SchuelerAbitur } from '../core/data/schueler/SchuelerAbitur';
+import { SchuelerAbiturFach } from '../core/data/schueler/SchuelerAbiturFach';
 import { SchuelerBetrieb } from '../asd/data/schueler/SchuelerBetrieb';
 import { SchuelerEinwilligung } from '../core/data/schueler/SchuelerEinwilligung';
 import { SchuelerFoerderempfehlung } from '../asd/data/schueler/SchuelerFoerderempfehlung';
@@ -438,6 +440,233 @@ export class ApiServer extends BaseApi {
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = FoerderschwerpunktEintrag.transpilerToJSONPatch(data);
 		return super.patchJSON(path, body);
+	}
+
+
+	/**
+	 * Implementierung der PUT-Methode putAbiturSchuelerListe für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/
+	 *
+	 * Erstellt die Abiturdaten mehrerer Schüler oder ersetzt sie vollständig. Ist ein Eintrag nicht zulässig, so wird keiner gespeichert. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 204: Die Abiturdaten wurden gespeichert
+	 *   Code 400: Die Abiturdaten eines Schülers sind nicht zulässig
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten eines der Schüler zu ändern.
+	 *   Code 404: Einer der Schüler existiert nicht
+	 *
+	 * @param {List<SchuelerAbitur>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 */
+	public async putAbiturSchuelerListe(data: List<SchuelerAbitur>, schema: string): Promise<void> {
+		const path = "/db/{schema}/abitur/"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<SchuelerAbitur>).map(d => SchuelerAbitur.transpilerToJSON(d)).join() + "]";
+		return super.putJSON(path, body);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteAbiturSchuelerListe für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/
+	 *
+	 * Entfernt die Abiturdaten mehrerer Schüler mit allen Fächern, unabhängig davon, ob sie importiert oder im SVWS-Server berechnet wurden. Ist das bei einem Schüler nicht möglich, so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die entfernten Abiturdaten der Schüler
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerAbitur>
+	 *   Code 400: Die Liste der Schüler-IDs ist nicht zulässig
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten eines der Schüler zu entfernen.
+	 *   Code 404: Einer der Schüler existiert nicht oder hat keine Abiturdaten
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die entfernten Abiturdaten der Schüler
+	 */
+	public async deleteAbiturSchuelerListe(data: List<number>, schema: string): Promise<List<SchuelerAbitur>> {
+		const path = "/db/{schema}/abitur/"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerAbitur>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerAbitur.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getAbiturSchuelerListe für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/abschnitt/{idAbschnitt : \d+}
+	 *
+	 * Gibt die Abiturdaten aller Schüler mit einer Abiturprüfung in dem Schuljahresabschnitt zurück. Bei einer nur funktionsbezogenen Kompetenz sind das die Schüler, für die der SVWS-Benutzer zuständig ist. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Liste der Abiturdaten
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerAbitur>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Abiturdaten anzusehen.
+	 *   Code 404: Der Schuljahresabschnitt existiert nicht
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idAbschnitt - der Pfad-Parameter idAbschnitt
+	 *
+	 * @returns Die Liste der Abiturdaten
+	 */
+	public async getAbiturSchuelerListe(schema: string, idAbschnitt: number): Promise<List<SchuelerAbitur>> {
+		const path = "/db/{schema}/abitur/abschnitt/{idAbschnitt : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idAbschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, idAbschnitt.toString());
+		const result: string = await super.getJSON(path);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerAbitur>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerAbitur.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getAbiturSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/schueler/{id : \d+}
+	 *
+	 * Gibt die gespeicherten Abiturdaten des Schülers unabhängig von der Prüfungsordnung zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Abiturdaten des Schülers
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuelerAbitur
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers anzusehen.
+	 *   Code 404: Der Schüler existiert nicht oder hat keine Abiturdaten
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die Abiturdaten des Schülers
+	 */
+	public async getAbiturSchueler(schema: string, id: number): Promise<SchuelerAbitur> {
+		const path = "/db/{schema}/abitur/schueler/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return SchuelerAbitur.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der PUT-Methode putAbiturSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/schueler/{id : \d+}
+	 *
+	 * Erstellt die Abiturdaten des Schülers unabhängig von der Prüfungsordnung oder ersetzt sie vollständig. Die Ergebnisse werden nicht nachgerechnet. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 204: Die Abiturdaten wurden gespeichert
+	 *   Code 400: Die Abiturdaten sind nicht zulässig
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu ändern.
+	 *   Code 404: Der Schüler existiert nicht
+	 *
+	 * @param {SchuelerAbitur} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 */
+	public async putAbiturSchueler(data: SchuelerAbitur, schema: string, id: number): Promise<void> {
+		const path = "/db/{schema}/abitur/schueler/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const body: string = SchuelerAbitur.transpilerToJSON(data);
+		return super.putJSON(path, body);
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchAbiturSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/schueler/{id : \d+}
+	 *
+	 * Ändert die Abiturdaten des Schülers mit Ausnahme der Fächer. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die gespeicherten Abiturdaten des Schülers
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuelerAbitur
+	 *   Code 400: Die Änderungen sind nicht zulässig
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu ändern.
+	 *   Code 404: Der Schüler existiert nicht oder hat keine Abiturdaten
+	 *
+	 * @param {Partial<SchuelerAbitur>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die gespeicherten Abiturdaten des Schülers
+	 */
+	public async patchAbiturSchueler(data: Partial<SchuelerAbitur>, schema: string, id: number): Promise<SchuelerAbitur> {
+		const path = "/db/{schema}/abitur/schueler/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const body: string = SchuelerAbitur.transpilerToJSONPatch(data);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return SchuelerAbitur.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteAbiturSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/schueler/{id : \d+}
+	 *
+	 * Entfernt die Abiturdaten des Schülers mit allen Fächern, unabhängig davon, ob sie importiert oder im SVWS-Server berechnet wurden. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die entfernten Abiturdaten des Schülers
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuelerAbitur
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu entfernen.
+	 *   Code 404: Der Schüler existiert nicht oder hat keine Abiturdaten
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die entfernten Abiturdaten des Schülers
+	 */
+	public async deleteAbiturSchueler(schema: string, id: number): Promise<SchuelerAbitur> {
+		const path = "/db/{schema}/abitur/schueler/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const result: string = await super.deleteJSON(path, null);
+		const text = result;
+		return SchuelerAbitur.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchAbiturSchuelerFach für den Zugriff auf die URL https://{hostname}/db/{schema}/abitur/schueler/{id : \d+}/faecher/{idFach : \d+}
+	 *
+	 * Ändert die Abiturdaten des Schülers zu einem Fach. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die gespeicherten Abiturdaten zu dem Fach
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuelerAbiturFach
+	 *   Code 400: Die Änderungen sind nicht zulässig
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu ändern.
+	 *   Code 404: Der Schüler existiert nicht oder hat zu dem Fach keine Abiturdaten
+	 *
+	 * @param {Partial<SchuelerAbiturFach>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 * @param {number} idFach - der Pfad-Parameter idFach
+	 *
+	 * @returns Die gespeicherten Abiturdaten zu dem Fach
+	 */
+	public async patchAbiturSchuelerFach(data: Partial<SchuelerAbiturFach>, schema: string, id: number, idFach: number): Promise<SchuelerAbiturFach> {
+		const path = "/db/{schema}/abitur/schueler/{id : \\d+}/faecher/{idFach : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
+			.replace(/{idFach\s*(:[^{}]+({[^{}]+})*)?}/g, idFach.toString());
+		const body: string = SchuelerAbiturFach.transpilerToJSONPatch(data);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return SchuelerAbiturFach.transpilerFromJSON(text);
 	}
 
 

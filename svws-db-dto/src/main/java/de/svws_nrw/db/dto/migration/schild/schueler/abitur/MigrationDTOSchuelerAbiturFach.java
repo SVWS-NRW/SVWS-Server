@@ -340,7 +340,7 @@ public final class MigrationDTOSchuelerAbiturFach {
 	@JsonProperty
 	public Long Fachlehrer_ID;
 
-	/** Gibt an, ob das Fach bei der Abiturprüfung gewählt wurde und dann die Nummer des Abiturfaches (1-4) */
+	/** Gibt an, ob das Fach bei der Abiturprüfung gewählt wurde und dann die Nummer des Abiturfaches (1-5, an Waldorfschulen 1-8) */
 	@Column(name = "AbiFach")
 	@JsonProperty
 	public String AbiturFach;
