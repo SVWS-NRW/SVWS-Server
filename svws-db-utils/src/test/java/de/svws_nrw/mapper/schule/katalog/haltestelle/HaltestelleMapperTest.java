@@ -130,17 +130,16 @@ class HaltestelleMapperTest {
 		}
 
 		@Test
-		@DisplayName("Optionale Felder bleiben null, wenn sie im Request fehlen")
-		void toDomain_optionaleFelderBleibenNull() {
+		@DisplayName("Fehlen optionale Felder im Request, bleiben Entfernung und Sortierung null und die Haltestelle ist sichtbar")
+		void toDomain_optionalFieldsMissing_istSichtbarTrue() {
 			final var dto = new HaltestelleCreateRequest();
 			dto.bezeichnung = "RE7 Hauptbahnhof";
 
 			final var result = mapper.toDomain(dto);
 
-			assertThat(result.bezeichnung).isEqualTo("RE7 Hauptbahnhof");
-			assertThat(result.entfernungSchule).isNull();
-			assertThat(result.sortierung).isNull();
-			assertThat(result.istSichtbar).isNull();
+			assertThat(result)
+					.extracting(r -> r.bezeichnung, r -> r.entfernungSchule, r -> r.sortierung, r -> r.istSichtbar)
+					.containsExactly("RE7 Hauptbahnhof", null, null, true);
 		}
 
 		@Test

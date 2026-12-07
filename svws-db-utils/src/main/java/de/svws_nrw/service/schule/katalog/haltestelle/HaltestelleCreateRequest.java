@@ -5,6 +5,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Der Request zum Erstellen einer neuen Haltestelle im Katalog. Ist die Sichtbarkeit nicht angegeben, ist die Haltestelle
+ * sichtbar.
+ */
 public class HaltestelleCreateRequest {
 
 	/** Die Bezeichnung der Haltestelle. */
@@ -22,8 +26,9 @@ public class HaltestelleCreateRequest {
 	@Schema(description = "gibt die Position in der Sortierreihenfolge für die Katalog-Einträge an", example = "1")
 	public Integer sortierung;
 
-	/** Gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. */
-	@Schema(description = "gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht", example = "true")
-	public Boolean istSichtbar;
+	/** Gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. Standard, wenn nicht angegeben: true. */
+	@Schema(description = "gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. Standard, wenn nicht angegeben: true.",
+			example = "true")
+	public Boolean istSichtbar = true;
 
 }
