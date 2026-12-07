@@ -344,6 +344,12 @@ public final class Benutzer {
 	/**
 	 * Gibt das AES-Objekt zur Verschlüsselung von Benutzerspezifischen
 	 * Daten zurück.
+	 * <p>
+	 * Achtung: Der Schlüssel liegt nicht nur für die Dauer eines Requests im Speicher. Der Anmelde-Cache
+	 * ({@code de.svws_nrw.db.login.LoginCache}) hält ihn nach einer erfolgreichen Anmeldung bis zu 16 Stunden vor.
+	 * Derzeit wird er ausschließlich für das SMTP-Kennwort des Benutzers verwendet. Wer ihn für weitere Geheimnisse
+	 * nutzt, vergrößert damit auch die Reichweite eines kompromittierten Speichers und muss das gegen die Laufzeit
+	 * der Cache-Einträge abwägen.
 	 *
 	 * @return das AES-Verschlüsselungsobjekt
 	 */
@@ -358,6 +364,18 @@ public final class Benutzer {
 	 */
 	public void setAES() {
 		this._aes = getAESInstance(_username, _password);
+	}
+
+
+	/**
+	 * Setzt das übergebene AES-Objekt zur Verschlüsselung von Benutzerspezifischen Daten. Dies wird verwendet,
+	 * wenn das AES-Objekt einer früheren Anmeldung wiederverwendet wird (Anmelde-Cache), um die aufwendige
+	 * Ableitung des Schlüssels aus dem Kennwort zu vermeiden.
+	 *
+	 * @param aes   das AES-Objekt
+	 */
+	public void setAES(final AES aes) {
+		this._aes = aes;
 	}
 
 

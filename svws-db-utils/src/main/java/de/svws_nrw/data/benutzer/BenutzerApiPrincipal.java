@@ -2,6 +2,7 @@ package de.svws_nrw.data.benutzer;
 
 import java.io.Serializable;
 import java.security.Principal;
+import java.util.Optional;
 
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.core.logger.LogLevel;
@@ -13,6 +14,9 @@ import de.svws_nrw.db.DBConnectionException;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.DBException;
 import de.svws_nrw.db.PersistenceUnits;
+import de.svws_nrw.db.login.LoginCache;
+import de.svws_nrw.db.login.LoginCacheEntry;
+import de.svws_nrw.db.login.LoginCacheHit;
 import de.svws_nrw.db.utils.ApiOperationException;
 import jakarta.persistence.PersistenceException;
 import jakarta.ws.rs.core.Response.Status;
@@ -158,16 +162,23 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 
 	/**
 	 * Prüft, ob der Login mit dem angegebenen Benutzername und dem angegebenen Kennwort bei dem HTTP-Request gültig ist.
+	 * Werden ein {@link LoginCache} und die Zugangsdaten als Bytes übergeben, so wird der Cache bei Anmeldungen an einem
+	 * Schema ohne Datenbank-Login genutzt: Ein gültiger Eintrag ersetzt die Prüfung des Kennworts und die Ableitung des
+	 * AES-Schlüssels, eine erfolgreiche Prüfung wird eingetragen.
 	 *
-	 * @param username   der Benutzername
-	 * @param password   das Kennwort
-	 * @param path       der Pfad aus dem HTTP-Request
+	 * @param username      der Benutzername
+	 * @param password      das Kennwort
+	 * @param path          der Pfad aus dem HTTP-Request
+	 * @param credentials   die Bytes der Zugangsdaten, aus denen Benutzername und Kennwort stammen, oder ein leeres Array
+	 * @param loginCache    der Anmelde-Cache oder null, wenn kein Cache genutzt werden soll
 	 *
 	 * @return der Benutzerprincipal, falls der Login gültig ist, sonst null
 	 *
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
-	public static BenutzerApiPrincipal login(final String username, final String password, final String path) throws ApiOperationException {
+	public static BenutzerApiPrincipal login(final String username, final String password, final String path, final byte[] credentials,
+			final LoginCache loginCache)
+			throws ApiOperationException {
 		if (path == null) {
 			return null;
 		}
@@ -257,15 +268,10 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 			user.setUsername(username);
 			user.setPassword(password);
 
-			// Prüfe den Passwort-Hash des Benutzer aus der DB
-			final String updatedUsername = DBBenutzerUtils.pruefePasswort(user, password);
-			if (updatedUsername == null) {
+			// Melde den Benutzer aus dem Anmelde-Cache oder über die Prüfung des Kennworts an
+			if (!authenticate(user, password, config, credentials, loginCache)) {
 				return null;
 			}
-			user.setUsername(updatedUsername);
-
-			// Erzeuge nach erfolgreicher Prüfung den Benutzer-spezifischen AES-Schlüssel
-			user.setAES();
 
 			// Lese die Stammdaten der Schule ein und setze diese beim Benutzer-Objekt
 			try (DBEntityManager conn = user.getEntityManager()) {
@@ -295,6 +301,101 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 		}
 		// nicht erreichbar, da throwApiOperationExceptionDBAccess immer eine Exception wirft
 		return null;
+	}
+
+
+	/**
+	 * Authentifiziert den Benutzer. Ist der Anmelde-Cache nutzbar und liegt ein gültiger Eintrag vor, so werden
+	 * dessen Daten übernommen. Ansonsten wird das Kennwort gegen die Datenbank geprüft und eine erfolgreiche
+	 * Anmeldung bei nutzbarem Cache eingetragen.
+	 *
+	 * @param user          der Benutzer mit dem Benutzernamen und dem Kennwort aus dem Request
+	 * @param password      das Kennwort
+	 * @param config        die Datenbank-Konfiguration des Schemas
+	 * @param credentials   die Bytes der Zugangsdaten oder ein leeres Array
+	 * @param loginCache    der Anmelde-Cache oder null
+	 *
+	 * @return true, wenn der Benutzer authentifiziert ist
+	 *
+	 * @throws DBException   falls nicht auf die Datenbank zugegriffen werden kann
+	 */
+	static boolean authenticate(
+			final Benutzer user,
+			final String password,
+			final DBConfig config,
+			final byte[] credentials,
+			final LoginCache loginCache) throws DBException {
+		final LoginCache cache = isLoginCacheUsable(config, credentials, loginCache) ? loginCache : null;
+		final Optional<LoginCacheHit> treffer = (cache == null) ? Optional.empty() : cache.check(config, credentials);
+		if (treffer.isPresent()) {
+			applyCachedLogin(user, treffer.get());
+			return true;
+		}
+		return verifyPasswordAndCache(user, password, config, credentials, cache);
+	}
+
+
+	/**
+	 * Prüft, ob die Anmeldung über den Anmelde-Cache laufen darf: Es gibt einen Cache, die Zugangsdaten liegen
+	 * als Bytes vor, und es handelt sich nicht um eine Anmeldung mit Datenbank-Zugangsdaten.
+	 *
+	 * @param config        die Datenbank-Konfiguration des Schemas
+	 * @param credentials   die Bytes der Zugangsdaten oder ein leeres Array
+	 * @param loginCache    der Anmelde-Cache oder null
+	 *
+	 * @return true, wenn der Anmelde-Cache genutzt werden kann
+	 */
+	private static boolean isLoginCacheUsable(final DBConfig config, final byte[] credentials, final LoginCache loginCache) {
+		return (loginCache != null) && (credentials != null) && (credentials.length > 0) && !config.useDBLogin();
+	}
+
+
+	/**
+	 * Übernimmt die Daten einer früheren Anmeldung, die der Anmelde-Cache gegen die Datenbank als noch gültig
+	 * bestätigt hat. Die Prüfung des Kennworts und die Ableitung des AES-Schlüssels entfallen.
+	 *
+	 * @param user      der Benutzer
+	 * @param hit       der Treffer im Anmelde-Cache
+	 */
+	private static void applyCachedLogin(final Benutzer user, final LoginCacheHit hit) {
+		user.setUsername(hit.username());
+		user.setId(hit.idUser());
+		user.setIdLehrer(hit.idLehrer());
+		user.setAES(hit.aes());
+	}
+
+
+	/**
+	 * Prüft das Kennwort gegen den Passwort-Hash aus der Datenbank und erzeugt nach erfolgreicher Prüfung den
+	 * benutzerspezifischen AES-Schlüssel. Ist ein Anmelde-Cache übergeben, so wird die Anmeldung mit dem geprüften
+	 * Passwort-Hash eingetragen.
+	 *
+	 * @param user          der Benutzer
+	 * @param password      das Kennwort
+	 * @param config        die Datenbank-Konfiguration des Schemas
+	 * @param credentials   die Bytes der Zugangsdaten
+	 * @param cache         der Anmelde-Cache oder null, wenn nicht eingetragen werden soll
+	 *
+	 * @return true, wenn das Kennwort gültig ist
+	 *
+	 * @throws DBException   falls nicht auf die Datenbank zugegriffen werden kann
+	 */
+	private static boolean verifyPasswordAndCache(
+			final Benutzer user,
+			final String password,
+			final DBConfig config,
+			final byte[] credentials,
+			final LoginCache cache) throws DBException {
+		final DBBenutzerUtils.PasswordCheck pruefung = DBBenutzerUtils.pruefePasswort(user, password);
+		if (pruefung == null) {
+			return false;
+		}
+		user.setUsername(pruefung.username());
+		user.setAES();
+		if (cache != null) {
+			cache.put(config, credentials, new LoginCacheEntry(user.getId(), user.getUsername(), user.getAES(), pruefung.passwordHash()));
+		}
+		return true;
 	}
 
 }

@@ -1,0 +1,154 @@
+package de.svws_nrw.data.benutzer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.db.Benutzer;
+import de.svws_nrw.db.DBConfig;
+import de.svws_nrw.db.DBException;
+import de.svws_nrw.db.login.LoginCache;
+import de.svws_nrw.db.login.LoginCacheEntry;
+import de.svws_nrw.db.login.LoginCacheHit;
+
+/**
+ * Tests für die Anbindung des Anmelde-Caches an die Anmeldung in
+ * {@link BenutzerApiPrincipal#authenticate(Benutzer, String, DBConfig, byte[], LoginCache)}: wann der Cache genutzt
+ * wird, was bei einem Treffer übernommen wird und wann womit eingetragen wird. Die Prüfung des Kennworts gegen die
+ * Datenbank wird dabei gemockt.
+ */
+@DisplayName("BenutzerApiPrincipal: Anmeldung mit Anmelde-Cache")
+class BenutzerApiPrincipalTest {
+
+	private static final String PASSWORD = "geheim";
+	private static final String HASH = "$2a$10$hash";
+	private static final byte[] CREDENTIALS = ("lehrer:" + PASSWORD).getBytes(StandardCharsets.UTF_8);
+	private static final long ID_USER = 42L;
+	private static final long ID_LEHRER = 7L;
+
+	private MockedStatic<DBBenutzerUtils> dbBenutzerUtils;
+	private Benutzer user;
+	private DBConfig config;
+	private LoginCache loginCache;
+	private AES aes;
+
+	@BeforeEach
+	void setup() {
+		dbBenutzerUtils = mockStatic(DBBenutzerUtils.class);
+		user = mock(Benutzer.class);
+		config = mock(DBConfig.class);
+		loginCache = mock(LoginCache.class);
+		aes = mock(AES.class);
+		when(config.useDBLogin()).thenReturn(false);
+	}
+
+	@AfterEach
+	void tearDown() {
+		dbBenutzerUtils.close();
+	}
+
+	private void stubValidPassword() {
+		dbBenutzerUtils.when(() -> DBBenutzerUtils.pruefePasswort(user, PASSWORD)).thenReturn(new DBBenutzerUtils.PasswordCheck("Lehrer", HASH));
+		when(user.getId()).thenReturn(ID_USER);
+		when(user.getUsername()).thenReturn("Lehrer");
+		when(user.getAES()).thenReturn(aes);
+	}
+
+	private void stubInvalidPassword() {
+		dbBenutzerUtils.when(() -> DBBenutzerUtils.pruefePasswort(user, PASSWORD)).thenReturn(null);
+	}
+
+	private void verifyPasswordNeverChecked() {
+		dbBenutzerUtils.verify(() -> DBBenutzerUtils.pruefePasswort(any(), any()), never());
+	}
+
+	@Test
+	@DisplayName("Ein Treffer übernimmt Benutzerstand und Schlüssel, das Kennwort wird nicht geprüft")
+	void authenticate_appliesCachedLoginWithoutPasswordCheck_whenCacheHit() throws DBException {
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Lehrer", ID_LEHRER, aes)));
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isTrue();
+
+		verify(user).setUsername("Lehrer");
+		verify(user).setId(ID_USER);
+		verify(user).setIdLehrer(ID_LEHRER);
+		verify(user).setAES(aes);
+		verify(user, never()).setAES();
+		verify(loginCache, never()).put(any(), any(), any());
+		verifyPasswordNeverChecked();
+	}
+
+	@Test
+	@DisplayName("Kein Treffer und gültiges Kennwort legen einen Eintrag mit dem geprüften Hash an")
+	void authenticate_putsEntryWithVerifiedHash_whenCacheMissAndPasswordValid() throws DBException {
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.empty());
+		stubValidPassword();
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isTrue();
+
+		verify(user).setUsername("Lehrer");
+		verify(user).setAES();
+		final var expectedEntry = new LoginCacheEntry(ID_USER, "Lehrer", aes, HASH);
+		verify(loginCache).put(config, CREDENTIALS, expectedEntry);
+	}
+
+	@Test
+	@DisplayName("Ein ungültiges Kennwort legt keinen Eintrag an")
+	void authenticate_putsNoEntry_whenPasswordInvalid() throws DBException {
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.empty());
+		stubInvalidPassword();
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isFalse();
+
+		verify(user, never()).setAES();
+		verify(loginCache, never()).put(any(), any(), any());
+	}
+
+	@Test
+	@DisplayName("Ein Datenbank-Login umgeht den Cache")
+	void authenticate_bypassesCache_whenDbLogin() throws DBException {
+		when(config.useDBLogin()).thenReturn(true);
+		stubValidPassword();
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isTrue();
+
+		verifyNoInteractions(loginCache);
+	}
+
+	@Test
+	@DisplayName("Fehlende Zugangsdaten umgehen den Cache")
+	void authenticate_bypassesCache_whenCredentialsMissing() throws DBException {
+		stubValidPassword();
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, new byte[0], loginCache)).isTrue();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, null, loginCache)).isTrue();
+
+		verifyNoInteractions(loginCache);
+	}
+
+	@Test
+	@DisplayName("Ohne Anmelde-Cache wird nur das Kennwort geprüft")
+	void authenticate_checksPasswordOnly_whenNoCacheGiven() throws DBException {
+		stubValidPassword();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isTrue();
+
+		stubInvalidPassword();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isFalse();
+	}
+
+}

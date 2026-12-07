@@ -3,6 +3,7 @@ package de.svws_nrw.server.jetty;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Clock;
 import java.util.Arrays;
 
 import org.eclipse.jetty.alpn.server.ALPNServerConnectionFactory;
@@ -43,6 +44,11 @@ import de.svws_nrw.api.RestAppSchemaRoot;
 import de.svws_nrw.api.RestAppServer;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.core.logger.Logger;
+import de.svws_nrw.data.benutzer.DbUserStateSource;
+import de.svws_nrw.db.login.CredentialKeyGenerator;
+import de.svws_nrw.db.login.LoginCache;
+import de.svws_nrw.db.login.LoginCacheSweeper;
+import de.svws_nrw.db.session.InMemorySessionStore;
 import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.core.Application;
 
@@ -71,8 +77,15 @@ public final class SvwsServer {
 	/** Die Menge der Context-Handler, welche zu den Handlern gehören */
 	private final ContextHandlerCollection contextHandlerCollection = new ContextHandlerCollection();
 
+	/** Der Anmelde-Cache, der die Prüfung der Kennwörter bei Folge-Requests einspart, mit Prüfung der Einträge gegen die Datenbank */
+	private final LoginCache loginCache = new LoginCache(new InMemorySessionStore<>(LoginCache.POLICY, Clock.systemUTC()),
+			new CredentialKeyGenerator(), new DbUserStateSource());
+
+	/** Der Sweeper, welcher die abgelaufenen Einträge des Anmelde-Caches regelmäßig entfernt */
+	private final LoginCacheSweeper loginCacheSweeper = new LoginCacheSweeper(loginCache);
+
 	/** Der Login-Service, welcher die Zugriffsberechtigungen auf die API prüft. */
-	private final LoginService loginService = new SVWSLoginService("Authentifizierung bei dem SVWS-Server");
+	private final LoginService loginService = new SVWSLoginService("Authentifizierung bei dem SVWS-Server", loginCache);
 
 
 	/**
@@ -135,6 +148,8 @@ public final class SvwsServer {
 	 * @throws Exception   eine Exception beim Starten des Servers wird zurückgemeldet
 	 */
 	public void start() throws Exception {
+		// Entferne regelmäßig die abgelaufenen Einträge des Anmelde-Caches
+		loginCacheSweeper.start();
 		// Start the server
 		server.start();
 		server.join();

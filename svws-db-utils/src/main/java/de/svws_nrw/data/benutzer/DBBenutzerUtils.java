@@ -81,6 +81,28 @@ public final class DBBenutzerUtils {
 
 
 	/**
+	 * Das Ergebnis einer erfolgreichen Prüfung des Kennworts.
+	 *
+	 * @param username       der ggf. in Bezug auf Groß- und Kleinschreibung korrigierte Benutzername
+	 * @param passwordHash   der Passwort-Hash aus der Datenbank, gegen den geprüft wurde, oder null, falls kein Kennwort gesetzt ist
+	 *                       bzw. die Anmeldung mit Datenbank-Zugangsdaten erfolgt
+	 */
+	public record PasswordCheck(String username, String passwordHash) {
+
+		/**
+		 * Liefert eine Textdarstellung ohne Passwort-Hash, damit dieser nicht in Logs gelangt.
+		 *
+		 * @return die Textdarstellung
+		 */
+		@Override
+		public String toString() {
+			return "PasswordCheck[username=" + username + "]";
+		}
+
+	}
+
+
+	/**
 	 * Prüft, ob das übergebene Passwort bei dem übergebenen Benutzer gültig ist.
 	 *
 	 * Anmerkung: Diese Methode benutzt dabei die DTO-Klasse DTOUsers, weshalb sie nicht in
@@ -89,17 +111,18 @@ public final class DBBenutzerUtils {
 	 * @param user        der Benutzer, bei dem das Kennwort geprüft werden soll
 	 * @param password    das zu prüfende Kennwort
 	 *
-	 * @return der ggf. in Bezug auf Groß- und Kleinschreibung korrigierte Benutzername, falls das Kennwort gültig ist, und ansonsten null
+	 * @return der ggf. in Bezug auf Groß- und Kleinschreibung korrigierte Benutzername und der geprüfte Passwort-Hash,
+	 *         falls das Kennwort gültig ist, und ansonsten null
 	 *
 	 * @throws DBException   wenn ein Verbindungsfehler auftritt
 	 */
-	public static String pruefePasswort(final Benutzer user, final String password) throws DBException {
+	public static PasswordCheck pruefePasswort(final Benutzer user, final String password) throws DBException {
 		if (user.getUsername() == null) {
 			return null;
 		}
 		try (DBEntityManager conn = user.getEntityManager()) {
 			if (conn.useDBLogin()) {
-				return user.getUsername();
+				return new PasswordCheck(user.getUsername(), null);
 			}
 			// Bestimme den Benutzer
 			final Map<String, DTOViewBenutzerdetails> mapBenutzerdetails = conn.queryAll(DTOViewBenutzerdetails.class).stream()
@@ -114,7 +137,7 @@ public final class DBBenutzerUtils {
 			user.setIdLehrer((dbBenutzer.Typ == BenutzerTyp.LEHRER) ? dbBenutzer.TypID : null);
 			if ((password == null) || ("".equals(password))) {
 				if ((pwHash == null) || ("".equals(pwHash))) {
-					return dbBenutzer.Benutzername;
+					return new PasswordCheck(dbBenutzer.Benutzername, pwHash);
 				}
 				return null;
 			}
@@ -122,7 +145,7 @@ public final class DBBenutzerUtils {
 				return null;
 			}
 			if (BCrypt.checkpw(password, pwHash)) {
-				return dbBenutzer.Benutzername;
+				return new PasswordCheck(dbBenutzer.Benutzername, pwHash);
 			}
 			return null;
 		} catch (final PersistenceException e) {
