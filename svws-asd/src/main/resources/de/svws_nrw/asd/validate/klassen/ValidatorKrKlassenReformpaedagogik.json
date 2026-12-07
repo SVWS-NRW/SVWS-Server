@@ -1,0 +1,19 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.klassen.ValidatorKrKlassenReformpaedagogik",
+    "historie" : [ {
+        "praefix" : "KR",
+        "zweig" : "Klassen-Reformpaedagogik",
+        "dtos" : "KlassenDaten, SchuleStammdaten",
+        "ausfuehrungsbereich_ui" : "Klasse, Bereich 'Allgemein'",
+        "anzeigebereich_ui" : "Feld 'Reformpädagogik'",
+        "svws" : true,
+        "zebras" : true,
+        "vorbedingung" : [ ],
+        "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "WF", "GY", "SR", "SG"],
+        "kann" : [ ],
+        "hinweis" : [ ],
+        "gueltigVon" : null,
+        "gueltigBis" : null
+    } ]
+    }

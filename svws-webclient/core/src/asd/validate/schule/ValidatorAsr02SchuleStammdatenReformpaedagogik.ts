@@ -30,7 +30,7 @@ export class ValidatorAsr02SchuleStammdatenReformpaedagogik extends Validator {
 		this._idReformpaedagogik = idReformpaedagogik;
 	}
 
-	protected pruefe(): boolean {
+	public pruefe(): boolean {
 		const idReformpaedagogik: number = this._idReformpaedagogik.get().valueOf();
 		if (!Reformpaedagogik.data().isGueltig(idReformpaedagogik, this._schuljahr.get())) {
 			this.addFehler(0, "Reformpädagogik der Schule: Der eingetragene Wert für das Feld 'Reformpädagogik' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");

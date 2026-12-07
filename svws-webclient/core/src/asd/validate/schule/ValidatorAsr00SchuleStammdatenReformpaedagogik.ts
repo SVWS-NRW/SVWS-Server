@@ -25,7 +25,7 @@ export class ValidatorAsr00SchuleStammdatenReformpaedagogik extends Validator {
 		this._validatoren.add(new ValidatorAsr01SchuleStammdatenReformpaedagogik(schuljahr, this.getNotNullSupplierLong(idReformpaedagogik), kontext));
 	}
 
-	protected pruefe(): boolean {
+	public pruefe(): boolean {
 		const idReformpaedagogik: number | null = this._idReformpaedagogik.get();
 		if ((idReformpaedagogik === null) || (idReformpaedagogik < 0)) {
 			this.addFehler(0, "Reformpädagogik der Schule: Kein Wert vorhanden.");

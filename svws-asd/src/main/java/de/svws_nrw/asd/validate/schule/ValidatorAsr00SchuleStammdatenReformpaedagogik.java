@@ -33,7 +33,7 @@ public final class ValidatorAsr00SchuleStammdatenReformpaedagogik extends Valida
 	}
 
 	@Override
-	protected boolean pruefe() {
+	public boolean pruefe() {
 		final @AllowNull Long idReformpaedagogik = _idReformpaedagogik.get();
 		if ((idReformpaedagogik == null) || (idReformpaedagogik < 0)) {
 			addFehler(0, "Reformpädagogik der Schule: Kein Wert vorhanden.");

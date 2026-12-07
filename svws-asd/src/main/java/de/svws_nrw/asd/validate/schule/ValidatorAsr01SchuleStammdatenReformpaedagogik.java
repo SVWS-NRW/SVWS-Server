@@ -14,7 +14,7 @@ import jakarta.validation.constraints.NotNull;
 public final class ValidatorAsr01SchuleStammdatenReformpaedagogik extends Validator {
 
 	/** Die ID der Reformpädagogik der Schule */
-	private final @NotNull Supplier<Long> _idReformpaedagogik;
+	private final @NotNull Supplier<@NotNull Long> _idReformpaedagogik;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
@@ -25,7 +25,7 @@ public final class ValidatorAsr01SchuleStammdatenReformpaedagogik extends Valida
 	 */
 	public ValidatorAsr01SchuleStammdatenReformpaedagogik(
 			final @NotNull Supplier<@NotNull Integer> schuljahr,
-			final @NotNull Supplier<Long> idReformpaedagogik,
+			final @NotNull Supplier<@NotNull Long> idReformpaedagogik,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 		_idReformpaedagogik = idReformpaedagogik;
@@ -33,7 +33,7 @@ public final class ValidatorAsr01SchuleStammdatenReformpaedagogik extends Valida
 	}
 
 	@Override
-	protected boolean pruefe() {
+	public boolean pruefe() {
 		final long idReformpaedagogik = _idReformpaedagogik.get();
 		if (Reformpaedagogik.data().getWertByIDOrNull(idReformpaedagogik) == null) {
 			addFehler(0, "Reformpädagogik der Schule: Das Feld 'Reformpädagogik' muss zulässig sein.");

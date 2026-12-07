@@ -1,0 +1,22 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.klassen.ValidatorKr10KlassenReformpaedagogik",
+    "historie" : [ {
+      "praefix" : "KR10",
+      "zweig" : "Klassen-Reformpaedagogik",
+      "dtos" : "KlassenDaten, SchuleStammdaten",
+      "ausfuehrungsbereich_ui" : "Klasse, Bereich 'Allgemein'",
+      "anzeigebereich_ui" : "Feld 'Reformpädagogik'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["ASR00, ASR01, ASR02"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "WF", "GY", "SR", "SG"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Reformpädagogik der Klasse: Sie haben angegeben, dass in dieser Klasse nach reformpädagogischen Grundsätzen unterrichtet wird. In den Schuldaten ist jedoch keine Reformpädagogik vermerkt. Bitte prüfen Sie Ihre Angaben.",
+      "erlaeuterung" : "",
+      "bedingung" : "KlassenDaten.istReformpaedagogik = TRUE ∧ SchuleStammdaten.idReformpaedagogik ≙ Bezeichner 'OE' in Reformpaedagogik.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
