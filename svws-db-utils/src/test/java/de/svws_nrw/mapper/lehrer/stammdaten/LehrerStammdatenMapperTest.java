@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LehrerStammdatenMapperTest {
 
 	private static final long NATIONALITAET_DZA = 68090065L;
+	private static final String GU_ID = "{6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b}";
 
 	private final LehrerStammdatenMapper mapper = LehrerStammdatenMapper.INSTANCE;
 
@@ -89,7 +90,7 @@ class LehrerStammdatenMapperTest {
 	}
 
 	@Test
-	@DisplayName("toDomain | mappt die Felder des Create-Requests, Wohnort und Ortsteil bleiben leer")
+	@DisplayName("toDomain | mappt die Felder des Create-Requests und die GU_ID, Wohnort und Ortsteil bleiben leer")
 	void toDomain() {
 		final var request = new LehrerStammdatenCreateRequest();
 		request.kuerzel = "NEU";
@@ -106,12 +107,12 @@ class LehrerStammdatenMapperTest {
 		request.wohnortID = 100L;
 		request.ortsteilID = 200L;
 
-		final var result = mapper.toDomain(request);
+		final var result = mapper.toDomain(request, GU_ID);
 
 		assertThat(result)
-				.extracting("Kuerzel", "PersonTyp", "Nachname", "Vorname", "Geschlecht", "Anrede", "Geburtsdatum", "HausNr", "eMailDienstlich", "Sichtbar",
+				.extracting("GU_ID", "Kuerzel", "PersonTyp", "Nachname", "Vorname", "Geschlecht", "Anrede", "Geburtsdatum", "HausNr", "eMailDienstlich", "Sichtbar",
 						"Ort_ID", "Ortsteil_ID", "staatsangehoerigkeit")
-				.containsExactly("NEU", PersonalTyp.SEKRETARIAT, "Neumann", "Nora", Geschlecht.W, "Frau", "1990-01-01", "7", "nora@dienst", false,
+				.containsExactly(GU_ID, "NEU", PersonalTyp.SEKRETARIAT, "Neumann", "Nora", Geschlecht.W, "Frau", "1990-01-01", "7", "nora@dienst", false,
 						null, null, mapper.mapNationalitaet(NATIONALITAET_DZA));
 	}
 

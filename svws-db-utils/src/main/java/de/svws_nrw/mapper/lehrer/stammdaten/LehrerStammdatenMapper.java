@@ -74,30 +74,32 @@ public interface LehrerStammdatenMapper {
 	 * Wohnort und Ortsteil werden vom Service gesetzt.
 	 *
 	 * @param request   der Create-Request mit den zu übernehmenden Feldern
+	 * @param guId      die bereits generierte GU_ID der Lehrkraft
 	 *
 	 * @return die befüllte {@link DTOLehrer}-Entity
 	 */
 	@BeanMapping(ignoreByDefault = true)
-	@Mapping(target = "Kuerzel", source = "kuerzel")
-	@Mapping(target = "Nachname", source = "nachname")
-	@Mapping(target = "Vorname", source = "vorname")
-	@Mapping(target = "PersonTyp", source = "personalTyp", qualifiedByName = "mapPersonalTyp")
-	@Mapping(target = "Geschlecht", source = "geschlecht", qualifiedByName = "mapGeschlecht")
-	@Mapping(target = "Anrede", source = "anrede")
-	@Mapping(target = "Titel", source = "titel")
-	@Mapping(target = "Amtsbezeichnung", source = "amtsbezeichnung")
-	@Mapping(target = "Geburtsdatum", source = "geburtsdatum")
-	@Mapping(target = "staatsangehoerigkeit", source = "idStaatsangehoerigkeit", qualifiedByName = "mapNationalitaet")
-	@Mapping(target = "Strassenname", source = "strassenname")
-	@Mapping(target = "HausNr", source = "hausnummer")
-	@Mapping(target = "HausNrZusatz", source = "hausnummerZusatz")
-	@Mapping(target = "telefon", source = "telefon")
-	@Mapping(target = "telefonMobil", source = "telefonMobil")
-	@Mapping(target = "eMailDienstlich", source = "emailDienstlich")
-	@Mapping(target = "eMailPrivat", source = "emailPrivat")
-	@Mapping(target = "Sichtbar", source = "istSichtbar")
-	@Mapping(target = "statistikRelevant", source = "istRelevantFuerStatistik")
-	DTOLehrer toDomain(LehrerStammdatenCreateRequest request);
+	@Mapping(target = "GU_ID", source = "guId")
+	@Mapping(target = "Kuerzel", source = "request.kuerzel")
+	@Mapping(target = "Nachname", source = "request.nachname")
+	@Mapping(target = "Vorname", source = "request.vorname")
+	@Mapping(target = "PersonTyp", source = "request.personalTyp", qualifiedByName = "mapPersonalTyp")
+	@Mapping(target = "Geschlecht", source = "request.geschlecht", qualifiedByName = "mapGeschlecht")
+	@Mapping(target = "Anrede", source = "request.anrede")
+	@Mapping(target = "Titel", source = "request.titel")
+	@Mapping(target = "Amtsbezeichnung", source = "request.amtsbezeichnung")
+	@Mapping(target = "Geburtsdatum", source = "request.geburtsdatum")
+	@Mapping(target = "staatsangehoerigkeit", source = "request.idStaatsangehoerigkeit", qualifiedByName = "mapNationalitaet")
+	@Mapping(target = "Strassenname", source = "request.strassenname")
+	@Mapping(target = "HausNr", source = "request.hausnummer")
+	@Mapping(target = "HausNrZusatz", source = "request.hausnummerZusatz")
+	@Mapping(target = "telefon", source = "request.telefon")
+	@Mapping(target = "telefonMobil", source = "request.telefonMobil")
+	@Mapping(target = "eMailDienstlich", source = "request.emailDienstlich")
+	@Mapping(target = "eMailPrivat", source = "request.emailPrivat")
+	@Mapping(target = "Sichtbar", source = "request.istSichtbar")
+	@Mapping(target = "statistikRelevant", source = "request.istRelevantFuerStatistik")
+	DTOLehrer toDomain(LehrerStammdatenCreateRequest request, String guId);
 
 	/**
 	 * Wendet die Änderungen eines {@link LehrerStammdatenPatchRequest} auf eine bestehende {@link DTOLehrer}-Entity an.

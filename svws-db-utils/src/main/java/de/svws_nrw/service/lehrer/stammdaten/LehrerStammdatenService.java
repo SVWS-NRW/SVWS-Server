@@ -20,6 +20,7 @@ import de.svws_nrw.service.lehrer.foto.LehrerFoto;
 import de.svws_nrw.service.lehrer.foto.LehrerFotoService;
 import de.svws_nrw.service.lehrer.lernplattform.LehrerLernplattformService;
 import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenService;
+import de.svws_nrw.service.utils.GuIdUtils;
 import jakarta.ws.rs.core.Response;
 import org.openapitools.jackson.nullable.JsonNullable;
 
@@ -142,9 +143,10 @@ public class LehrerStammdatenService {
 	}
 
 	/**
-	 * Legt eine neue Lehrkraft an und initialisiert die Lernplattformen, die Einwilligungen für die
-	 * Einwilligungsarten der Personenart Lehrer sowie leere Personalabschnittsdaten im aktuellen Schuljahresabschnitt
-	 * der Schule. Alle Schritte laufen in einer Transaktion, sodass keine unvollständig angelegte Lehrkraft entsteht.
+	 * Legt eine neue Lehrkraft mit einer neu erzeugten GU_ID an und initialisiert die Lernplattformen, die
+	 * Einwilligungen für die Einwilligungsarten der Personenart Lehrer sowie leere Personalabschnittsdaten im aktuellen
+	 * Schuljahresabschnitt der Schule. Alle Schritte laufen in einer Transaktion, sodass keine unvollständig angelegte
+	 * Lehrkraft entsteht.
 	 *
 	 * @param request   der Request mit den Daten der neuen Lehrkraft
 	 *
@@ -153,7 +155,7 @@ public class LehrerStammdatenService {
 	public LehrerStammdaten create(final LehrerStammdatenCreateRequest request) {
 		return TransactionSupport.transactional(() -> {
 			validateCreate(request);
-			final var lehrer = mapper.toDomain(request);
+			final var lehrer = mapper.toDomain(request, GuIdUtils.generate());
 			applyWohnortAndOrtsteil(lehrer, JsonNullable.of(request.wohnortID), JsonNullable.of(request.ortsteilID));
 			final var created = repositories.lehrerRepository().create(lehrer);
 			lernplattformService.addForLehrer(created.ID);

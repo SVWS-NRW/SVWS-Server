@@ -32,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -288,6 +289,18 @@ class LehrerStammdatenServiceTest {
 		verify(lernplattformService).addForLehrer(ID_NEU);
 		verify(einwilligungService).addForLehrer(ID_NEU);
 		verify(personalabschnittsdatenService).addForLehrer(ID_NEU, ID_AKTUELLER_ABSCHNITT);
+	}
+
+	@Test
+	@DisplayName("create | die neue Lehrkraft erhält eine GU_ID")
+	void create_newLehrer_setsGuId() {
+		stubCreate();
+		final var captor = ArgumentCaptor.forClass(DTOLehrer.class);
+
+		service.create(createRequest());
+
+		verify(lehrerRepository).create(captor.capture());
+		assertThat(captor.getValue().GU_ID).isNotBlank();
 	}
 
 	@Test

@@ -4,7 +4,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.schueler.SchuelerStammdaten;
@@ -26,6 +25,7 @@ import de.svws_nrw.repo.schule.kataloge.religion.ReligionRepository;
 import de.svws_nrw.service.schueler.foto.SchuelerFoto;
 import de.svws_nrw.service.schueler.foto.SchuelerFotoService;
 import de.svws_nrw.service.utils.BulkDeleteUtils;
+import de.svws_nrw.service.utils.GuIdUtils;
 import jakarta.annotation.Nonnull;
 import jakarta.ws.rs.core.Response;
 import org.openapitools.jackson.nullable.JsonNullable;
@@ -121,8 +121,7 @@ public final class SchuelerStammdatenService {
 	public SchuelerStammdaten create(final SchuelerStammdatenCreateRequest dto) {
 		return TransactionSupport.transactional(() -> {
 			this.validateCreate(dto);
-			final var guId = String.format("{%s}", UUID.randomUUID());
-			final var schueler = mapper.toDomain(dto, guId);
+			final var schueler = mapper.toDomain(dto, GuIdUtils.generate());
 			final var created = repository.create(schueler);
 			return toApi(created);
 		});
