@@ -69,6 +69,8 @@ import de.svws_nrw.repo.schule.kataloge.ort.OrtRepository;
 import de.svws_nrw.repo.schule.kataloge.ort.OrtRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.religion.ReligionRepository;
 import de.svws_nrw.repo.schule.kataloge.religion.ReligionRepositoryImpl;
+import de.svws_nrw.repo.schule.kataloge.vermerkart.VermerkartRepository;
+import de.svws_nrw.repo.schule.kataloge.vermerkart.VermerkartRepositoryImpl;
 
 /**
  * Eine Factory zum Erstellen von Repositories für Datenbank-Entitäten und ggf. auch komplexere Abfragen.
@@ -313,4 +315,13 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 		return this.getOrCreate(EntlassgrundRepository.class, () -> new EntlassgrundRepositoryImpl(this.conn));
 	}
 
+
+	/**
+	 * Erstellt ein neues Repository.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public VermerkartRepository getVermerkartRepository() {
+		return this.getOrCreate(VermerkartRepository.class, () -> new VermerkartRepositoryImpl(this.conn));
+	}
 }

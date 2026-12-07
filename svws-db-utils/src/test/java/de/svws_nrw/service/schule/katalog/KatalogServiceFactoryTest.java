@@ -18,6 +18,7 @@ import de.svws_nrw.repo.schule.kataloge.ort.OrtRepository;
 import de.svws_nrw.repo.schule.kataloge.ortsteil.OrtsteilRepository;
 import de.svws_nrw.repo.schule.kataloge.religion.ReligionRepository;
 import de.svws_nrw.repo.schule.kataloge.teilleistungsart.TeilleistungsartRepository;
+import de.svws_nrw.repo.schule.kataloge.vermerkart.VermerkartRepository;
 import de.svws_nrw.service.lehrer.einwilligung.LehrerEinwilligungService;
 import de.svws_nrw.service.lehrer.lernplattform.LehrerLernplattformService;
 import de.svws_nrw.service.schueler.einwilligung.SchuelerEinwilligungService;
@@ -95,6 +96,9 @@ class KatalogServiceFactoryTest {
 
 	@Mock
 	private EntlassgrundRepository entlassgrundRepository;
+
+	@Mock
+	private VermerkartRepository vermerkartRepository;
 
 	private KatalogServiceFactory underTest;
 
@@ -959,6 +963,43 @@ class KatalogServiceFactoryTest {
 			underTest.getEntlassgrundService();
 
 			verify(katalogRepositoryFactory, atLeastOnce()).getEntlassgrundRepository();
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getVermerkartService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getVermerkartService()")
+	class GetVermerkartService {
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getVermerkartRepository())
+					.thenReturn(vermerkartRepository);
+		}
+
+		@Test
+		@DisplayName("getVermerkartService | gibt eine nicht-null Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getVermerkartService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("getVermerkartService | gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getVermerkartService()).isNotSameAs(underTest.getVermerkartService());
+		}
+
+		@Test
+		@DisplayName("getVermerkartService | ruft getVermerkartRepository() auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getVermerkartService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getVermerkartRepository();
 		}
 	}
 

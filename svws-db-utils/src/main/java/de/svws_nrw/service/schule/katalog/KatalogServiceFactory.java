@@ -18,6 +18,7 @@ import de.svws_nrw.mapper.schule.katalog.merkmal.MerkmalMapper;
 import de.svws_nrw.mapper.schule.katalog.ort.OrtMapper;
 import de.svws_nrw.mapper.schule.katalog.ortsteil.OrtsteilMapper;
 import de.svws_nrw.mapper.schule.katalog.religion.ReligionMapper;
+import de.svws_nrw.mapper.schule.katalog.vermerkart.VermerkartMapper;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.gost.GostRepositoryFactory;
 import de.svws_nrw.repo.kurse.KurseRepositoryFactory;
@@ -50,7 +51,11 @@ import de.svws_nrw.service.schule.katalog.ort.OrtService;
 import de.svws_nrw.service.schule.katalog.ortsteil.OrtsteilService;
 import de.svws_nrw.service.schule.katalog.religion.ReligionService;
 import de.svws_nrw.service.schule.katalog.teilleistungsart.TeilleistungsartService;
+import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartService;
 
+/**
+ * Eine Factory zum Erstellen der Services für Kataloge
+ */
 public final class KatalogServiceFactory {
 
 	private final KatalogRepositoryFactory katalogRepositoryFactory;
@@ -338,5 +343,14 @@ public final class KatalogServiceFactory {
 		return new EntlassgrundService(katalogRepositoryFactory.getEntlassgrundRepository(), EntlassgrundMapper.INSTANCE);
 	}
 
+
+	/**
+	 * Erstellt eine neue Instanz des VermerkartService.
+	 *
+	 * @return eine neue Instanz des VermerkartService
+	 */
+	public VermerkartService getVermerkartService() {
+		return new VermerkartService(katalogRepositoryFactory.getVermerkartRepository(), VermerkartMapper.INSTANCE);
+	}
 }
 

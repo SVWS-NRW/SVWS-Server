@@ -95,7 +95,6 @@ import de.svws_nrw.data.schule.DataSchuleStammdaten;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.data.schule.DataSchulinterneFunktionen;
 import de.svws_nrw.data.schule.DataTelefonarten;
-import de.svws_nrw.data.schule.DataVermerkarten;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartPatchRequest;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartCreateRequest;
@@ -104,6 +103,8 @@ import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformCreateReque
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformPatchRequest;
 import de.svws_nrw.service.schule.katalog.religion.ReligionCreateRequest;
 import de.svws_nrw.service.schule.katalog.religion.ReligionPatchRequest;
+import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartCreateRequest;
+import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartPatchRequest;
 import de.svws_nrw.service.schule.logoverwaltung.LogoCreateRequest;
 import de.svws_nrw.service.schule.logoverwaltung.LogoPatchRequest;
 import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungCreateRequest;
@@ -783,11 +784,12 @@ public class APISchule {
 	@ApiResponse(responseCode = "200", description = "Eine Liste von Katalog-Einträgen",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = VermerkartEintrag.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response getVermerkarten(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataVermerkarten(conn).getAllAsResponse(),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KEINE);
+		return KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getVermerkartController()
+				.getAll();
 	}
 
 
@@ -823,7 +825,7 @@ public class APISchule {
 	 *
 	 * @param schema       das Datenbankschema, in welchem die Vermerkart erstellt wird
 	 * @param request      die Informationen zur HTTP-Anfrage
-	 * @param is           das JSON-Objekt
+	 * @param input        die Daten der neuen Vermerkart
 	 *
 	 * @return die HTTP-Antwort mit der neuen Vermerkart
 	 */
@@ -834,16 +836,16 @@ public class APISchule {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen einer Vermerkart besitzt.")
 	@ApiResponse(responseCode = "201", description = "Vermerkart wurde erfolgreich angelegt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VermerkartEintrag.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten der Vermerkart sind fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um eine Vermerkart anzulegen.")
-	@ApiResponse(responseCode = "404", description = "Keine Vermerkart  mit dem eingegebenen Kuerzel gefunden")
-	@ApiResponse(responseCode = "409", description = "Fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response createVermerkart(@PathParam("schema") final String schema, @RequestBody(description = "Der Post für die Vermerkart-Daten", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VermerkartEintrag.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VermerkartEintrag.class))) final VermerkartCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataVermerkarten(conn).addAsResponse(is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getVermerkartController()
+				.create(input);
 	}
 
 
@@ -852,7 +854,7 @@ public class APISchule {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die Datenbank-ID zur Identifikation der Vermerkart
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     der Patch mit den zu ändernden Daten
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das Ergebnis der Patch-Operation
@@ -862,28 +864,28 @@ public class APISchule {
 	@Operation(summary = "Passt die zu der ID der Vermerkart zugehörigen Stammdaten an.",
 			description = "Passt die Vermerkart-Stammdaten zu der angegebenen ID an und speichert das Ergebnis in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Daten der Vermerkart besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Vermerkart-Daten integriert.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Vermerkart-Daten integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VermerkartEintrag.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Vermerkart-Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine Vermerkart mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchVermerkart(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch für die Vermerkart-Stammdaten", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = VermerkartEintrag.class))) final InputStream is,
+							schema = @Schema(implementation = VermerkartEintrag.class))) final VermerkartPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataVermerkarten(conn).patchAsResponse(id, is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getVermerkartController()
+				.patch(id, patch);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer Vermerkart-Katalog-Einträge der Schule.
 	 *
 	 * @param schema       das Datenbankschema
-	 * @param is           die IDs der Vermerkart-Katalog-Einträge
+	 * @param ids          die IDs der Vermerkart-Katalog-Einträge
 	 * @param request      die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
@@ -891,22 +893,22 @@ public class APISchule {
 	@DELETE
 	@Path("/vermerkarten/delete/multiple")
 	@Operation(summary = "Entfernt mehrere Vermerkart-Katalog-Einträge der Schule.",
-			description = "Entfernt mehrere Vermerkart-Katalog-Einträge der Schule."
+			description = "Entfernt mehrere Vermerkart-Katalog-Einträge der Schule. Referenzierte Vermerkarten werden nicht gelöscht. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Bearbeiten von Katalogen hat.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Es wurden keine IDs übergeben.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.")
-	@ApiResponse(responseCode = "404", description = "Vermerkart-Katalog-Einträge nicht vorhanden")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteVermerkartEintraege(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden Vermerkart-Katalog-Einträge", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataVermerkarten(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+		return KatalogControllerFactory
+				.withDeleteAccessStable(request)
+				.getVermerkartController()
+				.delete(ids);
 	}
 
 	/**

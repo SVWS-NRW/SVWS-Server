@@ -34,6 +34,8 @@ import de.svws_nrw.controller.schule.katalog.religion.ReligionController;
 import de.svws_nrw.controller.schule.katalog.religion.ReligionControllerImpl;
 import de.svws_nrw.controller.schule.katalog.teilleistungsart.TeilleistungsartController;
 import de.svws_nrw.controller.schule.katalog.teilleistungsart.TeilleistungsartControllerImpl;
+import de.svws_nrw.controller.schule.katalog.vermerkart.VermerkartController;
+import de.svws_nrw.controller.schule.katalog.vermerkart.VermerkartControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
@@ -276,6 +278,15 @@ public final class KatalogControllerFactory {
 	 */
 	public EntlassgrundController getEntlassgrundController() {
 		return new EntlassgrundControllerImpl(serviceFactory.getEntlassgrundService());
+	}
+
+	/**
+	 * Erstellt einen neuen VermerkartController.
+	 *
+	 * @return {@link VermerkartController} - neu erzeugter Controller
+	 */
+	public VermerkartController getVermerkartController() {
+		return new VermerkartControllerImpl(serviceFactory.getVermerkartService());
 	}
 
 }

@@ -286,4 +286,14 @@ class KatalogControllerFactoryTest {
 		assertNotNull(controller);
 	}
 
+	@Test
+	@DisplayName("getVermerkartController | gibt einen Controller zurück")
+	void getVermerkartController() {
+		final var controller = KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getVermerkartController();
+
+		assertNotNull(controller);
+	}
+
 }

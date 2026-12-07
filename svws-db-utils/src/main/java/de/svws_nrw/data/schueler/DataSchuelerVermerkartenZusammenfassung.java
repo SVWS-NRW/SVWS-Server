@@ -64,8 +64,8 @@ public final class DataSchuelerVermerkartenZusammenfassung extends DataManagerRe
 						SELECT schueler, COUNT(schueler.ID) as anzahlVermerke
 						FROM DTOSchueler schueler
 						JOIN DTOSchuelerVermerke sv on sv.Schueler_ID=schueler.ID
-						JOIN DTOVermerkArt vermerkart on sv.VermerkArt_ID=vermerkart.ID
-						WHERE vermerkart.ID= :vermerkartID
+						JOIN DTOVermerkArt vermerkart on sv.VermerkArt_ID=vermerkart.id
+						WHERE vermerkart.id= :vermerkartID
 						GROUP BY schueler.ID
 						""";
 		final List<Object[]> dtoSchuelerListe = conn.query(query, Object[].class).setParameter("vermerkartID", vermerkartID).getResultList();
