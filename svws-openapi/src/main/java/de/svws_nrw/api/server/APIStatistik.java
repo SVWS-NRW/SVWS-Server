@@ -4,6 +4,7 @@ import org.jboss.resteasy.annotations.GZIP;
 
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.data.statistik.ZusatzerhebungenStatistikGesamt;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.controller.statistik.StatistikControllerFactory;
 import de.svws_nrw.controller.statistik.StatistikabgabeControllerFactory;
 import de.svws_nrw.service.statistik.ZusatzerhebungenStatistikPatchRequest;
@@ -127,7 +128,7 @@ public class APIStatistik {
 	 * @param schema    das Datenbankschema, auf welches die Anfrage ausgeführt werden soll
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die Response mit dem Status 204 bei Erfolg
+	 * @return die Response mit dem Status 200 und der OperationResponse mit dem Log der Übermittlung
 	 */
 	@POST
 	@Path("/abgabe")
@@ -135,13 +136,18 @@ public class APIStatistik {
 			description = "Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent "
 					+ "an den Statistik-Endpunkt von IT.NRW. Derzeit wird dabei nur eine leere Payload übermittelt. "
 					+ "Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.")
-	@ApiResponse(responseCode = "204", description = "Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt.")
-	@ApiResponse(responseCode = "400", description = "IT.NRW hat das Statistikdokument als ungültig abgelehnt.")
+	@ApiResponse(responseCode = "200", description = "Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt. Die Antwort enthält das Log der Übermittlung.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "IT.NRW hat das Statistikdokument als ungültig abgelehnt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Statistikabgabe auszulösen.")
-	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. bei der Kommunikation mit IT.NRW)")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. bei der Kommunikation mit IT.NRW)",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "502", description = "IT.NRW hat die Anfrage abgelehnt oder mit einem Fehler geantwortet "
-			+ "(z. B. fehlende Authentifizierung oder Berechtigung bei IT.NRW).")
-	@ApiResponse(responseCode = "504", description = "IT.NRW hat nicht rechtzeitig geantwortet.")
+			+ "(z. B. fehlende Authentifizierung oder Berechtigung bei IT.NRW).",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "504", description = "IT.NRW hat nicht rechtzeitig geantwortet.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))
 	public Response sendStatistik(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
 		return StatistikabgabeControllerFactory.withWriteAccess(request)
 				.getStatistikabgabeController()

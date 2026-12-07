@@ -23,12 +23,10 @@ public final class StatistikabgabeController {
 	/**
 	 * Übermittelt die Statistikdaten der Schule an IT.NRW.
 	 *
-	 * @return die Response mit dem Status 204 bei Erfolg
+	 * @return die Response mit dem Status 200 und der OperationResponse mit dem Log der Übermittlung
 	 */
 	public Response sendStatistik() {
-		statistikabgabeService.sendStatistik();
-
-		return Responses.noContent();
+		return Responses.ok(statistikabgabeService.sendStatistik());
 	}
 
 }

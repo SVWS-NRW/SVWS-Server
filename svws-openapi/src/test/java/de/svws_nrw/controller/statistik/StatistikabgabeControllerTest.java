@@ -1,5 +1,6 @@
 package de.svws_nrw.controller.statistik;
 
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.statistik.StatistikabgabeService;
 import jakarta.ws.rs.core.Response;
@@ -12,8 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("StatistikabgabeController")
@@ -30,20 +30,26 @@ class StatistikabgabeControllerTest {
 	}
 
 	@Test
-	@DisplayName("sendStatistik liefert Status 204 bei Erfolg")
-	void sendStatistik_liefertNoContent() {
+	@DisplayName("sendStatistik liefert Status 200 mit der OperationResponse des Services")
+	void sendStatistik_success_returnsOkWithOperationResponse() {
+		final var operationResponse = new OperationResponse();
+		operationResponse.success = true;
+		when(statistikabgabeService.sendStatistik()).thenReturn(operationResponse);
+
 		final var response = cut.sendStatistik();
 
-		verify(statistikabgabeService).sendStatistik();
-		assertThat(response.getStatus()).isEqualTo(Response.Status.NO_CONTENT.getStatusCode());
+		assertThat(response)
+				.satisfies(r -> assertThat(r.getStatus()).isEqualTo(Response.Status.OK.getStatusCode()))
+				.satisfies(r -> assertThat(r.getEntity()).isSameAs(operationResponse));
 	}
 
 	@Test
 	@DisplayName("sendStatistik gibt Fehler des Services weiter")
-	void sendStatistik_gibtFehlerWeiter() {
-		doThrow(new ApiOperationException(Response.Status.INTERNAL_SERVER_ERROR, "Fehler")).when(statistikabgabeService).sendStatistik();
+	void sendStatistik_serviceThrows_rethrowsException() {
+		final var fehler = new ApiOperationException(Response.Status.BAD_GATEWAY, "Fehler");
+		when(statistikabgabeService.sendStatistik()).thenThrow(fehler);
 
-		assertThatThrownBy(() -> cut.sendStatistik()).isInstanceOf(ApiOperationException.class);
+		assertThatThrownBy(() -> cut.sendStatistik()).isSameAs(fehler);
 	}
 
 }

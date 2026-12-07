@@ -21436,20 +21436,33 @@ export class ApiServer extends BaseApi {
 	 * Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent an den Statistik-Endpunkt von IT.NRW. Derzeit wird dabei nur eine leere Payload übermittelt. Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt.
+	 *   Code 200: Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt. Die Antwort enthält das Log der Übermittlung.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 400: IT.NRW hat das Statistikdokument als ungültig abgelehnt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Statistikabgabe auszulösen.
 	 *   Code 500: Unspezifizierter Fehler (z. B. bei der Kommunikation mit IT.NRW)
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 502: IT.NRW hat die Anfrage abgelehnt oder mit einem Fehler geantwortet (z. B. fehlende Authentifizierung oder Berechtigung bei IT.NRW).
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 504: IT.NRW hat nicht rechtzeitig geantwortet.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt. Die Antwort enthält das Log der Übermittlung.
 	 */
-	public async sendStatistik(schema: string): Promise<void> {
+	public async sendStatistik(schema: string): Promise<OperationResponse> {
 		const path = "/db/{schema}/statistik/abgabe"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
-		await super.postJSON(path, null);
-		return;
+		const result: string = await super.postJSON(path, null);
+		const text = result;
+		return OperationResponse.transpilerFromJSON(text);
 	}
 
 
