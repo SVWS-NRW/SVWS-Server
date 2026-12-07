@@ -379,7 +379,6 @@ sign:installer:release:
     artifacts:
         paths:
             - artifacts_windows/
-            - artifacts_linux/
         exclude:
             - "./build/signing/**/*"
             - "./build/signing"
@@ -514,6 +513,7 @@ publish:bundle:external:release:
     needs:
         - build
         - sign:installer:release
+        - package:installer:linux:release
     variables:
         SECURE_FILES_DOWNLOAD_PATH: '/'
     before_script:

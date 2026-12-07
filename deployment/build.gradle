@@ -28,7 +28,8 @@ githubRelease {
 	body  "v${project.version}"
 	draft true
 	prerelease false
-	releaseAssets  "/builds/svws/SVWS-Server/artifacts_linux/distributions/install-${project.version}.sh", "/builds/svws/SVWS-Server/artifacts_linux/distributions/linux-installer-${project.version}.tar.gz", "/builds/svws/SVWS-Server/artifacts_windows/win64-installer-${project.version}.exe", "/builds/svws/SVWS-Server/svws-webclient/laufbahnplanung/build/SVWS-Laufbahnplanung-${project.version}.zip", "/builds/svws/SVWS-Server/svws-webclient/enmserver/build/WeNoM-${project.version}.zip"
+	// Die kleinen Dateien zuerst, da ein Timeout beim Upload eines großen Installers die übrigen Uploads abbricht
+	releaseAssets  "/builds/svws/SVWS-Server/svws-webclient/laufbahnplanung/build/SVWS-Laufbahnplanung-${project.version}.zip", "/builds/svws/SVWS-Server/svws-webclient/enmserver/build/WeNoM-${project.version}.zip", "/builds/svws/SVWS-Server/artifacts_linux/distributions/install-${project.version}.sh", "/builds/svws/SVWS-Server/artifacts_linux/distributions/linux-installer-${project.version}.tar.gz", "/builds/svws/SVWS-Server/artifacts_windows/win64-installer-${project.version}.exe"
 	allowUploadToExisting.set true
 	overwrite true
 	dryRun false
