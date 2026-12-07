@@ -1,5 +1,5 @@
 {
-	"version": 6,
+	"version": 7,
 	"daten": [ {
 		"bezeichner": "AB3",
 		"idStatistik": "1",
@@ -490,6 +490,9 @@
 			"gueltigBis": null,
 			"auslaufdauer": 0,
 			"zulaessig": [ {
+				"schulform": "BK",
+				"gliederung": null
+			}, {				
 				"schulform": "GE",
 				"gliederung": null
 			}, {
@@ -497,6 +500,9 @@
 				"gliederung": null
 			}, {
 				"schulform": "PS",
+				"gliederung": null
+			}, {
+				"schulform": "SB",
 				"gliederung": null
 			}, {
 				"schulform": "SG",
@@ -1293,6 +1299,9 @@
 			"gueltigBis": null,
 			"auslaufdauer": 0,
 			"zulaessig": [ {
+				"schulform": "BK",
+				"gliederung": null
+			}, {
 				"schulform": "GE",
 				"gliederung": null
 			}, {
@@ -1300,6 +1309,9 @@
 				"gliederung": null
 			}, {
 				"schulform": "PS",
+				"gliederung": null
+			}, {
+				"schulform": "SB",
 				"gliederung": null
 			}, {
 				"schulform": "SG",
