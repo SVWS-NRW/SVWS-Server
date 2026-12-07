@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.lehrer.ValidatorLppaa00LehrerPersonaldatenPersonalabschnittsdatenAnrechnungenAnrechnungsstunden",
+    "historie" : [ {
+      "praefix" : "LPPAA00",
+      "altes_kuerzel": "AD521, BZ2, AD721",
+      "zweig": "Lehrer-Personaldaten-Personalabschnittsdaten-Anrechnungen-Anrechnungsstunden",
+      "dtos": "LehrerPersonalabschnittsdaten, LehrerPersonalabschnittsdatenAnrechnungsstunden",
+      "ausfuehrungsbereich_ui": "Lehrer, Reiter 'Personaldaten'",
+      "anzeigebereich_ui": "Feld 'Mehr- und Minderleistungen, Anrechnungsstunden', 'Stunden' (bei der betroffenen Zeile)",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung": [],
+      "muss": ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
+      "kann" : [],
+      "hinweis" : [],
+      "text": "Das Feld 'Stunden' muss besetzt sein.",
+      "erlaeuterung": "",
+      "bedingung": "LehrerPersonalabschnittsdatenAnrechnungsstunden.anzahl = @",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+}
