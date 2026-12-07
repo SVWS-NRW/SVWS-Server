@@ -29,6 +29,8 @@ import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schueler.einwilligung.SchuelerEinwilligungRepository;
 import de.svws_nrw.repo.schueler.lernplattform.SchuelerLernplattformRepository;
+import de.svws_nrw.repo.schueler.sprachenfolge.SchuelerSprachenfolgeRepository;
+import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
@@ -140,6 +142,42 @@ class SchuelerServiceFactoryTest {
 		verify(schuelerRepositoryFactory).getSchuelerEinwilligungRepository();
 		verify(schuelerRepositoryFactory).getSchuelerRepository();
 		verify(katalogRepositoryFactory).getEinwilligungsartRepository();
+	}
+
+	@Test
+	@DisplayName("getSchuelerKlassenKompetenzService | Erstellt den Service und ruft das Lernabschnitt-Repository ab")
+	void getSchuelerKlassenKompetenzService_success() {
+		final var lernabschnittRepository = mock(SchuelerLernabschnittRepository.class);
+		when(schuelerRepositoryFactory.getSchuelerLernabschnittRepository()).thenReturn(lernabschnittRepository);
+
+		final var service = factory.getSchuelerKlassenKompetenzService();
+
+		assertThat(service).isNotNull();
+		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
+	}
+
+	@Test
+	@DisplayName("getSchuelerSprachenfolgeService | Erstellt den Service und ruft alle benötigten Repositories und Services ab")
+	void getSchuelerSprachenfolgeService_success() {
+		final var sprachenfolgeRepository = mock(SchuelerSprachenfolgeRepository.class);
+		final var schuelerRepository = mock(SchuelerRepository.class);
+		final var lernabschnittRepository = mock(SchuelerLernabschnittRepository.class);
+		final var schuleRepository = mock(EigeneSchuleRepository.class);
+		final var schuljahresabschnittService = mock(SchuljahresabschnittService.class);
+		when(schuelerRepositoryFactory.getSchuelerSprachenfolgeRepository()).thenReturn(sprachenfolgeRepository);
+		when(schuelerRepositoryFactory.getSchuelerRepository()).thenReturn(schuelerRepository);
+		when(schuelerRepositoryFactory.getSchuelerLernabschnittRepository()).thenReturn(lernabschnittRepository);
+		when(eigeneSchuleRepositoryFactory.getSchuleRepository()).thenReturn(schuleRepository);
+		when(eigeneSchuleServiceFactory.getSchuljahresabschnittService()).thenReturn(schuljahresabschnittService);
+
+		final var service = factory.getSchuelerSprachenfolgeService();
+
+		assertThat(service).isNotNull();
+		verify(schuelerRepositoryFactory).getSchuelerSprachenfolgeRepository();
+		verify(schuelerRepositoryFactory).getSchuelerRepository();
+		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
+		verify(eigeneSchuleRepositoryFactory).getSchuleRepository();
+		verify(eigeneSchuleServiceFactory).getSchuljahresabschnittService();
 	}
 
 	@Test

@@ -2,14 +2,19 @@ import { describe, expect, test, vi } from "vitest";
 
 import { Sprachbelegung } from "@core/asd/data/schueler/Sprachbelegung";
 import { Sprachpruefung } from "@core/asd/data/schueler/Sprachpruefung";
+import { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
 
 import type { GenericAuswahlHost } from "~/states/GenericAuswahlState";
 import { SchuelerSprachenState } from "~/states/schueler/SchuelerSprachenState";
 
-function belegung(sprache: string, reihenfolge: number | null): Sprachbelegung {
-	return Object.assign(new Sprachbelegung(), { sprache, reihenfolge, belegungVonAbschnitt: 1 });
+function belegung(sprache: string, reihenfolge: number | null, id = 0): Sprachbelegung {
+	return Object.assign(new Sprachbelegung(), { id, sprache, reihenfolge, belegungVonAbschnitt: 1 });
+}
+
+function response(id: number, success: boolean): LongIdOperationResponse {
+	return Object.assign(new LongIdOperationResponse(), { id, success });
 }
 
 function pruefung(id: number, sprache: string): Sprachpruefung {
@@ -20,9 +25,9 @@ function pruefung(id: number, sprache: string): Sprachpruefung {
 const mocks = vi.hoisted(() => ({
 	getSchuelerSprachbelegungen: vi.fn(),
 	getSchuelerSprachpruefungen: vi.fn(),
-	patchSchuelerSprachbelegung: vi.fn(async () => { /* erfolgreich */ }),
+	patchSchuelerSprachbelegung: vi.fn(async (data: Partial<Sprachbelegung>) => Object.assign(belegung("E", 1), data)),
 	addSchuelerSprachbelegung: vi.fn(),
-	deleteSchuelerSprachbelegung: vi.fn(),
+	deleteSchuelerSprachbelegungen: vi.fn(),
 	patchSchuelerSprachpruefung: vi.fn(async () => { /* erfolgreich */ }),
 	addSchuelerSprachpruefung: vi.fn(),
 	deleteSchuelerSprachpruefung: vi.fn(),
@@ -44,7 +49,7 @@ const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
 };
 
 async function aktiverState(): Promise<SchuelerSprachenState> {
-	mocks.getSchuelerSprachbelegungen.mockResolvedValueOnce(ArrayList.of(belegung("L", 2), belegung("E", 1)));
+	mocks.getSchuelerSprachbelegungen.mockResolvedValueOnce(ArrayList.of(belegung("L", 2, 11), belegung("E", 1, 10)));
 	mocks.getSchuelerSprachpruefungen.mockResolvedValueOnce(ArrayList.of(pruefung(7, "AM")));
 	const state = new SchuelerSprachenState(auswahl);
 	await state.activate(42);
@@ -90,14 +95,20 @@ describe("Tests für SchuelerSprachenState", () => {
 		expect(mocks.addSchuelerSprachbelegung).not.toHaveBeenCalled();
 	});
 
-	test("Belegung löschen | Entfernt die Sprache, eine nicht belegte führt zu einer Exception", async () => {
+	test("Belegungen löschen | Löscht mit einem Aufruf und entfernt nur die vom Server gelöschten Sprachen", async () => {
 		const state = await aktiverState();
-		const geloescht = belegung("L", 2);
-		mocks.deleteSchuelerSprachbelegung.mockResolvedValueOnce(geloescht);
-		expect(await state.belegungen.remove(state.belegungen.entries.get(1))).toBe(geloescht);
-		expect(mocks.deleteSchuelerSprachbelegung).toHaveBeenCalledWith("test", 42, "L");
+		mocks.deleteSchuelerSprachbelegungen.mockResolvedValueOnce(ArrayList.of(response(10, false), response(11, true)));
+		await state.belegungen.remove([...state.belegungen.entries]);
+		expect(mocks.deleteSchuelerSprachbelegungen).toHaveBeenCalledOnce();
+		expect([...mocks.deleteSchuelerSprachbelegungen.mock.calls[0][0]]).toEqual([10, 11]);
 		expect(sprachen(state)).toEqual(["E"]);
-		await expect(state.belegungen.remove(belegung("F", null))).rejects.toThrow();
+	});
+
+	test("Belegungen löschen | Ohne Belegungen wird der Server nicht aufgerufen", async () => {
+		const state = await aktiverState();
+		mocks.deleteSchuelerSprachbelegungen.mockClear();
+		await state.belegungen.remove([]);
+		expect(mocks.deleteSchuelerSprachbelegungen).not.toHaveBeenCalled();
 	});
 
 	test("Prüfungen | Hinzufügen, Ändern und Löschen beim ausgewählten Schüler", async () => {

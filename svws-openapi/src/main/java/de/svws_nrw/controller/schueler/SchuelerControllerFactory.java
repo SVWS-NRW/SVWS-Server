@@ -26,6 +26,8 @@ import de.svws_nrw.controller.schueler.schulbesuch.SchuelerMerkmalController;
 import de.svws_nrw.controller.schueler.schulbesuch.SchuelerMerkmalControllerImpl;
 import de.svws_nrw.controller.schueler.schulbesuch.SchuelerSchulbesuchController;
 import de.svws_nrw.controller.schueler.schulbesuch.SchuelerSchulbesuchControllerImpl;
+import de.svws_nrw.controller.schueler.sprachenfolge.SchuelerSprachenfolgeController;
+import de.svws_nrw.controller.schueler.sprachenfolge.SchuelerSprachenfolgeControllerImpl;
 import de.svws_nrw.controller.schueler.stammdaten.SchuelerStammdatenController;
 import de.svws_nrw.controller.schueler.stammdaten.SchuelerStammdatenControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
@@ -252,6 +254,15 @@ public final class SchuelerControllerFactory {
 	 */
 	public SchuelerFoerderempfehlungController getSchuelerFoerderempfehlungController() {
 		return new SchuelerFoerderempfehlungControllerImpl(schuelerServiceFactory.getSchuelerFoerderempfehlungService());
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des {@link SchuelerSprachenfolgeController}.
+	 *
+	 * @return ein neuer {@code SchuelerSprachenfolgeController} mit dem konfigurierten Service
+	 */
+	public SchuelerSprachenfolgeController getSchuelerSprachenfolgeController() {
+		return new SchuelerSprachenfolgeControllerImpl(schuelerServiceFactory.getSchuelerSprachenfolgeService());
 	}
 
 	/**

@@ -20,7 +20,6 @@ import de.svws_nrw.core.adt.map.ListMap4DLongKeys;
 import de.svws_nrw.core.data.erzieher.ErzieherStammdaten;
 import de.svws_nrw.core.data.schueler.SchuelerTelefon;
 import de.svws_nrw.data.erzieher.DataErzieherStammdaten;
-import de.svws_nrw.data.schueler.DataSchuelerSprachbelegung;
 import de.svws_nrw.data.schueler.DataSchuelerTelefon;
 import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOSchuelerZuweisung;
 import de.svws_nrw.db.dto.current.schild.grundschule.DTOSchuelerAnkreuzfloskeln;
@@ -265,7 +264,7 @@ public class ReportingRepositorySchueler {
 		ReportingRepositoryUtils.ladeFehlendeWerteInRepositoryMap(
 				ids,
 				mapSchuelerFotos,
-				this::ladeFotos,
+				this::loadFotos,
 				"Schülerfotos",
 				this.reportingContext.logger(),
 				ladefehlerSchuelerFotos);
@@ -282,7 +281,7 @@ public class ReportingRepositorySchueler {
 	 *
 	 * @return Map mit Schüler-ID als Schlüssel und dem Foto im Base64-Format als Wert.
 	 */
-	private Map<Long, String> ladeFotos(final List<Long> idsSchueler) {
+	private Map<Long, String> loadFotos(final List<Long> idsSchueler) {
 		final Map<Long, String> gefundene = SchuelerServiceFactory.getNewInstance().getSchuelerFotoService().getBySchuelerIds(idsSchueler).stream()
 				.filter(f -> f.fotoBase64() != null)
 				.collect(Collectors.toMap(SchuelerFoto::idSchueler, SchuelerFoto::fotoBase64));
@@ -308,7 +307,7 @@ public class ReportingRepositorySchueler {
 		ReportingRepositoryUtils.ladeFehlendeListenInRepositoryMap(
 				mapSchuelerStammdaten.keySet(),
 				mapErzieherStammdaten,
-				this::ladeErzieherStammdaten,
+				this::loadErzieherStammdaten,
 				"Erzieherstammdaten",
 				this.reportingContext.logger(),
 				ladefehlerErzieherStammdaten);
@@ -316,7 +315,7 @@ public class ReportingRepositorySchueler {
 		return mapErzieherStammdaten.getOrDefault(idSchueler, List.of());
 	}
 
-	private Map<Long, List<ErzieherStammdaten>> ladeErzieherStammdaten(final List<Long> idsSchueler) {
+	private Map<Long, List<ErzieherStammdaten>> loadErzieherStammdaten(final List<Long> idsSchueler) {
 		return new DataErzieherStammdaten(this.reportingContext.conn()).getListBySchuelerIds(idsSchueler).stream()
 				.collect(Collectors.groupingBy(e -> e.idSchueler));
 	}
@@ -336,7 +335,7 @@ public class ReportingRepositorySchueler {
 		ReportingRepositoryUtils.ladeFehlendeListenInRepositoryMap(
 				mapSchuelerStammdaten.keySet(),
 				mapSchuelerSprachbelegungen,
-				this::ladeSprachbelegungen,
+				this::loadSprachbelegungen,
 				"Sprachbelegungen",
 				this.reportingContext.logger(),
 				ladefehlerSprachbelegungen);
@@ -344,8 +343,8 @@ public class ReportingRepositorySchueler {
 		return mapSchuelerSprachbelegungen.getOrDefault(idSchueler, List.of());
 	}
 
-	private Map<Long, List<Sprachbelegung>> ladeSprachbelegungen(final List<Long> idsSchueler) {
-		return DataSchuelerSprachbelegung.getMapBySchuelerIDs(this.reportingContext.conn(), idsSchueler);
+	private Map<Long, List<Sprachbelegung>> loadSprachbelegungen(final List<Long> idsSchueler) {
+		return SchuelerServiceFactory.getNewInstance().getSchuelerSprachenfolgeService().getMapSprachenfolgen(idsSchueler);
 	}
 
 
@@ -363,7 +362,7 @@ public class ReportingRepositorySchueler {
 		ReportingRepositoryUtils.ladeFehlendeWerteInRepositoryMap(
 				mapSchuelerStammdaten.keySet(),
 				mapSchuelerSchulbesuchsdaten,
-				this::ladeSchulbesuchsdaten,
+				this::loadSchulbesuchsdaten,
 				"Schulbesuchsdaten",
 				this.reportingContext.logger(),
 				ladefehlerSchulbesuchsdaten);
@@ -371,7 +370,7 @@ public class ReportingRepositorySchueler {
 		return mapSchuelerSchulbesuchsdaten.get(idSchueler);
 	}
 
-	private Map<Long, SchuelerSchulbesuchsdaten> ladeSchulbesuchsdaten(final List<Long> idsSchueler) {
+	private Map<Long, SchuelerSchulbesuchsdaten> loadSchulbesuchsdaten(final List<Long> idsSchueler) {
 		return SchuelerServiceFactory
 				.getNewInstance()
 				.getSchulbesuchService()
@@ -448,7 +447,7 @@ public class ReportingRepositorySchueler {
 
 		final List<SchuelerLernabschnittsdaten> schuelerLernabschnittsdaten;
 		try {
-			schuelerLernabschnittsdaten = ladeLernabschnitte(idsSchuelerZuLaden);
+			schuelerLernabschnittsdaten = loadLernabschnitte(idsSchuelerZuLaden);
 		} catch (final Exception e) {
 			// Gefangen wird jeder Fehler, aber nur der des Datenzugriffs: Seine Ursache lässt sich an dieser Stelle nicht zuverlässig bestimmen und wird
 			// deshalb als datensatzbezogen hingenommen - ein Pfad, der nur einen Fehlertyp abfängt, ließe jeden anderen die Ausgabe beenden. Die Verarbeitung
@@ -475,7 +474,7 @@ public class ReportingRepositorySchueler {
 		return mapLernabschnittsdaten.get1(idSchueler);
 	}
 
-	private List<SchuelerLernabschnittsdaten> ladeLernabschnitte(final List<Long> idsSchueler) {
+	private List<SchuelerLernabschnittsdaten> loadLernabschnitte(final List<Long> idsSchueler) {
 		return SchuelerServiceFactory.getNewInstance().getSchuelerLernabschnittService().getListBySchuelerIDsOhneLeistungsdaten(idsSchueler);
 	}
 
@@ -604,7 +603,7 @@ public class ReportingRepositorySchueler {
 		ReportingRepositoryUtils.ladeFehlendeListenInRepositoryMap(
 				mapSchuelerStammdaten.keySet(),
 				mapSchuelerTelefonkontakte,
-				this::ladeTelefonkontakte,
+				this::loadTelefonkontakte,
 				"Telefonkontakte",
 				this.reportingContext.logger(),
 				ladefehlerTelefonkontakte);
@@ -612,7 +611,7 @@ public class ReportingRepositorySchueler {
 		return mapSchuelerTelefonkontakte.getOrDefault(idSchueler, List.of());
 	}
 
-	private Map<Long, List<ReportingSchuelerTelefonkontakt>> ladeTelefonkontakte(final List<Long> idsSchueler) {
+	private Map<Long, List<ReportingSchuelerTelefonkontakt>> loadTelefonkontakte(final List<Long> idsSchueler) {
 		final List<SchuelerTelefon> schuelerTelefone = new DataSchuelerTelefon(this.reportingContext.conn()).getListFromSchuelerIDs(idsSchueler);
 		return schuelerTelefone.stream()
 				.collect(Collectors.groupingBy(

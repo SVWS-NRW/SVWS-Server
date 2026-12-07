@@ -1,6 +1,6 @@
 import type { Sprachbelegung } from "@core/asd/data/schueler/Sprachbelegung";
-import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
+import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 import { useApiStatusState } from "@ui/states/ApiStatusState";
 
@@ -64,8 +64,8 @@ export class SchuelerSprachbelegungenListState extends GenericDetailListStateImp
 		}
 		const idSchueler = this.getIdSchueler();
 		await useApiStatusState().call(async () => {
-			await api.server.patchSchuelerSprachbelegung(data, api.schema, idSchueler, sprache);
-			this.applyPatch(sprache, data);
+			const aktualisiert = await api.server.patchSchuelerSprachbelegung(data, api.schema, idSchueler, sprache);
+			this.applyPatch(sprache, aktualisiert);
 		});
 	}
 
@@ -89,24 +89,34 @@ export class SchuelerSprachbelegungenListState extends GenericDetailListStateImp
 	}
 
 	/**
-	 * Entfernt die Sprachbelegung des Schülers.
+	 * Entfernt die Sprachbelegungen des Schülers mit einem Aufruf. Aus der Liste entfernt werden nur die Sprachbelegungen,
+	 * die der Server gelöscht hat. Die Antworten werden über die ID zugeordnet.
 	 *
-	 * @param data   die Sprachbelegung
-	 *
-	 * @returns die entfernte Sprachbelegung
-	 *
-	 * @throws DeveloperNotificationException   wenn die Sprache nicht belegt ist
+	 * @param belegungen   die zu entfernenden Sprachbelegungen
 	 */
-	public async remove(data: Sprachbelegung): Promise<Sprachbelegung> {
-		const belegung = this.getBelegung(data.sprache);
-		if (belegung === null) {
-			throw new DeveloperNotificationException("Die zu löschende Sprachbelegung existiert nicht.");
+	public async remove(belegungen: Sprachbelegung[]): Promise<void> {
+		if (belegungen.length === 0) {
+			return;
 		}
-		const idSchueler = this.getIdSchueler();
-		return await useApiStatusState().call(async () => {
-			const result = await api.server.deleteSchuelerSprachbelegung(api.schema, idSchueler, belegung.sprache);
-			this.applyRemove([belegung.sprache]);
-			return result;
+		const ids = new ArrayList<number>();
+		for (const belegung of belegungen) {
+			ids.add(belegung.id);
+		}
+		await useApiStatusState().call(async () => {
+			const responses = await api.server.deleteSchuelerSprachbelegungen(ids, api.schema);
+			const geloeschteIDs = new Set<number>();
+			for (const response of responses) {
+				if (response.success && (response.id !== null)) {
+					geloeschteIDs.add(response.id);
+				}
+			}
+			const geloeschteSprachen: string[] = [];
+			for (const belegung of this.entries) {
+				if (geloeschteIDs.has(belegung.id)) {
+					geloeschteSprachen.push(belegung.sprache);
+				}
+			}
+			this.applyRemove(geloeschteSprachen);
 		});
 	}
 

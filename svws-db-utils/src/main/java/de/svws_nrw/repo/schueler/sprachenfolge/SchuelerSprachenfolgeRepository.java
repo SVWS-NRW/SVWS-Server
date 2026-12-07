@@ -8,7 +8,7 @@ import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerSprachenfolge;
 import de.svws_nrw.repo.Repository;
 
 /**
- * Das Interface für ein Repository zum Zugriff auf die Fächer-Tabelle für die Schüler-Abiturdaten der SVWS-Datenbank
+ * Das Interface für ein Repository zum Zugriff auf die Tabelle der Sprachenfolge (Sprachbelegungen) der Schüler.
  */
 public interface SchuelerSprachenfolgeRepository extends Repository<DTOSchuelerSprachenfolge> {
 
@@ -29,6 +29,26 @@ public interface SchuelerSprachenfolgeRepository extends Repository<DTOSchuelerS
 	 *
 	 * @return die Map mit den DB-DTOs
 	 */
-	Map<Long, List<DTOSchuelerSprachenfolge>> getMapBySchuelerIDs(Collection<Long> idsSchueler);
+	Map<Long, List<DTOSchuelerSprachenfolge>> getMapBySchuelerIds(Collection<Long> idsSchueler);
+
+	/**
+	 * Bestimmt die Sprachbelegungen des Schülers mit der übergebenen ID.
+	 *
+	 * @param idSchueler   die ID des Schülers
+	 *
+	 * @return die Liste mit den DB-DTOs, leer wenn keine vorhanden sind
+	 */
+	List<DTOSchuelerSprachenfolge> getListBySchuelerId(long idSchueler);
+
+	/**
+	 * Bestimmt die Sprachbelegungen des Schülers mit der übergebenen ID zu dem übergebenen Sprachkürzel. Fachlich gibt es je Schüler
+	 * und Sprachkürzel höchstens eine Belegung, die Liste erlaubt dem Aufrufer jedoch das Erkennen inkonsistenter Daten.
+	 *
+	 * @param idSchueler   die ID des Schülers
+	 * @param sprache      das Sprachkürzel
+	 *
+	 * @return die Liste mit den DB-DTOs, leer wenn keine vorhanden sind
+	 */
+	List<DTOSchuelerSprachenfolge> getListBySchuelerIdAndSprache(long idSchueler, String sprache);
 
 }

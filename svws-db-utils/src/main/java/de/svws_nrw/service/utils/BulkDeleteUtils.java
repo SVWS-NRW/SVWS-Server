@@ -1,6 +1,7 @@
 package de.svws_nrw.service.utils;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -8,8 +9,10 @@ import java.util.function.Function;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.StringIdOperationResponse;
+import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.repo.BulkDeletionRepository;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
+import jakarta.ws.rs.core.Response.Status;
 
 /**
  * Utility-Klasse für transaktionale Bulk-Löschvorgänge.
@@ -21,6 +24,7 @@ public final class BulkDeleteUtils {
 	private static final String NICHT_GEFUNDEN = "%s mit ID %s wurde nicht gefunden.";
 	private static final String REFERENZIERT = "%s mit ID %s ist referenziert und kann nicht gelöscht werden.";
 	private static final String NICHT_GELOESCHT = "%s mit ID %s konnte nicht gelöscht werden.";
+	private static final String IDS_UNGUELTIG = "Die Liste der zu löschenden IDs darf nicht null sein und keine null-Werte enthalten.";
 
 	/** Erzeugt {@link LongIdOperationResponse}-Einträge für Löschvorgänge mit numerischen IDs. */
 	public static final ResponseFactory<Long, LongIdOperationResponse> LONG_ID =
@@ -45,7 +49,36 @@ public final class BulkDeleteUtils {
 	}
 
 	/**
+	 * Prüft die Liste der zu löschenden IDs, bevor auf die Datenbank zugegriffen wird. Ist die Liste null oder enthält sie
+	 * null-Werte, wird eine ApiOperationException mit dem Status BAD_REQUEST erzeugt.
+	 * <p>
+	 * {@link #delete} und {@link #deleteWithReferenceCheck} rufen die Prüfung selbst auf. Ein eigener Aufruf ist nur nötig,
+	 * wenn ein Service die IDs schon vorher verwendet, z. B. für eine Kompetenzprüfung.
+	 *
+	 * @param <K>           der Typ der ID
+	 * @param idsToDelete   die zu löschenden IDs
+	 */
+	public static <K> void validateIds(final List<K> idsToDelete) {
+		if ((idsToDelete == null) || containsNull(idsToDelete)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, IDS_UNGUELTIG);
+		}
+	}
+
+	private static boolean containsNull(final List<?> ids) {
+		return ids.stream()
+				.anyMatch(Objects::isNull);
+	}
+
+	private static <K> List<K> removeDuplicates(final List<K> ids) {
+		return ids.stream()
+				.distinct()
+				.toList();
+	}
+
+	/**
 	 * Führt einen transaktionalen Löschvorgang für eine Liste von IDs beliebigen Typs durch.
+	 * Ist die Liste null oder enthält sie null-Werte, wird der Löschvorgang mit BAD_REQUEST abgelehnt.
+	 * Mehrfach übergebene IDs werden nur einmal verarbeitet und beantwortet.
 	 *
 	 * @param <T>         der Typ der Datenbank-Entität
 	 * @param <K>         der Typ der ID
@@ -55,7 +88,7 @@ public final class BulkDeleteUtils {
 	 * @param getId       extrahiert die ID aus einer Entität
 	 * @param entityLabel fachlicher Name der Entität für Fehlermeldungen (z. B. "Förderempfehlung")
 	 * @param responses   erzeugt die Antworten passend zum Typ der ID, z. B. {@link #LONG_ID} oder {@link #STRING_ID}
-	 * @return Liste von Antworten, aufsteigend nach ID sortiert
+	 * @return Liste von Antworten, je eine pro ID und aufsteigend nach ID sortiert
 	 */
 	public static <T, K extends Comparable<? super K>, R extends OperationResponse> List<R> delete(
 			final List<K> idsToDelete,
@@ -64,12 +97,16 @@ public final class BulkDeleteUtils {
 			final String entityLabel,
 			final ResponseFactory<K, R> responses) {
 
-		return deleteUnreferenced(idsToDelete, repository, getId, entityLabel, responses, Set.of());
+		validateIds(idsToDelete);
+		final var uniqueIds = removeDuplicates(idsToDelete);
+		return deleteUnreferenced(uniqueIds, repository, getId, entityLabel, responses, Set.of());
 	}
 
 	/**
 	 * Führt einen transaktionalen Löschvorgang für eine Liste von IDs beliebigen Typs durch.
 	 * Referenzierte Einträge werden nicht gelöscht, sondern mit einer Fehlermeldung markiert.
+	 * Ist die Liste null oder enthält sie null-Werte, wird der Löschvorgang mit BAD_REQUEST abgelehnt.
+	 * Mehrfach übergebene IDs werden nur einmal verarbeitet und beantwortet.
 	 *
 	 * @param <T>         der Typ der Datenbank-Entität
 	 * @param <K>         der Typ der ID
@@ -79,7 +116,7 @@ public final class BulkDeleteUtils {
 	 * @param getId       extrahiert die ID aus einer Entität
 	 * @param entityLabel fachlicher Name der Entität für Fehlermeldungen (z. B. "Teilstandort")
 	 * @param responses   erzeugt die Antworten passend zum Typ der ID, z. B. {@link #LONG_ID} oder {@link #STRING_ID}
-	 * @return Liste von Antworten, aufsteigend nach ID sortiert
+	 * @return Liste von Antworten, je eine pro ID und aufsteigend nach ID sortiert
 	 */
 	public static <T, K extends Comparable<? super K>, R extends OperationResponse> List<R> deleteWithReferenceCheck(
 			final List<K> idsToDelete,
@@ -88,8 +125,10 @@ public final class BulkDeleteUtils {
 			final String entityLabel,
 			final ResponseFactory<K, R> responses) {
 
-		final var referencedIds = repository.getReferencedIds(idsToDelete);
-		return deleteUnreferenced(idsToDelete, repository, getId, entityLabel, responses, referencedIds);
+		validateIds(idsToDelete);
+		final var uniqueIds = removeDuplicates(idsToDelete);
+		final var referencedIds = repository.getReferencedIds(uniqueIds);
+		return deleteUnreferenced(uniqueIds, repository, getId, entityLabel, responses, referencedIds);
 	}
 
 	private static <T, K extends Comparable<? super K>, R extends OperationResponse> List<R> deleteUnreferenced(

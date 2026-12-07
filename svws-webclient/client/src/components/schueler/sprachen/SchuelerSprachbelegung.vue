@@ -176,7 +176,7 @@
 		sprachbelegungen: () => List<Sprachbelegung>;
 		patchSprachbelegung: (data: Partial<Sprachbelegung>, sprache: string) => Promise<void>;
 		addSprachbelegung: (data: Partial<Sprachbelegung>) => Promise<Sprachbelegung | null>;
-		removeSprachbelegung: (data: Sprachbelegung) => Promise<Sprachbelegung>;
+		removeSprachbelegungen: (belegungen: Sprachbelegung[]) => Promise<void>;
 		readonly: boolean;
 	}>();
 	const serverState = useServerState();
@@ -413,9 +413,7 @@
 	});
 
 	async function remove() {
-		for (const sprache of auswahl.value) {
-			await props.removeSprachbelegung(sprache);
-		}
+		await props.removeSprachbelegungen(auswahl.value);
 		auswahl.value = [];
 	}
 	async function suchen() {

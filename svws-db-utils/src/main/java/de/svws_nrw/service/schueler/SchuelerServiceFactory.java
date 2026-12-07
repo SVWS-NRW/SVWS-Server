@@ -15,6 +15,7 @@ import de.svws_nrw.mapper.schueler.lernplattform.SchuelerLernplattformMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerBisherigeSchuleMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerMerkmalMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMapper;
+import de.svws_nrw.mapper.schueler.sprachenfolge.SchuelerSprachenfolgeMapper;
 import de.svws_nrw.mapper.schueler.stammdaten.SchuelerStammdatenMapper;
 import de.svws_nrw.repo.DbConnectionProvider;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
@@ -168,12 +169,29 @@ public final class SchuelerServiceFactory {
 
 
 	/**
+	 * Erstellt einen neuen Service für die Prüfung der Kompetenz zum Ändern der Leistungsdaten über die Klasse des Schülers
+	 *
+	 * @return der Service
+	 */
+	public SchuelerKlassenKompetenzService getSchuelerKlassenKompetenzService() {
+		return new SchuelerKlassenKompetenzService(
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				BenutzerServiceFactory.getNewInstance(benutzerRepositoryFactory).getBenutzerKompetenzService());
+	}
+
+	/**
 	 * Erstellt einen neuen Service für die SchuelerSprachenfolge
 	 *
 	 * @return der Service
 	 */
 	public SchuelerSprachenfolgeService getSchuelerSprachenfolgeService() {
-		return new SchuelerSprachenfolgeService(schuelerRepositoryFactory.getSchuelerSprachenfolgeRepository());
+		return new SchuelerSprachenfolgeService(
+				schuelerRepositoryFactory.getSchuelerSprachenfolgeRepository(),
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				eigeneSchuleRepositoryFactory.getSchuleRepository(),
+				eigeneSchuleServiceFactory.getSchuljahresabschnittService(),
+				getSchuelerKlassenKompetenzService(),
+				SchuelerSprachenfolgeMapper.INSTANCE);
 	}
 
 

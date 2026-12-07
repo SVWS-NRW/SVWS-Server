@@ -14124,6 +14124,8 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Patch wurde erfolgreich in die Sprachbelegung integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Sprachbelegung
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Sprachbelegungen zu ändern.
 	 *   Code 404: Kein Schüler-Eintrag mit der angegebenen ID gefunden oder keine Sprachbelegung für die Sprache gefunden
@@ -14134,43 +14136,16 @@ export class ApiServer extends BaseApi {
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
 	 * @param {string} sprache - der Pfad-Parameter sprache
+	 *
+	 * @returns Der Patch wurde erfolgreich in die Sprachbelegung integriert.
 	 */
-	public async patchSchuelerSprachbelegung(data: Partial<Sprachbelegung>, schema: string, id: number, sprache: string): Promise<void> {
+	public async patchSchuelerSprachbelegung(data: Partial<Sprachbelegung>, schema: string, id: number, sprache: string): Promise<Sprachbelegung> {
 		const path = "/db/{schema}/schueler/{id : \\d+}/sprache/{sprache : [A-Z]+}/belegung"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
 			.replace(/{sprache\s*(:[^{}]+({[^{}]+})*)?}/g, sprache);
 		const body: string = Sprachbelegung.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
-	}
-
-
-	/**
-	 * Implementierung der DELETE-Methode deleteSchuelerSprachbelegung für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/{id : \d+}/sprache/{sprache : [A-Z]+}/belegung
-	 *
-	 * Entfernt eine Sprachbelegung eines Schülers.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachbelegungen besitzt.
-	 *
-	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Die Sprachbelegung wurde erfolgreich entfernt.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: Sprachbelegung
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Sprachbelegung anzulegen.
-	 *   Code 404: Kein Schüler mit der angegebenen ID oder keine Sprache mit dem Kürzel gefunden.
-	 *   Code 409: Die übergebenen Daten sind fehlerhaft
-	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
-	 *
-	 * @param {string} schema - der Pfad-Parameter schema
-	 * @param {number} id - der Pfad-Parameter id
-	 * @param {string} sprache - der Pfad-Parameter sprache
-	 *
-	 * @returns Die Sprachbelegung wurde erfolgreich entfernt.
-	 */
-	public async deleteSchuelerSprachbelegung(schema: string, id: number, sprache: string): Promise<Sprachbelegung> {
-		const path = "/db/{schema}/schueler/{id : \\d+}/sprache/{sprache : [A-Z]+}/belegung"
-			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
-			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
-			.replace(/{sprache\s*(:[^{}]+({[^{}]+})*)?}/g, sprache);
-		const result: string = await super.deleteJSON(path, null);
+		const result: string = await super.patchJSONWithResponse(path, body);
 		const text = result;
 		return Sprachbelegung.transpilerFromJSON(text);
 	}
@@ -15617,6 +15592,39 @@ export class ApiServer extends BaseApi {
 	 */
 	public async softDeleteSchuelerStammdatenMultiple(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/softdelete/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<LongIdOperationResponse>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteSchuelerSprachbelegungen für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/sprachen/belegungen/delete/multiple
+	 *
+	 * Entfernt mehrere Sprachbelegungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Sprachbelegungen der betroffenen Schüler besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Sprachbelegungen zu entfernen.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Lösch-Operationen wurden ausgeführt.
+	 */
+	public async deleteSchuelerSprachbelegungen(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
+		const path = "/db/{schema}/schueler/sprachen/belegungen/delete/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);

@@ -40,7 +40,6 @@ import de.svws_nrw.data.erzieher.DataErzieherStammdaten;
 import de.svws_nrw.data.schueler.DataKatalogHerkuenfte;
 import de.svws_nrw.data.schueler.DataKatalogHerkunftsarten;
 import de.svws_nrw.data.schueler.DataKatalogUebergangsempfehlung;
-import de.svws_nrw.data.schueler.DataSchuelerSprachbelegung;
 import de.svws_nrw.data.schueler.DataSchuelerSprachpruefung;
 import de.svws_nrw.data.schueler.DataSchuelerTelefon;
 import de.svws_nrw.data.schueler.DataSchuelerVermerke;
@@ -62,6 +61,8 @@ import de.svws_nrw.service.schueler.schulbesuch.SchuelerBisherigeSchulePatchRequ
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalCreateRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchPatchRequest;
+import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgeCreateRequest;
+import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgePatchRequest;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenPatchRequest;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartCreateRequest;
@@ -1467,14 +1468,15 @@ public class APISchueler {
 			description = "Liest die Spachbelegungen des Schülers zu der angegebenen ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Spachbelegungen des Schülers",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Sprachbelegung.class))))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = Sprachbelegung.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Spachbelegungen anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
 	public Response getSchuelerSprachbelegungen(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachbelegung(conn, id).getListAsResponse(),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenReadAccess(request)
+				.getSchuelerSprachenfolgeController()
+				.getList(id);
 	}
 
 
@@ -1494,14 +1496,15 @@ public class APISchueler {
 			description = "Liest die Spachbelegungen zu der Sprache mit dem angegebenen Sprachkürzel des Schülers mit der angegebenen ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Spachbelegung des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Sprachbelegung.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Spachbelegung anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
 	public Response getSchuelerSprachbelegung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("sprache") final @NotNull String sprache, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachbelegung(conn, id).getByKuerzelAsResponse(sprache),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenReadAccess(request)
+				.getSchuelerSprachenfolgeController()
+				.get(id, sprache);
 	}
 
 
@@ -1511,17 +1514,18 @@ public class APISchueler {
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die Datenbank-ID zur Identifikation des Schülers
 	 * @param sprache   das Sprachkürzel der Sprache
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     der Patch für die Sprachbelegung
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return das Ergebnis der Patch-Operation
+	 * @return die Response mit der aktualisierten Sprachbelegung
 	 */
 	@PATCH
 	@Path("/{id : \\d+}/sprache/{sprache : [A-Z]+}/belegung")
 	@Operation(summary = "Liefert zu der ID des Schülers und dem Sprachkürzel die zugehörige Sprachbelegung.",
 			description = "Passt die Sprachbelegung zu der angegebenen Schüler-ID und dem angegebenen Sprachkürzel an und speichert das Ergebnis in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachbelegungen besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Sprachbelegung integriert.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Sprachbelegung integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Sprachbelegungen zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden oder keine Sprachbelegung für die Sprache gefunden")
@@ -1530,12 +1534,13 @@ public class APISchueler {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchSchuelerSprachbelegung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("sprache") final @NotNull String sprache, @RequestBody(description = "Der Patch für die Sprachbelegung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
+			final SchuelerSprachenfolgePatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachbelegung(conn, id).patchByKuerzelAsResponse(sprache, is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenWriteAccess(request)
+				.getSchuelerSprachenfolgeController()
+				.patch(id, sprache, patch);
 	}
 
 
@@ -1544,7 +1549,7 @@ public class APISchueler {
 	 *
 	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
 	 * @param id        die Schüler-ID
-	 * @param is        der Input-Stream mit den Daten der Sprachbelegung
+	 * @param input     die Daten der neuen Sprachbelegung
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Response im Erfolgsfall mit der neuen Sprachbelegung
@@ -1555,48 +1560,49 @@ public class APISchueler {
 			+ "für den Schüler mit der angegebenen ID. "
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachbelegungen besitzt.")
 	@ApiResponse(responseCode = "201", description = "Die Sprachbelegung des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Sprachbelegung.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachbelegung anzulegen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID oder keine Sprache mit dem Kürzel gefunden.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchuelerSprachbelegung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Sprachbelegung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
+			final SchuelerSprachenfolgeCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachbelegung(conn, id).addAsResponse(is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenWriteAccess(request)
+				.getSchuelerSprachenfolgeController()
+				.create(id, input);
 	}
 
 
 	/**
-	 * Die OpenAPI-Methode für das Entfernen der Sprachbelegung eines Schülers.
+	 * Die OpenAPI-Methode für das Entfernen mehrerer Sprachbelegungen.
 	 *
 	 * @param schema    das Datenbankschema
-	 * @param id        die Schüler-ID
-	 * @param sprache   das Sprachkürzel der Sprache
+	 * @param ids       die IDs der zu löschenden Sprachbelegungen
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Antwort mit dem Status und ggf. der gelöschten Sprachbelegung
+	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
 	 */
 	@DELETE
-	@Path("/{id : \\d+}/sprache/{sprache : [A-Z]+}/belegung")
-	@Operation(summary = "Entfernt eine Sprachbelegung eines Schülers.",
-			description = "Entfernt eine Sprachbelegung eines Schülers."
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachbelegungen besitzt.")
-	@ApiResponse(responseCode = "200", description = "Die Sprachbelegung wurde erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Sprachbelegung.class)))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachbelegung anzulegen.")
-	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID oder keine Sprache mit dem Kürzel gefunden.")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
+	@Path("/sprachen/belegungen/delete/multiple")
+	@Operation(summary = "Entfernt mehrere Sprachbelegungen.",
+			description = "Entfernt mehrere Sprachbelegungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern "
+					+ "der Sprachbelegungen der betroffenen Schüler besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der IDs ist null oder enthält null-Werte.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachbelegungen zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
-	public Response deleteSchuelerSprachbelegung(@PathParam("schema") final String schema, @PathParam("id") final long id,
-			@PathParam("sprache") final @NotNull String sprache, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachbelegung(conn, id).deleteByKuerzelAsResponse(sprache),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+	public Response deleteSchuelerSprachbelegungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Sprachbelegungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory
+				.withLeistungsdatenWriteAccess(request)
+				.getSchuelerSprachenfolgeController()
+				.deleteMultiple(ids);
 	}
 
 

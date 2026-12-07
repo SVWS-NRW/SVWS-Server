@@ -10,6 +10,7 @@ import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerSprachenfolge;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerSprachpruefungen;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.mapper.schueler.sprachenfolge.SchuelerSprachenfolgeMapper;
 
 
 /**
@@ -24,22 +25,23 @@ public final class DBUtilsSchueler {
 
 	private static Sprachendaten dtoMapperSprachendaten(final DBEntityManager conn, final long idSchueler,
 			final List<DTOSchuelerSprachenfolge> dtoSprachbelegungen, final List<DTOSchuelerSprachpruefungen> dtoSprachpruefungen) throws ApiOperationException {
-		final Sprachendaten sprachendaten = new Sprachendaten();
+		final var sprachendaten = new Sprachendaten();
 		sprachendaten.schuelerID = idSchueler;
-		for (final DTOSchuelerSprachenfolge dtoSprachbelegung : dtoSprachbelegungen) {
-			if (dtoSprachbelegung.ASDJahrgangVon == null) {
-				continue;
-			}
-			sprachendaten.belegungen.add(new DataSchuelerSprachbelegung(conn, idSchueler).map(dtoSprachbelegung));
-		}
-		for (final DTOSchuelerSprachpruefungen dtoSprachpruefung : dtoSprachpruefungen) {
-			if ((dtoSprachpruefung.Sprache == null) || (dtoSprachpruefung.Anspruchsniveau == null)
-					|| (!dtoSprachpruefung.IstHSUPruefung && !dtoSprachpruefung.IstFeststellungspruefung)) {
-				continue;
-			}
-			sprachendaten.pruefungen.add((new DataSchuelerSprachpruefung(conn, idSchueler)).map(dtoSprachpruefung));
-		}
+		dtoSprachbelegungen.stream()
+				.filter(dtoSprachbelegung -> dtoSprachbelegung.ASDJahrgangVon != null)
+				.map(SchuelerSprachenfolgeMapper.INSTANCE::toApi)
+				.forEach(sprachendaten.belegungen::add);
+		final var dataSprachpruefung = new DataSchuelerSprachpruefung(conn, idSchueler);
+		dtoSprachpruefungen.stream()
+				.filter(DBUtilsSchueler::isRelevanteSprachpruefung)
+				.map(dataSprachpruefung::map)
+				.forEach(sprachendaten.pruefungen::add);
 		return sprachendaten;
+	}
+
+	private static boolean isRelevanteSprachpruefung(final DTOSchuelerSprachpruefungen dtoSprachpruefung) {
+		return (dtoSprachpruefung.Sprache != null) && (dtoSprachpruefung.Anspruchsniveau != null)
+				&& (dtoSprachpruefung.IstHSUPruefung || dtoSprachpruefung.IstFeststellungspruefung);
 	}
 
 
@@ -79,18 +81,15 @@ public final class DBUtilsSchueler {
 	public static List<Sprachendaten> getSchuelerSprachendaten(final DBEntityManager conn, final List<Long> ids) throws ApiOperationException {
 		// Lese die Sprachbelegungen (Sprachenfolge) und die Sprachprüfungen aus der Datenbank ein
 		final Map<Long, List<DTOSchuelerSprachenfolge>> mapSprachenfolgen =
-				conn.queryList(DTOSchuelerSprachenfolge.QUERY_LIST_BY_SCHUELER_ID, DTOSchuelerSprachenfolge.class, ids)
-						.stream().collect(Collectors.groupingBy(f -> f.Schueler_ID, Collectors.toList()));
+				conn.queryList(DTOSchuelerSprachenfolge.QUERY_LIST_BY_SCHUELER_ID, DTOSchuelerSprachenfolge.class, ids).stream()
+						.collect(Collectors.groupingBy(f -> f.Schueler_ID, Collectors.toList()));
 		final Map<Long, List<DTOSchuelerSprachpruefungen>> mapSprachpruefungen =
-				conn.queryList(DTOSchuelerSprachpruefungen.QUERY_LIST_BY_SCHUELER_ID, DTOSchuelerSprachpruefungen.class, ids)
-						.stream().collect(Collectors.groupingBy(f -> f.Schueler_ID, Collectors.toList()));
+				conn.queryList(DTOSchuelerSprachpruefungen.QUERY_LIST_BY_SCHUELER_ID, DTOSchuelerSprachpruefungen.class, ids).stream()
+						.collect(Collectors.groupingBy(f -> f.Schueler_ID, Collectors.toList()));
 		// ... und gibt sie als Sprachendaten-Objekte zurück.
-		final List<Sprachendaten> result = new ArrayList<>();
-		for (final Long id : ids) {
-			result.add(dtoMapperSprachendaten(conn, id, mapSprachenfolgen.computeIfAbsent(id, k -> new ArrayList<>()),
-					mapSprachpruefungen.computeIfAbsent(id, k -> new ArrayList<>())));
-		}
-		return result;
+		return ids.stream()
+				.map(id -> dtoMapperSprachendaten(conn, id, mapSprachenfolgen.getOrDefault(id, List.of()), mapSprachpruefungen.getOrDefault(id, List.of())))
+				.collect(Collectors.toCollection(ArrayList::new));
 	}
 
 }

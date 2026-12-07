@@ -1,5 +1,6 @@
 package de.svws_nrw.service.utils;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -7,6 +8,7 @@ import java.util.function.Function;
 
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.StringIdOperationResponse;
+import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.repo.BulkDeletionRepository;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
 import de.svws_nrw.repo.Repository;
@@ -14,11 +16,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import jakarta.ws.rs.core.Response.Status;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -407,6 +413,41 @@ class BulkDeleteUtilsTest {
 		assertThat(result).isEmpty();
 	}
 
+	// --- doppelte IDs ---
+
+	@Test
+	void delete_doppelteIds_eineAntwortJeId() {
+		final var ids = List.of(9L, 5L, 9L);
+		final var uniqueIds = List.of(9L, 5L);
+		final var entities = List.of(new TestEntity(9L), new TestEntity(5L));
+		when(repository.findListByIds(uniqueIds)).thenReturn(entities);
+		when(repository.delete(entities)).thenReturn(entities);
+
+		final var result = BulkDeleteUtils.delete(ids, repository, GET_ID, LABEL, BulkDeleteUtils.LONG_ID);
+
+		assertThat(result)
+				.allMatch(r -> r.success)
+				.extracting(r -> r.id)
+				.containsExactly(5L, 9L);
+	}
+
+	@Test
+	void deleteWithReferenceCheck_doppelteIds_eineAntwortJeId() {
+		final var ids = List.of(9L, 5L, 9L);
+		final var uniqueIds = List.of(9L, 5L);
+		final var entities = List.of(new TestEntity(9L), new TestEntity(5L));
+		when(referencedRepository.getReferencedIds(uniqueIds)).thenReturn(Set.of());
+		when(referencedRepository.findListByIds(uniqueIds)).thenReturn(entities);
+		when(referencedRepository.delete(entities)).thenReturn(entities);
+
+		final var result = BulkDeleteUtils.deleteWithReferenceCheck(ids, referencedRepository, GET_ID, LABEL, BulkDeleteUtils.LONG_ID);
+
+		assertThat(result)
+				.allMatch(r -> r.success)
+				.extracting(r -> r.id)
+				.containsExactly(5L, 9L);
+	}
+
 	// --- Hilfsmethoden ---
 
 	private static LongIdOperationResponse ergebnisFuer(final List<LongIdOperationResponse> result, final long id) {
@@ -421,6 +462,67 @@ class BulkDeleteUtilsTest {
 				.filter(r -> id.equals(r.id))
 				.findFirst()
 				.orElseThrow(() -> new AssertionError("Kein Ergebnis für ID " + id));
+	}
+
+	// --- validateIds ---
+
+	@Test
+	void validateIds_gueltig() {
+		final var ids = List.of(1L, 2L);
+
+		assertThatCode(() -> BulkDeleteUtils.validateIds(ids)).doesNotThrowAnyException();
+	}
+
+	@Test
+	void validateIds_null() {
+		assertThatThrownBy(() -> BulkDeleteUtils.validateIds(null))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+	}
+
+	@Test
+	void validateIds_mitNullWert() {
+		final var ids = Arrays.asList(1L, null);
+
+		assertThatThrownBy(() -> BulkDeleteUtils.validateIds(ids))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+	}
+
+	@Test
+	void delete_idsNull_badRequestOhneDatenbankzugriff() {
+		assertThatThrownBy(() -> BulkDeleteUtils.delete(null, repository, GET_ID, LABEL, BulkDeleteUtils.LONG_ID))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verifyNoInteractions(repository);
+	}
+
+	@Test
+	void delete_idsMitNullWert_badRequestOhneDatenbankzugriff() {
+		final var ids = Arrays.asList(1L, null);
+
+		assertThatThrownBy(() -> BulkDeleteUtils.delete(ids, repository, GET_ID, LABEL, BulkDeleteUtils.LONG_ID))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verifyNoInteractions(repository);
+	}
+
+	@Test
+	void deleteWithReferenceCheck_idsNull_badRequestOhneDatenbankzugriff() {
+		assertThatThrownBy(() -> BulkDeleteUtils.deleteWithReferenceCheck(null, referencedRepository, GET_ID, LABEL, BulkDeleteUtils.LONG_ID))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verifyNoInteractions(referencedRepository);
+	}
+
+	@Test
+	void deleteWithReferenceCheck_idsMitNullWert_badRequestOhneDatenbankzugriff() {
+		final var ids = Arrays.asList(1L, null);
+
+		assertThatThrownBy(() -> BulkDeleteUtils.deleteWithReferenceCheck(ids, referencedRepository, GET_ID, LABEL, BulkDeleteUtils.LONG_ID))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verifyNoInteractions(referencedRepository);
 	}
 
 }

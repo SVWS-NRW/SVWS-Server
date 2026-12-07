@@ -3,8 +3,8 @@ package de.svws_nrw.service.bk;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
+import de.svws_nrw.service.schueler.SchuelerServiceFactory;
 import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungService;
-import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgeService;
 
 /**
  * Eine Factory zum Erstellen der Services für das Berufliche Gymnasium
@@ -69,8 +69,7 @@ public final class BKGymServiceFactory {
 				katalogRepositoryFactory.getFachRepository(),
 				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
 				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
-				new SchuelerSprachenfolgeService(
-						schuelerRepositoryFactory.getSchuelerSprachenfolgeRepository()),
+				SchuelerServiceFactory.getNewInstance().getSchuelerSprachenfolgeService(),
 				new SchuelerSprachpruefungService(
 						schuelerRepositoryFactory.getSchuelerSprachpruefungenRepository()),
 				katalogRepositoryFactory.getJahrgangRepository()));
