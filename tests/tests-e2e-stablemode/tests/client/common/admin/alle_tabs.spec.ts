@@ -96,7 +96,12 @@ test('Admins können entsprechende Bereiche bei den Lehrern im STABLE Mode sehen
 	await expect(page.getByText('Stundenplan 2. Halbjahr')).toBeVisible();
 
 
-	await expect(page.getByRole('button', { name: 'Personaldaten' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Personaldaten' })).toBeVisible();
+	await page.getByRole('button', { name: 'Personaldaten' }).click();
+	await expect(page.getByRole('heading', { name: 'Mehr- und Minderleistungen, Anrechnungsstunden' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Unterrichtsfächer', exact: true })).toHaveCount(0);
+
+
 	await expect(page.getByRole('button', { name: 'Unterricht' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Einwilligungen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Einwilligungen' }).click();
