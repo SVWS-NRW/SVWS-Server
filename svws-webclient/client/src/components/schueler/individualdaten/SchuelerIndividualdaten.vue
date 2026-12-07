@@ -194,6 +194,7 @@
 					:readonly required searchable statistics focus-class-content :removable="false" />
 				<ui-select label="2. Staatsangehörigkeit"
 					v-model="model.staatsangehoerigkeit2.value"
+					:validation="() => model.getFehler('idStaatsangehoerigkeit2')"
 					:manager="staatsangehoerigkeitManager"
 					:readonly searchable />
 				<ui-select label="Konfession"
@@ -222,7 +223,7 @@
 			:id-schueler="model.proxy.id" />
 		<svws-ui-content-card title="Migrationshintergrund" v-if="hatKompetenzAnsehen">
 			<template #actions>
-				<svws-ui-checkbox :readonly class="mt-3 xl:mt-0" v-model="model.proxy.hatMigrationshintergrund" statistics focus-class-content>
+				<svws-ui-checkbox :readonly class="mt-3 xl:mt-0" v-model="model.hatMigrationshintergrund.value" statistics focus-class-content>
 					Migrationshintergrund vorhanden
 				</svws-ui-checkbox>
 			</template>
@@ -230,30 +231,47 @@
 				<svws-ui-input-number placeholder="Zuzugsjahr"
 					v-model="model.proxy.zuzugsjahr"
 					:validation="() => model.getFehler('zuzugsjahr')"
-					:disabled="!model.proxy.hatMigrationshintergrund"
-					:readonly="model.proxy.hatMigrationshintergrund && readonly"
-					statistics :steps="false" :min :max
+					:disabled="!model.hatMigrationshintergrund.value"
+					:readonly
+					:required="model.hatMigrationshintergrund.value"
+					statistics :steps="false"
 					@change="model.patch" />
 				<ui-select label="Geburtsland"
 					v-model="model.geburtsland.value"
+					:validation="() => model.getFehler('idGeburtsland')"
 					:manager="geburtslandManager"
-					:disabled="!model.proxy.hatMigrationshintergrund"
-					:readonly="model.proxy.hatMigrationshintergrund && readonly" searchable statistics />
+					:disabled="!model.hatMigrationshintergrund.value"
+					:readonly
+					:required="model.hatMigrationshintergrund.value"
+					:removable="!model.hatMigrationshintergrund.value"
+					searchable statistics />
 				<ui-select label="Verkehrssprache"
 					v-model="model.verkehrspracheFamilie.value"
+					:validation="() => model.getFehler('idVerkehrspracheFamilie')"
 					:manager="verkehrsspracheManager"
-					:disabled="!model.proxy.hatMigrationshintergrund"
-					:readonly="model.proxy.hatMigrationshintergrund && readonly" class="col-span-full" searchable statistics />
+					:disabled="!model.hatMigrationshintergrund.value"
+					:readonly
+					:required="model.hatMigrationshintergrund.value"
+					:removable="!model.hatMigrationshintergrund.value"
+					class="col-span-full" searchable statistics />
 				<ui-select label="Geburtsland Mutter"
 					v-model="model.geburtslandMutter.value"
+					:validation="() => model.getFehler('idGeburtslandMutter')"
 					:manager="geburtslandManager"
-					:disabled="!model.proxy.hatMigrationshintergrund"
-					:readonly="model.proxy.hatMigrationshintergrund && readonly" searchable statistics />
+					:disabled="!model.hatMigrationshintergrund.value"
+					:readonly
+					:required="model.hatMigrationshintergrund.value"
+					:removable="!model.hatMigrationshintergrund.value"
+					searchable statistics />
 				<ui-select label="Geburtsland Vater"
 					v-model="model.geburtslandVater.value"
+					:validation="() => model.getFehler('idGeburtslandVater')"
 					:manager="geburtslandManager"
-					:disabled="!model.proxy.hatMigrationshintergrund"
-					:readonly="model.proxy.hatMigrationshintergrund && readonly" searchable statistics />
+					:disabled="!model.hatMigrationshintergrund.value"
+					:readonly
+					:required="model.hatMigrationshintergrund.value"
+					:removable="!model.hatMigrationshintergrund.value"
+					searchable statistics />
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
 	</div>
@@ -406,9 +424,6 @@
 	});
 
 	// --- Karte "Migrationshintergrund" ---
-
-	const max = new Date().getFullYear() + 1;
-	const min = max - 100;
 
 	const geburtslandManager = new CoreTypeSelectManager<NationalitaetenKatalogEintrag, Nationalitaeten>({
 		clazz: Nationalitaeten.class,

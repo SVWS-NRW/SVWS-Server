@@ -72,6 +72,7 @@
 				required :removable="false" />
 			<ui-select label="2. Staatsangehörigkeit"
 				v-model="stammdatenModel.staatsangehoerigkeit2.value"
+				:validation="() => stammdatenModel.getFehler('idStaatsangehoerigkeit2')"
 				:manager="staatsangehoerigkeitenManager"
 				:readonly />
 			<ui-select label="Konfession"
@@ -84,32 +85,45 @@
 				v-model="stammdatenModel.proxy.religionabmeldung"
 				@change="stammdatenModel.patch"
 				type="date" :readonly />
-			<svws-ui-checkbox v-model="stammdatenModel.proxy.hatMigrationshintergrund" :readonly>
+			<svws-ui-checkbox v-model="stammdatenModel.hatMigrationshintergrund.value" :readonly>
 				Migrationshintergrund vorhanden
 			</svws-ui-checkbox>
 			<svws-ui-input-number placeholder="Zuzugsjahr"
 				v-model="stammdatenModel.proxy.zuzugsjahr"
 				@change="stammdatenModel.patch"
 				:validation="() => stammdatenModel.getFehler('zuzugsjahr')"
-				:disabled="(!stammdatenModel.proxy.hatMigrationshintergrund || readonly)"
-				:steps="false" :min :max />
+				:disabled="(!stammdatenModel.hatMigrationshintergrund.value || readonly)"
+				:required="stammdatenModel.hatMigrationshintergrund.value"
+				:steps="false" />
 			<ui-select label="Geburtsland"
 				v-model="stammdatenModel.geburtsland.value"
+				:validation="() => stammdatenModel.getFehler('idGeburtsland')"
 				:manager="geburtslandManager"
-				:disabled="(!stammdatenModel.proxy.hatMigrationshintergrund || readonly)" />
+				:disabled="(!stammdatenModel.hatMigrationshintergrund.value || readonly)"
+				:required="stammdatenModel.hatMigrationshintergrund.value"
+				:removable="!stammdatenModel.hatMigrationshintergrund.value" />
 			<svws-ui-spacing />
 			<ui-select label="Geburtsland Mutter"
 				v-model="stammdatenModel.geburtslandMutter.value"
+				:validation="() => stammdatenModel.getFehler('idGeburtslandMutter')"
 				:manager="geburtslandManager"
-				:disabled="(!stammdatenModel.proxy.hatMigrationshintergrund || readonly)" />
+				:disabled="(!stammdatenModel.hatMigrationshintergrund.value || readonly)"
+				:required="stammdatenModel.hatMigrationshintergrund.value"
+				:removable="!stammdatenModel.hatMigrationshintergrund.value" />
 			<ui-select label="Geburtsland Vater"
 				v-model="stammdatenModel.geburtslandVater.value"
+				:validation="() => stammdatenModel.getFehler('idGeburtslandVater')"
 				:manager="geburtslandManager"
-				:disabled="(!stammdatenModel.proxy.hatMigrationshintergrund || readonly)" />
+				:disabled="(!stammdatenModel.hatMigrationshintergrund.value || readonly)"
+				:required="stammdatenModel.hatMigrationshintergrund.value"
+				:removable="!stammdatenModel.hatMigrationshintergrund.value" />
 			<ui-select label="Verkehrssprache"
 				v-model="stammdatenModel.verkehrspracheFamilie.value"
+				:validation="() => stammdatenModel.getFehler('idVerkehrspracheFamilie')"
 				:manager="verkehrsspracheManager"
-				:disabled="(!stammdatenModel.proxy.hatMigrationshintergrund || readonly)" />
+				:disabled="(!stammdatenModel.hatMigrationshintergrund.value || readonly)"
+				:required="stammdatenModel.hatMigrationshintergrund.value"
+				:removable="!stammdatenModel.hatMigrationshintergrund.value" />
 			<svws-ui-spacing />
 			<ui-select label="Fahrschüler"
 				v-model="stammdatenModel.fahrschuelerArt.value"
@@ -172,11 +186,6 @@
 	const religionenState = useReligionenState();
 	const haltestellenState = useHaltestellenState();
 	const herkunftschulenState = useHerkunftschulenState();
-
-	// --- Zuzugsjahr ---
-
-	const max = new Date().getFullYear() + 1;
-	const min = max - 100;
 
 	const istOrtsteilDisabled = computed(() => (props.stammdatenModel.wohnort.value === null) && (props.stammdatenModel.ortsteil.value === null));
 
