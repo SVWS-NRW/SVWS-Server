@@ -18,28 +18,34 @@ public class Tabelle_SchuelerTelefone extends SchemaTabelle {
 
 	/** Die Definition der Tabellenspalte ID */
 	public final SchemaTabelleSpalte col_ID = add("ID", SchemaDatentypen.BIGINT, true)
+			.setJavaName("id")
 			.setNotNull()
 			.setJavaComment("ID des Telefonnummerneintrags");
 
 	/** Die Definition der Tabellenspalte Schueler_ID */
 	public final SchemaTabelleSpalte col_Schueler_ID = add("Schueler_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idSchueler")
 			.setNotNull()
 			.setJavaComment("SchülerID des Telefonnummerneintrags");
 
 	/** Die Definition der Tabellenspalte TelefonArt_ID */
 	public final SchemaTabelleSpalte col_TelefonArt_ID = add("TelefonArt_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idTelefonArt")
 			.setJavaComment("Art des Telefonnummerneintrags");
 
 	/** Die Definition der Tabellenspalte Telefonnummer */
 	public final SchemaTabelleSpalte col_Telefonnummer = add("Telefonnummer", SchemaDatentypen.VARCHAR, false).setDatenlaenge(20)
+			.setJavaName("telefonnummer")
 			.setJavaComment("Telefonnummer des Telefonnummerneintrags");
 
 	/** Die Definition der Tabellenspalte Bemerkung */
 	public final SchemaTabelleSpalte col_Bemerkung = add("Bemerkung", SchemaDatentypen.VARCHAR, false).setDatenlaenge(50)
+			.setJavaName("bemerkung")
 			.setJavaComment("Bemerkung des Telefonnummerneintrags");
 
 	/** Die Definition der Tabellenspalte Sortierung */
 	public final SchemaTabelleSpalte col_Sortierung = add("Sortierung", SchemaDatentypen.INT, false)
+			.setJavaName("sortierung")
 			.setDefault("32000")
 			.setJavaComment("Sortierung des Telefonnummerneintrags");
 
@@ -51,6 +57,7 @@ public class Tabelle_SchuelerTelefone extends SchemaTabelle {
 
 	/** Die Definition der Tabellenspalte Gesperrt */
 	public final SchemaTabelleSpalte col_Gesperrt = add("Gesperrt", SchemaDatentypen.VARCHAR, false).setDatenlaenge(1)
+			.setJavaName("istGesperrt")
 			.setDefault("-")
 			.setConverter(BooleanPlusMinusDefaultMinusConverter.class)
 			.setJavaComment("Sperrung des Telefonnummerneintrags");

@@ -31,6 +31,7 @@ import de.svws_nrw.repo.schueler.einwilligung.SchuelerEinwilligungRepository;
 import de.svws_nrw.repo.schueler.lernplattform.SchuelerLernplattformRepository;
 import de.svws_nrw.repo.schueler.sprachenfolge.SchuelerSprachenfolgeRepository;
 import de.svws_nrw.repo.schueler.sprachpruefung.SchuelerSprachpruefungRepository;
+import de.svws_nrw.repo.schueler.telefon.SchuelerTelefonRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
@@ -40,6 +41,7 @@ import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartReposit
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
 import de.svws_nrw.repo.schule.kataloge.lernplattform.LernplattformCredentialRepository;
 import de.svws_nrw.repo.schule.kataloge.lernplattform.LernplattformRepository;
+import de.svws_nrw.repo.schule.kataloge.telefonart.TelefonartRepository;
 import de.svws_nrw.service.klassen.KlassenService;
 import de.svws_nrw.service.klassen.KlassenServiceFactory;
 import de.svws_nrw.service.kurse.KursService;
@@ -47,6 +49,7 @@ import de.svws_nrw.service.kurse.KursServiceFactory;
 import de.svws_nrw.service.schueler.foerderempfehlung.SchuelerFoerderempfehlungService;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittListeService;
+import de.svws_nrw.service.schueler.telefon.SchuelerTelefonService;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schule.SchuljahresabschnittService;
@@ -200,6 +203,24 @@ class SchuelerServiceFactoryTest {
 		verify(schuelerRepositoryFactory).getSchuelerRepository();
 		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
 		verify(eigeneSchuleServiceFactory).getSchuljahresabschnittService();
+	}
+
+	@Test
+	@DisplayName("getSchuelerTelefonService | Erstellt den Service und ruft alle benötigten Repositories ab")
+	void getSchuelerTelefonService_success() {
+		final var schuelerTelefonRepository = mock(SchuelerTelefonRepository.class);
+		final var schuelerRepository = mock(SchuelerRepository.class);
+		final var telefonartRepository = mock(TelefonartRepository.class);
+		when(schuelerRepositoryFactory.getSchuelerTelefonRepository()).thenReturn(schuelerTelefonRepository);
+		when(schuelerRepositoryFactory.getSchuelerRepository()).thenReturn(schuelerRepository);
+		when(katalogRepositoryFactory.getTelefonartRepository()).thenReturn(telefonartRepository);
+
+		final var service = factory.getSchuelerTelefonService();
+
+		assertThat(service).isInstanceOf(SchuelerTelefonService.class);
+		verify(schuelerRepositoryFactory).getSchuelerTelefonRepository();
+		verify(schuelerRepositoryFactory).getSchuelerRepository();
+		verify(katalogRepositoryFactory).getTelefonartRepository();
 	}
 
 	@Test

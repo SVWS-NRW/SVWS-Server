@@ -1,5 +1,6 @@
 package de.svws_nrw.service.schule.teilstandort;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -405,11 +406,9 @@ class TeilstandortServiceTest {
 		}
 
 		@Test
-		@DisplayName("Gibt bei einer leeren Liste eine leere Liste zurück und greift nicht auf das Repository zu")
+		@DisplayName("Gibt bei einer leeren Liste eine leere Liste zurück")
 		void deleteMultiple_leereListe() {
 			assertThat(service.deleteMultiple(List.of())).isEmpty();
-
-			verifyNoInteractions(repository);
 		}
 
 		@Test
@@ -418,7 +417,20 @@ class TeilstandortServiceTest {
 			assertThatException()
 					.isThrownBy(() -> service.deleteMultiple(null))
 					.isInstanceOf(ApiOperationException.class)
-					.withMessage("Für das Löschen müssen Adressmerkmale angegeben werden. Null ist nicht zulässig.")
+					.withMessage("Die Liste der zu löschenden IDs darf nicht null sein und keine null-Werte enthalten.")
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+
+			verifyNoInteractions(repository);
+		}
+
+		@Test
+		@DisplayName("Wirft BAD_REQUEST, wenn die Liste null-Werte enthält")
+		void deleteMultiple_nullWert() {
+			final var adrMerkmale = Arrays.asList("A", null);
+
+			assertThatException()
+					.isThrownBy(() -> service.deleteMultiple(adrMerkmale))
+					.isInstanceOf(ApiOperationException.class)
 					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
 
 			verifyNoInteractions(repository);

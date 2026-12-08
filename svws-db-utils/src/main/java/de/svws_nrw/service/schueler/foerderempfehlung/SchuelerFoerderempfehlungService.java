@@ -1,7 +1,6 @@
 package de.svws_nrw.service.schueler.foerderempfehlung;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 import de.svws_nrw.asd.data.schueler.SchuelerFoerderempfehlung;
@@ -26,7 +25,6 @@ public final class SchuelerFoerderempfehlungService {
 	private static final String LERNABSCHNITT_NICHT_GEFUNDEN = "Kein Schüler-Lernabschnitt mit der ID %d gefunden.";
 	private static final String LEHRER_NICHT_GEFUNDEN = "Kein Lehrer mit der ID %d gefunden.";
 	private static final String FOERDEREMPFEHLUNG_NICHT_GEFUNDEN = "Keine Förderempfehlung mit der GUID %s gefunden.";
-	private static final String GUIDS_FEHLEN = "Für das Löschen müssen GUIDs angegeben werden. Null ist nicht zulässig.";
 
 	private final SchuelerFoerderempfehlungRepository repository;
 	private final SchuelerLernabschnittRepository lernabschnittRepository;
@@ -115,26 +113,19 @@ public final class SchuelerFoerderempfehlungService {
 	}
 
 	/**
-	 * Löscht die Förderempfehlungen mit den übergebenen GUIDs. Nicht gefundene GUIDs werden in der Antwort als Fehler markiert.
-	 * Mehrfach übergebene GUIDs werden nur einmal verarbeitet. Jede Antwort trägt die GUID als ID, die Antworten sind aufsteigend
-	 * nach GUID sortiert. Ist die Liste {@code null} oder enthält sie {@code null}-Werte, wird mit {@code 400 BAD_REQUEST}
-	 * abgebrochen. Die Förderempfehlungen werden mit einer Datenbank-Abfrage geladen und gesammelt gelöscht. Die Operation läuft
-	 * in einer Transaktion.
+	 * Löscht die Förderempfehlungen mit den übergebenen GUIDs über {@link BulkDeleteUtils}. Nicht gefundene GUIDs werden in der
+	 * Antwort als Fehler markiert, mehrfach übergebene GUIDs nur einmal verarbeitet. Jede Antwort trägt die GUID als ID, die
+	 * Antworten sind aufsteigend nach GUID sortiert. Ist die Liste {@code null} oder enthält sie {@code null}-Werte, wird mit
+	 * {@code 400 BAD_REQUEST} abgebrochen. Die Förderempfehlungen werden mit einer Datenbank-Abfrage geladen und gesammelt
+	 * gelöscht. Die Operation läuft in einer Transaktion.
 	 *
 	 * @param guids   die GUIDs der zu löschenden Förderempfehlungen
 	 *
 	 * @return die Antworten, je eine pro eindeutiger GUID
 	 */
 	public List<StringIdOperationResponse> deleteMultiple(final List<String> guids) {
-		validateGuidsPresent(guids);
-		if (guids.isEmpty()) {
-			return List.of();
-		}
-		final var uniqueGuids = guids.stream()
-				.distinct()
-				.toList();
 		return TransactionSupport.transactional(
-				() -> BulkDeleteUtils.delete(uniqueGuids, repository, e -> e.guid, ENTITY_LABEL, BulkDeleteUtils.STRING_ID));
+				() -> BulkDeleteUtils.delete(guids, repository, e -> e.guid, ENTITY_LABEL, BulkDeleteUtils.STRING_ID));
 	}
 
 	private DTOSchuelerFoerderempfehlung loadEntity(final String guid) {
@@ -157,12 +148,6 @@ public final class SchuelerFoerderempfehlungService {
 	private void validateLehrerExists(final Long idLehrer) {
 		if ((idLehrer != null) && !lehrerRepository.existsById(idLehrer)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, LEHRER_NICHT_GEFUNDEN.formatted(idLehrer));
-		}
-	}
-
-	private static void validateGuidsPresent(final List<String> guids) {
-		if ((guids == null) || guids.stream().anyMatch(Objects::isNull)) {
-			throw new ApiOperationException(Status.BAD_REQUEST, GUIDS_FEHLEN);
 		}
 	}
 

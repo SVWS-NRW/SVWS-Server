@@ -158,32 +158,27 @@ public final class DataCardDavSchueler extends DataManagerCardDav {
 	 *
 	 * @return die Map
 	 */
-	private Map<Long, List<Telefonnummer>> getMapTelefonnummernBySchuelerId(final Collection<Long> idsSchueler) {
-		final Map<Long, List<Telefonnummer>> result = new HashMap<>();
+	Map<Long, List<Telefonnummer>> getMapTelefonnummernBySchuelerId(final Collection<Long> idsSchueler) {
+		final Map<Long, DTOTelefonArt> mapTelefonartById = conn.queryAll(DTOTelefonArt.class).stream()
+				.collect(Collectors.toMap(ta -> ta.ID, Function.identity()));
+		return conn.queryList(DTOSchuelerTelefon.QUERY_LIST_BY_IDSCHUELER, DTOSchuelerTelefon.class, idsSchueler).stream()
+				.filter(dto -> isSichtbar(dto, mapTelefonartById.get(dto.idTelefonArt)))
+				.collect(Collectors.groupingBy(dto -> dto.idSchueler,
+						Collectors.mapping(dto -> mapTelefonnummer(dto, mapTelefonartById.get(dto.idTelefonArt)), Collectors.toList())));
+	}
 
-		// Erstelle eine Map für die Telefonarten
-		final Map<Long, DTOTelefonArt> mapTelefonartById =
-				conn.queryAll(DTOTelefonArt.class).stream().collect(Collectors.toMap(ta -> ta.ID, Function.identity()));
+	private static boolean isSichtbar(final DTOSchuelerTelefon dto, final DTOTelefonArt art) {
+		return !Boolean.TRUE.equals(dto.istGesperrt)
+				&& (dto.telefonnummer != null)
+				&& (art != null)
+				&& Boolean.TRUE.equals(art.Sichtbar);
+	}
 
-		// Lese die Datensätze aus der Datenbank und erzeuge die Map-Einträge
-		final List<DTOSchuelerTelefon> dtoSchuelerTelefonQueryResult =
-				conn.queryList(DTOSchuelerTelefon.QUERY_LIST_BY_SCHUELER_ID, DTOSchuelerTelefon.class, idsSchueler);
-		for (final DTOSchuelerTelefon dto : dtoSchuelerTelefonQueryResult) {
-			final DTOTelefonArt art = mapTelefonartById.get(dto.TelefonArt_ID);
-			if (Boolean.TRUE.equals(dto.Gesperrt)
-					|| (dto.Telefonnummer == null)
-					|| (art == null)
-					|| !Boolean.TRUE.equals(art.Sichtbar)) {
-				continue;
-			}
-
-			final List<Telefonnummer> nummern = result.computeIfAbsent(dto.Schueler_ID, s -> new ArrayList<>());
-			final Telefonnummer tel = new Telefonnummer();
-			tel.number = dto.Telefonnummer;
-			tel.type = art.Bezeichnung;
-			nummern.add(tel);
-		}
-		return result;
+	private static Telefonnummer mapTelefonnummer(final DTOSchuelerTelefon dto, final DTOTelefonArt art) {
+		final var tel = new Telefonnummer();
+		tel.number = dto.telefonnummer;
+		tel.type = art.Bezeichnung;
+		return tel;
 	}
 
 

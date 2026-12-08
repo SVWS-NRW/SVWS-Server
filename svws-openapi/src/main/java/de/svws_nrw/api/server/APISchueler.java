@@ -40,7 +40,6 @@ import de.svws_nrw.data.erzieher.DataErzieherStammdaten;
 import de.svws_nrw.data.schueler.DataKatalogHerkuenfte;
 import de.svws_nrw.data.schueler.DataKatalogHerkunftsarten;
 import de.svws_nrw.data.schueler.DataKatalogUebergangsempfehlung;
-import de.svws_nrw.data.schueler.DataSchuelerTelefon;
 import de.svws_nrw.data.schueler.DataSchuelerVermerke;
 import de.svws_nrw.data.schueler.betriebe.DataSchuelerBetriebe;
 import de.svws_nrw.service.schueler.create.SchuelerCreateRequest;
@@ -66,6 +65,8 @@ import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungCreateR
 import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungPatchRequest;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenPatchRequest;
+import de.svws_nrw.service.schueler.telefon.SchuelerTelefonCreateRequest;
+import de.svws_nrw.service.schueler.telefon.SchuelerTelefonPatchRequest;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartCreateRequest;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartPatchRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -1835,14 +1836,14 @@ public class APISchueler {
 	@Operation(summary = "Liefert zu der ID des Schülers die zugehörigen Telefoneinträge.",
 			description = "Liest die Telefoneinträge des Schülers zu der angegebenen ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
-	@ApiResponse(responseCode = "200", description = "Die Telefoneinträge des Schülers",
+	@ApiResponse(responseCode = "200", description = "Die Telefoneinträge des Schülers, ggf. eine leere Liste",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerTelefon.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Schülerdaten anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Telefon-Eintrag für den Schüler mit der angegebenen ID gefunden")
 	public Response getSchuelerTelefone(@PathParam("schema") final String schema, @PathParam("id") final long idSchueler,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerTelefon(conn, idSchueler).getListAsResponse(),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN);
+		return SchuelerControllerFactory.withReadAccess(request)
+				.getSchuelerTelefonController()
+				.getListBySchuelerId(idSchueler);
 	}
 
 	/**
@@ -1865,23 +1866,23 @@ public class APISchueler {
 	@ApiResponse(responseCode = "404", description = "Kein Telefoneintrag mit der angegebenen ID gefunden")
 	public Response getSchuelerTelefon(@PathParam("schema") final String schema, @PathParam("id") final long idTelefoneintrag,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerTelefon(conn, null).getByIdAsResponse(idTelefoneintrag),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN);
+		return SchuelerControllerFactory.withReadAccess(request)
+				.getSchuelerTelefonController()
+				.getById(idTelefoneintrag);
 	}
 
 	/**
-	 *
 	 * Erzeugt einen neuen Telefoneintrag für den Schüler mit der übergebenen ID und gibt den Eintrag zurück.
 	 *
 	 * @param schema       das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
 	 * @param idSchueler   die ID des Schülers bei dem der Eintrag erzeugt werden soll
-	 * @param is           der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param dto          die Daten des neuen Telefoneintrags
 	 * @param request      die Informationen zur HTTP-Anfrage
 	 *
 	 * @return HTTP_201, bei Erfolg und Rückgabe des angelegten Schülertelefoneintrags <br>
-	 *         HTTP_400, wenn Fehler bei der Validierung auftreten <br>
+	 *         HTTP_400, wenn Fehler bei der Validierung auftreten oder die ID der Telefonart ungültig ist <br>
 	 *         HTTP_403, bei einer fehlenden Berechtigung<br>
-	 *         HTTP_404, wenn kein Schüler zu der ID gefunden wurde
+	 *         HTTP_404, wenn kein Schüler oder keine Telefonart zu der ID gefunden wurde
 	 */
 	@POST
 	@Path("/{idSchueler : \\d+}/telefon")
@@ -1889,13 +1890,17 @@ public class APISchueler {
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "201", description = "Der neue Telefoneintrag für den Schüler",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SchuelerTelefon.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten sind fehlerhaft oder die ID der Telefonart ist ungültig.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Telefoneinträge für Schüler anzulegen.")
+	@ApiResponse(responseCode = "404", description = "Kein Schüler oder keine Telefonart mit der angegebenen ID gefunden")
 	public Response addSchuelerTelefon(@PathParam("schema") final String schema, @PathParam("idSchueler") final long idSchueler,
 			@RequestBody(description = "Der zu erstellende Telefoneintrag für den Schüler", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuelerTelefon.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = SchuelerTelefon.class))) final SchuelerTelefonCreateRequest dto,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerTelefon(conn, idSchueler).addAsResponse(is),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
+		return SchuelerControllerFactory.withWriteAccess(request)
+				.getSchuelerTelefonController()
+				.create(idSchueler, dto);
 	}
 
 	/**
@@ -1903,29 +1908,33 @@ public class APISchueler {
 	 *
 	 * @param schema             das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param idTelefoneintrag   die ID des Telefoneintrags der gepatcht werden soll
-	 * @param is                 der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch              der Patch für den Telefoneintrag
 	 * @param request            die Informationen zur HTTP-Anfrage
 	 *
-	 * @return das Ergebnis der Patch-Operation
+	 * @return HTTP_200, bei Erfolg und Rückgabe des geänderten Telefoneintrags <br>
+	 *         HTTP_400, wenn der Patch fehlerhaft ist oder die ID der Telefonart ungültig ist <br>
+	 *         HTTP_403, bei einer fehlenden Berechtigung<br>
+	 *         HTTP_404, wenn kein Telefoneintrag oder keine Telefonart zu der ID gefunden wurde
 	 */
 	@PATCH
 	@Path("/telefon/{id : \\d+}")
 	@Operation(summary = "Passt einen Telefoneintrag eines Schülers an.",
 			description = "Passt die Telefoneintrag mit der angegeben Telefon-ID an und speichert das Ergebnis in der Datenbank."
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Telefoneinträgen besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in den Telefoneintrag integriert.")
-	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in den Telefoneintrag integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuelerTelefon.class)))
+	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut oder die ID der Telefonart ist ungültig.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Telefondaten der Schüler zu ändern.")
-	@ApiResponse(responseCode = "404", description = "Kein Schülertelefoneintrag mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
+	@ApiResponse(responseCode = "404", description = "Kein Schülertelefoneintrag oder keine Telefonart mit der angegebenen ID gefunden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchSchuelerTelefon(@PathParam("schema") final String schema, @PathParam("id") final long idTelefoneintrag,
 			@RequestBody(description = "Der Patch für den Telefoneintrag", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuelerTelefon.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = SchuelerTelefon.class))) final SchuelerTelefonPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerTelefon(conn, null).patchAsResponse(idTelefoneintrag, is),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
+		return SchuelerControllerFactory.withWriteAccess(request)
+				.getSchuelerTelefonController()
+				.patch(idTelefoneintrag, patch);
 	}
 
 	/**
@@ -1935,24 +1944,24 @@ public class APISchueler {
 	 * @param ids       die IDs der Telefoneinträge
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Antwort mit dem Status und ggf. der gelöschten Telefoneinträge
+	 * @return die HTTP-Antwort mit den Ergebnissen der Lösch-Operationen
 	 */
 	@DELETE
 	@Path("/telefon/multiple")
 	@Operation(summary = "Entfernt einen oder mehrerer Telefoneinträge bei Schülern.",
 			description = "Entfernt einen oder mehrerer Telefoneinträge bei Schülern, insofern der SVWS-Benutzer die erforderliche Berechtigung besitzt.")
-	@ApiResponse(responseCode = "200", description = "Die Telefoneinträge wurden erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Long.class))))
+	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der IDs ist null oder enthält null-Werte.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Telefoneinträge zu entfernen.")
-	@ApiResponse(responseCode = "404", description = "Mindestens ein Telefoneintrag ist nicht vorhanden")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteSchuelerTelefone(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Telefoneinträge",
 					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream ids,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerTelefon(conn).deleteMultipleAsResponse(JSONMapper.toListOfLong(ids)),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
+		return SchuelerControllerFactory.withWriteAccess(request)
+				.getSchuelerTelefonController()
+				.deleteMultiple(ids);
 	}
 
 	/**

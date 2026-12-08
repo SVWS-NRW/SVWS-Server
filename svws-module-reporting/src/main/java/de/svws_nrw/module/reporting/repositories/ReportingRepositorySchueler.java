@@ -20,7 +20,6 @@ import de.svws_nrw.core.adt.map.ListMap4DLongKeys;
 import de.svws_nrw.core.data.erzieher.ErzieherStammdaten;
 import de.svws_nrw.core.data.schueler.SchuelerTelefon;
 import de.svws_nrw.data.erzieher.DataErzieherStammdaten;
-import de.svws_nrw.data.schueler.DataSchuelerTelefon;
 import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOSchuelerZuweisung;
 import de.svws_nrw.db.dto.current.schild.grundschule.DTOSchuelerAnkreuzfloskeln;
 import de.svws_nrw.module.reporting.diagnose.ReportingAuswahlergebnis;
@@ -612,7 +611,9 @@ public class ReportingRepositorySchueler {
 	}
 
 	private Map<Long, List<ReportingSchuelerTelefonkontakt>> loadTelefonkontakte(final List<Long> idsSchueler) {
-		final List<SchuelerTelefon> schuelerTelefone = new DataSchuelerTelefon(this.reportingContext.conn()).getListFromSchuelerIDs(idsSchueler);
+		final List<SchuelerTelefon> schuelerTelefone = SchuelerServiceFactory.getNewInstance()
+				.getSchuelerTelefonService()
+				.getListWithTelefonnummerBySchuelerIds(idsSchueler);
 		return schuelerTelefone.stream()
 				.collect(Collectors.groupingBy(
 						dto -> dto.idSchueler,

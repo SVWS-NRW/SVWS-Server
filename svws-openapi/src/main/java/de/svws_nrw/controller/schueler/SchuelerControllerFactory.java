@@ -32,6 +32,8 @@ import de.svws_nrw.controller.schueler.sprachpruefung.SchuelerSprachpruefungCont
 import de.svws_nrw.controller.schueler.sprachpruefung.SchuelerSprachpruefungControllerImpl;
 import de.svws_nrw.controller.schueler.stammdaten.SchuelerStammdatenController;
 import de.svws_nrw.controller.schueler.stammdaten.SchuelerStammdatenControllerImpl;
+import de.svws_nrw.controller.schueler.telefon.SchuelerTelefonController;
+import de.svws_nrw.controller.schueler.telefon.SchuelerTelefonControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
@@ -274,6 +276,15 @@ public final class SchuelerControllerFactory {
 	 */
 	public SchuelerSprachpruefungController getSchuelerSprachpruefungController() {
 		return new SchuelerSprachpruefungControllerImpl(schuelerServiceFactory.getSchuelerSprachpruefungService());
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des {@link SchuelerTelefonController}.
+	 *
+	 * @return ein neuer {@code SchuelerTelefonController} mit dem konfigurierten Service
+	 */
+	public SchuelerTelefonController getSchuelerTelefonController() {
+		return new SchuelerTelefonControllerImpl(schuelerServiceFactory.getSchuelerTelefonService());
 	}
 
 	/**

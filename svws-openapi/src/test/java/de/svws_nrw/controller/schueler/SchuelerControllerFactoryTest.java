@@ -15,6 +15,7 @@ import de.svws_nrw.controller.schueler.schulbesuch.SchuelerSchulbesuchController
 import de.svws_nrw.controller.schueler.sprachenfolge.SchuelerSprachenfolgeController;
 import de.svws_nrw.controller.schueler.sprachpruefung.SchuelerSprachpruefungController;
 import de.svws_nrw.controller.schueler.stammdaten.SchuelerStammdatenController;
+import de.svws_nrw.controller.schueler.telefon.SchuelerTelefonController;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
@@ -51,8 +52,9 @@ class SchuelerControllerFactoryTest {
 		dbBenutzerUtilsMock = mockStatic(DBBenutzerUtils.class);
 		dbConnectionProviderMock = mockStatic(DbConnectionProvider.class);
 
+		final var conn = mock(DBEntityManager.class);
 		dbConnectionProviderMock.when(DbConnectionProvider::getConnection)
-				.thenReturn(mock(DBEntityManager.class));
+				.thenReturn(conn);
 	}
 
 	@AfterEach
@@ -189,6 +191,16 @@ class SchuelerControllerFactoryTest {
 		final var factory = SchuelerControllerFactory.withWriteAccess(request);
 
 		final SchuelerFoerderempfehlungController controller = factory.getSchuelerFoerderempfehlungController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("withWriteAccess | getSchuelerTelefonController gibt einen Controller zurück")
+	void getSchuelerTelefonController() {
+		final var factory = SchuelerControllerFactory.withWriteAccess(request);
+
+		final SchuelerTelefonController controller = factory.getSchuelerTelefonController();
 
 		assertNotNull(controller);
 	}

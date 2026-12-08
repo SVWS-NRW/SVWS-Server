@@ -1,6 +1,7 @@
 package de.svws_nrw.repo.schueler;
 
 import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOSchuelerZuweisung;
+import de.svws_nrw.db.dto.current.schild.erzieher.DTOSchuelerTelefon;
 import de.svws_nrw.db.dto.current.schild.grundschule.DTOSchuelerAnkreuzfloskeln;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerAbgaenge;
@@ -69,6 +70,8 @@ import de.svws_nrw.repo.schueler.teilleistung.SchuelerTeilleistungRepository;
 import de.svws_nrw.repo.schueler.teilleistung.SchuelerTeilleistungRepositoryImpl;
 import de.svws_nrw.repo.schueler.teilleistung.SchuelerTeilleistungTimestampRepository;
 import de.svws_nrw.repo.schueler.teilleistung.SchuelerTeilleistungTimestampRepositoryImpl;
+import de.svws_nrw.repo.schueler.telefon.SchuelerTelefonRepository;
+import de.svws_nrw.repo.schueler.telefon.SchuelerTelefonRepositoryImpl;
 import de.svws_nrw.repo.schueler.zp10.SchuelerZP10Repository;
 import de.svws_nrw.repo.schueler.zp10.SchuelerZP10RepositoryImpl;
 import de.svws_nrw.repo.schueler.zp10.SchuelerZP10TimestampsRepository;
@@ -327,6 +330,15 @@ public final class SchuelerRepositoryFactory extends RepositoryFactory {
 	 */
 	public SchuelerFotoRepository getSchuelerFotoRepository() {
 		return this.getOrCreate(SchuelerFotoRepository.class, () -> new SchuelerFotoRepositoryImpl(this.conn));
+	}
+
+	/**
+	 * Erstellt ein neues Repository für {@link DTOSchuelerTelefon}.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public SchuelerTelefonRepository getSchuelerTelefonRepository() {
+		return this.getOrCreate(SchuelerTelefonRepository.class, () -> new SchuelerTelefonRepositoryImpl(this.conn));
 	}
 
 }

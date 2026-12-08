@@ -15111,16 +15111,15 @@ export class ApiServer extends BaseApi {
 	 * Liest die Telefoneinträge des Schülers zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Die Telefoneinträge des Schülers
+	 *   Code 200: Die Telefoneinträge des Schülers, ggf. eine leere Liste
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<SchuelerTelefon>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Schülerdaten anzusehen.
-	 *   Code 404: Keine Telefon-Eintrag für den Schüler mit der angegebenen ID gefunden
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
 	 *
-	 * @returns Die Telefoneinträge des Schülers
+	 * @returns Die Telefoneinträge des Schülers, ggf. eine leere Liste
 	 */
 	public async getSchuelerTelefone(schema: string, id: number): Promise<List<SchuelerTelefon>> {
 		const path = "/db/{schema}/schueler/{id : \\d+}/telefone"
@@ -15262,7 +15261,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 201: Der neue Telefoneintrag für den Schüler
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuelerTelefon
+	 *   Code 400: Die Daten sind fehlerhaft oder die ID der Telefonart ist ungültig.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Telefoneinträge für Schüler anzulegen.
+	 *   Code 404: Kein Schüler oder keine Telefonart mit der angegebenen ID gefunden
 	 *
 	 * @param {Partial<SchuelerTelefon>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -16573,22 +16574,27 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Patch wurde erfolgreich in den Telefoneintrag integriert.
-	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchuelerTelefon
+	 *   Code 400: Der Patch ist fehlerhaft aufgebaut oder die ID der Telefonart ist ungültig.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Telefondaten der Schüler zu ändern.
-	 *   Code 404: Kein Schülertelefoneintrag mit der angegebenen ID gefunden
-	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
+	 *   Code 404: Kein Schülertelefoneintrag oder keine Telefonart mit der angegebenen ID gefunden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<SchuelerTelefon>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der Patch wurde erfolgreich in den Telefoneintrag integriert.
 	 */
-	public async patchSchuelerTelefon(data: Partial<SchuelerTelefon>, schema: string, id: number): Promise<void> {
+	public async patchSchuelerTelefon(data: Partial<SchuelerTelefon>, schema: string, id: number): Promise<SchuelerTelefon> {
 		const path = "/db/{schema}/schueler/telefon/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = SchuelerTelefon.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return SchuelerTelefon.transpilerFromJSON(text);
 	}
 
 
@@ -16598,29 +16604,28 @@ export class ApiServer extends BaseApi {
 	 * Entfernt einen oder mehrerer Telefoneinträge bei Schülern, insofern der SVWS-Benutzer die erforderliche Berechtigung besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Die Telefoneinträge wurden erfolgreich entfernt.
+	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<Long>
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Telefoneinträge zu entfernen.
-	 *   Code 404: Mindestens ein Telefoneintrag ist nicht vorhanden
-	 *   Code 409: Die übergebenen Daten sind fehlerhaft
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
-	 * @returns Die Telefoneinträge wurden erfolgreich entfernt.
+	 * @returns Die Lösch-Operationen wurden ausgeführt.
 	 */
-	public async deleteSchuelerTelefone(data: List<number>, schema: string): Promise<List<number>> {
+	public async deleteSchuelerTelefone(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
 		const path = "/db/{schema}/schueler/telefon/multiple"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
 		const result: string = await super.deleteJSON(path, body);
 		const obj = JSON.parse(result);
-		const ret = new ArrayList<number>();
+		const ret = new ArrayList<LongIdOperationResponse>();
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
-			ret.add(Number.parseFloat(JSON.parse(text)));
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
 	}

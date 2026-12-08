@@ -40,7 +40,7 @@ export class SchuelerTelefonState extends GenericDetailListStateImpl<SchuelerTel
 	}
 
 	/**
-	 * Passt einen Telefoneintrag an.
+	 * Passt einen Telefoneintrag an und übernimmt den vom Server gelieferten Telefoneintrag.
 	 *
 	 * @param data        die Änderungen
 	 * @param idEintrag   die ID des Telefoneintrags
@@ -48,19 +48,26 @@ export class SchuelerTelefonState extends GenericDetailListStateImpl<SchuelerTel
 	 * @returns true, wenn die Änderung durchgeführt wurde
 	 */
 	public async patch(data: Partial<SchuelerTelefon>, idEintrag: number): Promise<boolean> {
-		await api.server.patchSchuelerTelefon(data, api.schema, idEintrag);
-		this.applyPatch(idEintrag, data);
+		const aktualisiert = await api.server.patchSchuelerTelefon(data, api.schema, idEintrag);
+		this.applyPatch(idEintrag, aktualisiert);
 		return true;
 	}
 
 	/**
-	 * Entfernt die Telefoneinträge.
+	 * Entfernt die Telefoneinträge. Aus der Liste werden nur die Einträge entfernt, die der Server erfolgreich gelöscht hat.
+	 * Die Zuordnung erfolgt über die ID in der Antwort des Servers.
 	 *
 	 * @param idsEintraege   die IDs der Telefoneinträge
 	 */
 	public async remove(idsEintraege: List<number>): Promise<void> {
-		await api.server.deleteSchuelerTelefone(idsEintraege, api.schema);
-		this.applyRemove(idsEintraege);
+		const responses = await api.server.deleteSchuelerTelefone(idsEintraege, api.schema);
+		const geloeschteIds: number[] = [];
+		for (const response of responses) {
+			if (response.success && (response.id !== null)) {
+				geloeschteIds.push(response.id);
+			}
+		}
+		this.applyRemove(geloeschteIds);
 	}
 
 }

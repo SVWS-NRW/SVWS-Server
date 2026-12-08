@@ -19,6 +19,7 @@ import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMapper;
 import de.svws_nrw.mapper.schueler.sprachenfolge.SchuelerSprachenfolgeMapper;
 import de.svws_nrw.mapper.schueler.sprachpruefung.SchuelerSprachpruefungMapper;
 import de.svws_nrw.mapper.schueler.stammdaten.SchuelerStammdatenMapper;
+import de.svws_nrw.mapper.schueler.telefon.SchuelerTelefonMapper;
 import de.svws_nrw.repo.DbConnectionProvider;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.gost.GostRepositoryFactory;
@@ -58,6 +59,7 @@ import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgeService;
 import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungService;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenRepositories;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenService;
+import de.svws_nrw.service.schueler.telefon.SchuelerTelefonService;
 import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schule.katalog.KatalogServiceFactory;
 
@@ -437,6 +439,20 @@ public final class SchuelerServiceFactory {
 				schuelerRepositoryFactory.getSchuelerRepository(),
 				katalogRepositoryFactory.getEinwilligungsartRepository(),
 				SchuelerEinwilligungMapper.INSTANCE
+		);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des {@link SchuelerTelefonService}.
+	 *
+	 * @return ein neuer {@code SchuelerTelefonService} mit allen erforderlichen Abhängigkeiten
+	 */
+	public SchuelerTelefonService getSchuelerTelefonService() {
+		return new SchuelerTelefonService(
+				schuelerRepositoryFactory.getSchuelerTelefonRepository(),
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				katalogRepositoryFactory.getTelefonartRepository(),
+				SchuelerTelefonMapper.INSTANCE
 		);
 	}
 

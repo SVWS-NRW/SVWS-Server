@@ -47,6 +47,8 @@ import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.teilleistungsart.TeilleistungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.teilleistungsart.TeilleistungsartRepositoryImpl;
+import de.svws_nrw.repo.schule.kataloge.telefonart.TelefonartRepository;
+import de.svws_nrw.repo.schule.kataloge.telefonart.TelefonartRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.floskel.FloskelJahrgangRepository;
@@ -315,7 +317,6 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 		return this.getOrCreate(EntlassgrundRepository.class, () -> new EntlassgrundRepositoryImpl(this.conn));
 	}
 
-
 	/**
 	 * Erstellt ein neues Repository.
 	 *
@@ -323,5 +324,14 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 	 */
 	public VermerkartRepository getVermerkartRepository() {
 		return this.getOrCreate(VermerkartRepository.class, () -> new VermerkartRepositoryImpl(this.conn));
+	}
+
+	/**
+	 * Erstellt ein neues Repository für den Katalog der Telefonarten.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public TelefonartRepository getTelefonartRepository() {
+		return this.getOrCreate(TelefonartRepository.class, () -> new TelefonartRepositoryImpl(this.conn));
 	}
 }

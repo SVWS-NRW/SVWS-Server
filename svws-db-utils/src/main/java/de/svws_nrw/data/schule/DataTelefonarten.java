@@ -25,6 +25,9 @@ import org.apache.commons.lang3.Strings;
  */
 public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonArt, Telefonart> {
 
+	private static final String QUERY_IDS_REFERENZIERTE_TELEFONARTEN =
+			"SELECT DISTINCT s.idTelefonArt FROM DTOSchuelerTelefon s WHERE s.idTelefonArt IN :ids";
+
 	/**
 	 * Erstellt einen neuen {@link DataManagerRevised} für das Core-DTO {@link Telefonart}.
 	 *
@@ -52,8 +55,7 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 		final Set<Long> idsTelefonarten = this.mapToIds(telefonarten);
 		final Set<Long> idsOfReferencedTelefonarten = this.getIdsOfReferencedTelefonarten(idsTelefonarten);
 
-		return telefonarten
-				.stream()
+		return telefonarten.stream()
 				.map(this::map)
 				.map(telefonart -> setReferenceFlag(telefonart, idsOfReferencedTelefonarten))
 				.sorted(Comparator.comparing(telefonart -> telefonart.id))
@@ -61,7 +63,7 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 	}
 
 	@Override
-	public Telefonart getById(final Long id) throws ApiOperationException {
+	public Telefonart getById(final Long id) {
 		if (id == null) {
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, "Eine Anfrage zu einer Telefonart mit der ID null ist unzulässig.");
 		}
@@ -83,7 +85,7 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 	}
 
 	@Override
-	protected void mapAttribute(final DTOTelefonArt dto, final String name, final Object value, final Map<String, Object> map) throws ApiOperationException {
+	protected void mapAttribute(final DTOTelefonArt dto, final String name, final Object value, final Map<String, Object> map) {
 		switch (name) {
 			case "id" -> ValidationUtils.validateId(dto.ID, name, value);
 			case "bezeichnung" -> updateBezeichnung(dto, name, value);
@@ -93,7 +95,7 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 		}
 	}
 
-	private void updateBezeichnung(final DTOTelefonArt dto, final String name, final Object value) throws ApiOperationException {
+	private void updateBezeichnung(final DTOTelefonArt dto, final String name, final Object value) {
 		final String bezeichnung = JSONMapper.convertToString(value, false, false, Schema.tab_K_TelefonArt.col_Bezeichnung.datenlaenge(), name);
 		if (ValidationUtils.isBlankOrUnchanged(dto.Bezeichnung, bezeichnung)) {
 			return;
@@ -104,8 +106,7 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 	}
 
 	private Set<Long> mapToIds(final List<DTOTelefonArt> telefonarten) {
-		return telefonarten
-				.stream()
+		return telefonarten.stream()
 				.map(telefonart -> telefonart.ID)
 				.collect(Collectors.toSet());
 	}
@@ -115,9 +116,8 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 			return Collections.emptySet();
 		}
 
-		final String query = "SELECT DISTINCT s.TelefonArt_ID FROM DTOSchuelerTelefon s WHERE s.TelefonArt_ID IN :ids";
 		final List<Long> results = this.conn
-				.query(query, Long.class)
+				.query(QUERY_IDS_REFERENZIERTE_TELEFONARTEN, Long.class)
 				.setParameter("ids", ids)
 				.getResultList();
 		return new HashSet<>(results);
@@ -128,10 +128,9 @@ public final class DataTelefonarten extends DataManagerRevised<Long, DTOTelefonA
 		return telefonart;
 	}
 
-	private void validateBezeichnung(final Long id, final String bezeichnung) throws ApiOperationException {
+	private void validateBezeichnung(final Long id, final String bezeichnung) {
 		final boolean bezeichnungAlreadyUsed = this.conn
-				.queryAll(DTOTelefonArt.class)
-				.stream()
+				.queryAll(DTOTelefonArt.class).stream()
 				.anyMatch(t -> (t.ID != id) && Strings.CI.equals(bezeichnung, t.Bezeichnung));
 
 		if (bezeichnungAlreadyUsed) {

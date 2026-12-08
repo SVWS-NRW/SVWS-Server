@@ -70,6 +70,7 @@ class KatalogRepositoryFactoryTest {
 		assertNotNull(factory.getBeschaeftigungsartRepository());
 		assertNotNull(factory.getBetriebsartRepository());
 		assertNotNull(factory.getVermerkartRepository());
+		assertNotNull(factory.getTelefonartRepository());
 	}
 
 }

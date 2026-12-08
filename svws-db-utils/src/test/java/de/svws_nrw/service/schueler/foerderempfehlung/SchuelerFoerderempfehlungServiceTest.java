@@ -365,7 +365,6 @@ class SchuelerFoerderempfehlungServiceTest {
 		@DisplayName("Liefert eine leere Liste bei einer leeren Eingabe")
 		void deleteMultiple_leer() {
 			assertThat(service.deleteMultiple(List.of())).isEmpty();
-			verifyNoInteractions(repository);
 		}
 
 		@Test
