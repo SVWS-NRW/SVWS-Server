@@ -23,7 +23,7 @@
 				<template v-else-if="kurseAuswahlState.navigator.activeViewType === ViewType.GRUPPENPROZESSE">
 					<div class="svws-headline-wrapper">
 						<div class="flex flex-row gap-3">
-							<h2 class="svws-headline">Gruppenprozesse</h2>
+							<h2 class="svws-headline text-ui-brand">Mehrfachauswahl</h2>
 							<svws-ui-button v-if="kurseAuswahlState.liste.auswahlExists()" size="normal" type="danger" @click="resetSelection">
 								Auswahl aufheben
 							</svws-ui-button>

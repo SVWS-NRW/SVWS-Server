@@ -20,6 +20,7 @@ import { RouteTabNode } from "~/router/RouteTabNode";
 import { configStateImpl } from "~/states/ConfigStateImpl";
 import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 
+import { routeKlassenDatenGruppenprozesse } from "./RouteKlassenDatenGruppenprozesse";
 import { routeKlasseGruppenprozesse } from "./RouteKlassenGruppenprozesse";
 import { routeKlassenNeu } from "./RouteKlassenNeu";
 
@@ -42,6 +43,7 @@ export class RouteKlassen extends RouteTabNode<RouteDataKlassen, RouteApp> {
 			routeKlassenNeu,
 			routeKlassenStundenplan,
 			routeKlasseGruppenprozesse,
+			routeKlassenDatenGruppenprozesse,
 		];
 		super.defaultChild = routeKlassenDaten;
 		super.menugroup = AppMenuGroup.MAIN;

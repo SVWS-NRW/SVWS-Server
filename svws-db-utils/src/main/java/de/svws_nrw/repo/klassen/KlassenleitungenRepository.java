@@ -23,11 +23,11 @@ public interface KlassenleitungenRepository extends RepositoryBase<DTOKlassenLei
 	Map<Long, List<Long>> getMapKlassenleitungen(Collection<Long> idsKlassen);
 
 	/**
-	 * Bestimmt die Klassenleitungen der Klasse mit der übergebenen ID.
+	 * Bestimmt die Klassenleitungen der Klassen mit den übergebenen IDs.
 	 *
-	 * @param idKlasse   die ID der Klasse
+	 * @param idsKlassen   die IDs der Klassen
 	 *
-	 * @return die Klassenleitungen der Klasse, bzw. eine leere Liste, wenn die Klasse keine Klassenleitung hat
+	 * @return die Klassenleitungen der Klassen, bzw. eine leere Liste, wenn die Klassen keine Klassenleitung haben
 	 */
-	List<DTOKlassenLeitung> findListByIdKlasse(long idKlasse);
+	List<DTOKlassenLeitung> findListByIdsKlassen(Collection<Long> idsKlassen);
 }

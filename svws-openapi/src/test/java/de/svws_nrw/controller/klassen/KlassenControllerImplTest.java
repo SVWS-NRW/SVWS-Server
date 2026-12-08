@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.klassen.KlassenBatchPatchRequest;
 import de.svws_nrw.service.klassen.KlassenCreateRequest;
 import de.svws_nrw.service.klassen.KlassenPatchRequest;
 import de.svws_nrw.service.klassen.KlassenService;
@@ -303,6 +304,33 @@ class KlassenControllerImplTest {
 
 		assertThatThrownBy(() -> controller.setDefaultSortierung(11L))
 				.isInstanceOfSatisfying(ApiOperationException.class, e -> assertThat(e.getStatus()).isEqualTo(Response.Status.NOT_FOUND));
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Erfolg: Die geänderten Klassen werden mit Status 200 geliefert")
+	void patchMultiple_success() {
+		final var request = new KlassenBatchPatchRequest();
+		request.id = 1L;
+		final var klassen = List.of(mock(KlassenDaten.class));
+		when(klassenService.patchMultiple(List.of(request))).thenReturn(klassen);
+
+		assertThat(controller.patchMultiple(List.of(request)))
+				.hasFieldOrPropertyWithValue("status", Response.Status.OK.getStatusCode())
+				.extracting(Response::getEntity)
+				.isEqualTo(klassen);
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Fehlende ID oder ungültiger Wert: Der BeanValidator liefert 400 und der Service wird nicht aufgerufen")
+	void patchMultiple_ungueltig() {
+		final var request = new KlassenBatchPatchRequest();
+		request.id = 1L;
+		request.parallelitaet = JsonNullable.of("---");
+
+		assertBadRequest(() -> controller.patchMultiple(List.of(new KlassenBatchPatchRequest())));
+		assertBadRequest(() -> controller.patchMultiple(List.of(request)));
+
+		verify(klassenService, never()).patchMultiple(any());
 	}
 
 }

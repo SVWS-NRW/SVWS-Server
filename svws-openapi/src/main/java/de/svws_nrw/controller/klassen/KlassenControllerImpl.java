@@ -3,6 +3,7 @@ package de.svws_nrw.controller.klassen;
 import java.util.List;
 
 import de.svws_nrw.data.Responses;
+import de.svws_nrw.service.klassen.KlassenBatchPatchRequest;
 import de.svws_nrw.service.klassen.KlassenCreateRequest;
 import de.svws_nrw.service.klassen.KlassenPatchRequest;
 import de.svws_nrw.service.klassen.KlassenService;
@@ -52,6 +53,13 @@ public final class KlassenControllerImpl implements KlassenController {
 		BeanValidator.validate(request);
 
 		return Responses.ok(service.patch(id, request));
+	}
+
+	@Override
+	public Response patchMultiple(final List<KlassenBatchPatchRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+
+		return Responses.ok(service.patchMultiple(requests));
 	}
 
 	@Override

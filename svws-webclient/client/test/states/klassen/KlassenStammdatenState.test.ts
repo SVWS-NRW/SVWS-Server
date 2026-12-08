@@ -1,15 +1,18 @@
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
 import { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
+import { Schueler } from "@core/asd/data/schueler/Schueler";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 import { ListeMitAuswahl } from "@ui/ui/manager/ListeMitAuswahl";
 
 import { KlassenStammdatenState } from "~/states/klassen/KlassenStammdatenState";
 
+const server = vi.hoisted(() => ({ patchKlasse: vi.fn() }));
+
 vi.mock("~/router/Api", () => ({
-	api: { server: {}, schema: "test" },
+	api: { server, schema: "test" },
 }));
 
 // Der KlassenListeManager liest intern schuleStateImpl.schuljahr; daher wird nur `schuljahr` gestubbt.
@@ -102,6 +105,49 @@ describe("Tests für KlassenStammdatenState", () => {
 		}).toThrow(
 			"Es wurde keine Klassenleitung mit der angegebenen Klassen- und Lehrer-ID gefunden."
 		);
+	});
+
+	describe("Übernahme in die Lernabschnitte", () => {
+
+		let state: KlassenStammdatenState;
+
+		/** Erzeugt eine Klasse im Jahrgang 5 mit einem Schüler */
+		function klasse(id: number): KlassenDaten {
+			return Object.assign(new KlassenDaten(), { id, idJahrgang: 5, schueler: ArrayList.of(Object.assign(new Schueler(), { id: 100 })) });
+		}
+
+		beforeEach(() => {
+			server.patchKlasse.mockReset();
+			state = new KlassenStammdatenState({ onSelect: () => () => undefined, getEntry: () => null, updateEntry: () => undefined });
+			state.setDaten(klasse(1));
+		});
+
+		test("Änderungen ohne Folgen für die Lernabschnitte werden ohne Abfrage gespeichert", async () => {
+			await expect(state.patch({ sortierung: 4 })).resolves.toBe(true);
+			expect(server.patchKlasse).toHaveBeenCalledExactlyOnceWith({ sortierung: 4 }, "test", 1);
+		});
+
+		test.each([true, false])("die Antwort auf die Abfrage entscheidet über das Speichern: %s", async isConfirmed => {
+			const result = state.patch({ idJahrgang: 6 });
+			expect(state.query.info?.attribute).toEqual(["Jahrgang"]);
+			expect(server.patchKlasse).not.toHaveBeenCalled();
+			state.query.reply(isConfirmed);
+			await expect(result).resolves.toBe(isConfirmed);
+			expect(server.patchKlasse).toHaveBeenCalledTimes(isConfirmed ? 1 : 0);
+			expect(state.daten?.idJahrgang).toBe(isConfirmed ? 6 : 5);
+		});
+
+		test.each<[string, () => void]>([
+			["eine andere Klasse", () => state.setDaten(klasse(2))],
+			["keine Klasse", () => state.setDaten(null)],
+			["Zurücksetzen", () => state.reset()],
+		])("ein Wechsel der Klasse bricht die offene Abfrage ab: %s", async (_, change) => {
+			const result = state.patch({ idJahrgang: 6 });
+			change();
+			await expect(result).resolves.toBe(false);
+			expect(server.patchKlasse).not.toHaveBeenCalled();
+		});
+
 	});
 
 });

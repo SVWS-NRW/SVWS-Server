@@ -31,6 +31,9 @@ export interface MultiModelProxyConfiguration<T extends object> {
 	/** Mapper für Attribute, die für die Anzeige in der UI aufbereitet werden müssen */
 	displayMappers?: Map<keyof T, (value: any) => any>;
 
+	/** Die Anzeigetexte für Attribute, bei denen ein fehlender Wert eine eigene Bedeutung hat (Standard: "Keine Daten") */
+	nullTexts?: Map<keyof T, string>;
+
 	/** Die Bezeichnungen der Attribute für die Anzeige, z.B. in Hinweisen zu Validatorfehlern */
 	attributBezeichnungen?: Map<keyof T, string>;
 
@@ -266,6 +269,17 @@ export class MultiModelProxy<T extends object> {
 	public displayText(attr: keyof T, value: any): any {
 		const mapper = this._config.displayMappers?.get(attr);
 		return (mapper === undefined) ? value : mapper(value);
+	}
+
+	/**
+	 * Gibt den Text zurück, der für einen fehlenden Wert (null) des Attributes angezeigt wird.
+	 *
+	 * @param attr   das Attribut
+	 *
+	 * @returns der Anzeigetext
+	 */
+	public nullText(attr: keyof T): string {
+		return this._config.nullTexts?.get(attr) ?? "Keine Daten";
 	}
 
 	/**

@@ -82,7 +82,7 @@
 	const tooltipTextActual = computed<string>(() => {
 		let tooltipActual = 'Aktuell: ';
 		for (const [key, amount] of actualValuesWithAmount.value) {
-			tooltipActual += (key === null) ? 'Keine Daten' : props.model.displayText(props.attributeName, key);
+			tooltipActual += (key === null) ? props.model.nullText(props.attributeName) : props.model.displayText(props.attributeName, key);
 			tooltipActual += ` (${amount}), `;
 		}
 		const tailCut = tooltipActual.slice(0, -2);
@@ -94,7 +94,7 @@
 		if ((attributeValue.value !== undefined) && (attributeValue.value !== null)) {
 			tooltipAfter += props.model.displayText(props.attributeName, attributeValue.value);
 		} else {
-			tooltipAfter += 'Keine Daten';
+			tooltipAfter += props.model.nullText(props.attributeName);
 		}
 
 		tooltipAfter += ` (${pendingAmountOverall.value})`;

@@ -6,7 +6,7 @@
 		</div>
 		<div class="secondary-menu--header" />
 		<div class="secondary-menu--content">
-			<svws-ui-table :clickable="!klassenState.liste.auswahlExists()" :clicked="clickedEintrag" @update:clicked="klassendaten => klassenState.navigator.select(klassendaten.id)"
+			<svws-ui-table :lock-selectable="klassenState.gruppenprozesse.hasPending" :clickable="!klassenState.liste.auswahlExists()" :clicked="clickedEintrag" @update:clicked="klassendaten => klassenState.navigator.select(klassendaten.id)"
 				:items="klassenState.filter.visible" :model-value="[...klassenState.liste.auswahl()]" @update:model-value="items => setAuswahl(items)"
 				:columns selectable count :filter-open="true" :filtered="klassenState.filter.isActive" :filterReset="klassenState.filter.setDefault" scroll-into-view scroll allow-arrow-key-selection
 				:focus-switching-enabled :focus-help-visible>

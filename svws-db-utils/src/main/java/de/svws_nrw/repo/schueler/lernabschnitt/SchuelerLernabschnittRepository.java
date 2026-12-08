@@ -171,4 +171,54 @@ public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerL
 	 * @return die Liste der Lernabschnitte
 	 */
 	List<DTOSchuelerLernabschnittsdaten> getGewerteteAbschnittInASDJahrgang(long idSchueler, String asdJahrgang);
+
+	/**
+	 * Setzt den Jahrgang samt Statistik-Jahrgang in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen    die IDs der Klassen
+	 * @param idJahrgang    die ID des Jahrgangs
+	 * @param asdJahrgang   der Statistik-Jahrgang des Jahrgangs
+	 */
+	void updateJahrgangByKlassen(Collection<Long> idsKlassen, long idJahrgang, String asdJahrgang);
+
+	/**
+	 * Setzt die Schulgliederung in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen        die IDs der Klassen
+	 * @param schulgliederung   das Kürzel der Schulgliederung oder null
+	 */
+	void updateSchulgliederungByKlassen(Collection<Long> idsKlassen, String schulgliederung);
+
+	/**
+	 * Setzt die Fachklasse in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen     die IDs der Klassen
+	 * @param idFachklasse   die ID der Fachklasse oder null
+	 */
+	void updateFachklasseByKlassen(Collection<Long> idsKlassen, Long idFachklasse);
+
+	/**
+	 * Setzt die Klassenart in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen   die IDs der Klassen
+	 * @param klassenart   das Kürzel der Klassenart oder null
+	 */
+	void updateKlassenartByKlassen(Collection<Long> idsKlassen, String klassenart);
+
+	/**
+	 * Setzt die Organisationsform in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen          die IDs der Klassen
+	 * @param organisationsform   das Kürzel der Organisationsform oder null
+	 */
+	void updateOrganisationsformByKlassen(Collection<Long> idsKlassen, String organisationsform);
+
+	/**
+	 * Setzt die Angabe zum reformpädagogischen Unterricht in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen            die IDs der Klassen
+	 * @param istReformpaedagogik   gibt an, ob reformpädagogisch unterrichtet wird
+	 */
+	void updateReformpaedagogikByKlassen(Collection<Long> idsKlassen, Boolean istReformpaedagogik);
+
 }

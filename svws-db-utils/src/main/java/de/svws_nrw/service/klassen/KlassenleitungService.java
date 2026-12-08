@@ -3,6 +3,7 @@ package de.svws_nrw.service.klassen;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -16,7 +17,7 @@ import de.svws_nrw.repo.lehrer.LehrerRepository;
 import jakarta.ws.rs.core.Response;
 
 /**
- * Ein Service für die Klassenleitungen einer Klasse. Er ersetzt die Klassenleitungen einer Klasse durch eine neue Liste von Lehrkräften.
+ * Ein Service für die Klassenleitungen von Klassen. Er ersetzt die Klassenleitungen der Klassen jeweils durch eine neue Liste von Lehrkräften.
  * Der Service öffnet keine eigene Transaktion, diese liegt beim Aufrufer.
  */
 public final class KlassenleitungService {
@@ -51,25 +52,32 @@ public final class KlassenleitungService {
 	}
 
 	/**
-	 * Ersetzt die Klassenleitungen der Klasse durch die übergebene Liste. Die Reihenfolge ergibt sich aus der Position in der Liste
+	 * Ersetzt die Klassenleitungen der Klassen durch die übergebenen Listen. Die Reihenfolge ergibt sich aus der Position in der Liste
 	 * (beginnend bei 1). Nicht mehr enthaltene Klassenleitungen werden gelöscht, neue angelegt und bestehende nur bei geänderter
 	 * Reihenfolge aktualisiert. Eine leere Liste entfernt alle Klassenleitungen der Klasse.
+	 * Die Daten werden für alle Klassen gemeinsam geladen.
 	 *
-	 * @param idKlasse    die ID der Klasse
-	 * @param idsLehrer   die IDs der Lehrkräfte in der Reihenfolge der Klassenleitungen
+	 * @param idsLehrerByIdKlasse   die IDs der Lehrkräfte in der Reihenfolge der Klassenleitungen, zugeordnet zur ID der Klasse
 	 */
-	public void replace(final long idKlasse, final List<Long> idsLehrer) {
-		validateReplace(idKlasse, idsLehrer);
-		final var bisherige = loadBisherige(idKlasse);
-		removeNichtMehrEnthaltene(idKlasse, bisherige, idsLehrer);
-		saveInReihenfolge(idKlasse, bisherige, idsLehrer);
+	public void replace(final Map<Long, List<Long>> idsLehrerByIdKlasse) {
+		if (idsLehrerByIdKlasse.isEmpty()) {
+			return;
+		}
+		validateReplace(idsLehrerByIdKlasse);
+		final var bisherige = loadBisherige(idsLehrerByIdKlasse.keySet());
+		removeNichtMehrEnthaltene(bisherige, idsLehrerByIdKlasse);
+		idsLehrerByIdKlasse.forEach((idKlasse, idsLehrer) -> saveInReihenfolge(idKlasse, bisherige.getOrDefault(idKlasse, Map.of()), idsLehrer));
+		klassenleitungenRepository.flush();
 	}
 
-	private void validateReplace(final long idKlasse, final List<Long> idsLehrer) {
-		validateIdsLehrer(idsLehrer);
-		validateKlasseExistiert(idKlasse);
-		validateKeineDoppelten(idsLehrer);
-		validateLehrerExistieren(idsLehrer);
+	private void validateReplace(final Map<Long, List<Long>> idsLehrerByIdKlasse) {
+		idsLehrerByIdKlasse.values().forEach(KlassenleitungService::validateIdsLehrer);
+		validateKlassenExistieren(idsLehrerByIdKlasse.keySet());
+		idsLehrerByIdKlasse.values().forEach(KlassenleitungService::validateKeineDoppelten);
+		validateLehrerExistieren(idsLehrerByIdKlasse.values().stream()
+				.flatMap(List::stream)
+				.distinct()
+				.toList());
 	}
 
 	private static void validateIdsLehrer(final List<Long> idsLehrer) {
@@ -78,10 +86,14 @@ public final class KlassenleitungService {
 		}
 	}
 
-	private void validateKlasseExistiert(final long idKlasse) {
-		if (!klassenRepository.existsById(idKlasse)) {
-			throw new ApiOperationException(Response.Status.NOT_FOUND, KLASSE_NICHT_GEFUNDEN.formatted(idKlasse));
-		}
+	private void validateKlassenExistieren(final Set<Long> idsKlassen) {
+		final var klassen = klassenRepository.findMapByIds(idsKlassen);
+		idsKlassen.stream()
+				.filter(idKlasse -> !klassen.containsKey(idKlasse))
+				.findFirst()
+				.ifPresent(idKlasse -> {
+					throw new ApiOperationException(Response.Status.NOT_FOUND, KLASSE_NICHT_GEFUNDEN.formatted(idKlasse));
+				});
 	}
 
 	private static void validateKeineDoppelten(final List<Long> idsLehrer) {
@@ -100,29 +112,30 @@ public final class KlassenleitungService {
 		}
 	}
 
-	private Map<Long, DTOKlassenLeitung> loadBisherige(final long idKlasse) {
-		return klassenleitungenRepository.findListByIdKlasse(idKlasse).stream()
-				.collect(Collectors.toMap(kl -> kl.Lehrer_ID, Function.identity()));
+	private Map<Long, Map<Long, DTOKlassenLeitung>> loadBisherige(final Set<Long> idsKlassen) {
+		return klassenleitungenRepository.findListByIdsKlassen(idsKlassen).stream()
+				.collect(Collectors.groupingBy(kl -> kl.Klassen_ID, Collectors.toMap(kl -> kl.Lehrer_ID, Function.identity())));
 	}
 
-	private void removeNichtMehrEnthaltene(final long idKlasse, final Map<Long, DTOKlassenLeitung> bisherige, final List<Long> idsLehrer) {
+	private void removeNichtMehrEnthaltene(final Map<Long, Map<Long, DTOKlassenLeitung>> bisherige, final Map<Long, List<Long>> idsLehrerByIdKlasse) {
 		final var zuEntfernen = bisherige.values().stream()
-				.filter(kl -> !idsLehrer.contains(kl.Lehrer_ID))
+				.flatMap(leitungen -> leitungen.values().stream())
+				.filter(kl -> !idsLehrerByIdKlasse.get(kl.Klassen_ID).contains(kl.Lehrer_ID))
 				.toList();
-		zuEntfernen.forEach(kl -> removeKlassenleitung(idKlasse, kl));
+		zuEntfernen.forEach(this::removeKlassenleitung);
 		if (!zuEntfernen.isEmpty()) {
 			klassenleitungenRepository.flush();
 		}
 	}
 
-	private void removeKlassenleitung(final long idKlasse, final DTOKlassenLeitung klassenleitung) {
-		runOrException(() -> klassenleitungenRepository.delete(klassenleitung), KLASSENLEITUNG_ENTFERNEN_FEHLER.formatted(klassenleitung.Lehrer_ID, idKlasse));
+	private void removeKlassenleitung(final DTOKlassenLeitung klassenleitung) {
+		runOrException(() -> klassenleitungenRepository.delete(klassenleitung),
+				KLASSENLEITUNG_ENTFERNEN_FEHLER.formatted(klassenleitung.Lehrer_ID, klassenleitung.Klassen_ID));
 	}
 
 	private void saveInReihenfolge(final long idKlasse, final Map<Long, DTOKlassenLeitung> bisherige, final List<Long> idsLehrer) {
 		IntStream.range(0, idsLehrer.size())
 				.forEach(index -> saveKlassenleitung(idKlasse, bisherige.get(idsLehrer.get(index)), idsLehrer.get(index), index + REIHENFOLGE_BASIS_INDEX));
-		klassenleitungenRepository.flush();
 	}
 
 	private void saveKlassenleitung(final long idKlasse, final DTOKlassenLeitung bisherige, final long idLehrer, final int reihenfolge) {

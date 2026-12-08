@@ -6,9 +6,11 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -946,7 +948,7 @@ class KlassenServiceTest {
 			});
 			assertThat(klasse.Klasse).isEqualTo("05a");
 			assertThat(klasse.ASDKlasse).isEqualTo("05A");
-			verify(klassenRepository).update(klasse);
+			verify(klassenRepository).update(List.of(klasse));
 		}
 
 		@Test
@@ -998,7 +1000,7 @@ class KlassenServiceTest {
 			assertApiError(() -> service.patch(ID_KLASSE, request), Response.Status.BAD_REQUEST);
 
 			assertThat(klasse.Klasse).isEqualTo("05a");
-			verify(klassenRepository, never()).update(any(DTOKlassen.class));
+			verify(klassenRepository, never()).update(ArgumentMatchers.<List<DTOKlassen>>any());
 		}
 
 		@Test
@@ -1103,7 +1105,7 @@ class KlassenServiceTest {
 
 			assertApiError(() -> service.patch(ID_KLASSE, request), Response.Status.BAD_REQUEST,
 					"Es konnte keine Fachklasse für die ID 5 gefunden werden.");
-			verify(klassenRepository, never()).update(any(DTOKlassen.class));
+			verify(klassenRepository, never()).update(ArgumentMatchers.<List<DTOKlassen>>any());
 		}
 
 		@Test
@@ -1148,7 +1150,7 @@ class KlassenServiceTest {
 
 			service.patch(ID_KLASSE, request);
 
-			verify(klassenleitungService).replace(ID_KLASSE, List.of(7L, 10L, 8L));
+			verify(klassenleitungService).replace(Map.of(ID_KLASSE, List.of(7L, 10L, 8L)));
 		}
 
 		@Test
@@ -1162,13 +1164,13 @@ class KlassenServiceTest {
 		@Test
 		@DisplayName("Ein Fehler des KlassenleitungService bricht das Ändern ab")
 		void klassenleitungenFehler() {
-			doThrow(new ApiOperationException(Response.Status.BAD_REQUEST, "Fehler")).when(klassenleitungService).replace(ID_KLASSE, List.of(7L, 7L));
+			doThrow(new ApiOperationException(Response.Status.BAD_REQUEST, "Fehler")).when(klassenleitungService).replace(Map.of(ID_KLASSE, List.of(7L, 7L)));
 			final var request = new KlassenPatchRequest();
 			request.klassenLeitungen = JsonNullable.of(List.of(7L, 7L));
 
 			assertApiError(() -> service.patch(ID_KLASSE, request), Response.Status.BAD_REQUEST, "Fehler");
 
-			verify(klassenRepository, never()).update(any(DTOKlassen.class));
+			verify(klassenRepository, never()).update(ArgumentMatchers.<List<DTOKlassen>>any());
 		}
 
 		@Test
@@ -1189,6 +1191,183 @@ class KlassenServiceTest {
 
 			assertApiError(() -> service.patch(2L, new KlassenPatchRequest()), Response.Status.NOT_FOUND);
 			assertApiError(() -> service.patch(null, new KlassenPatchRequest()), Response.Status.BAD_REQUEST);
+		}
+	}
+
+	@Nested
+	@DisplayName("Übernahme in die Lernabschnitte")
+	class UebernahmeInLernabschnitte {
+
+		private DTOKlassen klasse;
+
+		@BeforeEach
+		void setUpPatch() {
+			klasse = createStandardKlasse();
+			klasse.istReformpaedagogik = false;
+			when(klassenRepository.findById(ID_KLASSE)).thenReturn(Optional.of(klasse));
+			stubAbschnitt(ID_ABSCHNITT_1, 1, null, null);
+		}
+
+		@Test
+		@DisplayName("Geänderte Werte werden nach dem Schreiben der Klasse übernommen, der Jahrgang samt Statistik-Jahrgang")
+		void geaenderteWerte() {
+			final var jahrgang = new DTOJahrgang(5L);
+			jahrgang.ASDJahrgang = "06";
+			when(jahrgangRepository.findById(5L)).thenReturn(Optional.of(jahrgang));
+			when(fachklasseRepository.existsById(100L)).thenReturn(true);
+			final var klassenart = Klassenart.RK.daten(SCHULJAHR);
+			final var orgform = AllgemeinbildendOrganisationsformen.GANZTAG.daten(SCHULJAHR);
+			final var request = new KlassenPatchRequest();
+			request.idJahrgang = JsonNullable.of(5L);
+			request.idSchulgliederung = JsonNullable.of(null);
+			request.idFachklasse = JsonNullable.of(100L);
+			request.idKlassenart = JsonNullable.of(klassenart.id);
+			request.idAllgemeinbildendOrganisationsform = JsonNullable.of(orgform.id);
+			request.istReformpaedagogik = JsonNullable.of(true);
+
+			service.patch(ID_KLASSE, request);
+
+			final var ids = List.of(ID_KLASSE);
+			final var reihenfolge = inOrder(klassenRepository, lernabschnittRepository);
+			reihenfolge.verify(klassenRepository).flush();
+			reihenfolge.verify(lernabschnittRepository).updateJahrgangByKlassen(ids, 5L, "06");
+			verify(lernabschnittRepository).updateSchulgliederungByKlassen(ids, klasse.ASDSchulformNr);
+			verify(lernabschnittRepository).updateFachklasseByKlassen(ids, 100L);
+			verify(lernabschnittRepository).updateKlassenartByKlassen(ids, klassenart.kuerzel);
+			verify(lernabschnittRepository).updateOrganisationsformByKlassen(ids, orgform.kuerzel);
+			verify(lernabschnittRepository).updateReformpaedagogikByKlassen(ids, true);
+		}
+
+		@Test
+		@DisplayName("Unveränderte Werte und andere Attribute werden nicht übernommen")
+		void unveraenderteWerte() {
+			stubJahrgang("05");
+			final var request = new KlassenPatchRequest();
+			request.idJahrgang = JsonNullable.of(ID_JAHRGANG);
+			request.istReformpaedagogik = JsonNullable.of(false);
+			request.beschreibung = JsonNullable.of("neu");
+
+			service.patch(ID_KLASSE, request);
+
+			assertKeineUebernahme();
+		}
+
+		@Test
+		@DisplayName("Wird die Klasse jahrgangsübergreifend, so behalten die Schüler ihren Jahrgang")
+		void jahrgangsuebergreifend() {
+			final var request = new KlassenPatchRequest();
+			request.idJahrgang = JsonNullable.of(null);
+
+			service.patch(ID_KLASSE, request);
+
+			assertThat(klasse.Jahrgang_ID).isNull();
+			assertKeineUebernahme();
+		}
+
+		@Test
+		@DisplayName("Eine entfernte Fachklasse und Klassenart werden auch bei den Schülern entfernt")
+		void entfernteWerte() {
+			klasse.Fachklasse_ID = 100L;
+			klasse.Klassenart = "RK";
+			final var request = new KlassenPatchRequest();
+			request.idFachklasse = JsonNullable.of(null);
+			request.idKlassenart = JsonNullable.of(null);
+
+			service.patch(ID_KLASSE, request);
+
+			verify(lernabschnittRepository).updateFachklasseByKlassen(List.of(ID_KLASSE), null);
+			verify(lernabschnittRepository).updateKlassenartByKlassen(List.of(ID_KLASSE), null);
+		}
+
+		private void assertKeineUebernahme() {
+			verify(lernabschnittRepository, never()).updateJahrgangByKlassen(any(), anyLong(), any());
+			verify(lernabschnittRepository, never()).updateSchulgliederungByKlassen(any(), any());
+			verify(lernabschnittRepository, never()).updateFachklasseByKlassen(any(), any());
+			verify(lernabschnittRepository, never()).updateKlassenartByKlassen(any(), any());
+			verify(lernabschnittRepository, never()).updateOrganisationsformByKlassen(any(), any());
+			verify(lernabschnittRepository, never()).updateReformpaedagogikByKlassen(any(), any());
+		}
+	}
+
+	@Nested
+	@DisplayName("patchMultiple")
+	class PatchMultiple {
+
+		private static final long ID_KLASSE_2 = 2L;
+
+		private DTOKlassen klasse1;
+		private DTOKlassen klasse2;
+
+		@BeforeEach
+		void setUpPatch() {
+			klasse1 = createStandardKlasse();
+			klasse2 = createKlasse(ID_KLASSE_2, ID_ABSCHNITT_1, "05b");
+			lenient().when(klassenRepository.findMapByIds(anyCollection())).thenReturn(Map.of(ID_KLASSE, klasse1, ID_KLASSE_2, klasse2));
+			stubAbschnitt(ID_ABSCHNITT_1, 1, null, null);
+		}
+
+		private static KlassenBatchPatchRequest createBatchRequest(final long id) {
+			final var request = new KlassenBatchPatchRequest();
+			request.id = id;
+			return request;
+		}
+
+		@Test
+		@DisplayName("Gemeinsame Werte werden nur einmal geprüft und mit einer Anfrage für alle Klassen übernommen")
+		void gemeinsameWerte() {
+			final var jahrgang = new DTOJahrgang(5L);
+			jahrgang.ASDJahrgang = "06";
+			when(jahrgangRepository.findById(5L)).thenReturn(Optional.of(jahrgang));
+			when(teilstandortRepository.existsById("B")).thenReturn(true);
+			final var requests = List.of(createBatchRequest(ID_KLASSE_2), createBatchRequest(ID_KLASSE));
+			requests.forEach(request -> {
+				request.idJahrgang = JsonNullable.of(5L);
+				request.teilstandort = JsonNullable.of("B");
+				request.klassenLeitungen = JsonNullable.of(List.of(request.id + 10));
+			});
+
+			final var result = service.patchMultiple(requests);
+
+			assertThat(result).extracting(daten -> daten.id).containsExactly(ID_KLASSE_2, ID_KLASSE);
+			assertThat(List.of(klasse1, klasse2)).allSatisfy(klasse -> {
+				assertThat(klasse.Jahrgang_ID).isEqualTo(5L);
+				assertThat(klasse.AdrMerkmal).isEqualTo("B");
+			});
+			verify(jahrgangRepository, times(1)).findById(5L);
+			verify(teilstandortRepository, times(1)).existsById("B");
+			verify(klassenleitungService).replace(Map.of(ID_KLASSE, List.of(11L), ID_KLASSE_2, List.of(12L)));
+			verify(lernabschnittRepository).updateJahrgangByKlassen(List.of(ID_KLASSE_2, ID_KLASSE), 5L, "06");
+		}
+
+		@Test
+		@DisplayName("Eine unbekannte Klasse führt zu 404, ein ungültiger Wert zu einem Fehler, ohne dass eine Klasse geändert wird")
+		void fehler() {
+			final var unbekannt = List.of(createBatchRequest(ID_KLASSE), createBatchRequest(77L));
+			assertApiError(() -> service.patchMultiple(unbekannt), Response.Status.NOT_FOUND);
+
+			final var gueltig = createBatchRequest(ID_KLASSE);
+			gueltig.beschreibung = JsonNullable.of("neu");
+			final var ungueltig = createBatchRequest(ID_KLASSE_2);
+			ungueltig.idFachklasse = JsonNullable.of(100L);
+			assertApiError(() -> service.patchMultiple(List.of(gueltig, ungueltig)), Response.Status.BAD_REQUEST);
+
+			assertThat(klasse1.Bezeichnung).isNull();
+			verify(klassenRepository, never()).update(ArgumentMatchers.<List<DTOKlassen>>any());
+		}
+
+		@Test
+		@DisplayName("Dasselbe neue Kürzel für zwei Klassen eines Schuljahresabschnitts führt zu 400")
+		void kuerzelDoppelt() {
+			final var requests = List.of(createBatchRequest(ID_KLASSE), createBatchRequest(ID_KLASSE_2));
+			requests.forEach(request -> request.kuerzel = JsonNullable.of("05c"));
+
+			assertApiError(() -> service.patchMultiple(requests), Response.Status.BAD_REQUEST, "Das Kürzel 05c ist in den Änderungen mehrfach angegeben.");
+		}
+
+		@Test
+		@DisplayName("Eine leere Liste liefert eine leere Liste")
+		void leereListe() {
+			assertThat(service.patchMultiple(List.of())).isEmpty();
 		}
 	}
 

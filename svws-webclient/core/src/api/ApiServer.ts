@@ -9740,6 +9740,40 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der PATCH-Methode patchKlassen für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/
+	 *
+	 * Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der Schüler der Klassen übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Klassen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<KlassenDaten>
+	 *   Code 400: Ein Patch ist fehlerhaft aufgebaut.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Kein Eintrag zu einer der angegebenen IDs gefunden
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<Partial<KlassenDaten>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Klassen.
+	 */
+	public async patchKlassen(data: List<Partial<KlassenDaten>>, schema: string): Promise<List<KlassenDaten>> {
+		const path = "/db/{schema}/klassen/"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<KlassenDaten>).map(d => KlassenDaten.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<KlassenDaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(KlassenDaten.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
 	 * Implementierung der GET-Methode getKlasse für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/{id : \d+}
 	 *
 	 * Liest die Daten der Klasse zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Klassendaten besitzt.
@@ -9769,7 +9803,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der PATCH-Methode patchKlasse für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/{id : \d+}
 	 *
-	 * Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
+	 * Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der Schüler der Klasse übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Patch wurde erfolgreich integriert. Die Daten der geänderten Klasse werden zurückgegeben.

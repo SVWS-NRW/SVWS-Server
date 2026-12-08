@@ -25,7 +25,7 @@ import jakarta.validation.constraints.Size;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
-public final class KlassenPatchRequest {
+public class KlassenPatchRequest {
 
 	/** Das Kürzel der Klasse. Es muss im Schuljahresabschnitt eindeutig sein. */
 	@Schema(description = "das Kürzel der Klasse", example = "5a")

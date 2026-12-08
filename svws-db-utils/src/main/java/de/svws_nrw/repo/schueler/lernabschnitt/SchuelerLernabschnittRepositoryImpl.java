@@ -247,4 +247,58 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 				idSchueler, asdJahrgang);
 	}
 
+	@Override
+	public void updateJahrgangByKlassen(final Collection<Long> idsKlassen, final long idJahrgang, final String asdJahrgang) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.Jahrgang_ID = ?1, e.ASDJahrgang = ?2 WHERE e.Klassen_ID IN ?3 AND e.WechselNr = 0",
+					idJahrgang, asdJahrgang, idsKlassen);
+		}
+	}
+
+	@Override
+	public void updateSchulgliederungByKlassen(final Collection<Long> idsKlassen, final String schulgliederung) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.Schulgliederung = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
+					schulgliederung, idsKlassen);
+		}
+	}
+
+	@Override
+	public void updateFachklasseByKlassen(final Collection<Long> idsKlassen, final Long idFachklasse) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.Fachklasse_ID = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
+					idFachklasse, idsKlassen);
+		}
+	}
+
+	@Override
+	public void updateKlassenartByKlassen(final Collection<Long> idsKlassen, final String klassenart) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.Klassenart = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
+					klassenart, idsKlassen);
+		}
+	}
+
+	@Override
+	public void updateOrganisationsformByKlassen(final Collection<Long> idsKlassen, final String organisationsform) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.OrgFormKrz = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
+					organisationsform, idsKlassen);
+		}
+	}
+
+	@Override
+	public void updateReformpaedagogikByKlassen(final Collection<Long> idsKlassen, final Boolean istReformpaedagogik) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.RefPaed = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
+					istReformpaedagogik, idsKlassen);
+		}
+	}
+
 }

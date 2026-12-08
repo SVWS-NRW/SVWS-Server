@@ -372,4 +372,40 @@ class SchuelerLernabschnittRepositoryImplTest {
 		assertEquals(List.of(testSchuelerLernabschnitt1, testSchuelerLernabschnitt2), result);
 		verify(conn).queryList(query, DTOSchuelerLernabschnittsdaten.class, idsSchueler);
 	}
+
+	@Test
+	@DisplayName("update…ByKlassen | Werte werden mit je einer Anfrage in die aktuellen Lernabschnitte aller Klassen übernommen")
+	void updateByKlassen() {
+		final List<Long> ids = List.of(1L, 2L);
+		final String update = "UPDATE DTOSchuelerLernabschnittsdaten e SET ";
+		final String where = " WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0";
+
+		repository.updateJahrgangByKlassen(ids, 5L, "06");
+		repository.updateSchulgliederungByKlassen(ids, "A01");
+		repository.updateFachklasseByKlassen(ids, null);
+		repository.updateKlassenartByKlassen(ids, "RK");
+		repository.updateOrganisationsformByKlassen(ids, "V");
+		repository.updateReformpaedagogikByKlassen(ids, true);
+
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Jahrgang_ID = ?1, e.ASDJahrgang = ?2 WHERE e.Klassen_ID IN ?3 AND e.WechselNr = 0", 5L, "06", ids);
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Schulgliederung = ?1" + where, "A01", ids);
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Fachklasse_ID = ?1" + where, null, ids);
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Klassenart = ?1" + where, "RK", ids);
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.OrgFormKrz = ?1" + where, "V", ids);
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.RefPaed = ?1" + where, true, ids);
+	}
+
+	@Test
+	@DisplayName("update…ByKlassen | Ohne Klassen werden keine Anfragen ausgeführt")
+	void updateByKlassen_leer() {
+		repository.updateJahrgangByKlassen(List.of(), 5L, "06");
+		repository.updateSchulgliederungByKlassen(List.of(), "A01");
+		repository.updateFachklasseByKlassen(List.of(), 100L);
+		repository.updateKlassenartByKlassen(List.of(), "RK");
+		repository.updateOrganisationsformByKlassen(List.of(), "V");
+		repository.updateReformpaedagogikByKlassen(List.of(), true);
+
+		verifyNoInteractions(conn);
+	}
+
 }

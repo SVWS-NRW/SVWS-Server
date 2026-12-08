@@ -56,8 +56,11 @@ public final class KlassenleitungenRepositoryImpl extends RepositoryBaseImpl<DTO
 	}
 
 	@Override
-	public List<DTOKlassenLeitung> findListByIdKlasse(final long idKlasse) {
-		return conn.queryList(DTOKlassenLeitung.QUERY_BY_KLASSEN_ID, DTOKlassenLeitung.class, idKlasse);
+	public List<DTOKlassenLeitung> findListByIdsKlassen(final Collection<Long> idsKlassen) {
+		if (idsKlassen.isEmpty()) {
+			return Collections.emptyList();
+		}
+		return conn.queryList(DTOKlassenLeitung.QUERY_LIST_BY_KLASSEN_ID, DTOKlassenLeitung.class, idsKlassen);
 	}
 
 }

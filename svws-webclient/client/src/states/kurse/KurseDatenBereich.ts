@@ -8,11 +8,11 @@ import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GruppenprozessBereich, GruppenprozessBereichSchluessel } from "../GruppenprozessBereich";
 import { GruppenprozessListe } from "../GruppenprozessListe";
+import { GruppenprozessWerteListe } from "../GruppenprozessWerteListe";
 import { api } from "~/router/Api";
 
 import { useKurseAuswahlState } from "./KurseAuswahlState";
 import { KurseMultiModelProxy } from "./KurseMultiModelProxy";
-import { KursWerteListe } from "./KursWerteListe";
 
 /**
  * Der Bereich der Gruppenprozesse für die Daten der Kurse der Mehrfachauswahl. Die Daten eines Kurses sind
@@ -25,19 +25,19 @@ export class KurseDatenBereich extends GruppenprozessBereich<KursDaten, KursDate
 	public static readonly SCHLUESSEL = new GruppenprozessBereichSchluessel<KurseDatenBereich>("Gruppenprozesse der Kurse: Daten");
 
 	/** Die ausstehenden Änderungen der Jahrgänge */
-	public readonly jahrgaenge = new KursWerteListe({
+	public readonly jahrgaenge = new GruppenprozessWerteListe<KursDaten>({
 		bezeichnung: "Jahrgänge",
 		attr: "idJahrgaenge",
-		getKurse: () => this.mapDaten.values(),
+		getDaten: () => this.mapDaten.values(),
 		getText: id => useKurseAuswahlState().jahrgaenge.get(id)?.kuerzel ?? "—",
 		bezeichnungDatensatz: id => this.model.bezeichnung(id),
 	});
 
 	/** Die ausstehenden Änderungen der Schienen */
-	public readonly schienen = new KursWerteListe({
+	public readonly schienen = new GruppenprozessWerteListe<KursDaten>({
 		bezeichnung: "Schienen",
 		attr: "schienen",
-		getKurse: () => this.mapDaten.values(),
+		getDaten: () => this.mapDaten.values(),
 		getText: schiene => `Schiene ${schiene}`,
 		compare: (a, b) => a - b,
 		bezeichnungDatensatz: id => this.model.bezeichnung(id),
@@ -122,7 +122,7 @@ export class KurseDatenBereich extends GruppenprozessBereich<KursDaten, KursDate
 	}
 
 	/** Gibt zurück, ob zwei Kurse einen Jahrgang gemeinsam haben. Ein Kurs ohne Jahrgang ist jahrgangsübergreifend und zählt zu allen Jahrgängen */
-	private static hasGemeinsamenJahrgang(idJahrgaenge: List<number>, idJahrgaengeOther: List<number>): boolean {
+	private static hasCommonJahrgang(idJahrgaenge: List<number>, idJahrgaengeOther: List<number>): boolean {
 		return idJahrgaenge.isEmpty() || idJahrgaengeOther.isEmpty() || [...idJahrgaengeOther].some(id => idJahrgaenge.contains(id));
 	}
 
@@ -147,7 +147,7 @@ export class KurseDatenBereich extends GruppenprozessBereich<KursDaten, KursDate
 		return [...changed].filter(([id, idJahrgaenge]) => {
 			const kuerzel = KurseDatenBereich.normalizeKuerzel(this.getEintragOrException(id));
 			return kurse.some(other => (other.id !== id) && (KurseDatenBereich.normalizeKuerzel(other) === kuerzel)
-				&& KurseDatenBereich.hasGemeinsamenJahrgang(idJahrgaenge, changed.get(other.id) ?? other.idJahrgaenge));
+				&& KurseDatenBereich.hasCommonJahrgang(idJahrgaenge, changed.get(other.id) ?? other.idJahrgaenge));
 		}).map(([id]) => id);
 	}
 

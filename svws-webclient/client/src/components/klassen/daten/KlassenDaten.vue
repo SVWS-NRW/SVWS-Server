@@ -16,15 +16,14 @@
 						:validation="() => modelProxy.getFehler('beschreibung')" />
 					<svws-ui-spacing />
 
-					<svws-ui-select title="Klassen-Jahrgang" v-model="modelProxy.jahrgang.value" :items="modelProxy.jahrgaenge.value"
-						:item-text="getSelectTextJahrgang"
-						:empty-text="() => 'JU - Jahrgangsübergreifend'" :disabled="!hatKompetenzUpdate" removable />
-					<svws-ui-select title="Parallelität" v-model="modelProxy.parallelitaet.value" :item-text="p => p" :disabled="!hatKompetenzUpdate"
-						:items="['---','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z']" />
+					<ui-select label="Klassen-Jahrgang" v-model="modelProxy.jahrgang.value"
+						:manager="jahrgangManager" :disabled="!hatKompetenzUpdate" :removable="false" />
+					<ui-select label="Parallelität" v-model="modelProxy.parallelitaet.value"
+						:manager="parallelitaetManager" :disabled="!hatKompetenzUpdate" :removable="false" />
 					<svws-ui-spacing />
 
-					<!-- TODO Select mit der Liste der Teilstandorte für diese Schule (:disabled="!hatKompetenzUpdate" ) -->
-					<svws-ui-text-input placeholder="Teilstandort" disabled v-model="modelProxy.proxy.teilstandort" @change="modelProxy.patch" />
+					<ui-select label="Teilstandort" v-model="modelProxy.teilstandort.value"
+						:manager="teilstandortManager" :disabled="!hatKompetenzUpdate" :removable="false" />
 					<div class="flex flex-row">
 						<svws-ui-input-number placeholder="Sortierung" :disabled="!hatKompetenzUpdate" :required="true"
 							v-model="modelProxy.proxy.sortierung" @change="modelProxy.patch"
@@ -32,34 +31,28 @@
 					</div>
 					<svws-ui-spacing />
 
-					<svws-ui-select v-if="zeigeVorgaengerklassen()" title="Vorgängerklasse" v-model="modelProxy.vorgaengerklasse.value"
-						:disabled="!hatKompetenzUpdate"
-						:items="modelProxy.listeVorgaengerklassen.value" :item-text="f => f.kuerzel ?? '---'" removable />
+					<ui-select v-if="zeigeVorgaengerklassen()" label="Vorgängerklasse" v-model="modelProxy.vorgaengerklasse.value"
+						:manager="vorgaengerklasseManager" :disabled="!hatKompetenzUpdate" />
 					<svws-ui-text-input v-else placeholder="Vorgängerklasse" :model-value="modelProxy.proxy.kuerzelVorgaengerklasse ?? '—'" disabled />
-					<svws-ui-select v-if="zeigeFolgeklassen()" title="Folgeklasse" v-model="modelProxy.folgeklasse.value"
-						:items="modelProxy.listeFolgeklassen.value"
-						:item-text="f => f.kuerzel ?? '---'" removable :disabled="!hatKompetenzUpdate" />
+					<ui-select v-if="zeigeFolgeklassen()" label="Folgeklasse" v-model="modelProxy.folgeklasse.value"
+						:manager="folgeklasseManager" :disabled="!hatKompetenzUpdate" />
 					<svws-ui-text-input v-else placeholder="Folgeklasse" :model-value="modelProxy.proxy.kuerzelFolgeklasse ?? '—'" disabled />
 					<svws-ui-spacing />
 
-					<svws-ui-select title="Schulgliederung" v-model="modelProxy.schulgliederung.value" :disabled="!hatKompetenzUpdate"
-						:items="modelProxy.schulgliederungen.value" :item-text="getSelectText" />
-					<svws-ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" title="Fachklasse" v-model="modelProxy.fachklasse.value"
-						:disabled="!hatKompetenzUpdate" :items="modelProxy.fachklassen.value" :item-text="getSelectTextFachklasse" removable />
+					<ui-select label="Schulgliederung" v-model="modelProxy.schulgliederung.value"
+						:manager="schulgliederungManager" :disabled="!hatKompetenzUpdate" :removable="false" />
+					<ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" label="Fachklasse" v-model="modelProxy.fachklasse.value"
+						:manager="fachklasseManager" :disabled="!hatKompetenzUpdate" />
 					<svws-ui-text-input placeholder="Prüfungsordnung" :model-value="modelProxy.proxy.pruefungsordnung ?? '—'" @change="modelProxy.patch"
 						disabled />
-					<svws-ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" title="Klassenart"
-						v-model="modelProxy.klassenart.value" :disabled="!hatKompetenzUpdate" :items="modelProxy.klassenarten.value"
-						:item-text="getSelectText" />
-					<svws-ui-select v-if="schuleState.schulform.istAllgemeinbildend()" title="Organisationsform"
-						v-model="modelProxy.organisationsformAllgemeinbildend.value" :disabled="!hatKompetenzUpdate"
-						:items="modelProxy.organisationsformenAllgemeinbildend.value" :item-text="getSelectText" />
-					<svws-ui-select v-if="schuleState.schulform.istBerufsbildend()" title="Organisationsform"
-						v-model="modelProxy.organisationsformBerufsbildend.value" :disabled="!hatKompetenzUpdate"
-						:items="modelProxy.organisationsformenBerufsbildend.value" :item-text="getSelectText" />
-					<svws-ui-select v-if="schuleState.schulform.istWeiterbildung()" title="Organisationsform"
-						v-model="modelProxy.organisationsformWeiterbildend.value" :disabled="!hatKompetenzUpdate"
-						:items="modelProxy.organisationsformenWeiterbildend.value" :item-text="getSelectText" />
+					<ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" label="Klassenart" v-model="modelProxy.klassenart.value"
+						:manager="klassenartManager" :disabled="!hatKompetenzUpdate" :removable="false" />
+					<ui-select v-if="schuleState.schulform.istAllgemeinbildend()" label="Organisationsform" v-model="modelProxy.organisationsformAllgemeinbildend.value"
+						:manager="organisationsformAllgemeinbildendManager" :disabled="!hatKompetenzUpdate" :removable="false" />
+					<ui-select v-if="schuleState.schulform.istBerufsbildend()" label="Organisationsform" v-model="modelProxy.organisationsformBerufsbildend.value"
+						:manager="organisationsformBerufsbildendManager" :disabled="!hatKompetenzUpdate" :removable="false" />
+					<ui-select v-if="schuleState.schulform.istWeiterbildung()" label="Organisationsform" v-model="modelProxy.organisationsformWeiterbildend.value"
+						:manager="organisationsformWeiterbildendManager" :disabled="!hatKompetenzUpdate" :removable="false" />
 				</svws-ui-input-wrapper>
 
 				<svws-ui-spacing :size="2" />
@@ -128,8 +121,7 @@
 			</svws-ui-content-card>
 		</div>
 		<svws-ui-content-card title="Klassenliste">
-			<svws-ui-multi-select v-model="filterSchuelerStatus" title="Status" :items="klassenState.schuelerstatus.options"
-				:item-text="status => status.daten(schuljahr)?.text ?? '—'" class="col-span-full" />
+			<ui-select-multi label="Status" v-model="filterSchuelerStatus" :manager="schuelerStatusSelectManager" class="col-span-full" />
 			<svws-ui-spacing />
 			<svws-ui-table :columns="colsSchueler" :items="klassenState.schuelerstatus.filter(klassenState.stammdaten.datenOrException().schueler)" count>
 				<template #cell(status)="{ value } : { value: number}">
@@ -145,22 +137,24 @@
 				</template>
 			</svws-ui-table>
 		</svws-ui-content-card>
+		<klassen-folgeaenderungen-modal />
 	</div>
 </template>
 
 <script setup lang="ts">
 
-	import { computed, ref, watch } from "vue";
+	import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 	import type { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
+	import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMinimal";
 	import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
-	import type { Klassenart } from "@core/asd/types/klassen/Klassenart";
+	import { Klassenart } from "@core/asd/types/klassen/Klassenart";
 	import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
-	import type { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
-	import type { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
+	import { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
+	import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
 	import { Schulform } from "@core/asd/types/schule/Schulform";
-	import type { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
-	import type { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
+	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
+	import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 	import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
@@ -169,8 +163,12 @@
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import type { DataTableColumn } from "@ui/types";
+	import { CoreTypeSchulformSelectFilter } from "@ui/ui/controls/select/filter/CoreTypeSchulformSelectFilter";
+	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
+	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { KlassenDatenModelProxy } from "../KlassenDatenModelProxy";
+	import KlassenFolgeaenderungenModal from "../KlassenFolgeaenderungenModal.vue";
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 
 	const klassenState = useKlassenAuswahlState();
@@ -189,7 +187,7 @@
 	});
 
 	const dataNotPatched = () => klassenState.stammdaten.datenOrException();
-	const listOfAutopatchProps: Iterable<keyof KlassenDaten> = ["idJahrgang", "parallelitaet", "idVorgaengerklasse",
+	const listOfAutopatchProps: Iterable<keyof KlassenDaten> = ["idJahrgang", "parallelitaet", "teilstandort", "idVorgaengerklasse",
 		"idFolgeklasse", "idSchulgliederung", "idFachklasse", "idKlassenart", "idBerufsbildendOrganisationsform", "idAllgemeinbildendOrganisationsform",
 		"idWeiterbildungOrganisationsform", "noteneingabeGesperrt", "verwendungAnkreuzkompetenzen", "beginnSommersemester",
 		"istReformpaedagogik", "istJva"];
@@ -200,18 +198,17 @@
 		(p) => klassenState.stammdaten.patch(p)
 	);
 
+	// Mit der Ansicht wird auch das Modal geschlossen
+	onBeforeUnmount(() => klassenState.stammdaten.query.reply(false));
+
 	watch(() => klassenState.stammdaten.datenOrException().klassenLeitungen, () => {
 		klassenleitungClicked.value = null;
 	});
 
-	const schuljahr = computed<number>(() => schuleState.schuljahr);
+	const schuljahr = computed<number>(() => abschnittState.auswahl.schuljahr);
 
 	const showReformpaedagogik = [Schulform.G, Schulform.H, Schulform.V, Schulform.S, Schulform.R, Schulform.PS, Schulform.SK, Schulform.GE, Schulform.GY, Schulform.SR, Schulform.SG]
 		.includes(schuleState.schulform);
-
-	function getSelectText(value: Klassenart | Schulgliederung | AllgemeinbildendOrganisationsformen | BerufskollegOrganisationsformen | WeiterbildungskollegOrganisationsformen) {
-		return value.daten(schuleState.schuljahr)?.kuerzel + ' - ' + value.daten(schuleState.schuljahr)?.text;
-	}
 
 	function getSelectTextFachklasse(fk: FachklasseEintrag): string {
 		return (fk.kuerzel ?? '') + ' - ' + (fk.bezeichnung ?? '');
@@ -229,6 +226,63 @@
 				return jg.kuerzel + ' - ' + jg.bezeichnung;
 		}
 	}
+	const jahrgangManager = new SelectManager<JahrgangsDaten>({
+		options: modelProxy.jahrgaenge,
+		optionDisplayText: getSelectTextJahrgang,
+		selectionDisplayText: getSelectTextJahrgang,
+	});
+
+	const parallelitaetManager = new SelectManager<string>({
+		options: ["---", ...Array.from({ length: 26 }, (_, i) => String.fromCodePoint(65 + i))],
+		optionDisplayText: p => p,
+		selectionDisplayText: p => p,
+		sort: "unsorted",
+	});
+
+	const teilstandortManager = new SelectManager<string>({
+		options: computed(() => [...klassenState.teilstandorte.list()].map(t => t.adrMerkmal ?? "")),
+		optionDisplayText: t => klassenState.getTeilstandortText(t),
+		selectionDisplayText: t => klassenState.getTeilstandortText(t),
+	});
+
+	const vorgaengerklasseManager = new SelectManager<KlassenDatenMinimal>({
+		options: modelProxy.listeVorgaengerklassen,
+		optionDisplayText: k => k.kuerzel ?? "---",
+		selectionDisplayText: k => k.kuerzel ?? "---",
+	});
+
+	const folgeklasseManager = new SelectManager<KlassenDatenMinimal>({
+		options: modelProxy.listeFolgeklassen,
+		optionDisplayText: k => k.kuerzel ?? "---",
+		selectionDisplayText: k => k.kuerzel ?? "---",
+	});
+
+	const fachklasseManager = new SelectManager<FachklasseEintrag>({
+		options: modelProxy.fachklassen,
+		optionDisplayText: getSelectTextFachklasse,
+		selectionDisplayText: getSelectTextFachklasse,
+	});
+
+	/** Die Optionen, die für alle Auswahlfelder zu Katalogen der Statistik gelten. Maßgeblich ist das Schuljahr, in dem die Klassen definiert sind */
+	const katalogOptionen = {
+		schuljahr,
+		schulformen: computed(() => schuleState.schulform),
+		filters: [new CoreTypeSchulformSelectFilter("schulform", () => schuleState.schulform)],
+	};
+
+	const schulgliederungManager = new CoreTypeSelectManager({ clazz: Schulgliederung.class, ...katalogOptionen });
+	const klassenartManager = new CoreTypeSelectManager({ clazz: Klassenart.class, ...katalogOptionen });
+	const organisationsformAllgemeinbildendManager = new CoreTypeSelectManager({ clazz: AllgemeinbildendOrganisationsformen.class, ...katalogOptionen });
+	const organisationsformBerufsbildendManager = new CoreTypeSelectManager({ clazz: BerufskollegOrganisationsformen.class, ...katalogOptionen });
+	const organisationsformWeiterbildendManager = new CoreTypeSelectManager({ clazz: WeiterbildungskollegOrganisationsformen.class, ...katalogOptionen });
+
+	const schuelerStatusSelectManager = new SelectManager<SchuelerStatus>({
+		options: computed(() => klassenState.schuelerstatus.options),
+		optionDisplayText: status => status.daten(schuljahr.value)?.text ?? "—",
+		selectionDisplayText: status => status.daten(schuljahr.value)?.text ?? "—",
+		sort: "unsorted",
+	});
+
 
 	const hatKompetenzAnsehen = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN));
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN));

@@ -10,6 +10,7 @@ import org.jboss.resteasy.annotations.GZIP;
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
 import de.svws_nrw.asd.data.klassen.KlassenartKatalogEintrag;
 import de.svws_nrw.controller.klassen.KlassenControllerFactory;
+import de.svws_nrw.service.klassen.KlassenBatchPatchRequest;
 import de.svws_nrw.service.klassen.KlassenCreateRequest;
 import de.svws_nrw.service.klassen.KlassenPatchRequest;
 import de.svws_nrw.core.types.ServerMode;
@@ -207,6 +208,8 @@ public class APIKlassen {
 	@Path("/{id : \\d+}")
 	@Operation(summary = "Passt die Daten der Klasse mit der angebenen ID an.",
 			description = "Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. "
+					+ "Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die "
+					+ "aktuellen Lernabschnitte der Schüler der Klasse übernommen. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert. Die Daten der geänderten Klasse werden zurückgegeben.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = KlassenDaten.class)))
@@ -224,6 +227,40 @@ public class APIKlassen {
 				.withWriteAccess(request)
 				.getKlassenController()
 				.patch(id, patchRequest);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen mehrerer Klassen.
+	 *
+	 * @param schema          das Datenbankschema, auf welches der Patch ausgeführt werden soll
+	 * @param patchRequests   die zu ändernden Attribute der Klassen mit den IDs der Klassen
+	 * @param request         die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Daten der geänderten Klassen
+	 */
+	@PATCH
+	@Path("/")
+	@Operation(summary = "Passt die Daten mehrerer Klassen an.",
+			description = "Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. "
+					+ "Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die "
+					+ "aktuellen Lernabschnitte der Schüler der Klassen übernommen. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Klassen.",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = KlassenDaten.class))))
+	@ApiResponse(responseCode = "400", description = "Ein Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu einer der angegebenen IDs gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response patchKlassen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches für die Daten der Klassen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = KlassenDaten.class)))) final List<KlassenBatchPatchRequest> patchRequests,
+			@Context final HttpServletRequest request) {
+		return KlassenControllerFactory
+				.withWriteAccess(request)
+				.getKlassenController()
+				.patchMultiple(patchRequests);
 	}
 
 

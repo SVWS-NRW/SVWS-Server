@@ -12,6 +12,7 @@ import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintr
 import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
+import type { Teilstandort } from "@core/core/data/schule/Teilstandort";
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { LehrerUtils } from "@core/core/utils/lehrer/LehrerUtils";
@@ -55,6 +56,10 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	/** Der Fachklassen-Katalog der Schule, sortiert nach der Sortierung und dem Kürzel */
 	private readonly _fachklassen = new AuswahlKatalog<FachklasseEintrag>(f => f.id,
 		{ compare: (a, b) => (a.sortierung !== b.sortierung) ? (a.sortierung - b.sortierung) : (a.kuerzel ?? "").localeCompare(b.kuerzel ?? "", "de-DE") });
+
+	/** Der Katalog der Teilstandorte der Schule mit dem Adressmerkmal als ID */
+	private readonly _teilstandorte = new AuswahlKatalog<Teilstandort, string>(t => t.adrMerkmal ?? "",
+		{ compare: (a, b) => (a.adrMerkmal ?? "").localeCompare(b.adrMerkmal ?? "", "de-DE") });
 
 	/** Der Katalog der Schüler des Schuljahresabschnittes */
 	private readonly _schueler = new AuswahlKatalog<SchuelerListeEintrag>(s => s.id, SchuelerUtils.comparator);
@@ -113,6 +118,17 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 
 	public get fachklassen(): AuswahlKatalog<FachklasseEintrag> {
 		return this._fachklassen;
+	}
+
+	public get teilstandorte(): AuswahlKatalog<Teilstandort, string> {
+		return this._teilstandorte;
+	}
+
+	public getTeilstandortText(adrMerkmal: string): string {
+		const teilstandort = this._teilstandorte.get(adrMerkmal);
+		const strasse = [teilstandort?.strassenname, teilstandort?.hausNr].filter(text => (text ?? "") !== "").join(" ") + (teilstandort?.hausNrZusatz ?? "");
+		const anschrift = [strasse, teilstandort?.ort].filter(text => (text ?? "") !== "").join(", ");
+		return (anschrift === "") ? adrMerkmal : `${adrMerkmal} - ${anschrift}`;
 	}
 
 	public get klassenByIdVorabschnitt(): AuswahlKatalog<KlassenDatenMinimal> {
@@ -175,6 +191,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._fachklassen.reset();
+		this._teilstandorte.reset();
 		this._schueler.reset();
 		this._klassenByIdVorabschnitt.reset();
 		this._klassenByIdFolgeAbschnitt.reset();
@@ -207,7 +224,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		// Lade die Kataloge und erstelle die Auswahlliste
 
 		const mitFachklassen = (schuleStateImpl.schulform === Schulform.BK) || (schuleStateImpl.schulform === Schulform.SB);
-		const [klassen, klassenVorabschnitt, klassenFolgeabschnitt, schueler, lehrer, jahrgaenge, fachklassen] = await Promise.all([
+		const [klassen, klassenVorabschnitt, klassenFolgeabschnitt, schueler, lehrer, jahrgaenge, fachklassen, teilstandorte] = await Promise.all([
 			api.server.getListKlassenListeEintragBySchuljahresabschnitt(api.schema, idSchuljahresabschnitt),
 			this.getKlassenVorabschnitt(schuljahresabschnitt),
 			this.getKlassenFolgeabschnitt(schuljahresabschnitt),
@@ -215,12 +232,14 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 			api.server.getLehrerFuerAbschnitt(api.schema, idSchuljahresabschnitt),
 			api.server.getJahrgaenge(api.schema),
 			mitFachklassen ? api.server.getFachklassen(api.schema) : new ArrayList<FachklasseEintrag>(),
+			api.server.getTeilstandorte(api.schema),
 		])
 		;
 		const liste = new ListeMitAuswahl(klassen, e => e.id, comparatorKlassenListeEintrag, null);
 		this._lehrer.set(lehrer);
 		this._jahrgaenge.set(jahrgaenge);
 		this._fachklassen.set(fachklassen);
+		this._teilstandorte.set(teilstandorte);
 		this._schueler.set(schueler);
 		this._klassenByIdVorabschnitt.set(klassenVorabschnitt);
 		this._klassenByIdFolgeAbschnitt.set(klassenFolgeabschnitt);

@@ -10,11 +10,16 @@ import type { GenericAuswahlHost } from "../GenericAuswahlState";
 import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
 import { api } from "~/router/Api";
 
+import { KlassenFolgeaenderungenQuery } from "./KlassenFolgeaenderungenQuery";
+
 
 /**
  * Der State für die Stammdaten der Klassen
  */
 export class KlassenStammdatenState extends GenericDatenStateImpl<KlassenListeEintrag, KlassenDaten> {
+
+	/** Die Abfrage vor Änderungen an einer oder mehreren Klassen, die der Server auch in die Lernabschnitte der Schüler übernimmt */
+	public readonly query = new KlassenFolgeaenderungenQuery();
 
 	/**
 	 * Erzeugt einen neuen State für die Stammdaten der Klassen.
@@ -38,6 +43,30 @@ export class KlassenStammdatenState extends GenericDatenStateImpl<KlassenListeEi
 
 	public async ladeDaten(id: number): Promise<KlassenDaten> {
 		return await api.server.getKlasse(api.schema, id);
+	}
+
+	public override setDaten(daten: KlassenDaten | null): void {
+		// Eine offene Abfrage gilt nur für die Klasse, zu der sie gestellt wurde
+		if (daten?.id !== this.daten?.id) {
+			this.query.reply(false);
+		}
+		super.setDaten(daten);
+	}
+
+	public override reset(): void {
+		this.query.reply(false);
+		super.reset();
+	}
+
+	/**
+	 * Patcht die Daten der Klasse. Werden dadurch auch Lernabschnitte geändert, so wird zuvor der Benutzer gefragt.
+	 *
+	 * @param data   die Änderungen
+	 *
+	 * @returns true, wenn gepatcht wurde, und false, wenn der Benutzer abgelehnt hat
+	 */
+	public override async patch(data: Partial<KlassenDaten>): Promise<boolean> {
+		return (await this.query.confirm([this.datenOrException()], data)) && (await super.patch(data));
 	}
 
 	protected async doPatch(data: Partial<KlassenDaten>, id: number): Promise<boolean> {

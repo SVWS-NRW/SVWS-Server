@@ -1,12 +1,17 @@
 package de.svws_nrw.service.klassen;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import org.openapitools.jackson.nullable.JsonNullable;
 
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
@@ -35,6 +40,7 @@ import jakarta.ws.rs.core.Response;
  * (Klassenleitungen, Schüler, Schuljahresabschnitte, Nachbarklassen), übernimmt der {@link KlassenMappingContextLoader}.
  * Beim Anlegen und Ändern prüft der Service die Attribute mit Datenbankbezug und setzt sie, alle übrigen Attribute überträgt der
  * {@link KlassenMapper}. Die Klassenleitungen ersetzt der {@link KlassenleitungService}, die Default-Sortierung setzt der {@link KlassenDefaultSorter}.
+ * Geänderte Werte der Klassen übernimmt der {@link KlassenLernabschnittUpdater} in die Lernabschnitte der Schüler.
  */
 public final class KlassenService {
 
@@ -47,6 +53,7 @@ public final class KlassenService {
 	private static final String KEINE_KLASSEN_GEFUNDEN = "Es wurden keine Klassen zu den IDs gefunden.";
 	private static final String KLASSE_HAT_SCHUELER = "Klasse %s (ID: %d) hat noch %d verknüpfte(n) Schüler.";
 	private static final String KUERZEL_EXISTIERT_BEREITS = "Die Klasse %s existiert bereits im Schuljahresabschnitt %d";
+	private static final String KUERZEL_DOPPELT = "Das Kürzel %s ist in den Änderungen mehrfach angegeben.";
 	private static final String JAHRGANG_NICHT_GEFUNDEN = "Der Jahrgang mit der ID %d konnte nicht gefunden werden.";
 	private static final String KEIN_TEILSTANDORT = "Es ist kein Teilstandort definiert, es muss mindestens ein Teilstandort hinterlegt sein.";
 	private static final String TEILSTANDORT_NICHT_GEFUNDEN = "Der Teilstandort %s wurde nicht gefunden.";
@@ -69,6 +76,15 @@ public final class KlassenService {
 	private final EigeneSchuleService eigeneSchuleService;
 	private final KlassenleitungService klassenleitungService;
 	private final KlassenDefaultSorter defaultSorter;
+	private final KlassenLernabschnittUpdater lernabschnittUpdater;
+
+	/**
+	 * Eine Klasse mit den zu ändernden Attributen.
+	 *
+	 * @param klasse    die Klasse
+	 * @param request   der Request mit den zu ändernden Attributen
+	 */
+	private record KlassenPatch(DTOKlassen klasse, KlassenPatchRequest request) { }
 
 	/**
 	 * Erstellt einen neuen Service.
@@ -100,6 +116,7 @@ public final class KlassenService {
 		this.klassenMapper = klassenMapper;
 		this.klassenleitungService = klassenleitungService;
 		this.defaultSorter = defaultSorter;
+		this.lernabschnittUpdater = new KlassenLernabschnittUpdater(repositories.lernabschnittRepository());
 	}
 
 	/**
@@ -170,7 +187,9 @@ public final class KlassenService {
 	}
 
 	/**
-	 * Ändert die Attribute einer Klasse. Nur die im Request gesetzten Attribute werden geändert.
+	 * Ändert die Attribute einer Klasse. Nur die im Request gesetzten Attribute werden geändert. Geänderte Werte für Jahrgang,
+	 * Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der
+	 * Schüler der Klasse übernommen.
 	 *
 	 * @param id        die ID der Klasse
 	 * @param request   der Request mit den zu ändernden Attributen
@@ -180,11 +199,32 @@ public final class KlassenService {
 	public KlassenDaten patch(final Long id, final KlassenPatchRequest request) {
 		return TransactionSupport.transactional(() -> {
 			final var dto = getDtoById(id);
-			final var abschnitt = schuljahresabschnittService.getById(dto.Schuljahresabschnitts_ID);
-			applyPatch(dto, abschnitt, eigeneSchuleService.getSchulform(), request);
-			klassenRepository.update(dto);
+			applyPatches(List.of(new KlassenPatch(dto, request)));
 
 			return toKlassenDaten(List.of(dto), true).getFirst();
+		});
+	}
+
+	/**
+	 * Ändert die Attribute mehrerer Klassen wie {@link #patch(Long, KlassenPatchRequest)}. Die Operation läuft in einer Transaktion:
+	 * Ist ein Request ungültig, so wird keine Klasse geändert.
+	 *
+	 * @param requests   die Requests mit den IDs der Klassen und den zu ändernden Attributen
+	 *
+	 * @return die Daten der geänderten Klassen einschließlich der Schüler in der Reihenfolge der Requests
+	 */
+	public List<KlassenDaten> patchMultiple(final List<KlassenBatchPatchRequest> requests) {
+		return TransactionSupport.transactional(() -> {
+			final var klassen = getDtosByIds(requests.stream()
+					.map(request -> request.id)
+					.toList());
+			final var klassenById = klassen.stream()
+					.collect(Collectors.toMap(klasse -> klasse.ID, Function.identity()));
+			applyPatches(requests.stream()
+					.map(request -> new KlassenPatch(klassenById.get(request.id), request))
+					.toList());
+
+			return toKlassenDaten(klassen, true);
 		});
 	}
 
@@ -294,22 +334,52 @@ public final class KlassenService {
 	}
 
 	/**
-	 * Wendet die im Patch gesetzten Attribute auf die Klasse an.
+	 * Prüft alle Änderungen und wendet sie danach auf die Klassen und die Lernabschnitte der Schüler an. Gemeinsame Werte werden
+	 * nur einmal geprüft bzw. geladen, damit die Anzahl der Datenbankzugriffe dafür nicht von der Anzahl der Klassen abhängt.
 	 *
-	 * @param dto         die Klasse
-	 * @param abschnitt   der Schuljahresabschnitt der Klasse
-	 * @param schulform   die Schulform der Schule
-	 * @param request     der Patch
+	 * @param patches   die Klassen mit ihren Änderungen
 	 */
-	private void applyPatch(final DTOKlassen dto, final Schuljahresabschnitt abschnitt, final Schulform schulform, final KlassenPatchRequest request) {
-		validatePatchRequest(dto, request);
+	private void applyPatches(final List<KlassenPatch> patches) {
+		validatePatches(patches);
+		final var jahrgaenge = getValues(patches, request -> request.idJahrgang).stream()
+				.filter(Objects::nonNull)
+				.collect(Collectors.toMap(Function.identity(), this::loadJahrgang));
+		final var klassen = patches.stream()
+				.map(KlassenPatch::klasse)
+				.distinct()
+				.toList();
+		final var valuesBefore = KlassenLernabschnittUpdater.getValues(klassen);
 
+		final var schulform = eigeneSchuleService.getSchulform();
+		final var idsLehrerByIdKlasse = new LinkedHashMap<Long, List<Long>>();
+		for (final var patch : patches) {
+			applyPatch(patch.klasse(), schulform, patch.request(), jahrgaenge);
+			patch.request().klassenLeitungen.ifPresent(idsLehrer -> idsLehrerByIdKlasse.put(patch.klasse().ID, idsLehrer));
+		}
+		if (!idsLehrerByIdKlasse.isEmpty()) {
+			klassenleitungService.replace(idsLehrerByIdKlasse);
+		}
+		klassenRepository.update(klassen);
+		// Die Lernabschnitte werden mit Sammel-Anfragen sofort geändert, daher werden zuvor die Klassen geschrieben
+		klassenRepository.flush();
+		lernabschnittUpdater.update(klassen, valuesBefore, jahrgaenge);
+	}
+
+	private void applyPatch(final DTOKlassen dto, final Schulform schulform, final KlassenPatchRequest request, final Map<Long, DTOJahrgang> jahrgaenge) {
+		final var abschnitt = schuljahresabschnittService.getById(dto.Schuljahresabschnitts_ID);
 		klassenMapper.patch(request, dto, abschnitt, schulform);
 
-		request.idJahrgang.ifPresent(idJahrgang -> klassenMapper.applyJahrgang(dto, loadJahrgang(idJahrgang)));
+		request.idJahrgang.ifPresent(idJahrgang -> klassenMapper.applyJahrgang(dto, jahrgaenge.get(idJahrgang)));
 		request.idVorgaengerklasse.ifPresent(id -> dto.VKlasse = loadKuerzelVorgaengerklasse(id, abschnitt));
 		request.idFolgeklasse.ifPresent(id -> dto.FKlasse = loadKuerzelFolgeklasse(id, abschnitt));
-		request.klassenLeitungen.ifPresent(idsLehrer -> klassenleitungService.replace(dto.ID, idsLehrer));
+	}
+
+	private static <T> List<T> getValues(final List<KlassenPatch> patches, final Function<KlassenPatchRequest, JsonNullable<T>> getAttribute) {
+		final var values = new ArrayList<T>();
+		patches.forEach(patch -> getAttribute.apply(patch.request()).ifPresent(values::add));
+		return values.stream()
+				.distinct()
+				.toList();
 	}
 
 	private void validateKuerzelCreate(final String kuerzel, final long idAbschnitt) {
@@ -318,10 +388,27 @@ public final class KlassenService {
 		}
 	}
 
-	private void validatePatchRequest(final DTOKlassen dto, final KlassenPatchRequest request) {
-		request.kuerzel.ifPresent(kuerzel -> validateKuerzelPatch(dto, kuerzel));
-		request.teilstandort.ifPresent(this::validateTeilstandort);
-		request.idFachklasse.ifPresent(this::validateFachklasse);
+	private void validatePatches(final List<KlassenPatch> patches) {
+		validateKuerzelUnique(patches);
+		patches.forEach(patch -> patch.request().kuerzel.ifPresent(kuerzel -> validateKuerzelPatch(patch.klasse(), kuerzel)));
+		getValues(patches, request -> request.teilstandort).forEach(this::validateTeilstandort);
+		getValues(patches, request -> request.idFachklasse).forEach(this::validateFachklasse);
+	}
+
+	/**
+	 * Prüft, ob mehrere Klassen eines Schuljahresabschnitts dasselbe neue Kürzel bekommen sollen.
+	 *
+	 * @param patches   die Klassen mit ihren Änderungen
+	 */
+	private static void validateKuerzelUnique(final List<KlassenPatch> patches) {
+		final var kuerzelNeu = new HashSet<List<Object>>();
+		for (final var patch : patches) {
+			final var idAbschnitt = patch.klasse().Schuljahresabschnitts_ID;
+			final var kuerzel = patch.request().kuerzel;
+			if (kuerzel.isPresent() && !kuerzelNeu.add(List.of(idAbschnitt, kuerzel.get()))) {
+				throw new ApiOperationException(Response.Status.BAD_REQUEST, KUERZEL_DOPPELT.formatted(kuerzel.get()));
+			}
+		}
 	}
 
 	private void validateKuerzelPatch(final DTOKlassen dto, final String kuerzel) {

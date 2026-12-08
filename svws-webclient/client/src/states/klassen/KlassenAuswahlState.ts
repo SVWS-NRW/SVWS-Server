@@ -9,6 +9,7 @@ import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenSta
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
+import type { Teilstandort } from "@core/core/data/schule/Teilstandort";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import type { JavaSet } from "@core/java/util/JavaSet";
 import type { List } from "@core/java/util/List";
@@ -47,6 +48,22 @@ export interface KlassenAuswahlState extends GenericAuswahlState<KlassenListeEin
 	 * @returns der Katalog der Fachklassen
 	 */
 	get fachklassen(): AuswahlKatalog<FachklasseEintrag>;
+
+	/**
+	 * Gibt die Teilstandorte der Schule zurück.
+	 *
+	 * @returns der Katalog der Teilstandorte mit dem Adressmerkmal als ID
+	 */
+	get teilstandorte(): AuswahlKatalog<Teilstandort, string>;
+
+	/**
+	 * Gibt den Text eines Teilstandortes für die Anzeige zurück.
+	 *
+	 * @param adrMerkmal   das Adressmerkmal des Teilstandortes
+	 *
+	 * @returns das Adressmerkmal, ggf. mit der Anschrift
+	 */
+	getTeilstandortText(adrMerkmal: string): string;
 
 	/**
 	 * Gibt die Klassen des Vorabschnittes zugeordnet zu deren ID zurück.

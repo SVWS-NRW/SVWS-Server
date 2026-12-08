@@ -165,6 +165,15 @@ describe("MultiModelProxy Testsuite", () => {
 			expect(proxy.displayText("aktiv", false)).toBe("Nein");
 			expect(proxy.displayText("name", "A")).toBe("A");
 		});
+
+		test("nullText nutzt den konfigurierten Text für fehlende Werte, sonst den Standard", () => {
+			const proxy = new MultiModelProxy<TestModel>({
+				data: () => [model(1, "A")], getId: m => m.id, patchMultiple: async () => undefined,
+				nullTexts: new Map([["name", "Ohne Namen"]]),
+			});
+			expect(proxy.nullText("name")).toBe("Ohne Namen");
+			expect(proxy.nullText("aktiv")).toBe("Keine Daten");
+		});
 	});
 
 	describe("vordefinierte Anzeige-Mapper", () => {

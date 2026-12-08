@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -13,7 +14,9 @@ import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassenLeitung;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.repo.RepositoryException;
@@ -64,8 +68,8 @@ class KlassenleitungServiceTest {
 	}
 
 	private void stubKlasseUndBisherige(final DTOKlassenLeitung... bisherige) {
-		when(klassenRepository.existsById(ID_KLASSE)).thenReturn(true);
-		when(klassenleitungenRepository.findListByIdKlasse(ID_KLASSE)).thenReturn(new ArrayList<>(Arrays.asList(bisherige)));
+		when(klassenRepository.findMapByIds(Set.of(ID_KLASSE))).thenReturn(Map.of(ID_KLASSE, new DTOKlassen(ID_KLASSE, 1L, "05a", false, false)));
+		when(klassenleitungenRepository.findListByIdsKlassen(Set.of(ID_KLASSE))).thenReturn(new ArrayList<>(Arrays.asList(bisherige)));
 	}
 
 	private void stubLehrerExistieren(final Long... idsLehrer) {
@@ -86,7 +90,7 @@ class KlassenleitungServiceTest {
 		stubKlasseUndBisherige();
 		stubLehrerExistieren(ID_LEHRER_2, ID_LEHRER_1);
 
-		service.replace(ID_KLASSE, List.of(ID_LEHRER_2, ID_LEHRER_1));
+		service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_2, ID_LEHRER_1)));
 
 		final var captor = ArgumentCaptor.forClass(DTOKlassenLeitung.class);
 		verify(klassenleitungenRepository, times(2)).create(captor.capture());
@@ -107,7 +111,7 @@ class KlassenleitungServiceTest {
 		stubKlasseUndBisherige(lehrer1, lehrer2);
 		stubLehrerExistieren(ID_LEHRER_2, ID_LEHRER_1);
 
-		service.replace(ID_KLASSE, List.of(ID_LEHRER_2, ID_LEHRER_1));
+		service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_2, ID_LEHRER_1)));
 
 		assertThat(lehrer1.Reihenfolge).isEqualTo(2);
 		assertThat(lehrer2.Reihenfolge).isEqualTo(1);
@@ -125,7 +129,7 @@ class KlassenleitungServiceTest {
 		stubKlasseUndBisherige(lehrer1, lehrer2);
 		stubLehrerExistieren(ID_LEHRER_1);
 
-		service.replace(ID_KLASSE, List.of(ID_LEHRER_1));
+		service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1)));
 
 		verify(klassenleitungenRepository).delete(lehrer2);
 		verify(klassenleitungenRepository, never()).delete(lehrer1);
@@ -141,7 +145,7 @@ class KlassenleitungServiceTest {
 		stubKlasseUndBisherige(lehrer1, lehrer2);
 		when(lehrerRepository.existsByIds(List.of())).thenReturn(Set.of());
 
-		service.replace(ID_KLASSE, List.of());
+		service.replace(Map.of(ID_KLASSE, List.of()));
 
 		verify(klassenleitungenRepository).delete(lehrer1);
 		verify(klassenleitungenRepository).delete(lehrer2);
@@ -154,9 +158,9 @@ class KlassenleitungServiceTest {
 		stubKlasseUndBisherige(createKlassenleitung(ID_LEHRER_1, 1), createKlassenleitung(ID_LEHRER_2, 2));
 		stubLehrerExistieren(ID_LEHRER_1, ID_LEHRER_2);
 
-		service.replace(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_2));
+		service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_2)));
 
-		verify(klassenleitungenRepository).findListByIdKlasse(ID_KLASSE);
+		verify(klassenleitungenRepository).findListByIdsKlassen(Set.of(ID_KLASSE));
 		verify(klassenleitungenRepository).flush();
 		verifyNoMoreInteractions(klassenleitungenRepository);
 	}
@@ -169,7 +173,7 @@ class KlassenleitungServiceTest {
 		stubKlasseUndBisherige(lehrer1, lehrer2);
 		stubLehrerExistieren(ID_LEHRER_1, ID_LEHRER_3);
 
-		service.replace(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_3));
+		service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_3)));
 
 		verify(klassenleitungenRepository).delete(lehrer2);
 		final var captor = ArgumentCaptor.forClass(DTOKlassenLeitung.class);
@@ -183,9 +187,9 @@ class KlassenleitungServiceTest {
 	@Test
 	@DisplayName("replace lehnt eine Liste mit doppelten Lehrer-IDs mit 400 ab")
 	void replaceMitDuplikaten() {
-		when(klassenRepository.existsById(ID_KLASSE)).thenReturn(true);
+		when(klassenRepository.findMapByIds(Set.of(ID_KLASSE))).thenReturn(Map.of(ID_KLASSE, new DTOKlassen(ID_KLASSE, 1L, "05a", false, false)));
 
-		assertFehler(() -> service.replace(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_1)), Response.Status.BAD_REQUEST,
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_1))), Response.Status.BAD_REQUEST,
 				"Es dürfen keine Lehrer-IDs doppelt in der Klassenleitungs-Liste vorhanden sein");
 		verify(klassenleitungenRepository, never()).create(any(DTOKlassenLeitung.class));
 	}
@@ -193,10 +197,10 @@ class KlassenleitungServiceTest {
 	@Test
 	@DisplayName("replace lehnt unbekannte Lehrkräfte mit 400 ab")
 	void replaceMitUnbekannterLehrkraft() {
-		when(klassenRepository.existsById(ID_KLASSE)).thenReturn(true);
+		when(klassenRepository.findMapByIds(Set.of(ID_KLASSE))).thenReturn(Map.of(ID_KLASSE, new DTOKlassen(ID_KLASSE, 1L, "05a", false, false)));
 		when(lehrerRepository.existsByIds(List.of(ID_LEHRER_1, ID_LEHRER_2))).thenReturn(Set.of(ID_LEHRER_1));
 
-		assertFehler(() -> service.replace(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_2)), Response.Status.BAD_REQUEST,
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_2))), Response.Status.BAD_REQUEST,
 				"Mindestens zu einer der angegebenen Lehrer-IDs ist keine Lehrkraft bekannt");
 		verify(klassenleitungenRepository, never()).create(any(DTOKlassenLeitung.class));
 	}
@@ -204,10 +208,10 @@ class KlassenleitungServiceTest {
 	@Test
 	@DisplayName("replace lehnt eine unbekannte Klasse mit 404 ab")
 	void replaceMitUnbekannterKlasse() {
-		when(klassenRepository.existsById(ID_KLASSE)).thenReturn(false);
+		when(klassenRepository.findMapByIds(Set.of(ID_KLASSE))).thenReturn(Map.of());
 
-		assertFehler(() -> service.replace(ID_KLASSE, List.of(ID_LEHRER_1)), Response.Status.NOT_FOUND, "Keine Klasse zur ID 7 gefunden.");
-		verify(klassenleitungenRepository, never()).findListByIdKlasse(ID_KLASSE);
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1))), Response.Status.NOT_FOUND, "Keine Klasse zur ID 7 gefunden.");
+		verify(klassenleitungenRepository, never()).findListByIdsKlassen(Set.of(ID_KLASSE));
 	}
 
 	@Test
@@ -215,8 +219,8 @@ class KlassenleitungServiceTest {
 	void replaceMitUngueltigerListe() {
 		final var meldung = "Die Liste der Lehrer-IDs der Klassenleitungen darf nicht null sein und keine null-Einträge enthalten.";
 
-		assertFehler(() -> service.replace(ID_KLASSE, null), Response.Status.BAD_REQUEST, meldung);
-		assertFehler(() -> service.replace(ID_KLASSE, Arrays.asList(ID_LEHRER_1, null)), Response.Status.BAD_REQUEST, meldung);
+		assertFehler(() -> service.replace(Collections.singletonMap(ID_KLASSE, null)), Response.Status.BAD_REQUEST, meldung);
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, Arrays.asList(ID_LEHRER_1, null))), Response.Status.BAD_REQUEST, meldung);
 	}
 
 	@Test
@@ -227,7 +231,7 @@ class KlassenleitungServiceTest {
 		when(lehrerRepository.existsByIds(List.of())).thenReturn(Set.of());
 		doThrow(new RepositoryException("Fehler")).when(klassenleitungenRepository).delete(lehrer1);
 
-		assertFehler(() -> service.replace(ID_KLASSE, List.of()), Response.Status.INTERNAL_SERVER_ERROR,
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, List.of())), Response.Status.INTERNAL_SERVER_ERROR,
 				"Die Klassenleitung mit der ID 101 konnte bei der Klasse mit der ID 7 nicht entfernt werden.");
 	}
 
@@ -238,7 +242,7 @@ class KlassenleitungServiceTest {
 		stubLehrerExistieren(ID_LEHRER_1);
 		doThrow(new RepositoryException("Fehler")).when(klassenleitungenRepository).create(any(DTOKlassenLeitung.class));
 
-		assertFehler(() -> service.replace(ID_KLASSE, List.of(ID_LEHRER_1)), Response.Status.INTERNAL_SERVER_ERROR,
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1))), Response.Status.INTERNAL_SERVER_ERROR,
 				"Klassenleitung konnte nicht persistiert werden");
 	}
 
@@ -250,8 +254,35 @@ class KlassenleitungServiceTest {
 		stubLehrerExistieren(ID_LEHRER_1);
 		doThrow(new RepositoryException("Fehler")).when(klassenleitungenRepository).update(lehrer1);
 
-		assertFehler(() -> service.replace(ID_KLASSE, List.of(ID_LEHRER_1)), Response.Status.INTERNAL_SERVER_ERROR,
+		assertFehler(() -> service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1))), Response.Status.INTERNAL_SERVER_ERROR,
 				"Klassenleitung konnte nicht aktualisiert werden");
+	}
+
+	@Test
+	@DisplayName("replace ändert mehrere Klassen mit je einer Abfrage für Klassen, Lehrkräfte und bisherige Klassenleitungen")
+	void replaceMehrereKlassen() {
+		final long idKlasse2 = 8L;
+		final var lehrer1 = createKlassenleitung(ID_LEHRER_1, 1);
+		final var lehrer1Klasse2 = new DTOKlassenLeitung(idKlasse2, ID_LEHRER_1, 1);
+		final var ids = Set.of(ID_KLASSE, idKlasse2);
+		when(klassenRepository.findMapByIds(ids)).thenReturn(Map.of(
+				ID_KLASSE, new DTOKlassen(ID_KLASSE, 1L, "05a", false, false),
+				idKlasse2, new DTOKlassen(idKlasse2, 1L, "05b", false, false)));
+		when(klassenleitungenRepository.findListByIdsKlassen(ids)).thenReturn(List.of(lehrer1, lehrer1Klasse2));
+		when(lehrerRepository.existsByIds(anyCollection())).thenReturn(Set.of(ID_LEHRER_1, ID_LEHRER_2));
+
+		service.replace(Map.of(ID_KLASSE, List.of(ID_LEHRER_1, ID_LEHRER_2), idKlasse2, List.of(ID_LEHRER_2)));
+
+		final var captor = ArgumentCaptor.forClass(DTOKlassenLeitung.class);
+		verify(klassenleitungenRepository, times(2)).create(captor.capture());
+		assertThat(captor.getAllValues())
+				.extracting(kl -> kl.Klassen_ID, kl -> kl.Lehrer_ID, kl -> kl.Reihenfolge)
+				.containsExactlyInAnyOrder(
+						tuple(ID_KLASSE, ID_LEHRER_2, 2),
+						tuple(idKlasse2, ID_LEHRER_2, 1));
+		verify(klassenleitungenRepository).delete(lehrer1Klasse2);
+		verify(klassenleitungenRepository, never()).delete(lehrer1);
+		verify(lehrerRepository, times(1)).existsByIds(anyCollection());
 	}
 
 }
