@@ -13,6 +13,7 @@ import { routeLehrerEinwilligungen } from "~/router/apps/lehrer/einwilligungen/R
 import { routeLehrerIndividualdaten } from "~/router/apps/lehrer/individualdaten/RouteLehrerIndividualdaten";
 import { routeLehrerIndividualdatenGruppenprozesse } from "~/router/apps/lehrer/individualdaten/RouteLehrerIndividualdatenGruppenprozesse";
 import { routeLehrerLernplattformen } from "~/router/apps/lehrer/lernplattformen/RouteLehrerLernplattformen";
+import { routeLehrerPersonaldatenGruppenprozesse } from "~/router/apps/lehrer/personaldaten/RouteLehrerPersonaldatenGruppenprozesse";
 import { RouteDataLehrer } from "~/router/apps/lehrer/RouteDataLehrer";
 import { routeLehrerNeu } from "~/router/apps/lehrer/RouteLehrerNeu";
 import { routeLehrerPersonaldaten } from "~/router/apps/lehrer/RouteLehrerPersonaldaten";
@@ -54,6 +55,7 @@ export class RouteLehrer extends RouteTabNode<RouteDataLehrer, RouteApp> {
 			routeLehrerLernplattformen,
 			routeLehrerAllgemeinesGruppenprozesse,
 			routeLehrerIndividualdatenGruppenprozesse,
+			routeLehrerPersonaldatenGruppenprozesse,
 			routeLehrerNeu,
 		];
 		super.defaultChild = routeLehrerIndividualdaten;

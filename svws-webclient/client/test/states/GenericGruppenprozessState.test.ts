@@ -37,7 +37,7 @@ const ZU_LANG = "Zu langer Name";
 
 const HINWEIS_ZU_LANG = "Name: Der Wert darf maximal 5 Zeichen lang sein.";
 
-class Bereich extends GruppenprozessBereich<Eintrag, Daten> {
+class Bereich extends GruppenprozessBereich<Eintrag, Daten, MultiModelProxy<Daten>> {
 
 	public readonly patchMock = vi.fn(async (partials: List<Partial<Daten>>): Promise<void> => undefined);
 
@@ -80,6 +80,24 @@ class Bereich extends GruppenprozessBereich<Eintrag, Daten> {
 
 }
 
+/** Ein Bereich mit einem weiteren Modell zu denselben Daten */
+class BereichMitZweiModellen extends Bereich {
+
+	public readonly patchWeiteresMock = vi.fn(async (partials: List<Partial<Daten>>): Promise<void> => undefined);
+
+	public readonly weiteres = new TestProxy({ data: () => this.mapDaten.values(), getId: d => d.id, patchMultiple: async partials => await this.patchWeiteresMock(partials) });
+
+	protected override get models(): MultiModelProxy<any>[] {
+		return [this.model, this.weiteres];
+	}
+
+	protected override createValidators(): void {
+		super.createValidators();
+		this.weiteres.createValidators();
+	}
+
+}
+
 const STAMM = new GruppenprozessBereichSchluessel<Bereich>("Test: Stammdaten");
 const PERSONAL = new GruppenprozessBereichSchluessel<Bereich>("Test: Personaldaten");
 
@@ -87,6 +105,7 @@ function createState(auswahl: number[] = [1, 2]) {
 	const host: GenericAuswahlGruppenprozessHost<Eintrag> = {
 		getEntry: id => ({ id }),
 		getMultiSelection: () => ArrayList.of(...auswahl),
+		commit: vi.fn(),
 	};
 	return { state: new GenericGruppenprozessState<Eintrag>(host) };
 }
@@ -416,6 +435,41 @@ describe("GenericGruppenprozessState (Orchestrator)", () => {
 			stamm.model.setPending("name", ZU_LANG);
 			state.reset();
 			expect(state.isPatchAllowed).toBe(true);
+		});
+
+	});
+
+	describe("Bereich mit mehreren Modellen", () => {
+
+		async function registered() {
+			const { state } = createState();
+			const bereich = new BereichMitZweiModellen(STAMM);
+			await state.register(STAMM, () => bereich);
+			return { state, bereich };
+		}
+
+		test("ausstehende Änderungen und blockierende Fehler aller Modelle zählen, das Verwerfen gilt für alle", async () => {
+			const { state, bereich } = await registered();
+			bereich.weiteres.setPending("name", ZU_LANG);
+			expect(state.hasPending).toBe(true);
+			expect(state.isPatchAllowed).toBe(false);
+			expect(state.patchHinweise).toEqual([HINWEIS_ZU_LANG]);
+			state.clearPending();
+			expect(state.hasPending).toBe(false);
+			expect(state.isPatchAllowed).toBe(true);
+		});
+
+		test("die Modelle werden nacheinander gespeichert, nach einem Fehler die folgenden nicht mehr", async () => {
+			const { state, bereich } = await registered();
+			bereich.model.setPending("name", "Neu");
+			bereich.weiteres.setPending("name", "Neu");
+			bereich.patchMock.mockRejectedValueOnce(new Error("Fehler"));
+			await expect(state.patchMultiple()).rejects.toThrow("Fehler");
+			expect(bereich.patchWeiteresMock).not.toHaveBeenCalled();
+			expect(bereich.weiteres.hasPending).toBe(true);
+			await state.patchMultiple();
+			expect(bereich.patchWeiteresMock).toHaveBeenCalledOnce();
+			expect(state.hasPending).toBe(false);
 		});
 
 	});

@@ -199,6 +199,25 @@ describe("MultiModelProxy Testsuite", () => {
 			proxy.attribute({ attr: "aktiv", defaultValue: false }).value = true;
 			expect([...proxy.partials()]).toEqual([{ id: 1, aktiv: true }, { id: 2, aktiv: true }]);
 		});
+
+		test.each([null, ""])("mit emptyRemovesPending nimmt ein leerer Wert (%o) die ausstehende Änderung zurück", leer => {
+			const { proxy } = createProxy([model(1, "A")]);
+			const name = proxy.attribute<"name", string | null>({ attr: "name", defaultValue: null, emptyRemovesPending: true });
+			name.value = leer;
+			expect(proxy.hasPending).toBe(false);
+			name.value = "X";
+			expect(proxy.pending).toEqual({ name: "X" });
+			name.value = leer;
+			expect(proxy.hasPending).toBe(false);
+		});
+
+		test("mit emptyRemovesPending bleibt das bewusste Leeren des Wertes (null) bei einem leeren Wert erhalten", () => {
+			const { proxy } = createProxy([model(1, "A")]);
+			const name = proxy.attribute<"name", string | null>({ attr: "name", defaultValue: null, emptyRemovesPending: true });
+			proxy.setPending("name", null);
+			name.value = null;
+			expect(proxy.pending).toEqual({ name: null });
+		});
 	});
 
 	describe("Validierung", () => {

@@ -8,7 +8,7 @@ import { GruppenprozessBereich, GruppenprozessBereichSchluessel } from "../Grupp
  * Der Bereich der Gruppenprozesse für die Daten der Kurse der Mehrfachauswahl. Die Daten eines Kurses sind
  * vollständig in der Auswahlliste enthalten, d.h. der Eintrag der Liste und die Daten sind dasselbe Objekt.
  */
-export class KurseDatenBereich extends GruppenprozessBereich<KursDaten, KursDaten> {
+export class KurseDatenBereich extends GruppenprozessBereich<KursDaten, KursDaten, null> {
 
 	/** Der Schlüssel, unter dem der Bereich bei den Gruppenprozessen angemeldet ist */
 	public static readonly SCHLUESSEL = new GruppenprozessBereichSchluessel<KurseDatenBereich>("Gruppenprozesse der Kurse: Daten");
@@ -25,6 +25,10 @@ export class KurseDatenBereich extends GruppenprozessBereich<KursDaten, KursDate
 	}
 
 	public readonly bezeichnung = "Daten der Kurse";
+
+	protected override createModel(): null {
+		return null;
+	}
 
 	protected async ladeDatenMultiple(ids: List<number>): Promise<Iterable<KursDaten> | null> {
 		// Die Daten sind vollständig in der Liste enthalten, kein Aufruf der API notwendig

@@ -76,8 +76,10 @@ import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnit
 import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenPatchRequest;
 import de.svws_nrw.service.lehrer.personaldaten.LehrerPersonaldatenBatchPatchRequest;
 import de.svws_nrw.service.lehrer.personaldaten.LehrerPersonaldatenPatchRequest;
+import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenCreateRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenPatchRequest;
+import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachBatchPatchRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachCreateRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachPatchRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungCreateRequest;
@@ -325,6 +327,42 @@ public class APILehrer {
 
 
 	/**
+	 * Die OpenAPI-Methode für das Patchen der Stammdaten mehrerer Lehrer.
+	 *
+	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
+	 * @param patches   die Patch-Objekte mit den IDs der Lehrer
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die aktualisierten Stammdaten der Lehrer
+	 */
+	@PATCH
+	@Path("/stammdaten")
+	@Operation(summary = "Patched die Stammdaten mehrerer Lehrer.",
+			description = "Passt die Lehrer-Stammdaten zu den angegebenen IDs an und speichert das Ergebnis in der Datenbank. "
+					+ "Ist ein Patch ungültig, so wird kein Patch ausgeführt. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrerdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierten Stammdaten der Lehrer", content = @Content(mediaType = "application/json",
+			array = @ArraySchema(schema = @Schema(implementation = LehrerStammdaten.class))))
+	@ApiResponse(responseCode = "400", description = "Ein Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrerdaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Kein Lehrer-Eintrag zu einer der angegebenen IDs gefunden")
+	@ApiResponse(responseCode = "409", description = "Ein Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
+			+ " (z.B. ein ungültiger Personal-Typ)")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response patchLehrerStammdatenMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches für die Lehrer-Stammdaten", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(
+									implementation = LehrerStammdaten.class)))) final List<LehrerStammdatenBatchPatchRequest> patches,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory
+				.withWriteAccessStable(request)
+				.getLehrerStammdatenController()
+				.patchMultiple(patches);
+	}
+
+
+	/**
 	 * Die OpenAPI-Methode für die Abfrage der Personaldaten eines Lehrers.
 	 *
 	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
@@ -348,6 +386,35 @@ public class APILehrer {
 				.withPersonaldatenReadAccessStable(request)
 				.getLehrerPersonaldatenController()
 				.get(id);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für die Abfrage der Personaldaten mehrerer Lehrer.
+	 *
+	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
+	 * @param ids       die IDs der Lehrer
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Personaldaten der Lehrer
+	 */
+	@POST
+	@Path("/personaldaten/multiple")
+	@Operation(summary = "Liefert zu den IDs der Lehrer die zugehörigen Personaldaten.",
+			description = "Liest die Personaldaten der Lehrer zu den angegebenen IDs aus der Datenbank und liefert diese zurück. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Lehrerpersonaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Personaldaten der Lehrer", content = @Content(mediaType = "application/json",
+			array = @ArraySchema(schema = @Schema(implementation = LehrerPersonaldaten.class))))
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten anzusehen.")
+	public Response getLehrerPersonaldatenMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der Lehrer", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory
+				.withPersonaldatenReadAccessStable(request)
+				.getLehrerPersonaldatenController()
+				.getList(ids);
 	}
 
 
@@ -1154,6 +1221,67 @@ public class APILehrer {
 				.getLehrerMinderleistungController()
 				.patchMultiple(input);
 	}
+	/**
+	 * Die OpenAPI-Methode für das Hinzufügen mehrerer Minderleistungen zu den Personalabschnittsdaten von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Daten der zu erstellenden Minderleistungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den neuen Minderleistungen
+	 */
+	@POST
+	@Path("/personalabschnittsdaten/minderleistung")
+	@Operation(summary = "Erstellt mehrere Minderleistungen in den Personalabschnittsdaten von Lehrern.",
+			description = "Erstellt mehrere Minderleistungen in den Personalabschnittsdaten von Lehrern und gibt die zugehörigen Objekte zurück. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "201", description = "Die Minderleistungen wurden erfolgreich hinzugefügt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addLehrerPersonalabschnittsdatenMinderleistungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der zu erstellenden Minderleistungen ohne ID, welche automatisch generiert wird", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(
+									implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class)))) final List<LehrerMinderleistungCreateRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerMinderleistungController()
+				.createMultiple(dtos);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen mehrerer Minderleistungen in den Personalabschnittsdaten von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param ids       die Datenbank-IDs der zu löschenden Minderleistungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Ergebnissen der Löschoperationen
+	 */
+	@DELETE
+	@Path("/personalabschnittsdaten/minderleistung")
+	@Operation(summary = "Entfernt mehrere Minderleistungen in den Personalabschnittsdaten von Lehrern.",
+			description = "Entfernt die Minderleistungen mit den angegebenen IDs. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die HTTP-Antwort mit den Ergebnissen der Löschoperationen",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Es wurden keine gültigen IDs übergeben.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response deleteLehrerPersonalabschnittsdatenMinderleistungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Minderleistungen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerMinderleistungController()
+				.deleteMultiple(ids);
+	}
+
 
 
 	/**
@@ -1305,6 +1433,68 @@ public class APILehrer {
 				.getLehrerMehrleistungController()
 				.patchMultiple(patches);
 	}
+	/**
+	 * Die OpenAPI-Methode für das Hinzufügen mehrerer Mehrleistungen zu den Personalabschnittsdaten von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Daten der zu erstellenden Mehrleistungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den neuen Mehrleistungen
+	 */
+	@POST
+	@Path("/personalabschnittsdaten/mehrleistungen")
+	@Operation(summary = "Erstellt mehrere Mehrleistungen in den Personalabschnittsdaten von Lehrern.",
+			description = "Erstellt mehrere Mehrleistungen in den Personalabschnittsdaten von Lehrern und gibt die zugehörigen Objekte zurück. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "201", description = "Die Mehrleistungen wurden erfolgreich hinzugefügt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addLehrerPersonalabschnittsdatenMehrleistungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der zu erstellenden Mehrleistungen ohne ID, welche automatisch generiert wird", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(
+									implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class)))) final List<LehrerMehrleistungCreateRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerMehrleistungController()
+				.createMultiple(dtos);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen mehrerer Mehrleistungen in den Personalabschnittsdaten von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param ids       die Datenbank-IDs der zu löschenden Mehrleistungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Ergebnissen der Löschoperationen
+	 */
+	@DELETE
+	@Path("/personalabschnittsdaten/mehrleistungen")
+	@Operation(summary = "Entfernt mehrere Mehrleistungen in den Personalabschnittsdaten von Lehrern.",
+			description = "Entfernt die Mehrleistungen mit den angegebenen IDs. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die HTTP-Antwort mit den Ergebnissen der Löschoperationen",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Es wurden keine gültigen IDs übergeben.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Nicht zu allen IDs wurde ein Eintrag gefunden.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response deleteLehrerPersonalabschnittsdatenMehrleistungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Mehrleistungen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerMehrleistungController()
+				.deleteMultiple(ids);
+	}
+
 
 	/**
 	 * Die OpenAPI-Methode für die Abfrage der allgemeinen Anrechnungen in den Personalabschnittsdaten eines Lehrers.
@@ -1461,6 +1651,68 @@ public class APILehrer {
 				.getLehrerAnrechnungsstundenController()
 				.patchMultiple(patches);
 	}
+	/**
+	 * Die OpenAPI-Methode für das Hinzufügen mehrerer allgemeiner Anrechnungen zu den Personalabschnittsdaten von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Daten der zu erstellenden allgemeinen Anrechnungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den neuen allgemeinen Anrechnungen
+	 */
+	@POST
+	@Path("/personalabschnittsdaten/anrechnungen")
+	@Operation(summary = "Erstellt mehrere allgemeine Anrechnungen in den Personalabschnittsdaten von Lehrern.",
+			description = "Erstellt mehrere allgemeine Anrechnungen in den Personalabschnittsdaten von Lehrern und gibt die zugehörigen Objekte zurück. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "201", description = "Die allgemeinen Anrechnungen wurden erfolgreich hinzugefügt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addLehrerPersonalabschnittsdatenAllgemeineAnrechnungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der zu erstellenden allgemeinen Anrechnungen ohne ID, welche automatisch generiert wird", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(
+									implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class)))) final List<LehrerAnrechnungsstundeCreateRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerAnrechnungsstundenController()
+				.createMultiple(dtos);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen mehrerer allgemeiner Anrechnungen in den Personalabschnittsdaten von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param ids       die Datenbank-IDs der zu löschenden allgemeinen Anrechnungen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den gelöschten Einträgen
+	 */
+	@DELETE
+	@Path("/personalabschnittsdaten/anrechnungen")
+	@Operation(summary = "Entfernt mehrere allgemeine Anrechnungen in den Personalabschnittsdaten von Lehrern.",
+			description = "Entfernt die allgemeinen Anrechnungen mit den angegebenen IDs. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die HTTP-Antwort mit den gelöschten Einträgen",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LehrerPersonalabschnittsdatenAnrechnungsstunden.class))))
+	@ApiResponse(responseCode = "400", description = "Es wurden keine gültigen IDs übergeben.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Nicht zu allen IDs wurde ein Eintrag gefunden.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response deleteLehrerPersonalabschnittsdatenAllgemeineAnrechnungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden allgemeinen Anrechnungen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerAnrechnungsstundenController()
+				.deleteMultiple(ids);
+	}
+
 
 
 	/**
@@ -1575,6 +1827,119 @@ public class APILehrer {
 				.getLehrerUnterrichtsfachController()
 				.delete(id);
 	}
+	/**
+	 * Die OpenAPI-Methode für die Abfrage der Unterrichtsfächer mehrerer Lehrer.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param idsLehrer die IDs der Lehrer
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Unterrichtsfächer der Lehrer
+	 */
+	@POST
+	@Path("/personaldaten/unterrichtsfaecher/multiple")
+	@Operation(summary = "Liefert die Unterrichtsfächer mehrerer Lehrer.",
+			description = "Liefert die Unterrichtsfächer mehrerer Lehrer. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Unterrichtsfächer der Lehrer", content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = LehrerUnterrichtsfach.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten anzusehen.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response getLehrerUnterrichtsfaecherMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der Lehrer", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsLehrer,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenReadAccessStable(request)
+				.getLehrerUnterrichtsfachController()
+				.getListByLehrerIds(idsLehrer);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Hinzufügen mehrerer Unterrichtsfächer zu Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Daten der neuen Unterrichtsfächer
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die neuen Unterrichtsfächer
+	 */
+	@POST
+	@Path("/personaldaten/unterrichtsfaecher")
+	@Operation(summary = "Erstellt mehrere Unterrichtsfächer von Lehrern.",
+			description = "Erstellt mehrere Unterrichtsfächer von Lehrern. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "201", description = "Die neuen Unterrichtsfächer", content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = LehrerUnterrichtsfach.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addLehrerUnterrichtsfaecher(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der neuen Unterrichtsfächer", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LehrerUnterrichtsfach.class)))) final List<LehrerUnterrichtsfachCreateRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerUnterrichtsfachController()
+				.createMultiple(dtos);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen mehrerer Unterrichtsfächer von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param patches   die Patches mit den IDs der Unterrichtsfach-Einträge
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die angepassten Unterrichtsfächer
+	 */
+	@PATCH
+	@Path("/personaldaten/unterrichtsfaecher")
+	@Operation(summary = "Passt mehrere Unterrichtsfächer von Lehrern an.",
+			description = "Passt mehrere Unterrichtsfächer von Lehrern an. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die angepassten Unterrichtsfächer", content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = LehrerUnterrichtsfach.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Nicht zu allen IDs wurde ein Unterrichtsfach-Eintrag gefunden.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response patchLehrerUnterrichtsfaecher(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches mit den IDs der Unterrichtsfach-Einträge", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = LehrerUnterrichtsfach.class)))) final List<LehrerUnterrichtsfachBatchPatchRequest> patches,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerUnterrichtsfachController()
+				.patchMultiple(patches);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen mehrerer Unterrichtsfächer von Lehrern.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param ids       die IDs der zu löschenden Unterrichtsfach-Einträge
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Ergebnisse der Löschoperationen
+	 */
+	@DELETE
+	@Path("/personaldaten/unterrichtsfaecher")
+	@Operation(summary = "Entfernt mehrere Unterrichtsfächer von Lehrern.",
+			description = "Entfernt mehrere Unterrichtsfächer von Lehrern. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Lehrer-Personaldaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Ergebnisse der Löschoperationen", content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die übergebenen Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Lehrer-Personaldaten zu ändern.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response deleteLehrerUnterrichtsfaecher(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Unterrichtsfach-Einträge", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withPersonaldatenWriteAccessStable(request)
+				.getLehrerUnterrichtsfachController()
+				.deleteMultiple(ids);
+	}
+
 
 	/**
 	 * Die OpenAPI-Methode für die Abfrage des Kataloges für der Lehrer-Leitungsfunktionen.

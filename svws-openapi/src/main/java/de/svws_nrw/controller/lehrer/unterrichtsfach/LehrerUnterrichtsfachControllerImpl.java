@@ -1,11 +1,14 @@
 package de.svws_nrw.controller.lehrer.unterrichtsfach;
 
 import java.util.Collection;
+import java.util.List;
 
 import de.svws_nrw.data.Responses;
+import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachBatchPatchRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachCreateRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachPatchRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -66,6 +69,26 @@ public final class LehrerUnterrichtsfachControllerImpl implements LehrerUnterric
 	public Response delete(final long id) {
 		final var daten = service.delete(id);
 		return Responses.ok(daten);
+	}
+
+	@Override
+	public Response createMultiple(final List<LehrerUnterrichtsfachCreateRequest> createRequests) {
+		createRequests.forEach(BeanValidator::validate);
+		final var daten = service.createMultiple(createRequests);
+		return Responses.created(daten);
+	}
+
+	@Override
+	public Response patchMultiple(final List<LehrerUnterrichtsfachBatchPatchRequest> patches) {
+		patches.forEach(BeanValidator::validate);
+		final var daten = service.patchMultiple(patches);
+		return Responses.ok(daten);
+	}
+
+	@Override
+	public Response deleteMultiple(final List<Long> ids) {
+		final var ergebnisse = service.deleteMultiple(ids);
+		return Responses.ok(ergebnisse);
 	}
 
 }

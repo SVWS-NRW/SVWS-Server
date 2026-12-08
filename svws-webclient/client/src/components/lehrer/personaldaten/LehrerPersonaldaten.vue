@@ -31,12 +31,12 @@
 				<svws-ui-spacing />
 				<svws-ui-text-input placeholder="Zugangsdatum"
 					type="date"
-					v-model="personaldatenModelProxy.proxy.zugangsdatum"
+					v-model="personaldatenModelProxy.zugangsdatum.value"
 					@change="personaldatenModelProxy.patch"
 					:readonly />
 				<svws-ui-text-input placeholder="Abgangsdatum"
 					type="date"
-					v-model="personaldatenModelProxy.proxy.abgangsdatum"
+					v-model="personaldatenModelProxy.abgangsdatum.value"
 					@change="personaldatenModelProxy.patch"
 					:readonly />
 				<ui-select label="Zugangsgrund"
@@ -113,8 +113,10 @@
 	import { LehrerRechtsverhaeltnis } from "@core/asd/types/lehrer/LehrerRechtsverhaeltnis";
 	import { LehrerZugangsgrund } from "@core/asd/types/lehrer/LehrerZugangsgrund";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
+	import { ArrayList } from "@core/java/util/ArrayList";
 	import { HashSet } from "@core/java/util/HashSet";
 	import type { JavaSet } from "@core/java/util/JavaSet";
+	import type { List } from "@core/java/util/List";
 	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useSchuleState } from "@ui/states/SchuleState";
@@ -143,11 +145,22 @@
 		}
 		return true;
 	}
+
+	/** Bestimmt die Katalog-IDs der Lehrämter, sie werden für die Prüfung des Rechtsverhältnisses benötigt */
+	function getIdsLehraemter(): List<number> {
+		const result = new ArrayList<number>();
+		for (const lehramt of lehrerAuswahlState.personaldaten.daten?.lehraemter ?? []) {
+			result.add(lehramt.idKatalogLehramt);
+		}
+		return result;
+	}
+
 	const personalabschnittsdatenModelProxy = new LehrerPersonalabschnittsdatenModelProxy(
 		() => lehrerAuswahlState.personaldaten.abschnittBySchuljahresabschnitt(abschnittState.auswahl.id),
 		() => schuleState.validatorKontext,
 		() => lehrerAuswahlState.stammdaten.datenOrException(),
-		patchMethodLehrerPersonalabschnittsdaten
+		patchMethodLehrerPersonalabschnittsdaten,
+		getIdsLehraemter
 	);
 	const personaldatenModelProxy = new LehrerPersonaldatenModelProxy(
 		() => lehrerAuswahlState.personaldaten.daten ?? new LehrerPersonaldaten(),

@@ -1,7 +1,7 @@
 import type { SchuelerStammdaten } from "@core/asd/data/schueler/SchuelerStammdaten";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import type { List } from "@core/java/util/List";
-import type { MultiModelProxy, MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
+import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { GruppenprozessBereich, GruppenprozessBereichSchluessel } from "../GruppenprozessBereich";
@@ -12,7 +12,7 @@ import { SchuelerStammdatenMultiModelProxy } from "./SchuelerStammdatenMultiMode
 /**
  * Der Bereich der Gruppenprozesse für die Stammdaten der Schüler der Mehrfachauswahl.
  */
-export class SchuelerStammdatenBereich extends GruppenprozessBereich<SchuelerListeEintrag, SchuelerStammdaten> {
+export class SchuelerStammdatenBereich extends GruppenprozessBereich<SchuelerListeEintrag, SchuelerStammdaten, SchuelerStammdatenMultiModelProxy> {
 
 	/** Der Schlüssel, unter dem der Bereich bei den Gruppenprozessen angemeldet ist */
 	public static readonly SCHLUESSEL = new GruppenprozessBereichSchluessel<SchuelerStammdatenBereich>("Gruppenprozesse der Schüler: Stammdaten");
@@ -30,16 +30,7 @@ export class SchuelerStammdatenBereich extends GruppenprozessBereich<SchuelerLis
 
 	public readonly bezeichnung = "Individualdaten";
 
-	/**
-	 * Gibt den Proxy mit den ausstehenden Änderungen und der Aufbereitung für die UI zurück.
-	 *
-	 * @returns der Proxy
-	 */
-	public override get model(): SchuelerStammdatenMultiModelProxy {
-		return super.model as SchuelerStammdatenMultiModelProxy;
-	}
-
-	protected override createModel(config: MultiModelProxyConfiguration<SchuelerStammdaten>): MultiModelProxy<SchuelerStammdaten> {
+	protected override createModel(config: MultiModelProxyConfiguration<SchuelerStammdaten>): SchuelerStammdatenMultiModelProxy {
 		return new SchuelerStammdatenMultiModelProxy(config, () => this.auswahlEintraege());
 	}
 

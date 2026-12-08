@@ -1,6 +1,8 @@
 package de.svws_nrw.controller.lehrer.anrechnung;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Collection;
@@ -15,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
+import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundeCreateRequest;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundePatchRequest;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundeService;
@@ -112,7 +115,10 @@ class LehrerAnrechnungsstundenControllerImplTest {
 		@Test
 		@DisplayName("createMultiple: Liefert 201 CREATED nach Neuanlage")
 		void createMultiple_returnsCreated() {
-			final Collection<LehrerAnrechnungsstundeCreateRequest> patches = List.of(new LehrerAnrechnungsstundeCreateRequest());
+			final var createRequest = new LehrerAnrechnungsstundeCreateRequest();
+			createRequest.idAbschnittsdaten = 1L;
+			createRequest.idGrund = 2L;
+			final Collection<LehrerAnrechnungsstundeCreateRequest> patches = List.of(createRequest);
 			final List<LehrerPersonalabschnittsdatenAnrechnungsstunden> list = List.of(new LehrerPersonalabschnittsdatenAnrechnungsstunden());
 			when(service.createMultiple(patches)).thenReturn(list);
 
@@ -121,6 +127,19 @@ class LehrerAnrechnungsstundenControllerImplTest {
 			assertThat(response.getStatus()).isEqualTo(Status.CREATED.getStatusCode());
 			assertThat(response.getEntity()).isSameAs(list);
 		}
+		@Test
+		@DisplayName("createMultiple: Ein ungültiger Request (negative Anzahl) wird abgelehnt, ohne den Service aufzurufen")
+		void createMultiple_negativeAnzahl() {
+			final var createRequest = new LehrerAnrechnungsstundeCreateRequest();
+			createRequest.idAbschnittsdaten = 1L;
+			createRequest.idGrund = 2L;
+			createRequest.anzahl = -1;
+			final var createRequests = List.of(createRequest);
+
+			assertThatThrownBy(() -> controller.createMultiple(createRequests)).isInstanceOf(ApiOperationException.class);
+			verifyNoInteractions(service);
+		}
+
 	}
 
 	@Nested

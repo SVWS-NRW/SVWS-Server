@@ -17,6 +17,14 @@ public interface LehrerPersonaldatenController {
 	Response get(long id);
 
 	/**
+	 * Ermittelt die LehrerPersonaldaten der Lehrer zu den übergebenen IDs.
+	 *
+	 * @param ids   die IDs der Lehrer
+	 * @return die Response
+	 */
+	Response getList(List<Long> ids);
+
+	/**
 	 * Führt einen Patch für LehrerPersonaldaten aus.
 	 *
 	 * @param id      die ID des Eintrags

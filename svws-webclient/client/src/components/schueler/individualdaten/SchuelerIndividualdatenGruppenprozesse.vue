@@ -31,8 +31,8 @@
 							:removable="false" />
 					</ui-gruppenprozesse-wrapper>
 					<ui-gruppenprozesse-wrapper :model attribute-name="aufnahmedatum">
-						<svws-ui-text-input placeholder="Aufnahmedatum" :readonly="!hatKompetenzUpdate" :model-value="aufnahmedatum"
-							@update:model-value="setAufnahmedatum" type="date" statistics />
+						<svws-ui-text-input placeholder="Aufnahmedatum" :readonly="!hatKompetenzUpdate" v-model="aufnahmedatum"
+							type="date" statistics />
 					</ui-gruppenprozesse-wrapper>
 					<svws-ui-spacing />
 					<svws-ui-input-wrapper :grid="2" class="input-wrapper--checkboxes gap-y-2!">
@@ -103,12 +103,12 @@
 						</svws-ui-checkbox>
 					</ui-gruppenprozesse-wrapper>
 					<ui-gruppenprozesse-wrapper :model attribute-name="religionabmeldung">
-						<svws-ui-text-input placeholder="Abmeldung vom Religionsunterricht" :readonly="!hatKompetenzUpdate" :model-value="religionabmeldung"
-							@update:model-value="setReligionabmeldung" type="date" statistics />
+						<svws-ui-text-input placeholder="Abmeldung vom Religionsunterricht" :readonly="!hatKompetenzUpdate" v-model="religionabmeldung"
+							type="date" statistics />
 					</ui-gruppenprozesse-wrapper>
 					<ui-gruppenprozesse-wrapper :model attribute-name="religionanmeldung">
-						<svws-ui-text-input placeholder="Wiederanmeldung" :readonly="!hatKompetenzUpdate" :model-value="religionanmeldung"
-							@update:model-value="setReligionanmeldung" type="date" statistics />
+						<svws-ui-text-input placeholder="Wiederanmeldung" :readonly="!hatKompetenzUpdate" v-model="religionanmeldung"
+							type="date" statistics />
 					</ui-gruppenprozesse-wrapper>
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
@@ -158,7 +158,6 @@
 
 <script setup lang="ts">
 
-	import type { WritableComputedRef } from "vue";
 	import { computed } from "vue";
 
 	import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
@@ -260,16 +259,5 @@
 	const verkehrsspracheSelectManager = new CoreTypeSelectManager({
 		clazz: Verkehrssprache.class, schuljahr: schuljahr, schulformen: schulform,
 	});
-
-	/** Erzeugt die Behandlung der Eingabe eines Datumsfeldes, bei der das Löschen des Datums ignoriert wird */
-	const ignoriereNull = (attribut: WritableComputedRef<string | null>) => (value: string | null) => {
-		if (value !== null) {
-			attribut.value = value;
-		}
-	};
-
-	const setAufnahmedatum = ignoriereNull(aufnahmedatum);
-	const setReligionanmeldung = ignoriereNull(religionanmeldung);
-	const setReligionabmeldung = ignoriereNull(religionabmeldung);
 
 </script>

@@ -29,6 +29,11 @@ public final class LehrerPersonaldatenControllerImpl implements LehrerPersonalda
 	}
 
 	@Override
+	public Response getList(final List<Long> ids) {
+		return Responses.ok(service.getList(ids));
+	}
+
+	@Override
 	public Response patch(final long id, final LehrerPersonaldatenPatchRequest dto) {
 		BeanValidator.validate(dto);
 		return Responses.ok(service.patch(id, dto));

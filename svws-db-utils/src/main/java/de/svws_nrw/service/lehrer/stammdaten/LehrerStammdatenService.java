@@ -1,6 +1,7 @@
 package de.svws_nrw.service.lehrer.stammdaten;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -32,14 +33,16 @@ import org.openapitools.jackson.nullable.JsonNullable;
  *     <li>das Laden der Stammdaten einzelner, mehrerer oder aller Lehrkräfte (jeweils mit oder ohne Foto),</li>
  *     <li>das Anlegen einer Lehrkraft inklusive der Initialisierung der Lernplattformen, Einwilligungen und der
  *         Personalabschnittsdaten im aktuellen Schuljahresabschnitt der Schule,</li>
- *     <li>das partielle Aktualisieren der Stammdaten einer Lehrkraft,</li>
+ *     <li>das partielle Aktualisieren der Stammdaten einer oder mehrerer Lehrkräfte,</li>
  *     <li>die Validierung von Kürzel, Personal-Typ, Geschlecht, Staatsangehörigkeit sowie Wohnort und Ortsteil.</li>
  * </ul>
  */
 public class LehrerStammdatenService {
 
 	private static final String LEHRER_NOT_FOUND = "Keine Lehrkraft mit der ID %d gefunden.";
+	private static final String LEHRER_MULTIPLE_NOT_FOUND = "Keine Lehrkraft zu folgenden IDs gefunden: %s";
 	private static final String KUERZEL_EXISTS = "Das Kuerzel %s ist bereits vorhanden.";
+	private static final String KUERZEL_DUPLICATE = "Das Kuerzel %s darf nicht mehreren Lehrkräften zugewiesen werden.";
 	private static final String PERSONAL_TYP_NOT_FOUND = "Ein PersonalTyp mit dem Kuerzel %s wurde nicht gefunden.";
 	private static final String GESCHLECHT_NOT_FOUND = "Kein Geschlecht mit dem Wert %s vorhanden.";
 	private static final String NATIONALITAET_NOT_FOUND = "keine Nationalität zur ID %s vorhanden.";
@@ -178,12 +181,49 @@ public class LehrerStammdatenService {
 		return TransactionSupport.transactional(() -> {
 			final var lehrer = loadLehrer(id);
 			validatePatch(id, request);
-			mapper.patch(request, lehrer);
-			applyWohnortAndOrtsteil(lehrer, request.wohnortID, request.ortsteilID);
-			request.foto.ifPresent(foto -> fotoService.upsertOrDelete(id, foto));
+			applyPatch(lehrer, request);
 
 			return toApiMitFotos(List.of(lehrer)).getFirst();
 		});
+	}
+
+	/**
+	 * Aktualisiert die Stammdaten mehrerer Lehrkräfte partiell in einer gemeinsamen Transaktion. Nicht in einem Request
+	 * angegebene Werte bleiben unverändert. Ist ein Request ungültig, so wird keine Lehrkraft geändert.
+	 *
+	 * @param requests   die Requests mit den IDs der Lehrkräfte und den zu ändernden Werten
+	 *
+	 * @return die aktualisierten Stammdaten der Lehrkräfte in der Reihenfolge der Requests
+	 */
+	public List<LehrerStammdaten> patchMultiple(final List<LehrerStammdatenBatchPatchRequest> requests) {
+		return TransactionSupport.transactional(() -> {
+			final var ids = requests.stream()
+					.map(request -> request.id)
+					.toList();
+			final var lehrerById = repositories.lehrerRepository().findMapByIds(ids);
+			final var missingIds = ids.stream()
+					.filter(id -> !lehrerById.containsKey(id))
+					.distinct()
+					.toList();
+			if (!missingIds.isEmpty()) {
+				throw new ApiOperationException(Response.Status.NOT_FOUND, LEHRER_MULTIPLE_NOT_FOUND.formatted(missingIds));
+			}
+
+			validateKuerzelUnique(requests);
+			requests.forEach(request -> validatePatch(request.id, request));
+			requests.forEach(request -> applyPatch(lehrerById.get(request.id), request));
+
+			return toApiMitFotos(ids.stream()
+					.distinct()
+					.map(lehrerById::get)
+					.toList());
+		});
+	}
+
+	private void applyPatch(final DTOLehrer lehrer, final LehrerStammdatenPatchRequest request) {
+		mapper.patch(request, lehrer);
+		applyWohnortAndOrtsteil(lehrer, request.wohnortID, request.ortsteilID);
+		request.foto.ifPresent(foto -> fotoService.upsertOrDelete(lehrer.ID, foto));
 	}
 
 	private long getIdAktuellerSchuljahresabschnitt() {
@@ -252,6 +292,15 @@ public class LehrerStammdatenService {
 		request.personalTyp.ifPresent(this::validatePersonalTyp);
 		request.geschlecht.ifPresent(this::validateGeschlecht);
 		request.idStaatsangehoerigkeit.ifPresent(this::validateStaatsangehoerigkeit);
+	}
+
+	private void validateKuerzelUnique(final List<LehrerStammdatenBatchPatchRequest> requests) {
+		final var kuerzelNeu = new HashSet<String>();
+		for (final var request : requests) {
+			if (request.kuerzel.isPresent() && !kuerzelNeu.add(request.kuerzel.get())) {
+				throw new ApiOperationException(Response.Status.BAD_REQUEST, KUERZEL_DUPLICATE.formatted(request.kuerzel.get()));
+			}
+		}
 	}
 
 	private void validateKuerzelExists(final String kuerzel, final Long excludingId) {

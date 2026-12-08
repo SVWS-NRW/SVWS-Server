@@ -7,6 +7,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.lehrer.mehrleistung.LehrerMehrleistungCreateRequest;
 import de.svws_nrw.service.lehrer.mehrleistung.LehrerMehrleistungPatchRequest;
 import de.svws_nrw.service.lehrer.mehrleistung.LehrerMehrleistungService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -57,6 +58,7 @@ public final class LehrerMehrleistungControllerImpl implements LehrerMehrleistun
 
 	@Override
 	public Response createMultiple(final List<LehrerMehrleistungCreateRequest> createRequests) {
+		createRequests.forEach(BeanValidator::validate);
 		final var daten = service.createMultiple(createRequests);
 		return Responses.created(daten);
 	}

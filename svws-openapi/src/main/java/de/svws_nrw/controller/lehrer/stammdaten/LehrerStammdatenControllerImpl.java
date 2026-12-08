@@ -3,6 +3,7 @@ package de.svws_nrw.controller.lehrer.stammdaten;
 import java.util.List;
 
 import de.svws_nrw.data.Responses;
+import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenCreateRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenPatchRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenService;
@@ -48,6 +49,13 @@ public final class LehrerStammdatenControllerImpl implements LehrerStammdatenCon
 		BeanValidator.validate(request);
 
 		return Responses.ok(service.patch(id, request));
+	}
+
+	@Override
+	public Response patchMultiple(final List<LehrerStammdatenBatchPatchRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+
+		return Responses.ok(service.patchMultiple(requests));
 	}
 
 }

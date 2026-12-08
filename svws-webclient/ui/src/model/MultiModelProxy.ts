@@ -61,6 +61,13 @@ export interface MultiModelProxyAttributeConfiguration<T extends object, K exten
 	/** Wandelt den Wert der UI in den ausstehenden Wert um (ohne Angabe wird er unverändert verwendet) */
 	toPending?: (value: NoInfer<Type>) => T[K] | null | undefined;
 
+	/**
+	 * Gibt an, dass ein leerer Wert (null oder "") die ausstehende Änderung zurücknimmt, statt den Wert bei allen Datensätzen
+	 * zu leeren. Das wird für Eingabefelder benötigt, da diese auch von außen gesetzte Werte zurückmelden. Ein bewusst mit
+	 * null ausstehender Wert (Wert leeren) bleibt dabei erhalten. (Default: false)
+	 */
+	emptyRemovesPending?: boolean;
+
 }
 
 
@@ -414,6 +421,22 @@ export class MultiModelProxy<T extends object> {
 	}
 
 	/**
+	 * Gibt die Hinweise zu den blockierenden Fehlern zurück, um dem Benutzer zu zeigen, warum das Speichern nicht möglich
+	 * ist. Jeder Hinweis nennt die Bezeichnung des betroffenen Attributes.
+	 *
+	 * @returns die Hinweise, leer wenn das Speichern möglich ist
+	 */
+	public get patchHinweise(): string[] {
+		const hinweise: string[] = [];
+		for (const [attr, fehlerListe] of this.getBlockierendeFehlerByAttribute()) {
+			for (const fehler of fehlerListe) {
+				hinweise.push(`${this.attributBezeichnung(attr)}: ${fehler.getFehlermeldung() ?? ""}`);
+			}
+		}
+		return hinweise;
+	}
+
+	/**
 	 * Erzeugt ein computed für ein Attribut für die Bindung in der UI. Lesen liefert den Default ohne Pending, sonst
 	 * den (aufbereiteten) ausstehenden Wert. Schreiben setzt den (umgewandelten) Wert als ausstehende Änderung. Der Typ
 	 * des Wertes in der UI ist der Typ des Attributes, solange kein Mapper angegeben ist.
@@ -431,7 +454,14 @@ export class MultiModelProxy<T extends object> {
 				}
 				return (config.fromPending === undefined) ? value as unknown as Type : config.fromPending(value as T[K]);
 			},
-			set: (value: Type) => this.setPending(config.attr, ((config.toPending === undefined) ? value : config.toPending(value)) as any),
+			set: (value: Type) => {
+				const pending = ((config.toPending === undefined) ? value : config.toPending(value)) as any;
+				if ((config.emptyRemovesPending !== true) || ((pending ?? "") !== "")) {
+					this.setPending(config.attr, pending);
+				} else if (this._pending.value[config.attr] !== null) {
+					this.removePending(config.attr);
+				}
+			},
 		});
 	}
 

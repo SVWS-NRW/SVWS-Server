@@ -174,8 +174,9 @@ export type GenericAuswahlHost<TAuswahl extends { id: number }> = Pick<GenericAu
 
 /**
  * Die schmale Schnittstelle eines Auswahl-States, die der Orchestrator der Gruppenprozesse und deren Bereiche
- * benötigen, um Einträge der Auswahlliste und die aktuellen IDs der Mehrfachauswahl zu erfragen.
+ * benötigen, um Einträge der Auswahlliste und die aktuellen IDs der Mehrfachauswahl zu erfragen und nach dem Speichern
+ * geänderte Werte in die Einträge zu übernehmen.
  *
  * @typeParam TAuswahl   der Typ der Einträge der Auswahlliste
  */
-export type GenericAuswahlGruppenprozessHost<TAuswahl extends { id: number }> = Pick<GenericAuswahlState<TAuswahl, unknown>, "getEntry" | "getMultiSelection">;
+export type GenericAuswahlGruppenprozessHost<TAuswahl extends { id: number }> = Pick<GenericAuswahlState<TAuswahl, unknown>, "getEntry" | "getMultiSelection" | "commit">;

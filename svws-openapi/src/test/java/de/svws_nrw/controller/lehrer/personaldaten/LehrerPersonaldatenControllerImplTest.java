@@ -71,6 +71,17 @@ class LehrerPersonaldatenControllerImplTest {
 		}
 	}
 
+	@Test
+	@DisplayName("getList liefert die Personaldaten zu den IDs mit Status OK")
+	void getList() {
+		when(service.getList(List.of(ID))).thenReturn(List.of(apiModel));
+
+		try (var response = controller.getList(List.of(ID))) {
+			assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
+			assertThat(response.getEntity()).isEqualTo(List.of(apiModel));
+		}
+	}
+
 	// -------------------------------------------------------------------------
 	// patch
 	// -------------------------------------------------------------------------

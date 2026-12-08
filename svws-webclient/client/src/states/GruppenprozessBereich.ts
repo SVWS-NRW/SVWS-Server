@@ -3,11 +3,11 @@ import { ArrayList } from "@core/java/util/ArrayList";
 import { HashMap } from "@core/java/util/HashMap";
 import type { JavaMap } from "@core/java/util/JavaMap";
 import type { List } from "@core/java/util/List";
-import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
-import { MultiModelProxy } from "@ui/model/MultiModelProxy";
+import type { MultiModelProxy, MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { StateManager } from "@ui/ui/StateManager";
 
 import type { GenericAuswahlGruppenprozessHost } from "./GenericAuswahlState";
+import type { GruppenprozessListe } from "./GruppenprozessListe";
 
 /** Der reaktive State eines Bereiches der Gruppenprozesse */
 export interface GruppenprozessBereichReactiveState<TDaten> {
@@ -51,8 +51,9 @@ export class GruppenprozessBereichSchluessel<TBereich extends GruppenprozessBere
  *
  * @typeParam TEintrag   der Typ der Einträge der Auswahlliste
  * @typeParam TDaten     der Typ der Daten des Bereiches
+ * @typeParam TModel     der Typ des Proxies oder null, wenn die Daten nicht über einen Proxy geändert werden
  */
-export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDaten extends object>
+export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDaten extends object, TModel extends MultiModelProxy<TDaten> | null = MultiModelProxy<TDaten> | null>
 	extends StateManager<GruppenprozessBereichReactiveState<TDaten>> {
 
 	/** Die Funktion, welche die ID zu Daten liefert */
@@ -65,7 +66,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	private _auswahl: GenericAuswahlGruppenprozessHost<TEintrag> | null = null;
 
 	/** Der Proxy mit den ausstehenden Änderungen, wird bei Bedarf erzeugt */
-	private _model: MultiModelProxy<TDaten> | null = null;
+	private _model: TModel | null = null;
 
 
 	/**
@@ -94,6 +95,16 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	 * @returns die Bezeichnung
 	 */
 	public abstract readonly bezeichnung: string;
+
+	/**
+	 * Gibt alle Modelle des Bereiches zurück. Diese Methode kann überschrieben werden, wenn ein Bereich neben {@link model}
+	 * weitere Modelle hat. Sie werden in der angegebenen Reihenfolge nacheinander gespeichert.
+	 *
+	 * @returns die Modelle (Default: nur {@link model})
+	 */
+	protected get models(): (MultiModelProxy<any> | GruppenprozessListe<any, any>)[] {
+		return (this.model === null) ? [] : [this.model];
+	}
 
 	/**
 	 * Gibt zurück, ob der aktuelle Benutzer den Bereich nutzen darf. Die Route des Tabs prüft dies, bevor sie den Bereich
@@ -125,15 +136,24 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
-	 * Diese Methode kann überschrieben werden, um einen spezialisierten Proxy zu erzeugen (z.B. mit Anzeige-Mappern und
-	 * Bindungen für die UI).
+	 * Diese Methode muss überschrieben werden und erzeugt den Proxy mit den ausstehenden Änderungen der Daten (z.B. mit
+	 * Anzeige-Mappern und Bindungen für die UI).
 	 *
 	 * @param config   die Konfiguration des Proxies
 	 *
-	 * @returns der Proxy
+	 * @returns der Proxy oder null, wenn die Daten nicht über einen Proxy geändert werden
 	 */
-	protected createModel(config: MultiModelProxyConfiguration<TDaten>): MultiModelProxy<TDaten> {
-		return new MultiModelProxy<TDaten>(config);
+	protected abstract createModel(config: MultiModelProxyConfiguration<TDaten>): TModel;
+
+	/**
+	 * Diese Methode kann überschrieben werden und übernimmt gespeicherte Änderungen in den Eintrag der Auswahlliste, damit
+	 * diese (samt Filter) den neuen Stand zeigt. Die Mehrfachauswahl bleibt davon unberührt.
+	 *
+	 * @param eintrag   der Eintrag in der Auswahlliste
+	 * @param daten     die neuen Daten zu dem Eintrag
+	 */
+	protected uebernehmeInEintrag(eintrag: TEintrag, daten: TDaten): void {
+		// Ohne Überschreiben ist nichts zu tun
 	}
 
 	/**
@@ -182,9 +202,9 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	/**
 	 * Gibt den Proxy mit den ausstehenden Änderungen zurück.
 	 *
-	 * @returns der Proxy
+	 * @returns der Proxy oder null, wenn der Bereich keinen hat
 	 */
-	public get model(): MultiModelProxy<TDaten> {
+	public get model(): TModel {
 		this._model ??= this.createModel({
 			data: () => this.mapDaten.values(),
 			getId: this._getId,
@@ -211,7 +231,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	 * @returns true, wenn das Speichern möglich ist
 	 */
 	public get isPatchAllowed(): boolean {
-		return !this.model.hatBlockierendeFehler();
+		return !this.models.some(model => model.hatBlockierendeFehler());
 	}
 
 	/**
@@ -221,13 +241,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	 * @returns die Hinweise, leer wenn das Speichern möglich ist
 	 */
 	public get patchHinweise(): string[] {
-		const hinweise: string[] = [];
-		for (const [attr, fehlerListe] of this.model.getBlockierendeFehlerByAttribute()) {
-			for (const fehler of fehlerListe) {
-				hinweise.push(`${this.model.attributBezeichnung(attr)}: ${fehler.getFehlermeldung() ?? ""}`);
-			}
-		}
-		return hinweise;
+		return this.models.flatMap(model => model.patchHinweise);
 	}
 
 	/**
@@ -236,22 +250,35 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	 * @returns true, wenn es ausstehende Änderungen gibt
 	 */
 	public get hasPending(): boolean {
-		return this.model.hasPending;
+		return this.models.some(model => model.hasPending);
 	}
 
 	/**
 	 * Patcht die ausstehenden Änderungen des Bereiches für alle Datensätze der Mehrfachauswahl. Bei Erfolg werden sie
-	 * verworfen, bei einem Fehler bleiben sie erhalten und der Fehler wird weitergegeben.
+	 * verworfen, bei einem Fehler bleiben sie erhalten und der Fehler wird weitergegeben. Hat der Bereich mehrere Modelle,
+	 * so werden diese nacheinander gespeichert und nach einem Fehler die folgenden nicht mehr.
 	 */
 	public async patchMultiple(): Promise<void> {
-		await this.model.patchMultiple();
+		for (const model of this.models) {
+			await model.patchMultiple();
+		}
 	}
 
 	/**
 	 * Verwirft die ausstehenden Änderungen des Bereiches und damit auch die Fehler der Validierung.
 	 */
 	public clearPending(): void {
-		this._model?.clearPending();
+		for (const model of this.models) {
+			model.clearPending();
+		}
+	}
+
+	/**
+	 * Erzeugt die Validierung für die aktuellen Daten der Mehrfachauswahl neu. Diese Methode muss ergänzt werden, wenn ein
+	 * weiterer {@link MultiModelProxy} in {@link models} Validatoren hat.
+	 */
+	protected createValidators(): void {
+		this.model?.createValidators();
 	}
 
 	/**
@@ -283,7 +310,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 		this._auswahl = null;
 		this.clearPending();
 		this.setPatchedDefaultState({ mapDaten: new HashMap<number, TDaten>() });
-		this._model?.createValidators();
+		this.createValidators();
 	}
 
 	/**
@@ -327,7 +354,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 				this.clearPending();
 			}
 			this.setPatchedState({ mapDaten: newSelection });
-			this.model.createValidators();
+			this.createValidators();
 		};
 	}
 
@@ -363,10 +390,16 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 			const id = partial[this._idField] as number;
 			const aktuell = this.mapDaten.get(id);
 			if (aktuell !== null) {
-				this.mapDaten.put(id, { ...aktuell, ...partial });
+				const daten = { ...aktuell, ...partial };
+				this.mapDaten.put(id, daten);
+				const eintrag = this._auswahl?.getEntry(id) ?? null;
+				if (eintrag !== null) {
+					this.uebernehmeInEintrag(eintrag, daten);
+				}
 			}
 		}
 		this.commit();
+		this._auswahl?.commit();
 	}
 
 }

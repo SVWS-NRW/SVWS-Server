@@ -1,8 +1,8 @@
 package de.svws_nrw.service.lehrer.personaldaten;
 
+import de.svws_nrw.validation.constraints.NotBlankIfPresent;
 import de.svws_nrw.validation.constraints.ValidDateFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.openapitools.jackson.nullable.JsonNullable;
 
@@ -33,18 +33,18 @@ public class LehrerPersonaldatenPatchRequest {
 
 	/** Das Datum, wann der Lehrer an die Schule gekommen ist. */
 	@Schema(description = "Das Datum, wann der Lehrer an die Schule gekommen ist.", example = "1911-11-11")
-	public JsonNullable<@NotBlank @ValidDateFormat String> zugangsdatum = JsonNullable.undefined();
+	public JsonNullable<@NotBlankIfPresent @ValidDateFormat String> zugangsdatum = JsonNullable.undefined();
 
 	/** Der Grund für den Zugang des Lehrers - siehe Statistik-Katalog. */
 	@Schema(description = "Der Grund für den Zugang des Lehrers - siehe Statistik-Katalog.", example = "WIEDER")
-	public JsonNullable<@NotBlank @Size(max = 10) String> zugangsgrund = JsonNullable.undefined();
+	public JsonNullable<@NotBlankIfPresent @Size(max = 10) String> zugangsgrund = JsonNullable.undefined();
 
 	/** Das Datum, wann der Lehrer an die Schule verlassen hat. */
 	@Schema(description = "Das Datum, wann der Lehrer an die Schule verlassen hat.", example = "1920-11-12")
-	public JsonNullable<@NotBlank @ValidDateFormat String> abgangsdatum = JsonNullable.undefined();
+	public JsonNullable<@NotBlankIfPresent @ValidDateFormat String> abgangsdatum = JsonNullable.undefined();
 
 	/** Der Grund für den Abgang des Lehrers - siehe Statistik-Katalog. */
 	@Schema(description = "Der Grund für den Abgang des Lehrers - siehe Statistik-Katalog.", example = "RUHEST")
-	public JsonNullable<@NotBlank @Size(max = 10) String> abgangsgrund = JsonNullable.undefined();
+	public JsonNullable<@NotBlankIfPresent @Size(max = 10) String> abgangsgrund = JsonNullable.undefined();
 
 }

@@ -1,7 +1,9 @@
 package de.svws_nrw.controller.lehrer.unterrichtsfach;
 
 import java.util.Collection;
+import java.util.List;
 
+import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachBatchPatchRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachCreateRequest;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachPatchRequest;
 import jakarta.ws.rs.core.Response;
@@ -74,5 +76,32 @@ public interface LehrerUnterrichtsfachController {
 	 * @return die Response
 	 */
 	Response delete(long id);
+
+	/**
+	 * Erstellt mehrere neue Unterrichtsfächer.
+	 *
+	 * @param createRequests   die Daten für die neuen Einträge
+	 *
+	 * @return die Response
+	 */
+	Response createMultiple(List<LehrerUnterrichtsfachCreateRequest> createRequests);
+
+	/**
+	 * Führt auf mehreren Unterrichtsfächern Patches aus.
+	 *
+	 * @param patches   die Patches mit den IDs der Einträge
+	 *
+	 * @return die Response
+	 */
+	Response patchMultiple(List<LehrerUnterrichtsfachBatchPatchRequest> patches);
+
+	/**
+	 * Löscht die Unterrichtsfächer mit den angegebenen IDs.
+	 *
+	 * @param ids   die IDs der Einträge
+	 *
+	 * @return die Response
+	 */
+	Response deleteMultiple(List<Long> ids);
 
 }

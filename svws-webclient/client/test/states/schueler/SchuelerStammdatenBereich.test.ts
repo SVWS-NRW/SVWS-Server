@@ -34,11 +34,23 @@ describe("SchuelerStammdatenBereich", () => {
 		const host: GenericAuswahlGruppenprozessHost<any> = {
 			getEntry: id => ({ id, nachname: "Nachname" + id, vorname: "Vorname" + id }),
 			getMultiSelection: () => ArrayList.of(1, 2),
+			commit: vi.fn(),
 		};
 		const bereich = new SchuelerStammdatenBereich();
 		await bereich.anmelden(host, host.getMultiSelection());
 		return bereich;
 	}
+
+	test.each(["aufnahmedatum", "religionabmeldung", "religionanmeldung"] as const)("%s: eine gelöschte Eingabe nimmt die Änderung zurück, das bewusste Leeren bleibt ausstehend", async attr => {
+		const { model } = await registered();
+		model[attr].value = "2021-08-01";
+		expect(model.pending).toEqual({ [attr]: "2021-08-01" });
+		model[attr].value = "";
+		expect(model.hasPending).toBe(false);
+		model.setPending(attr, null);
+		model[attr].value = null;
+		expect(model.pending).toEqual({ [attr]: null });
+	});
 
 	describe("Validierung des Zuzugsjahres", () => {
 
@@ -73,6 +85,18 @@ describe("SchuelerStammdatenBereich", () => {
 			bereich.model.zuzugsjahr.value = MAX + 1;
 			bereich.model.zuzugsjahr.value = 2015;
 			expect(bereich.isPatchAllowed).toBe(true);
+		});
+
+		test("eine gelöschte Eingabe nimmt die Änderung zurück und hebt die Sperre auf, das bewusste Leeren bleibt ausstehend", async () => {
+			const bereich = await registered();
+			const { model } = bereich;
+			model.zuzugsjahr.value = MAX + 1;
+			model.zuzugsjahr.value = null;
+			expect(model.hasPending).toBe(false);
+			expect(bereich.isPatchAllowed).toBe(true);
+			model.setPending("zuzugsjahr", null);
+			model.zuzugsjahr.value = null;
+			expect(model.pending).toEqual({ zuzugsjahr: null });
 		});
 
 		test("das Entfernen der ausstehenden Änderung (z.B. über den Gruppenprozess-Wrapper) hebt die Sperre auf", async () => {
@@ -124,6 +148,7 @@ describe("SchuelerStammdatenBereich", () => {
 		const host: GenericAuswahlGruppenprozessHost<any> = {
 			getEntry: id => ({ id, status: 2 }),
 			getMultiSelection: () => ArrayList.of(...auswahl.value),
+			commit: vi.fn(),
 		};
 
 		test("alleExtern eines nicht angemeldeten Bereiches wirft keinen Fehler", () => {

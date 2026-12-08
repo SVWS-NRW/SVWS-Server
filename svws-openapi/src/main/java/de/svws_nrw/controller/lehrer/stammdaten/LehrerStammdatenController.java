@@ -2,6 +2,7 @@ package de.svws_nrw.controller.lehrer.stammdaten;
 
 import java.util.List;
 
+import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenCreateRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenPatchRequest;
 import jakarta.ws.rs.core.Response;
@@ -47,5 +48,14 @@ public interface LehrerStammdatenController {
 	 * @return die Response
 	 */
 	Response patch(long id, LehrerStammdatenPatchRequest request);
+
+	/**
+	 * Führt Patches für die Stammdaten mehrerer Lehrer aus. Die Patches enthalten die IDs der Lehrer, auf die sie sich beziehen.
+	 *
+	 * @param requests   die Patches
+	 *
+	 * @return die Response
+	 */
+	Response patchMultiple(List<LehrerStammdatenBatchPatchRequest> requests);
 
 }

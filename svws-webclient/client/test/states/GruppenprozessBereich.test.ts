@@ -38,7 +38,7 @@ const ZU_LANG = "Zu langer Name";
 
 const HINWEIS_ZU_LANG = "Name: Der Wert darf maximal 5 Zeichen lang sein.";
 
-class TestBereich extends GruppenprozessBereich<Eintrag, Daten> {
+class TestBereich extends GruppenprozessBereich<Eintrag, Daten, MultiModelProxy<Daten>> {
 
 	public static readonly SCHLUESSEL = new GruppenprozessBereichSchluessel<TestBereich>("test.bereich");
 
@@ -74,6 +74,10 @@ class TestBereich extends GruppenprozessBereich<Eintrag, Daten> {
 		return new TestProxy(config);
 	}
 
+	protected override uebernehmeInEintrag(eintrag: Eintrag, d: Daten): void {
+		eintrag.name = d.name;
+	}
+
 	protected override bezeichnungDatensatz(id: number): string {
 		return this.getEintragOrException(id).name;
 	}
@@ -81,7 +85,7 @@ class TestBereich extends GruppenprozessBereich<Eintrag, Daten> {
 }
 
 /** Ein Bereich, der das Patchen nicht überschreibt */
-class BereichOhnePatch extends GruppenprozessBereich<Eintrag, Daten> {
+class BereichOhnePatch extends GruppenprozessBereich<Eintrag, Daten, MultiModelProxy<Daten>> {
 
 	public readonly bezeichnung = "Bereich ohne Patch";
 
@@ -91,6 +95,33 @@ class BereichOhnePatch extends GruppenprozessBereich<Eintrag, Daten> {
 
 	public get schluessel(): GruppenprozessBereichSchluessel<BereichOhnePatch> {
 		return new GruppenprozessBereichSchluessel<BereichOhnePatch>("test.ohnepatch");
+	}
+
+	protected async ladeDatenMultiple(ids: List<number>): Promise<Iterable<Daten> | null> {
+		return [...ids].map(id => daten(id));
+	}
+
+	protected override createModel(config: MultiModelProxyConfiguration<Daten>): MultiModelProxy<Daten> {
+		return new MultiModelProxy<Daten>(config);
+	}
+
+}
+
+/** Ein Bereich, dessen Daten nicht über einen Proxy geändert werden */
+class BereichOhneModel extends GruppenprozessBereich<Eintrag, Daten, null> {
+
+	public readonly bezeichnung = "Bereich ohne Proxy";
+
+	public constructor() {
+		super(d => d.id);
+	}
+
+	public get schluessel(): GruppenprozessBereichSchluessel<BereichOhneModel> {
+		return new GruppenprozessBereichSchluessel<BereichOhneModel>("test.ohnemodel");
+	}
+
+	protected override createModel(): null {
+		return null;
 	}
 
 	protected async ladeDatenMultiple(ids: List<number>): Promise<Iterable<Daten> | null> {
@@ -111,6 +142,7 @@ function createHost(auswahl: number[] = []) {
 	const host: GenericAuswahlGruppenprozessHost<Eintrag> = {
 		getEntry: id => ({ id, name: "E" + id }),
 		getMultiSelection: () => ids(...auswahl),
+		commit: vi.fn(),
 	};
 	return { host };
 }
@@ -225,6 +257,19 @@ describe("GruppenprozessBereich", () => {
 		expect(bereich.mapDaten.get(1)).not.toBe(vorher);
 	});
 
+	test("nach dem Patchen werden die neuen Daten in die Einträge der Auswahlliste übernommen und diese einmal aktualisiert", async () => {
+		const { host } = createHost([1, 2]);
+		const eintraege = new Map([[1, { id: 1, name: "E1" }], [2, { id: 2, name: "E2" }]]);
+		host.getEntry = id => eintraege.get(id) ?? null;
+		const bereich = new TestBereich();
+		await bereich.anmelden(host, host.getMultiSelection());
+		bereich.model.setPending("name", "Neu");
+		expect([...eintraege.values()].map(e => e.name)).toEqual(["E1", "E2"]);
+		await bereich.model.patchMultiple();
+		expect([...eintraege.values()].map(e => e.name)).toEqual(["Neu", "Neu"]);
+		expect(host.commit).toHaveBeenCalledOnce();
+	});
+
 	test("schlägt das Patchen fehl, bleiben die Daten und das Pending erhalten", async () => {
 		const { host } = createHost([1]);
 		const bereich = new TestBereich();
@@ -252,6 +297,20 @@ describe("GruppenprozessBereich", () => {
 	});
 
 	describe("Fassade für den Orchestrator", () => {
+
+		test("ein Bereich ohne Proxy hält die Daten, hat aber nie ausstehende Änderungen", async () => {
+			const { host } = createHost([1, 2]);
+			const bereich = new BereichOhneModel();
+			await bereich.anmelden(host, host.getMultiSelection());
+			expect(bereich.model).toBeNull();
+			expect(bereich.mapDaten.size()).toBe(2);
+			expect(bereich.hasPending).toBe(false);
+			expect(bereich.isPatchAllowed).toBe(true);
+			expect(bereich.patchHinweise).toEqual([]);
+			await expect(bereich.patchMultiple()).resolves.toBeUndefined();
+			expect(() => bereich.abmelden()).not.toThrow();
+			expect(bereich.mapDaten.isEmpty()).toBe(true);
+		});
 
 		test("hasPending und clearPending beziehen sich auf den Proxy, clearPending verwirft auch die Fehler der Validierung", async () => {
 			const { host } = createHost([1]);

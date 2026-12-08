@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundeCreateRequest;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundePatchRequest;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundeService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -58,6 +59,7 @@ public final class LehrerAnrechnungsstundenControllerImpl implements LehrerAnrec
 
 	@Override
 	public Response createMultiple(final Collection<LehrerAnrechnungsstundeCreateRequest> patches) {
+		patches.forEach(BeanValidator::validate);
 		final var daten = service.createMultiple(patches);
 		return Responses.created(daten);
 	}

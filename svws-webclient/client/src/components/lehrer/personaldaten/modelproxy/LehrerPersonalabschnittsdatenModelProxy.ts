@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, watch } from "vue";
 
 import type { LehrerBeschaeftigungsartKatalogEintrag } from "@core/asd/data/lehrer/LehrerBeschaeftigungsartKatalogEintrag";
 import type { LehrerEinsatzstatusKatalogEintrag } from "@core/asd/data/lehrer/LehrerEinsatzstatusKatalogEintrag";
@@ -60,6 +60,9 @@ export class LehrerPersonalabschnittsdatenModelProxy extends ModelProxy<LehrerPe
 		this.lehraemter = lehraemter ?? (() => new ArrayList<number>());
 		this.addValidatoren(validatorKontext);
 		this.validate();
+
+		// Die Lehrämter gehören nicht zu den Abschnittsdaten, daher wird bei einer Änderung neu validiert
+		watch(this.lehraemter, () => this.validate());
 	}
 
 	private addValidatoren(validatorKontext: () => ValidatorKontext) {

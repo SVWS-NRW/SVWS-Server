@@ -1,6 +1,6 @@
 import type { BasicValidator } from "@core/asd/validate/BasicValidator";
 
-import type { MultiModelProxyValidation } from "./MultiModelProxyValidation";
+import type { MultiModelProxyValidation, MultiModelProxyValidatorConfiguration } from "./MultiModelProxyValidation";
 
 
 /**
@@ -67,6 +67,17 @@ export class MultiModelProxyRecord<T extends object> {
 	 */
 	public addBlockingValidator(validator: BasicValidator, prop: keyof T, ...props: Array<keyof T>): void {
 		this._validation.addValidator(this.id, validator, { isBlocking: true, props: [prop, ...props] });
+	}
+
+	/**
+	 * Fügt einen neuen Validator mit einer eigenen Konfiguration hinzu. Damit kann er auch dann aktiv sein, wenn keines
+	 * seiner Attribute aussteht, z.B. weil er zusätzlich Werte aus anderen Daten mit ausstehenden Änderungen liest.
+	 *
+	 * @param validator   der hinzuzufügende Validator
+	 * @param config      die Konfiguration des Validators
+	 */
+	public addConfiguredValidator(validator: BasicValidator, config: MultiModelProxyValidatorConfiguration<T, keyof T>): void {
+		this._validation.addValidator(this.id, validator, config);
 	}
 
 }

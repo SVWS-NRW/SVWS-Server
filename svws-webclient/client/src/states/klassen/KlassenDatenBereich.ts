@@ -8,7 +8,7 @@ import { api } from "~/router/Api";
 /**
  * Der Bereich der Gruppenprozesse für die Daten der Klassen der Mehrfachauswahl.
  */
-export class KlassenDatenBereich extends GruppenprozessBereich<KlassenListeEintrag, KlassenDaten> {
+export class KlassenDatenBereich extends GruppenprozessBereich<KlassenListeEintrag, KlassenDaten, null> {
 
 	/** Der Schlüssel, unter dem der Bereich bei den Gruppenprozessen angemeldet ist */
 	public static readonly SCHLUESSEL = new GruppenprozessBereichSchluessel<KlassenDatenBereich>("Gruppenprozesse der Klassen: Daten");
@@ -25,6 +25,10 @@ export class KlassenDatenBereich extends GruppenprozessBereich<KlassenListeEintr
 	}
 
 	public readonly bezeichnung = "Daten der Klassen";
+
+	protected override createModel(): null {
+		return null;
+	}
 
 	protected async ladeDatenMultiple(ids: List<number>): Promise<Iterable<KlassenDaten> | null> {
 		if (ids.isEmpty()) {

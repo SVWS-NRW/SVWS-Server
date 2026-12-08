@@ -22,7 +22,7 @@ import jakarta.ws.rs.core.Response;
  *
  * <p>Der Service übernimmt insbesondere:</p>
  * <ul>
- *     <li>das Laden der Personaldaten einer Lehrkraft,</li>
+ *     <li>das Laden der Personaldaten einer oder mehrerer Lehrkräfte,</li>
  *     <li>das partielle Aktualisieren der Personaldaten einer Lehrkraft,</li>
  *     <li>das partielle Aktualisieren der Personaldaten mehrerer Lehrkräfte,</li>
  *     <li>die Validierung von Datumswerten sowie Zugangs- und Abgangsgründen.</li>
@@ -76,6 +76,30 @@ public class LehrerPersonaldatenService {
 		final var personalabschnittsdaten = personalabschnittsdatenService.getByIdLehrer(lehrer.ID);
 		final var lehraemter = lehramtService.getByIdLehrer(lehrer.ID);
 		return toApi(lehrer, personalabschnittsdaten, lehraemter);
+	}
+
+	/**
+	 * Lädt die Personaldaten der Lehrkräfte zu den übergebenen IDs inklusive der Personalabschnittsdaten und Lehrämter.
+	 *
+	 * @param ids die IDs der Lehrkräfte
+	 * @return die Personaldaten der gefundenen Lehrkräfte, bei {@code null} oder einer leeren ID-Liste eine leere Liste
+	 */
+	public List<LehrerPersonaldaten> getList(final List<Long> ids) {
+		if ((ids == null) || ids.isEmpty()) {
+			return List.of();
+		}
+		final var lehrerListe = repository.findListByIds(ids);
+		final var lehrerIds = lehrerListe.stream()
+				.map(lehrer -> lehrer.ID)
+				.toList();
+		final var personalabschnittsdatenByIdLehrer = personalabschnittsdatenService.getMapByIdLehrer(lehrerIds);
+		final var lehraemterByIdLehrer = lehramtService.getMapByIdLehrer(lehrerIds);
+		return lehrerListe.stream()
+				.map(lehrer -> toApi(
+						lehrer,
+						personalabschnittsdatenByIdLehrer.getOrDefault(lehrer.ID, List.of()),
+						lehraemterByIdLehrer.getOrDefault(lehrer.ID, List.of())))
+				.toList();
 	}
 
 	/**

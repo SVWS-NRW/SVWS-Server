@@ -99,9 +99,9 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 
 	public druckeKonfessionAufZeugnisse = this.attribute({ attr: "druckeKonfessionAufZeugnisse", defaultValue: false });
 
-	public religionanmeldung = this.attribute({ attr: "religionanmeldung", defaultValue: null });
+	public religionanmeldung = this.attribute({ attr: "religionanmeldung", defaultValue: null, emptyRemovesPending: true });
 
-	public religionabmeldung = this.attribute({ attr: "religionabmeldung", defaultValue: null });
+	public religionabmeldung = this.attribute({ attr: "religionabmeldung", defaultValue: null, emptyRemovesPending: true });
 
 	/** Der Status als Katalogeintrag */
 	public status = this.attribute({
@@ -148,7 +148,7 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 		toPending: value => value?.id ?? null,
 	});
 
-	public aufnahmedatum = this.attribute({ attr: "aufnahmedatum", defaultValue: null });
+	public aufnahmedatum = this.attribute({ attr: "aufnahmedatum", defaultValue: null, emptyRemovesPending: true });
 
 	public istVolljaehrig = this.attribute({ attr: "istVolljaehrig", defaultValue: false });
 
@@ -164,7 +164,7 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 
 	public hatMigrationshintergrund = this.attribute({ attr: "hatMigrationshintergrund", defaultValue: false });
 
-	public zuzugsjahr = this.attribute({ attr: "zuzugsjahr", defaultValue: null });
+	public zuzugsjahr = this.attribute({ attr: "zuzugsjahr", defaultValue: null, emptyRemovesPending: true });
 
 	/** Das Geburtsland als Katalogeintrag */
 	public idGeburtsland = this.attribute({

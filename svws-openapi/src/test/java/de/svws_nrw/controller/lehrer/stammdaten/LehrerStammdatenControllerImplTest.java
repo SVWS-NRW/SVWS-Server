@@ -3,6 +3,7 @@ package de.svws_nrw.controller.lehrer.stammdaten;
 import java.util.List;
 
 import de.svws_nrw.asd.data.lehrer.LehrerStammdaten;
+import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenCreateRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenPatchRequest;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenService;
@@ -19,6 +20,8 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -107,6 +110,34 @@ class LehrerStammdatenControllerImplTest {
 					.extracting(Response::getEntity)
 					.isSameAs(apiModel);
 		}
+	}
+
+	@Test
+	@DisplayName("patchMultiple validiert jeden Request und liefert die Stammdaten mit Status OK")
+	void patchMultiple() {
+		final var request1 = new LehrerStammdatenBatchPatchRequest();
+		final var request2 = new LehrerStammdatenBatchPatchRequest();
+		final var requests = List.of(request1, request2);
+		when(service.patchMultiple(requests)).thenReturn(List.of(apiModel));
+
+		try (var response = controller.patchMultiple(requests)) {
+			beanValidator.verify(() -> BeanValidator.validate(request1));
+			beanValidator.verify(() -> BeanValidator.validate(request2));
+			assertThat(response)
+					.returns(Response.Status.OK.getStatusCode(), Response::getStatus)
+					.extracting(Response::getEntity)
+					.isEqualTo(List.of(apiModel));
+		}
+	}
+
+	@Test
+	@DisplayName("patchMultiple ruft den Service nicht auf, wenn die Validierung eines Requests fehlschlägt")
+	void patchMultiple_validierungFehlgeschlagen() {
+		final var requests = List.of(new LehrerStammdatenBatchPatchRequest());
+		beanValidator.when(() -> BeanValidator.validate(requests.getFirst())).thenThrow(new IllegalArgumentException("ungültig"));
+
+		assertThatThrownBy(() -> controller.patchMultiple(requests)).isInstanceOf(IllegalArgumentException.class);
+		verifyNoInteractions(service);
 	}
 
 }

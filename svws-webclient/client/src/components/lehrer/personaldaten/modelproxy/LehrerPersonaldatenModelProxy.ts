@@ -69,6 +69,18 @@ export class LehrerPersonaldatenModelProxy extends ModelProxy<LehrerPersonaldate
 		);
 	}
 
+	/** Das Zugangsdatum. Ein geleertes Datumsfeld liefert einen leeren Text, gespeichert wird dann null */
+	public zugangsdatum = computed<string | null>({
+		get: () => this.proxy.zugangsdatum,
+		set: (value) => this.proxy.zugangsdatum = (value === "") ? null : value,
+	});
+
+	/** Das Abgangsdatum. Ein geleertes Datumsfeld liefert einen leeren Text, gespeichert wird dann null */
+	public abgangsdatum = computed<string | null>({
+		get: () => this.proxy.abgangsdatum,
+		set: (value) => this.proxy.abgangsdatum = (value === "") ? null : value,
+	});
+
 	zugangsgrund = computed<LehrerZugangsgrundKatalogEintrag | null>({
 		get: () => {
 			const wert = LehrerZugangsgrund.data().getWertByKuerzel(this.proxy.zugangsgrund ?? '');
