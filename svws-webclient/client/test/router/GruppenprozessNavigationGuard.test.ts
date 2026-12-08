@@ -16,7 +16,7 @@ function createGruppenprozesse(hasPending: boolean) {
 		hasPending,
 		query: new NavigationGuardQuery(),
 		clearPending: vi.fn(),
-		patchMultiple: vi.fn(async () => undefined),
+		patchMultiple: vi.fn(async () => true),
 		isPatchAllowed: true,
 		bereicheMitPending: ["Individualdaten"],
 		patchHinweise: [] as string[],
@@ -97,6 +97,14 @@ describe("GruppenprozessNavigationGuard", () => {
 			const { ergebnis, gruppenprozesse } = await bestaetige("save");
 			expect(ergebnis).toBe(true);
 			expect(gruppenprozesse.patchMultiple).toHaveBeenCalledTimes(1);
+			expect(gruppenprozesse.clearPending).not.toHaveBeenCalled();
+		});
+
+		test("Speichern ohne Bestätigung des Benutzers: die Navigation wird abgebrochen, nichts wird verworfen", async () => {
+			const gruppenprozesse = createGruppenprozesse(true);
+			gruppenprozesse.patchMultiple.mockResolvedValueOnce(false);
+			const { ergebnis } = await bestaetige("save", gruppenprozesse);
+			expect(ergebnis).toBe(false);
 			expect(gruppenprozesse.clearPending).not.toHaveBeenCalled();
 		});
 

@@ -53,8 +53,7 @@ export class GruppenprozessNavigationGuard implements NavigationGuard {
 			if (!this._gruppenprozesse.isPatchAllowed) {
 				return false;
 			}
-			await this._gruppenprozesse.patchMultiple();
-			return true;
+			return await this._gruppenprozesse.patchMultiple();
 		}
 		return false;
 	}

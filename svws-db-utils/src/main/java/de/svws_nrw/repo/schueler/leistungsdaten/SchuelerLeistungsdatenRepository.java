@@ -32,6 +32,65 @@ public interface SchuelerLeistungsdatenRepository extends Repository<DTOSchueler
 	 */
 	List<DTOSchuelerLeistungsdaten> findListByKurs(long idKurs);
 
+	/**
+	 * Setzt den Fachlehrer in allen Leistungsdaten der Kurse mit einer einzigen Anfrage.
+	 *
+	 * @param idsKurse   die IDs der Kurse
+	 * @param idLehrer   die ID des Fachlehrers oder null
+	 */
+	void updateFachlehrerByKurse(Collection<Long> idsKurse, Long idLehrer);
+
+	/**
+	 * Setzt das Fach in allen Leistungsdaten der Kurse, die ein anderes Fach haben, mit einer einzigen Anfrage.
+	 *
+	 * @param idsKurse     die IDs der Kurse
+	 * @param idFach       die ID des Faches
+	 * @param sortierung   die Sortierung des Faches, sie wird in die Leistungsdaten übernommen
+	 */
+	void updateFachByKurse(Collection<Long> idsKurse, long idFach, Integer sortierung);
+
+	/**
+	 * Setzt die Schulnummer bei externem Unterricht in allen Leistungsdaten der Kurse mit einer einzigen Anfrage.
+	 *
+	 * @param idsKurse      die IDs der Kurse
+	 * @param schulnummer   die Schulnummer oder null
+	 */
+	void updateSchulnummerByKurse(Collection<Long> idsKurse, Integer schulnummer);
+
+	/**
+	 * Ermittelt, welche Abiturfächer in den Leistungsdaten der Kurse vorkommen, deren allgemeine Kursart von der
+	 * übergebenen abweicht.
+	 *
+	 * @param idsKurse      die IDs der Kurse
+	 * @param kursartAllg   die allgemeine Kursart
+	 *
+	 * @return die verschiedenen Abiturfächer, null steht für Leistungsdaten ohne Abiturfach
+	 */
+	List<String> findAbifaecherByKurseAndAbweichenderKursart(Collection<Long> idsKurse, String kursartAllg);
+
+	/**
+	 * Setzt die Kursart und das Abiturfach in allen Leistungsdaten der Kurse, die das angegebene Abiturfach und eine
+	 * abweichende allgemeine Kursart haben, mit einer einzigen Anfrage.
+	 *
+	 * @param idsKurse      die IDs der Kurse
+	 * @param abifach       das bisherige Abiturfach der zu ändernden Leistungsdaten oder null
+	 * @param kursartAllg   die neue allgemeine Kursart
+	 * @param kursart       die neue Kursart
+	 * @param abifachNeu    das neue Abiturfach oder null
+	 */
+	void updateKursartByKurseAndAbifach(Collection<Long> idsKurse, String abifach, String kursartAllg, String kursart, String abifachNeu);
+
+	/**
+	 * Ermittelt die Schüler, die ein Fach in einem Lernabschnitt mehrfach hätten, wenn alle übergebenen Kurse dieses Fach
+	 * bekommen.
+	 *
+	 * @param idsKurse   die IDs der Kurse
+	 * @param idFach     die ID des Faches
+	 *
+	 * @return die IDs der Schüler
+	 */
+	List<Long> findIdsSchuelerMitDoppeltemFach(Collection<Long> idsKurse, long idFach);
+
 
 	/**
 	 * Ermittelt eine Liste aller Leistungsdaten, welche den Lernabschnitten mit den übergebenen IDs

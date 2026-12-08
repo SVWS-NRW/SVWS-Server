@@ -49,6 +49,11 @@
 						:validation="() => model.getFehler('sortierung')"
 						@change="model.patch"
 						:min="0" :readonly required />
+					<ui-select label="Schulnummer (Kooperation)"
+						v-model="model.schule.value"
+						:manager="schuleSelectManager"
+						:readonly searchable />
+					<svws-ui-checkbox v-model="model.proxy.istEpochalunterricht" :readonly>Epochalunterricht</svws-ui-checkbox>
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
 			<svws-ui-content-card title="Lehrkraft">
@@ -88,6 +93,7 @@
 				</template>
 			</svws-ui-table>
 		</svws-ui-content-card>
+		<kurs-folgeaenderungen-modal />
 	</div>
 	<div v-else>
 		<span class="icon i-ri-presentation-line" />
@@ -96,11 +102,12 @@
 
 <script setup lang="ts">
 
-	import { computed } from "vue";
+	import { computed, onBeforeUnmount } from "vue";
 
 	import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 	import type { FachDaten } from "@core/core/data/fach/FachDaten";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+	import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { KursFortschreibungsart } from "@core/core/types/KursFortschreibungsart";
@@ -110,6 +117,7 @@
 	import type { DataTableColumn } from "@ui/types";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
+	import KursFolgeaenderungenModal from "~/components/kurse/KursFolgeaenderungenModal.vue";
 	import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 	import { getKursarten } from "~/utils/helfer";
@@ -128,7 +136,13 @@
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN));
 
 
-	const model = new KursModelProxy(() => kurseAuswahlState.stammdaten.datenOrException(), (patchData) => kurseAuswahlState.stammdaten.patch(patchData));
+	const model = new KursModelProxy(
+		() => kurseAuswahlState.stammdaten.datenOrException(),
+		(data) => kurseAuswahlState.stammdaten.patch(data)
+	);
+
+	// Mit der Ansicht wird auch das Modal geschlossen
+	onBeforeUnmount(() => kurseAuswahlState.stammdaten.query.reply(false));
 
 	const kursarten = computed<Map<string, string>>(() => getKursarten(schuljahr.value));
 
@@ -177,6 +191,12 @@
 		options: computed(() => KursFortschreibungsart.values()),
 		optionDisplayText: v => v.beschreibung,
 		selectionDisplayText: v => v.beschreibung,
+	});
+
+	const schuleSelectManager = new SelectManager<SchulEintrag>({
+		options: computed(() => kurseAuswahlState.schulen.list()),
+		optionDisplayText: s => kurseAuswahlState.getSchuleText(s),
+		selectionDisplayText: s => kurseAuswahlState.getSchuleText(s),
 	});
 
 	const lehrerSelectManager = new SelectManager<LehrerListeEintrag>({

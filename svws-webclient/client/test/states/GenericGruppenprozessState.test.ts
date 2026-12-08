@@ -116,7 +116,7 @@ describe("GenericGruppenprozessState (Orchestrator)", () => {
 		const { state } = createState();
 		expect(state.bereich(STAMM)).toBeNull();
 		expect(state.hasPending).toBe(false);
-		await expect(state.patchMultiple()).resolves.toBeUndefined();
+		await expect(state.patchMultiple()).resolves.toBe(true);
 		expect(() => state.clearPending()).not.toThrow();
 		expect(() => state.reset()).not.toThrow();
 	});

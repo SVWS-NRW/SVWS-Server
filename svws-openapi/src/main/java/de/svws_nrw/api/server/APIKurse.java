@@ -4,6 +4,7 @@ import java.util.List;
 
 import de.svws_nrw.asd.data.kurse.KursDaten;
 import de.svws_nrw.asd.data.kurse.KursLehrer;
+import de.svws_nrw.asd.data.schueler.Schueler;
 import de.svws_nrw.asd.data.kurse.ZulaessigeKursartKatalogEintrag;
 import de.svws_nrw.controller.kurse.KursControllerFactory;
 import de.svws_nrw.controller.kurse.KurslehrerControllerFactory;
@@ -12,9 +13,13 @@ import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
 import de.svws_nrw.data.kurse.DataKatalogKursarten;
+import de.svws_nrw.service.kurse.KursBatchPatchRequest;
 import de.svws_nrw.service.kurse.KursCreateRequest;
 import de.svws_nrw.service.kurse.KursPatchRequest;
+import de.svws_nrw.service.kurse.KurslehrerBatchCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerBatchPatchRequest;
 import de.svws_nrw.service.kurse.KurslehrerCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerIdRequest;
 import de.svws_nrw.service.kurse.KurslehrerPatchRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -147,6 +152,7 @@ public class APIKurse {
 	@Path("/{id : \\d+}")
 	@Operation(summary = "Passt die Daten des Kurses mit der angebenen ID an.",
 			description = "Passt die Daten des Kurses mit der angebenen ID an. "
+					+ "Lehrer, Fach, Kursart und Schulnummer werden auch in die Leistungsdaten der Schüler des Kurses übernommen. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert. Die Antwort enthält die Daten des geänderten Kurses.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = KursDaten.class)))
@@ -164,6 +170,69 @@ public class APIKurse {
 				.withWriteAccessStable(request)
 				.getKursController()
 				.patch(id, patch);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen mehrerer Kurse.
+	 *
+	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
+	 * @param patches   die zu ändernden Attribute der Kurse mit den IDs der Kurse
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Daten der geänderten Kurse
+	 */
+	@PATCH
+	@Path("/")
+	@Operation(summary = "Passt die Daten mehrerer Kurse an.",
+			description = "Passt die Daten der Kurse mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. "
+					+ "Lehrer, Fach, Kursart und Schulnummer werden auch in die Leistungsdaten der Schüler der Kurse übernommen. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Kurse.",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = KursDaten.class))))
+	@ApiResponse(responseCode = "400", description = "Ein Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu einer der angegebenen IDs gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response patchKurse(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches für die Daten der Kurse", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = KursDaten.class)))) final List<KursBatchPatchRequest> patches,
+			@Context final HttpServletRequest request) {
+		return KursControllerFactory
+				.withWriteAccessStable(request)
+				.getKursController()
+				.patchMultiple(patches);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für die Abfrage der Schüler, die ein Fach nach einer Änderung von Kursen doppelt hätten.
+	 *
+	 * @param schema     das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
+	 * @param idFach     die ID des Faches, das die Kurse bekommen sollen
+	 * @param idsKurse   die IDs der Kurse
+	 * @param request    die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Schülern
+	 */
+	@POST
+	@Path("/fach/{idFach : \\d+}/schueler/doppelt")
+	@Operation(summary = "Gibt die Schüler zurück, die ein Fach nach einer Änderung der Kurse doppelt hätten.",
+			description = "Gibt die Schüler zurück, die das Fach in einem Lernabschnitt mehrfach hätten, wenn alle angegebenen Kurse dieses Fach bekommen. "
+					+ "Es werden keine Daten geändert. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Kursdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Liste der Schüler, ggf. leer",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Schueler.class))))
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Kursdaten anzusehen.")
+	public Response getKurseSchuelerMitDoppeltemFach(@PathParam("schema") final String schema, @PathParam("idFach") final long idFach,
+			@RequestBody(description = "Die IDs der Kurse", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKurse,
+			@Context final HttpServletRequest request) {
+		return KursControllerFactory
+				.withReadAccessStable(request)
+				.getKursController()
+				.getSchuelerMitDoppeltemFach(idFach, idsKurse);
 	}
 
 
@@ -299,7 +368,7 @@ public class APIKurse {
 							schema = @Schema(implementation = KursLehrer.class))) final KurslehrerPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccessDev(request)
+				.withWriteAccess(request)
 				.getKurslehrerController()
 				.patch(idKurs, idLehrer, patch);
 	}
@@ -329,7 +398,7 @@ public class APIKurse {
 							schema = @Schema(implementation = KursLehrer.class))) final KurslehrerCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccessDev(request)
+				.withWriteAccess(request)
 				.getKurslehrerController()
 				.create(idKurs, input);
 	}
@@ -357,9 +426,95 @@ public class APIKurse {
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsLehrer,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withDeleteAccessStable(request)
+				.withWriteAccess(request)
 				.getKurslehrerController()
 				.delete(idKurs, idsLehrer);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Erstellen von KursLehrern bei mehreren Kursen.
+	 *
+	 * @param schema     das Datenbankschema
+	 * @param requests   die Daten der zu erstellenden KursLehrer
+	 * @param request    die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den betroffenen KursLehrern
+	 */
+	@POST
+	@Path("/kursLehrer/create/multiple")
+	@Operation(summary = "Erstellt KursLehrer bei mehreren Kursen.", description = "Erstellt KursLehrer bei mehreren Kursen, insofern die notwendigen Berechtigungen vorliegen. Ist ein Eintrag ungültig, so wird keiner angelegt.")
+	@ApiResponse(responseCode = "201", description = "Die KursLehrer wurden erfolgreich hinzugefügt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class))))
+	@ApiResponse(responseCode = "400", description = "Ein KursLehrer existiert bereits oder die Daten sind fehlerhaft.")
+	@ApiResponse(responseCode = "404", description = "Ein Kurs oder ein Lehrer wurde nicht gefunden.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat nicht die notwendigen Rechte.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addKurseLehrer(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der zu erstellenden KursLehrer", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class)))) final List<KurslehrerBatchCreateRequest> requests,
+			@Context final HttpServletRequest request) {
+		return KurslehrerControllerFactory
+				.withWriteAccess(request)
+				.getKurslehrerController()
+				.createMultiple(requests);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen von KursLehrern mehrerer Kurse.
+	 *
+	 * @param schema     das Datenbankschema
+	 * @param requests   die Patches mit den IDs der Kurse und Lehrer
+	 * @param request    die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den betroffenen KursLehrern
+	 */
+	@PATCH
+	@Path("/kursLehrer")
+	@Operation(summary = "Patched KursLehrer mehrerer Kurse.", description = "Patched KursLehrer mehrerer Kurse, insofern die notwendigen Berechtigungen vorliegen. Ist ein Patch ungültig, so wird keiner ausgeführt.")
+	@ApiResponse(responseCode = "200", description = "Die Patches wurden erfolgreich integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class))))
+	@ApiResponse(responseCode = "400", description = "Ein Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "404", description = "Ein KursLehrer wurde nicht gefunden.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat nicht die notwendigen Rechte.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response patchKurseLehrer(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches mit den IDs der Kurse und Lehrer", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class)))) final List<KurslehrerBatchPatchRequest> requests,
+			@Context final HttpServletRequest request) {
+		return KurslehrerControllerFactory
+				.withWriteAccess(request)
+				.getKurslehrerController()
+				.patchMultiple(requests);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen von KursLehrern mehrerer Kurse.
+	 *
+	 * @param schema     das Datenbankschema
+	 * @param requests   die zu entfernenden KursLehrer, nur die IDs der Kurse und Lehrer werden verwendet
+	 * @param request    die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den betroffenen KursLehrern
+	 */
+	@DELETE
+	@Path("/kursLehrer/delete/multiple")
+	@Operation(summary = "Entfernt KursLehrer mehrerer Kurse.", description = "Entfernt KursLehrer mehrerer Kurse, insofern die notwendigen Berechtigungen vorliegen. Nicht vorhandene KursLehrer werden ignoriert.")
+	@ApiResponse(responseCode = "200", description = "Die entfernten KursLehrer",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class))))
+	@ApiResponse(responseCode = "400", description = "Eine ID fehlt.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat nicht die notwendigen Rechte.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response deleteKurseLehrer(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die zu entfernenden KursLehrer, nur die IDs der Kurse und Lehrer werden verwendet", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class)))) final List<KurslehrerIdRequest> requests,
+			@Context final HttpServletRequest request) {
+		return KurslehrerControllerFactory
+				.withWriteAccess(request)
+				.getKurslehrerController()
+				.deleteMultiple(requests);
 	}
 
 }

@@ -62,22 +62,12 @@ class KurslehrerControllerFactoryTest {
 	}
 
 	@Test
-	@DisplayName("withWriteAccessDev | Die DB-Verbindung wird im Modus DEV mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
-	void withWriteAccessDev() {
-		final var factory = KurslehrerControllerFactory.withWriteAccessDev(request);
+	@DisplayName("withWriteAccess | Die DB-Verbindung wird im Modus STABLE mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
+	void withWriteAccess() {
+		final var factory = KurslehrerControllerFactory.withWriteAccess(request);
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
-		assertThat(factory).isNotNull();
-	}
-
-	@Test
-	@DisplayName("withDeleteAccessStable | Die DB-Verbindung wird im Modus STABLE mit KATALOG_EINTRAEGE_LOESCHEN aufgebaut")
-	void withDeleteAccessStable() {
-		final var factory = KurslehrerControllerFactory.withDeleteAccessStable(request);
-
-		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN)), times(1));
+				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
 		assertThat(factory).isNotNull();
 	}
 

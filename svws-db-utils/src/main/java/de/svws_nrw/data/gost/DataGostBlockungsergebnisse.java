@@ -1221,6 +1221,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 				leistung.Kurs_ID = mapKursIDs.get(kurs.id);
 				leistung.AbiFach = (fachwahl.AbiturFach == null) ? null : ("" + fachwahl.AbiturFach);
 				leistung.Wochenstunden = kurs.wochenstunden;
+				leistung.SchulNr = kursDTO.SchulNr;
 				conn.transactionPersist(leistung);
 			}
 		}

@@ -41,6 +41,88 @@ public final class SchuelerLeistungsdatenRepositoryImpl extends RepositoryImpl<D
 	}
 
 	@Override
+	public void updateFachlehrerByKurse(final Collection<Long> idsKurse, final Long idLehrer) {
+		if (idsKurse.isEmpty()) {
+			return;
+		}
+		if (idLehrer == null) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.Fachlehrer_ID = NULL WHERE e.Kurs_ID IN ?1 AND e.Fachlehrer_ID IS NOT NULL",
+					idsKurse);
+		} else {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.Fachlehrer_ID = ?1 WHERE e.Kurs_ID IN ?2 AND (e.Fachlehrer_ID IS NULL OR e.Fachlehrer_ID <> ?1)",
+					idLehrer, idsKurse);
+		}
+	}
+
+	@Override
+	public void updateFachByKurse(final Collection<Long> idsKurse, final long idFach, final Integer sortierung) {
+		if (!idsKurse.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.Fach_ID = ?1, e.Sortierung = ?2 WHERE e.Kurs_ID IN ?3 AND e.Fach_ID <> ?1",
+					idFach, sortierung, idsKurse);
+		}
+	}
+
+	@Override
+	public void updateSchulnummerByKurse(final Collection<Long> idsKurse, final Integer schulnummer) {
+		if (idsKurse.isEmpty()) {
+			return;
+		}
+		if (schulnummer == null) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.SchulNr = NULL WHERE e.Kurs_ID IN ?1 AND e.SchulNr IS NOT NULL",
+					idsKurse);
+		} else {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.SchulNr = ?1 WHERE e.Kurs_ID IN ?2 AND (e.SchulNr IS NULL OR e.SchulNr <> ?1)",
+					schulnummer, idsKurse);
+		}
+	}
+
+	@Override
+	public List<String> findAbifaecherByKurseAndAbweichenderKursart(final Collection<Long> idsKurse, final String kursartAllg) {
+		if (idsKurse.isEmpty()) {
+			return new ArrayList<>();
+		}
+		return conn.queryList("SELECT DISTINCT e.AbiFach FROM DTOSchuelerLeistungsdaten e"
+				+ " WHERE e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2)",
+				String.class, idsKurse, kursartAllg);
+	}
+
+	@Override
+	public void updateKursartByKurseAndAbifach(final Collection<Long> idsKurse, final String abifach, final String kursartAllg, final String kursart,
+			final String abifachNeu) {
+		if (idsKurse.isEmpty()) {
+			return;
+		}
+		if (abifach == null) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.KursartAllg = ?2, e.Kursart = ?3, e.AbiFach = ?4"
+							+ " WHERE e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2) AND e.AbiFach IS NULL",
+					idsKurse, kursartAllg, kursart, abifachNeu);
+		} else {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.KursartAllg = ?2, e.Kursart = ?3, e.AbiFach = ?4"
+							+ " WHERE e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2) AND e.AbiFach = ?5",
+					idsKurse, kursartAllg, kursart, abifachNeu, abifach);
+		}
+	}
+
+	@Override
+	public List<Long> findIdsSchuelerMitDoppeltemFach(final Collection<Long> idsKurse, final long idFach) {
+		if (idsKurse.isEmpty()) {
+			return new ArrayList<>();
+		}
+		return conn.queryList("SELECT DISTINCT a.Schueler_ID"
+				+ " FROM DTOSchuelerLeistungsdaten k, DTOSchuelerLeistungsdaten l, DTOSchuelerLernabschnittsdaten a"
+				+ " WHERE k.Kurs_ID IN ?1 AND l.Abschnitt_ID = k.Abschnitt_ID AND l.ID <> k.ID AND (l.Fach_ID = ?2 OR l.Kurs_ID IN ?1)"
+				+ " AND a.ID = k.Abschnitt_ID",
+				Long.class, idsKurse, idFach);
+	}
+
+	@Override
 	public List<DTOSchuelerLeistungsdaten> findListByLernabschnittAndFachlehrer(final Collection<Long> idsLernabschnitte,
 			final Collection<Long> idsFachlehrer) {
 		if (idsLernabschnitte.isEmpty() || idsFachlehrer.isEmpty()) {

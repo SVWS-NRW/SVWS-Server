@@ -2,6 +2,7 @@ package de.svws_nrw.controller.kurse;
 
 import java.util.List;
 
+import de.svws_nrw.service.kurse.KursBatchPatchRequest;
 import de.svws_nrw.service.kurse.KursCreateRequest;
 import de.svws_nrw.service.kurse.KursPatchRequest;
 import jakarta.ws.rs.core.Response;
@@ -48,6 +49,26 @@ public interface KursController {
 	 * @return die Response mit den Daten des geänderten Kurses
 	 */
 	Response patch(long id, KursPatchRequest request);
+
+	/**
+	 * Ändert die in den Requests gesetzten Attribute mehrerer Kurse.
+	 *
+	 * @param requests   die Requests mit den IDs der Kurse und den zu ändernden Attributen
+	 *
+	 * @return die Response mit den Daten der geänderten Kurse
+	 */
+	Response patchMultiple(List<KursBatchPatchRequest> requests);
+
+	/**
+	 * Ermittelt die Schüler, die ein Fach in einem Lernabschnitt mehrfach hätten, wenn alle angegebenen Kurse dieses Fach
+	 * bekommen.
+	 *
+	 * @param idFach     die ID des Faches
+	 * @param idsKurse   die IDs der Kurse
+	 *
+	 * @return die Response mit den Schülern
+	 */
+	Response getSchuelerMitDoppeltemFach(long idFach, List<Long> idsKurse);
 
 	/**
 	 * Löscht mehrere Kurse.

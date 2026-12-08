@@ -184,6 +184,7 @@ import { Schild3KatalogEintragPruefungsordnung } from '../core/data/schild3/Schi
 import { Schild3KatalogEintragPruefungsordnungOption } from '../core/data/schild3/Schild3KatalogEintragPruefungsordnungOption';
 import { Schild3KatalogEintragUnicodeUmwandlung } from '../core/data/schild3/Schild3KatalogEintragUnicodeUmwandlung';
 import { Schild3KatalogEintragVersetzungsvermerke } from '../core/data/schild3/Schild3KatalogEintragVersetzungsvermerke';
+import { Schueler } from '../asd/data/schueler/Schueler';
 import { SchuelerAbitur } from '../core/data/schueler/SchuelerAbitur';
 import { SchuelerAbiturFach } from '../core/data/schueler/SchuelerAbiturFach';
 import { SchuelerBetrieb } from '../asd/data/schueler/SchuelerBetrieb';
@@ -10068,6 +10069,40 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der PATCH-Methode patchKurse für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/
+	 *
+	 * Passt die Daten der Kurse mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Lehrer, Fach, Kursart und Schulnummer werden auch in die Leistungsdaten der Schüler der Kurse übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Kurse.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<KursDaten>
+	 *   Code 400: Ein Patch ist fehlerhaft aufgebaut.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Kein Eintrag zu einer der angegebenen IDs gefunden
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<Partial<KursDaten>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Kurse.
+	 */
+	public async patchKurse(data: List<Partial<KursDaten>>, schema: string): Promise<List<KursDaten>> {
+		const path = "/db/{schema}/kurse/"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<KursDaten>).map(d => KursDaten.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<KursDaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(KursDaten.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
 	 * Implementierung der GET-Methode getKurs für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{id : \d+}
 	 *
 	 * Liest die Daten des Kurses zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Kursdaten besitzt.
@@ -10097,7 +10132,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der PATCH-Methode patchKurs für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{id : \d+}
 	 *
-	 * Passt die Daten des Kurses mit der angebenen ID an. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten besitzt.
+	 * Passt die Daten des Kurses mit der angebenen ID an. Lehrer, Fach, Kursart und Schulnummer werden auch in die Leistungsdaten der Schüler des Kurses übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Patch wurde erfolgreich integriert. Die Antwort enthält die Daten des geänderten Kurses.
@@ -10373,6 +10408,140 @@ export class ApiServer extends BaseApi {
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
 			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode getKurseSchuelerMitDoppeltemFach für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/fach/{idFach : \d+}/schueler/doppelt
+	 *
+	 * Gibt die Schüler zurück, die das Fach in einem Lernabschnitt mehrfach hätten, wenn alle angegebenen Kurse dieses Fach bekommen. Es werden keine Daten geändert. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Kursdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Liste der Schüler, ggf. leer
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Schueler>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Kursdaten anzusehen.
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idFach - der Pfad-Parameter idFach
+	 *
+	 * @returns Die Liste der Schüler, ggf. leer
+	 */
+	public async getKurseSchuelerMitDoppeltemFach(data: List<number>, schema: string, idFach: number): Promise<List<Schueler>> {
+		const path = "/db/{schema}/kurse/fach/{idFach : \\d+}/schueler/doppelt"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idFach\s*(:[^{}]+({[^{}]+})*)?}/g, idFach.toString());
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<Schueler>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Schueler.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchKurseLehrer für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/kursLehrer
+	 *
+	 * Patched KursLehrer mehrerer Kurse, insofern die notwendigen Berechtigungen vorliegen. Ist ein Patch ungültig, so wird keiner ausgeführt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Patches wurden erfolgreich integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<KursLehrer>
+	 *   Code 400: Ein Patch ist fehlerhaft aufgebaut.
+	 *   Code 403: Der SVWS-Benutzer hat nicht die notwendigen Rechte.
+	 *   Code 404: Ein KursLehrer wurde nicht gefunden.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<Partial<KursLehrer>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Patches wurden erfolgreich integriert.
+	 */
+	public async patchKurseLehrer(data: List<Partial<KursLehrer>>, schema: string): Promise<List<KursLehrer>> {
+		const path = "/db/{schema}/kurse/kursLehrer"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<KursLehrer>).map(d => KursLehrer.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<KursLehrer>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(KursLehrer.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode addKurseLehrer für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/kursLehrer/create/multiple
+	 *
+	 * Erstellt KursLehrer bei mehreren Kursen, insofern die notwendigen Berechtigungen vorliegen. Ist ein Eintrag ungültig, so wird keiner angelegt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die KursLehrer wurden erfolgreich hinzugefügt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<KursLehrer>
+	 *   Code 400: Ein KursLehrer existiert bereits oder die Daten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat nicht die notwendigen Rechte.
+	 *   Code 404: Ein Kurs oder ein Lehrer wurde nicht gefunden.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<Partial<KursLehrer>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die KursLehrer wurden erfolgreich hinzugefügt.
+	 */
+	public async addKurseLehrer(data: List<Partial<KursLehrer>>, schema: string): Promise<List<KursLehrer>> {
+		const path = "/db/{schema}/kurse/kursLehrer/create/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<KursLehrer>).map(d => KursLehrer.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<KursLehrer>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(KursLehrer.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteKurseLehrer für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/kursLehrer/delete/multiple
+	 *
+	 * Entfernt KursLehrer mehrerer Kurse, insofern die notwendigen Berechtigungen vorliegen. Nicht vorhandene KursLehrer werden ignoriert.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die entfernten KursLehrer
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<KursLehrer>
+	 *   Code 400: Eine ID fehlt.
+	 *   Code 403: Der SVWS-Benutzer hat nicht die notwendigen Rechte.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<KursLehrer>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die entfernten KursLehrer
+	 */
+	public async deleteKurseLehrer(data: List<KursLehrer>, schema: string): Promise<List<KursLehrer>> {
+		const path = "/db/{schema}/kurse/kursLehrer/delete/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<KursLehrer>).map(d => KursLehrer.transpilerToJSON(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<KursLehrer>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(KursLehrer.transpilerFromJSON(text));
 		});
 		return ret;
 	}

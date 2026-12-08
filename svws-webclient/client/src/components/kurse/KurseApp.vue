@@ -22,7 +22,12 @@
 				</template>
 				<template v-else-if="kurseAuswahlState.navigator.activeViewType === ViewType.GRUPPENPROZESSE">
 					<div class="svws-headline-wrapper">
-						<h2 class="svws-headline">Gruppenprozesse</h2>
+						<div class="flex flex-row gap-3">
+							<h2 class="svws-headline">Gruppenprozesse</h2>
+							<svws-ui-button v-if="kurseAuswahlState.liste.auswahlExists()" size="normal" type="danger" @click="resetSelection">
+								Auswahl aufheben
+							</svws-ui-button>
+						</div>
 						<span class="svws-subline">{{ kurseSubline }}</span>
 					</div>
 				</template>
@@ -36,6 +41,10 @@
 	<div v-else class="app--content--placeholder">
 		<span class="icon i-ri-presentation-line" />
 	</div>
+	<!-- Fragt beim Verlassen nach, wenn in den Gruppenprozessen ausstehende Änderungen vorliegen (siehe GruppenprozessNavigationGuard) -->
+	<svws-ui-navigation-guard-modal :query="kurseAuswahlState.gruppenprozesse.query" />
+	<!-- Fragt vor dem Speichern in den Gruppenprozessen nach, wenn auch Leistungsdaten geändert werden, ggf. auch beim Verlassen -->
+	<kurs-folgeaenderungen-modal v-if="kurseAuswahlState.navigator.activeViewType === ViewType.GRUPPENPROZESSE" />
 </template>
 
 <script setup lang="ts">
@@ -47,6 +56,8 @@
 	import { ViewType } from "@ui/ui/nav/ViewType";
 
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
+
+	import KursFolgeaenderungenModal from "./KursFolgeaenderungenModal.vue";
 
 	const props = defineProps<{
 		tabManager: (viewType: ViewType) => TabManager;
@@ -83,5 +94,9 @@
 		}
 		return [...auswahlKurseList].map(k => k.kuerzel).join(', ');
 	});
+
+	async function resetSelection() {
+		await kurseAuswahlState.navigator.select(kurseAuswahlState.stammdaten.vorherige?.id);
+	}
 
 </script>

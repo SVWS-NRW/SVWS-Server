@@ -19,8 +19,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 import de.svws_nrw.asd.data.kurse.KursDaten;
+import de.svws_nrw.asd.data.schueler.Schueler;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.kurse.KursBatchPatchRequest;
 import de.svws_nrw.service.kurse.KursCreateRequest;
 import de.svws_nrw.service.kurse.KursPatchRequest;
 import de.svws_nrw.service.kurse.KursService;
@@ -154,6 +156,44 @@ class KursControllerImplTest {
 				.isEqualTo(ergebnis);
 
 		verify(kursService).delete(List.of(1L, 2L));
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Erfolg liefert 200 mit den geänderten Kursen")
+	void patchMultiple_success() {
+		final var request = new KursBatchPatchRequest();
+		request.id = 1L;
+		final var kurse = List.of(mock(KursDaten.class));
+		when(kursService.patchMultiple(List.of(request))).thenReturn(kurse);
+
+		assertThat(controller.patchMultiple(List.of(request))).hasFieldOrPropertyWithValue("status", Response.Status.OK.getStatusCode())
+				.extracting(Response::getEntity)
+				.isEqualTo(kurse);
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Eine fehlende ID oder ein ungültiger Wert verhindert den Aufruf des Services")
+	void patchMultiple_ungueltig() {
+		final var ohneId = List.of(new KursBatchPatchRequest());
+		final var request = new KursBatchPatchRequest();
+		request.id = 1L;
+		request.wochenstunden = JsonNullable.of(41);
+		final var ungueltig = List.of(request);
+
+		assertThatThrownBy(() -> controller.patchMultiple(ohneId)).isInstanceOf(ApiOperationException.class);
+		assertThatThrownBy(() -> controller.patchMultiple(ungueltig)).isInstanceOf(ApiOperationException.class);
+		verify(kursService, never()).patchMultiple(any());
+	}
+
+	@Test
+	@DisplayName("getSchuelerMitDoppeltemFach | Erfolg liefert 200 mit den Schülern")
+	void getSchuelerMitDoppeltemFach() {
+		final var schueler = List.of(new Schueler());
+		when(kursService.getSchuelerMitDoppeltemFach(8L, List.of(1L))).thenReturn(schueler);
+
+		assertThat(controller.getSchuelerMitDoppeltemFach(8L, List.of(1L))).hasFieldOrPropertyWithValue("status", Response.Status.OK.getStatusCode())
+				.extracting(Response::getEntity)
+				.isEqualTo(schueler);
 	}
 
 }

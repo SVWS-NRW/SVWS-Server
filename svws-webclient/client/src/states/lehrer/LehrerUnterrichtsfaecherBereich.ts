@@ -46,8 +46,8 @@ export class LehrerUnterrichtsfaecherBereich extends GruppenprozessBereich<Lehre
 			const { nachname, vorname } = this.getEintragOrException(id);
 			return `${nachname}, ${vorname}`;
 		},
-		remove: async ids => await api.server.deleteLehrerUnterrichtsfaecher(ids, api.schema),
-		patch: async data => await api.server.patchLehrerUnterrichtsfaecher(data, api.schema),
+		remove: async eintraege => await api.server.deleteLehrerUnterrichtsfaecher(ArrayList.of(...eintraege.map(eintrag => eintrag.id)), api.schema),
+		patch: async patches => await api.server.patchLehrerUnterrichtsfaecher(ArrayList.of(...patches.map(({ eintrag, values }) => ({ id: eintrag.id, ...values }))), api.schema),
 		create: async creates => {
 			const data = creates.map(({ idDatensatz, idKatalog, values }) => ({ idLehrer: idDatensatz, idFach: idKatalog, ...values }));
 			return await api.server.addLehrerUnterrichtsfaecher(ArrayList.of(...data), api.schema);

@@ -8,7 +8,7 @@ import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
  * Bestimmt Kursart, Abiturfach und Fachlehrer der Leistungsdaten, wenn ein Kurs zugeordnet
  * oder eine Kursart gesetzt wird.
  */
-final class SchuelerLeistungsdatenKursartResolver {
+public final class SchuelerLeistungsdatenKursartResolver {
 
 	private static final String ABIFACH_1 = "1";
 	private static final String ABIFACH_2 = "2";
@@ -16,13 +16,22 @@ final class SchuelerLeistungsdatenKursartResolver {
 	private static final String ABIFACH_4 = "4";
 	private static final String ABIFACH_5 = "5";
 
+	/**
+	 * Die Kursart und das Abiturfach von Leistungsdaten.
+	 *
+	 * @param kursart   das Kürzel der Kursart
+	 * @param abifach   das Abiturfach oder null
+	 */
+	public record KursartUndAbifach(String kursart, String abifach) { }
+
 	private SchuelerLeistungsdatenKursartResolver() {
 		// Nur statische Methoden
 	}
 
 	/**
-	 * Ordnet die Leistungsdaten dem Kurs zu. Der Fachlehrer wird auf den Lehrer des Kurses gesetzt. Weicht die
-	 * allgemeine Kursart des Kurses von der der Leistungsdaten ab, so werden Kursart und ggf. Abiturfach angepasst.
+	 * Ordnet die Leistungsdaten dem Kurs zu. Der Fachlehrer wird auf den Lehrer des Kurses gesetzt, die
+	 * Schulnummer bei externem Unterricht auf die des Kurses. Weicht die allgemeine Kursart des Kurses von der der
+	 * Leistungsdaten ab, so werden Kursart und ggf. Abiturfach angepasst.
 	 *
 	 * @param entity      die Leistungsdaten
 	 * @param kurs        der Kurs, dem die Leistungsdaten zugeordnet werden
@@ -31,6 +40,7 @@ final class SchuelerLeistungsdatenKursartResolver {
 	static void assignKurs(final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs, final int schuljahr) {
 		entity.Fachlehrer_ID = kurs.Lehrer_ID;
 		entity.Kurs_ID = kurs.ID;
+		entity.SchulNr = kurs.SchulNr;
 		if (hatAbweichendeKursart(entity, kurs)) {
 			entity.KursartAllg = kurs.KursartAllg;
 			entity.Kursart = determineKursart(entity, kurs.KursartAllg, schuljahr);
@@ -48,6 +58,24 @@ final class SchuelerLeistungsdatenKursartResolver {
 		final var daten = kursart.daten(schuljahr);
 		entity.Kursart = daten.kuerzel;
 		entity.KursartAllg = (daten.kuerzelAllg == null) ? daten.kuerzel : daten.kuerzelAllg;
+	}
+
+	/**
+	 * Bestimmt, welche Kursart und welches Abiturfach Leistungsdaten bekommen, wenn sich die allgemeine Kursart ihres
+	 * Kurses ändert. Es gelten dieselben Regeln wie beim Zuordnen zu einem Kurs.
+	 *
+	 * @param kursartAllg   die neue allgemeine Kursart des Kurses
+	 * @param abifach       das bisherige Abiturfach der Leistungsdaten oder null
+	 * @param schuljahr     das Schuljahr des Kurses
+	 *
+	 * @return die Kursart und das Abiturfach
+	 */
+	public static KursartUndAbifach resolve(final String kursartAllg, final String abifach, final int schuljahr) {
+		final var entity = new DTOSchuelerLeistungsdaten(-1L, -1L, -1L);
+		entity.AbiFach = abifach;
+		final var kursart = determineKursart(entity, kursartAllg, schuljahr);
+
+		return new KursartUndAbifach(kursart, entity.AbiFach);
 	}
 
 	private static boolean hatAbweichendeKursart(final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs) {

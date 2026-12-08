@@ -124,4 +124,15 @@ class SchuleRepositoryImplTest {
 			verify(conn, times(1)).queryAll(DTOSchuleNRW.class);
 		}
 	}
+
+	@Test
+	@DisplayName("existsBySchulnummern liefert die vorhandenen Schulnummern mit einer Anfrage, ohne Schulnummern ohne Anfrage")
+	void existsBySchulnummern() {
+		when(conn.queryList("SELECT e.SchulNr FROM DTOSchuleNRW e WHERE e.SchulNr IN ?1", String.class, List.of("123456", "999999")))
+				.thenReturn(List.of("123456"));
+
+		assertThat(repository.existsBySchulnummern(List.of("123456", "999999"))).containsExactly("123456");
+		assertThat(repository.existsBySchulnummern(List.of())).isEmpty();
+	}
+
 }

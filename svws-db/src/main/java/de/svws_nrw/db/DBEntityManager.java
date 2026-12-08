@@ -319,6 +319,23 @@ public final class DBEntityManager implements AutoCloseable {
 
 
 	/**
+	 * Führt eine Update-Anfrage mit positionalen Parametern auf der Datenbank aus. Die zugehörige Transaktion
+	 * darum muss manuell gehandhabt werden. Fehler werden als Exception weitergegeben, damit die Transaktion
+	 * zurückgerollt werden kann.
+	 *
+	 * @param query    die JPQL-Anfrage
+	 * @param params   positionale Parameter (ab Position 1)
+	 *
+	 * @return die Anzahl der aktualisierten Entities
+	 */
+	public int transactionExecuteUpdateOrThrow(final String query, final Object... params) {
+		final var q = em.createQuery(query);
+		applyParams(q, params);
+		return q.executeUpdate();
+	}
+
+
+	/**
 	 * Führt eine Delete-Anfrage auf der Datenbank aus. Die zugehörige Transaktion
 	 * darum muss manuell gehandhabt werden.
 	 *

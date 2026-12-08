@@ -36,31 +36,17 @@ public final class KurslehrerControllerFactory {
 	}
 
 	/**
-	 * Erstellt eine Factory-Instanz mit Schreibberechtigung. Das Anlegen und Ändern ist nur im Server-Modus DEV erlaubt.
+	 * Erstellt eine Factory-Instanz mit Schreibberechtigung zum Anlegen, Ändern und Entfernen.
 	 * <p>
 	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN}.
 	 * </p>
 	 *
 	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
 	 *
-	 * @return eine KurslehrerControllerFactory-Instanz mit Schreibberechtigung im Modus DEV
+	 * @return eine KurslehrerControllerFactory-Instanz mit Schreibberechtigung
 	 */
-	public static KurslehrerControllerFactory withWriteAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
-	}
-
-	/**
-	 * Erstellt eine Factory-Instanz mit Löschberechtigung. Das Löschen ist im Server-Modus STABLE erlaubt.
-	 * <p>
-	 * Erfordert die Kompetenz {@link BenutzerKompetenz#KATALOG_EINTRAEGE_LOESCHEN}.
-	 * </p>
-	 *
-	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 *
-	 * @return eine KurslehrerControllerFactory-Instanz mit Löschberechtigung im Modus STABLE
-	 */
-	public static KurslehrerControllerFactory withDeleteAccessStable(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+	public static KurslehrerControllerFactory withWriteAccess(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
 	}
 
 	/**

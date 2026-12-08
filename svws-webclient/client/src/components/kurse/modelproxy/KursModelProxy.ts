@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { KursFortschreibungsart } from "@core/core/types/KursFortschreibungsart";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
@@ -28,15 +29,21 @@ export class KursModelProxy extends ModelProxy<KursDaten> {
 	 * ModelProxy für Kurse
 	 *
 	 * @param data Lambda für den Zugriff auf die Original-Daten
-	 * @param patch Methode zum Patchen einzelner Attribute
+	 * @param patch Methode zum Patchen einzelner Attribute. Liefert sie false, so wurde die Übernahme in die Leistungsdaten abgelehnt
 	 */
 	constructor(
 		data: () => KursDaten,
 		patch?: (data: Partial<KursDaten>) => Promise<boolean>
 	) {
 		const listOfAutopatchProps: Iterable<keyof KursDaten> =
-			["kursartAllg", "idFach", "idJahrgaenge", "schienen", "idKursFortschreibungsart", "idLehrer", "istSichtbar"];
-		super({ data, patch, listOfAutopatchProps });
+			["kursartAllg", "idFach", "idJahrgaenge", "schienen", "idKursFortschreibungsart", "idLehrer", "istSichtbar", "istEpochalunterricht", "schulnummer"];
+		super({ data, patch: (patch === undefined) ? undefined : async (patchData) => {
+			const isPatched = await patch(patchData);
+			if (!isPatched) {
+				this.discardFolgeaenderungen(patchData);
+			}
+			return isPatched;
+		}, listOfAutopatchProps });
 		this.addValidatoren();
 		this.setInactiveValidators();
 		this.validate();
@@ -51,6 +58,24 @@ export class KursModelProxy extends ModelProxy<KursDaten> {
 		this.setInactiveValidators();
 	}
 
+	// Nimmt die Änderungen zurück, deren Übernahme in die Leistungsdaten abgelehnt wurde. Andere ausstehende Änderungen bleiben erhalten
+	private discardFolgeaenderungen(patchData: Partial<KursDaten>): void {
+		const { idFach, kursartAllg, idLehrer, schulnummer, ...pending } = this.pending;
+		if (patchData.idLehrer !== undefined) {
+			// Beim Entfernen der Lehrkraft wurden auch deren Wochenstunden geändert
+			delete pending.wochenstundenLehrer;
+		}
+		this.pending = pending;
+		this.setInactiveValidators();
+	}
+
+	// Bestimmt die Kurse, unter denen das Kürzel eindeutig sein muss. Ein Kurs ohne Jahrgang ist jahrgangsübergreifend und zählt zu allen Jahrgängen
+	private getKurseMitGemeinsamemJahrgang(): KursDaten[] {
+		const idJahrgaenge = this.proxy.idJahrgaenge;
+		return [...this._kurseAuswahlState.liste.list()].filter(kurs =>
+			idJahrgaenge.isEmpty() || kurs.idJahrgaenge.isEmpty() || [...kurs.idJahrgaenge].some(id => idJahrgaenge.contains(id)));
+	}
+
 	private addValidatoren(): void {
 		// Kürzel
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kuerzel), "kuerzel");
@@ -60,9 +85,9 @@ export class KursModelProxy extends ModelProxy<KursDaten> {
 			() => this.proxy,
 			(data: KursDaten) => data.id,
 			(data: KursDaten) => data.kuerzel,
-			() => this._kurseAuswahlState.liste.list(),
+			() => this.getKurseMitGemeinsamemJahrgang(),
 			false
-		), "kuerzel");
+		), "kuerzel", "idJahrgaenge");
 		// Fach
 		this.addBlockingValidator(new ValidatorInputRequired(() => (this.proxy.idFach === 0) ? null : this.proxy.idFach), "idFach");
 		// Kursart
@@ -114,6 +139,11 @@ export class KursModelProxy extends ModelProxy<KursDaten> {
 	fach = computed<FachDaten | null>({
 		get: () => this._kurseAuswahlState.faecher.get(this.proxy.idFach),
 		set: (value) => this.proxy.idFach = value?.id ?? 0,
+	});
+
+	schule = computed<SchulEintrag | null>({
+		get: () => (this.proxy.schulnummer === null) ? null : this._kurseAuswahlState.schulen.get(this.proxy.schulnummer),
+		set: (value) => this.proxy.schulnummer = (value === null) ? null : Number(value.schulnummerIntern),
 	});
 
 	jahrgaenge = computed<JahrgangsDaten[]>({

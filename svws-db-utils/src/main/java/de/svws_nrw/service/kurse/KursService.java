@@ -4,15 +4,20 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.kurse.KursDaten;
 import de.svws_nrw.asd.data.schueler.Schueler;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
+import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursLehrer;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursSchueler;
@@ -33,6 +38,7 @@ import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
 import de.svws_nrw.service.utils.BulkDeleteUtils;
 import jakarta.ws.rs.core.Response.Status;
+import org.openapitools.jackson.nullable.JsonNullable;
 
 /**
  * Ein Service für den Zugriff auf Kurse mit den Core-DTOs {@link KursDaten}. Er liest, legt an, ändert und löscht Kurse.
@@ -40,6 +46,7 @@ import jakarta.ws.rs.core.Response.Status;
 public final class KursService {
 
 	private static final String KEIN_KURS_GEFUNDEN = "Kein Kurs mit der ID %d gefunden.";
+	private static final String KURSE_NICHT_GEFUNDEN = "Kein Kurs zu folgenden IDs gefunden: %s";
 	private static final String KEIN_ABSCHNITT_GEFUNDEN = "Es konnte kein Schuljahresabschnitt mit der ID %d gefunden werden.";
 	private static final String FACH_FEHLT = "Die ID des Faches darf nicht null sein.";
 	private static final String KEIN_FACH_GEFUNDEN = "Es konnte kein Fach mit der ID %d gefunden werden.";
@@ -58,7 +65,16 @@ public final class KursService {
 	private final SchuleRepository schuleRepository;
 	private final SchuljahresabschnitteRepository schuljahresabschnitteRepository;
 	private final SchuelerLeistungsdatenRepository schuelerLeistungsdatenRepository;
+	private final KursLeistungsdatenUpdater leistungsdatenUpdater;
 	private final KursMapper kursMapper;
+
+	/**
+	 * Ein Kurs mit den Änderungen, die an ihm vorgenommen werden.
+	 *
+	 * @param kurs      der Kurs
+	 * @param request   die zu ändernden Attribute
+	 */
+	private record KursPatch(DTOKurs kurs, KursPatchRequest request) { }
 
 	/**
 	 * Erstellt einen neuen Service.
@@ -77,6 +93,7 @@ public final class KursService {
 		this.schuleRepository = repositories.schuleRepository();
 		this.schuljahresabschnitteRepository = repositories.schuljahresabschnitteRepository();
 		this.schuelerLeistungsdatenRepository = repositories.schuelerLeistungsdatenRepository();
+		this.leistungsdatenUpdater = new KursLeistungsdatenUpdater(schuelerLeistungsdatenRepository, schuljahresabschnitteRepository);
 		this.kursMapper = kursMapper;
 	}
 
@@ -143,8 +160,8 @@ public final class KursService {
 	}
 
 	/**
-	 * Ändert die im Request gesetzten Attribute des Kurses mit der angegebenen ID. Wird der Lehrer geändert, so
-	 * wird er auch bei den Leistungsdaten des Kurses als Fachlehrer übernommen. Die Operation läuft in einer Transaktion.
+	 * Ändert die im Request gesetzten Attribute des Kurses mit der angegebenen ID. Lehrer, Fach, Kursart und Schulnummer werden auch in
+	 * die Leistungsdaten des Kurses übernommen. Die Operation läuft in einer Transaktion.
 	 *
 	 * @param id        die ID des Kurses
 	 * @param request   die zu ändernden Attribute
@@ -154,12 +171,53 @@ public final class KursService {
 	public KursDaten patch(final long id, final KursPatchRequest request) {
 		return TransactionSupport.transactional(() -> {
 			final var kurs = loadKurs(id);
-			validatePatch(request);
-			applyPatch(request, kurs);
-			kurseRepository.update(kurs);
-			updateFachlehrerIfLehrerPatched(request, kurs);
+			applyPatches(List.of(new KursPatch(kurs, request)));
 			return mapKurse(List.of(kurs), true).getFirst();
 		});
+	}
+
+	/**
+	 * Ändert die in den Requests gesetzten Attribute mehrerer Kurse. Lehrer, Fach, Kursart und Schulnummer werden auch in die
+	 * Leistungsdaten der Kurse übernommen. Die Operation läuft in einer Transaktion: Ist ein Request ungültig, so wird kein
+	 * Kurs geändert.
+	 *
+	 * @param requests   die Requests mit den IDs der Kurse und den zu ändernden Attributen
+	 *
+	 * @return die Daten der geänderten Kurse einschließlich der Schüler in der Reihenfolge der Requests
+	 */
+	public List<KursDaten> patchMultiple(final List<KursBatchPatchRequest> requests) {
+		return TransactionSupport.transactional(() -> {
+			final var ids = requests.stream()
+					.map(request -> request.id)
+					.distinct()
+					.toList();
+			final var kurseById = kurseRepository.findMapByIds(ids);
+			assertKurseExist(ids, kurseById);
+			applyPatches(requests.stream()
+					.map(request -> new KursPatch(kurseById.get(request.id), request))
+					.toList());
+			return mapKurse(ids.stream()
+					.map(kurseById::get)
+					.toList(), true);
+		});
+	}
+
+	/**
+	 * Ermittelt die Schüler, die ein Fach in einem Lernabschnitt mehrfach hätten, wenn alle Kurse mit den angegebenen IDs
+	 * dieses Fach bekommen.
+	 *
+	 * @param idFach     die ID des Faches
+	 * @param idsKurse   die IDs der Kurse
+	 *
+	 * @return die Schüler ohne Löschvermerk, sortiert nach Nachname und Vorname
+	 */
+	public List<Schueler> getSchuelerMitDoppeltemFach(final long idFach, final List<Long> idsKurse) {
+		final var idsSchueler = schuelerLeistungsdatenRepository.findIdsSchuelerMitDoppeltemFach(idsKurse, idFach);
+		return schuelerRepository.findListByIds(idsSchueler).stream()
+				.filter(dto -> !hatSchuelerLoeschvermerk(dto))
+				.map(SchuelerMapper.INSTANCE::toSchueler)
+				.sorted(Comparator.comparing((Schueler schueler) -> schueler.nachname).thenComparing(schueler -> schueler.vorname))
+				.toList();
 	}
 
 	/**
@@ -184,12 +242,6 @@ public final class KursService {
 		validateFach(request.idFach);
 		validateLehrer(request.idLehrer);
 		validateSchulnummer(request.schulnummer);
-	}
-
-	private void validatePatch(final KursPatchRequest request) {
-		request.idFach.ifPresent(this::validateFach);
-		request.idLehrer.ifPresent(this::validateLehrer);
-		request.schulnummer.ifPresent(this::validateSchulnummer);
 	}
 
 	private void validateSchuljahresabschnitt(final Long idSchuljahresabschnitt) {
@@ -220,45 +272,134 @@ public final class KursService {
 	}
 
 	private List<DTOJahrgang> loadJahrgaenge(final List<Long> idsJahrgaenge) {
-		if (idsJahrgaenge == null) {
-			return List.of();
-		}
-		final var jahrgaenge = jahrgangRepository.findMapByIds(idsJahrgaenge);
-		if (jahrgaenge.size() != idsJahrgaenge.size()) {
+		return (idsJahrgaenge == null) ? List.of() : getJahrgaenge(idsJahrgaenge, jahrgangRepository.findMapByIds(idsJahrgaenge));
+	}
+
+	private static List<DTOJahrgang> getJahrgaenge(final List<Long> idsJahrgaenge, final Map<Long, DTOJahrgang> jahrgaengeById) {
+		final var ids = new HashSet<>(idsJahrgaenge);
+		if ((ids.size() != idsJahrgaenge.size()) || !jahrgaengeById.keySet().containsAll(ids)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, JAHRGANG_NICHT_GEFUNDEN);
 		}
 		return idsJahrgaenge.stream()
-				.map(jahrgaenge::get)
+				.map(jahrgaengeById::get)
 				.toList();
 	}
 
-	private void applyPatch(final KursPatchRequest request, final DTOKurs kurs) {
-		final var jahrgaenge = request.idJahrgaenge.map(this::loadJahrgaenge).orElse(List.of());
-		kursMapper.patch(request, kurs, jahrgaenge);
+	private static void assertKurseExist(final List<Long> ids, final Map<Long, DTOKurs> kurseById) {
+		final var idsUnbekannt = ids.stream()
+				.filter(id -> !kurseById.containsKey(id))
+				.toList();
+		if (!idsUnbekannt.isEmpty()) {
+			throw new ApiOperationException(Status.NOT_FOUND, KURSE_NICHT_GEFUNDEN.formatted(idsUnbekannt));
+		}
 	}
 
 	/**
-	 * Übernimmt den geänderten Lehrer des Kurses als Fachlehrer in die Leistungsdaten der Schüler des Kurses.
-	 * Ohne geänderten Lehrer im Request passiert nichts.
+	 * Prüft alle Änderungen und wendet sie danach auf die Kurse und deren Leistungsdaten an. Die referenzierten Daten werden
+	 * für alle Änderungen gemeinsam geladen, damit die Anzahl der Datenbankzugriffe nicht von der Anzahl der Kurse abhängt.
 	 *
-	 * @param request   die zu ändernden Attribute
-	 * @param kurs      der bereits geänderte Kurs
+	 * @param patches   die Kurse mit ihren Änderungen
 	 */
-	private void updateFachlehrerIfLehrerPatched(final KursPatchRequest request, final DTOKurs kurs) {
-		if (request.idLehrer.isPresent()) {
-			updateFachlehrer(kurs);
+	private void applyPatches(final List<KursPatch> patches) {
+		final var faecher = loadAndValidateFaecher(getValues(patches, request -> request.idFach));
+		validateLehrer(getValues(patches, request -> request.idLehrer));
+		validateSchulnummern(getValues(patches, request -> request.schulnummer));
+		final var jahrgaenge = loadAndValidateJahrgaenge(getValues(patches, request -> request.idJahrgaenge));
+
+		final var kurse = patches.stream()
+				.map(KursPatch::kurs)
+				.distinct()
+				.toList();
+		final var idFachVorher = new HashMap<Long, Long>();
+		final var kursartVorher = new HashMap<Long, String>();
+		final var schulnummerVorher = new HashMap<Long, Integer>();
+		kurse.forEach(kurs -> {
+			idFachVorher.put(kurs.ID, kurs.Fach_ID);
+			kursartVorher.put(kurs.ID, kurs.KursartAllg);
+			schulnummerVorher.put(kurs.ID, kurs.SchulNr);
+		});
+
+		patches.forEach(patch -> kursMapper.patch(patch.request(), patch.kurs(),
+				patch.request().idJahrgaenge.map(ids -> getJahrgaenge(ids, jahrgaenge)).orElse(List.of())));
+		kurseRepository.update(kurse);
+		// Die Leistungsdaten werden mit Sammel-Anfragen sofort geändert, daher werden zuvor die Kurse geschrieben
+		kurseRepository.flush();
+
+		leistungsdatenUpdater.updateFachlehrer(patches.stream()
+				.filter(patch -> patch.request().idLehrer.isPresent())
+				.map(KursPatch::kurs)
+				.distinct()
+				.toList());
+		leistungsdatenUpdater.updateFach(kurse.stream()
+				.filter(kurs -> !Objects.equals(kurs.Fach_ID, idFachVorher.get(kurs.ID)))
+				.toList(), faecher);
+		leistungsdatenUpdater.updateKursart(kurse.stream()
+				.filter(kurs -> !Objects.equals(kurs.KursartAllg, kursartVorher.get(kurs.ID)))
+				.toList());
+		leistungsdatenUpdater.updateSchulnummer(kurse.stream()
+				.filter(kurs -> !Objects.equals(kurs.SchulNr, schulnummerVorher.get(kurs.ID)))
+				.toList());
+	}
+
+	private static <T> List<T> getValues(final List<KursPatch> patches, final Function<KursPatchRequest, JsonNullable<T>> getAttribute) {
+		final var values = new ArrayList<T>();
+		patches.forEach(patch -> getAttribute.apply(patch.request()).ifPresent(values::add));
+		return values.stream()
+				.distinct()
+				.collect(Collectors.toCollection(ArrayList::new));
+	}
+
+	private Map<Long, DTOFach> loadAndValidateFaecher(final List<Long> idsFaecher) {
+		if (idsFaecher.isEmpty()) {
+			return Map.of();
+		}
+		if (idsFaecher.contains(null)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, FACH_FEHLT);
+		}
+		final var faecher = fachRepository.findMapByIds(idsFaecher);
+		assertAllKnown(idsFaecher, faecher.keySet(), KEIN_FACH_GEFUNDEN);
+		return faecher;
+	}
+
+	private void validateLehrer(final List<Long> idsLehrer) {
+		idsLehrer.removeIf(Objects::isNull);
+		if (!idsLehrer.isEmpty()) {
+			assertAllKnown(idsLehrer, lehrerRepository.existsByIds(idsLehrer), KEIN_LEHRER_GEFUNDEN);
 		}
 	}
 
-	private void updateFachlehrer(final DTOKurs kurs) {
-		final var abweichend = schuelerLeistungsdatenRepository.findListByKurs(kurs.ID).stream()
-				.filter(l -> !Objects.equals(l.Fachlehrer_ID, kurs.Lehrer_ID))
-				.toList();
-		if (abweichend.isEmpty()) {
+	private void validateSchulnummern(final List<Integer> schulnummern) {
+		schulnummern.removeIf(Objects::isNull);
+		if (schulnummern.isEmpty()) {
 			return;
 		}
-		abweichend.forEach(l -> l.Fachlehrer_ID = kurs.Lehrer_ID);
-		schuelerLeistungsdatenRepository.update(abweichend);
+		final var bekannt = schuleRepository.existsBySchulnummern(schulnummern.stream()
+				.map(String::valueOf)
+				.toList());
+		assertAllKnown(schulnummern, bekannt.stream()
+				.map(Integer::valueOf)
+				.collect(Collectors.toSet()), KEINE_SCHULE_GEFUNDEN);
+	}
+
+	private Map<Long, DTOJahrgang> loadAndValidateJahrgaenge(final List<List<Long>> listen) {
+		if (listen.isEmpty()) {
+			return Map.of();
+		}
+		final var jahrgaenge = jahrgangRepository.findMapByIds(listen.stream()
+				.flatMap(List::stream)
+				.distinct()
+				.toList());
+		listen.forEach(ids -> getJahrgaenge(ids, jahrgaenge));
+		return jahrgaenge;
+	}
+
+	private static <T> void assertAllKnown(final List<T> values, final Set<T> known, final String message) {
+		values.stream()
+				.filter(value -> !known.contains(value))
+				.findFirst()
+				.ifPresent(value -> {
+					throw new ApiOperationException(Status.NOT_FOUND, message.formatted(value));
+				});
 	}
 
 	private List<DTOKurs> loadKurse(final Long idSchuljahresabschnitt) {

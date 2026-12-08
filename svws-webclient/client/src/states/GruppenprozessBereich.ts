@@ -254,6 +254,16 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
+	 * Diese Methode kann überschrieben werden, wenn der Benutzer ausstehende Änderungen vor dem Speichern bestätigen soll,
+	 * z.B. wegen Folgeänderungen an anderen Daten.
+	 *
+	 * @returns true, wenn gespeichert werden soll (Default)
+	 */
+	public async confirmPatch(): Promise<boolean> {
+		return true;
+	}
+
+	/**
 	 * Patcht die ausstehenden Änderungen des Bereiches für alle Datensätze der Mehrfachauswahl. Bei Erfolg werden sie
 	 * verworfen, bei einem Fehler bleiben sie erhalten und der Fehler wird weitergegeben. Hat der Bereich mehrere Modelle,
 	 * so werden diese nacheinander gespeichert und nach einem Fehler die folgenden nicht mehr.
@@ -384,7 +394,7 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	 *
 	 * @param partials   die Teilobjekte, je Datensatz eines
 	 */
-	private async patchAndMerge(partials: List<Partial<TDaten>>): Promise<void> {
+	protected async patchAndMerge(partials: List<Partial<TDaten>>): Promise<void> {
 		await this.doPatch(partials);
 		for (const partial of partials) {
 			const id = partial[this._idField] as number;

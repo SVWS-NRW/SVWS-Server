@@ -388,8 +388,8 @@ public class APIBenutzer {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> kids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransactionAllowSelf(conn -> new DataBenutzerDaten(conn).addKompetenzen(id, kids),
-				request, ServerMode.STABLE, id, BenutzerKompetenz.ADMIN);
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).addKompetenzen(id, kids),
+				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
 
@@ -419,8 +419,8 @@ public class APIBenutzer {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> kids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransactionAllowSelf(conn -> new DataBenutzerDaten(conn).removeKompetenzen(id, kids),
-				request, ServerMode.STABLE, id, BenutzerKompetenz.ADMIN);
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).removeKompetenzen(id, kids),
+				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
 

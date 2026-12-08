@@ -6,6 +6,7 @@ import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabsc
 import type { KursStatistikGesamt } from "@core/asd/data/statistik/KursStatistikGesamt";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { AppContext } from "@ui/AppContext";
@@ -51,6 +52,23 @@ export interface KurseAuswahlState extends GenericAuswahlState<KursDaten, KursDa
 	 * @returns die Liste der Fächer
 	 */
 	get faecher(): AuswahlKatalog<FachDaten>;
+
+	/**
+	 * Gibt die Schulen zurück, an denen ein Kurs stattfinden kann, zugeordnet zu ihrer Schulnummer. Dies sind die anderen
+	 * Schulen mit Kürzel und die Schulen, die in einem Kurs des Schuljahresabschnittes eingetragen sind.
+	 *
+	 * @returns die Liste der Schulen
+	 */
+	get schulen(): AuswahlKatalog<SchulEintrag>;
+
+	/**
+	 * Gibt den Anzeigetext zu einer Schule zurück, an der ein Kurs stattfindet.
+	 *
+	 * @param schule   die Schule
+	 *
+	 * @returns der Text
+	 */
+	getSchuleText(schule: SchulEintrag): string;
 
 	/**
 	 * Gibt den Schuljahresabschnitt des gewählten Kurses zurück. Dieser kann vom Schuljahresabschnitt der Auswahlliste abweichen.

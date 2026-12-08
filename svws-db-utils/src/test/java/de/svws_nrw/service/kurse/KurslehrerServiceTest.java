@@ -12,7 +12,9 @@ import static org.mockito.Mockito.withSettings;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
@@ -257,6 +259,129 @@ class KurslehrerServiceTest {
 				.hasMessageContaining("null");
 
 		verify(kurslehrerRepository, never()).delete(ArgumentMatchers.<List<DTOKursLehrer>>any());
+	}
+
+	private static KurslehrerBatchCreateRequest createBatchRequest(final long idKurs, final long idLehrer) {
+		final var request = new KurslehrerBatchCreateRequest();
+		request.idKurs = idKurs;
+		request.idLehrer = idLehrer;
+		request.wochenstundenLehrer = 2.0;
+		return request;
+	}
+
+	private static KurslehrerBatchPatchRequest patchBatchRequest(final long idKurs, final long idLehrer) {
+		final var request = new KurslehrerBatchPatchRequest();
+		request.idKurs = idKurs;
+		request.idLehrer = idLehrer;
+		request.wochenstundenLehrer = JsonNullable.of(4.0);
+		return request;
+	}
+
+	private static KurslehrerIdRequest idRequest(final long idKurs, final long idLehrer) {
+		final var request = new KurslehrerIdRequest();
+		request.idKurs = idKurs;
+		request.idLehrer = idLehrer;
+		return request;
+	}
+
+	// Verwendet für die Operationen auf mehreren Kursen den echten Mapper
+	private KurslehrerService serviceMitMapper() {
+		return new KurslehrerService(kurslehrerRepository, kurseRepository, lehrerRepository, KurslehrerMapper.INSTANCE);
+	}
+
+	private void mockKurseUndLehrer() {
+		when(kurseRepository.findMapByIds(List.of(1L, 2L))).thenReturn(Map.of(1L, new DTOKurs(1L, 10L, "K1", 3L), 2L, new DTOKurs(2L, 10L, "K2", 3L)));
+		when(lehrerRepository.existsByIds(List.of(ID_LEHRER))).thenReturn(Set.of(ID_LEHRER));
+	}
+
+	@Test
+	@DisplayName("createMultiple | Legt die Zusatzkräfte bei mehreren Kursen mit einem Aufruf an")
+	void createMultiple_success() {
+		mockKurseUndLehrer();
+		when(kurslehrerRepository.getMapZusatzkraefte(List.of(1L, 2L))).thenReturn(Map.of(1L, List.of(new DTOKursLehrer(1L, 11L))));
+		when(kurslehrerRepository.create(ArgumentMatchers.<List<DTOKursLehrer>>any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+		final var result = serviceMitMapper().createMultiple(List.of(createBatchRequest(1L, ID_LEHRER), createBatchRequest(2L, ID_LEHRER)));
+
+		assertThat(result).extracting(k -> k.idKurs, k -> k.idLehrer, k -> k.wochenstundenLehrer)
+				.containsExactly(tuple(1L, ID_LEHRER, 2.0), tuple(2L, ID_LEHRER, 2.0));
+	}
+
+	@Test
+	@DisplayName("createMultiple | Eine bereits vorhandene Zusatzkraft führt zu 400, es wird keine angelegt")
+	void createMultiple_exists() {
+		mockKurseUndLehrer();
+		when(kurslehrerRepository.getMapZusatzkraefte(List.of(1L, 2L))).thenReturn(Map.of(2L, List.of(new DTOKursLehrer(2L, ID_LEHRER))));
+		final var requests = List.of(createBatchRequest(1L, ID_LEHRER), createBatchRequest(2L, ID_LEHRER));
+		final var serviceMitMapper = serviceMitMapper();
+
+		assertThatThrownBy(() -> serviceMitMapper.createMultiple(requests)).isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verify(kurslehrerRepository, never()).create(ArgumentMatchers.<List<DTOKursLehrer>>any());
+	}
+
+	@Test
+	@DisplayName("createMultiple | Eine doppelt angegebene Zusatzkraft führt zu 400")
+	void createMultiple_doppelt() {
+		when(kurseRepository.findMapByIds(List.of(1L))).thenReturn(Map.of(1L, new DTOKurs(1L, 10L, "K1", 3L)));
+		when(lehrerRepository.existsByIds(List.of(ID_LEHRER))).thenReturn(Set.of(ID_LEHRER));
+		when(kurslehrerRepository.getMapZusatzkraefte(List.of(1L))).thenReturn(Map.of());
+		final var requests = List.of(createBatchRequest(1L, ID_LEHRER), createBatchRequest(1L, ID_LEHRER));
+		final var serviceMitMapper = serviceMitMapper();
+
+		assertThatThrownBy(() -> serviceMitMapper.createMultiple(requests)).isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("createMultiple | Ein unbekannter Kurs oder Lehrer führt zu 404")
+	void createMultiple_unbekannt() {
+		final var requests = List.of(createBatchRequest(1L, ID_LEHRER));
+		final var serviceMitMapper = serviceMitMapper();
+		when(kurseRepository.findMapByIds(List.of(1L))).thenReturn(Map.of());
+		assertThatThrownBy(() -> serviceMitMapper.createMultiple(requests)).hasMessage("Kein Kurs mit der ID 1 gefunden.")
+				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
+
+		when(kurseRepository.findMapByIds(List.of(1L))).thenReturn(Map.of(1L, new DTOKurs(1L, 10L, "K1", 3L)));
+		when(lehrerRepository.existsByIds(List.of(ID_LEHRER))).thenReturn(Set.of());
+		assertThatThrownBy(() -> serviceMitMapper.createMultiple(requests)).hasMessage("Es konnte kein Lehrer mit der ID 10 gefunden werden.")
+				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Ändert die Wochenstunden der Zusatzkräfte mehrerer Kurse")
+	void patchMultiple_success() {
+		when(kurslehrerRepository.getMapZusatzkraefte(List.of(1L, 2L)))
+				.thenReturn(Map.of(1L, List.of(new DTOKursLehrer(1L, ID_LEHRER)), 2L, List.of(new DTOKursLehrer(2L, ID_LEHRER))));
+
+		final var result = serviceMitMapper().patchMultiple(List.of(patchBatchRequest(1L, ID_LEHRER), patchBatchRequest(2L, ID_LEHRER)));
+
+		assertThat(result).extracting(k -> k.idKurs, k -> k.wochenstundenLehrer).containsExactly(tuple(1L, 4.0), tuple(2L, 4.0));
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Fehlt eine Zusatzkraft, so führt dies zu 404 und keine wird geändert")
+	void patchMultiple_notFound() {
+		final var vorhanden = new DTOKursLehrer(1L, ID_LEHRER);
+		when(kurslehrerRepository.getMapZusatzkraefte(List.of(1L, 2L))).thenReturn(Map.of(1L, List.of(vorhanden)));
+		final var requests = List.of(patchBatchRequest(1L, ID_LEHRER), patchBatchRequest(2L, ID_LEHRER));
+		final var serviceMitMapper = serviceMitMapper();
+
+		assertThatThrownBy(() -> serviceMitMapper.patchMultiple(requests)).isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
+		assertThat(vorhanden.Anteil).isNull();
+	}
+
+	@Test
+	@DisplayName("deleteMultiple | Löscht nur die angegebenen Zusatzkräfte und ignoriert nicht vorhandene")
+	void deleteMultiple_success() {
+		final var entity = new DTOKursLehrer(1L, ID_LEHRER);
+		when(kurslehrerRepository.getMapZusatzkraefte(List.of(1L, 2L))).thenReturn(Map.of(1L, List.of(entity, new DTOKursLehrer(1L, 11L))));
+		when(kurslehrerRepository.delete(List.of(entity))).thenReturn(List.of(entity));
+
+		final var result = serviceMitMapper().deleteMultiple(List.of(idRequest(1L, ID_LEHRER), idRequest(2L, ID_LEHRER)));
+
+		assertThat(result).extracting(k -> k.idKurs, k -> k.idLehrer).containsExactly(tuple(1L, ID_LEHRER));
 	}
 
 }

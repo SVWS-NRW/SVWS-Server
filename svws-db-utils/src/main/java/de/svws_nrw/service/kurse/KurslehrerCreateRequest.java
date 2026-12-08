@@ -13,7 +13,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 // Unbekannte Felder (z. B. idKurs) werden ignoriert, damit bisherige Clients weiterhin funktionieren.
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(description = "Die Daten zum Anlegen einer Zusatzkraft bei einem Kurs.")
-public final class KurslehrerCreateRequest {
+public class KurslehrerCreateRequest {
 
 	/** Die ID des Lehrers */
 	@Schema(description = "die ID des Lehrers", example = "17")

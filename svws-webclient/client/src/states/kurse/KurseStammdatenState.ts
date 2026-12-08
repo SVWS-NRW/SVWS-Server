@@ -9,11 +9,16 @@ import type { GenericAuswahlHost } from "../GenericAuswahlState";
 import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
 import { api } from "~/router/Api";
 
+import { KursFolgeaenderungenQuery } from "./KursFolgeaenderungenQuery";
+
 /**
  * Der State für die Stammdaten der Kurse. Die Stammdaten eines Kurses sind vollständig in der Auswahlliste
  * enthalten, d.h. der Eintrag der Liste und die Stammdaten sind dasselbe Objekt.
  */
 export class KurseStammdatenState extends GenericDatenStateImpl<KursDaten, KursDaten> {
+
+	/** Die Abfrage vor Änderungen an einem oder mehreren Kursen, die der Server auch in die Leistungsdaten der Schüler übernimmt */
+	public readonly query = new KursFolgeaenderungenQuery();
 
 	/**
 	 * Erzeugt einen neuen State für die Stammdaten der Kurse.
@@ -38,6 +43,30 @@ export class KurseStammdatenState extends GenericDatenStateImpl<KursDaten, KursD
 	public async ladeDaten(id: number): Promise<KursDaten> {
 		// Die Daten sind vollständig in der Liste enthalten, kein Aufruf der API notwendig
 		return this.getEintragOrException(id);
+	}
+
+	public override setDaten(daten: KursDaten | null): void {
+		// Eine offene Abfrage gilt nur für den Kurs, zu dem sie gestellt wurde
+		if (daten?.id !== this.daten?.id) {
+			this.query.reply(false);
+		}
+		super.setDaten(daten);
+	}
+
+	public override reset(): void {
+		this.query.reply(false);
+		super.reset();
+	}
+
+	/**
+	 * Patcht die Daten des Kurses. Werden dadurch auch Leistungsdaten geändert, so wird zuvor der Benutzer gefragt.
+	 *
+	 * @param data   die Änderungen
+	 *
+	 * @returns true, wenn gepatcht wurde, und false, wenn der Benutzer abgelehnt hat
+	 */
+	public override async patch(data: Partial<KursDaten>): Promise<boolean> {
+		return (await this.query.confirm([this.datenOrException()], data)) && (await super.patch(data));
 	}
 
 	protected async doPatch(data: Partial<KursDaten>, id: number): Promise<boolean> {

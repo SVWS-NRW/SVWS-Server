@@ -15,7 +15,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 // Unbekannte Felder (z. B. idKurs) werden ignoriert, damit bisherige Clients weiterhin funktionieren.
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(description = "Die Patch-Daten für eine Zusatzkraft bei einem Kurs.")
-public final class KurslehrerPatchRequest {
+public class KurslehrerPatchRequest {
 
 	/** Die Wochenstunden des Lehrers im Kurs */
 	@Schema(description = "die Wochenstunden des Lehrers im Kurs", example = "3.0")

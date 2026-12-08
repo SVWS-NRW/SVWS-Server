@@ -3,6 +3,10 @@ package de.svws_nrw.repo.schueler.leistungsdaten;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.endsWith;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -134,6 +138,40 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 		assertEquals(d1, result.getOrException(1L, 42L));
 		assertEquals(d2, result.getOrException(2L, 43L));
 		verify(conn).queryList(DTOSchuelerLeistungsdaten.QUERY_LIST_BY_ABSCHNITT_ID, DTOSchuelerLeistungsdaten.class, abschnittIds);
+	}
+
+	@Test
+	@DisplayName("Test: Ohne Kurse werden keine Anfragen ausgeführt.")
+	void testKurseLeer() {
+		repository.updateFachlehrerByKurse(List.of(), 7L);
+		repository.updateFachByKurse(List.of(), 8L, 80);
+		repository.updateSchulnummerByKurse(List.of(), 123456);
+		repository.updateKursartByKurseAndAbifach(List.of(), null, "LK", "LK1", "1");
+		assertThat(repository.findAbifaecherByKurseAndAbweichenderKursart(List.of(), "LK")).isEmpty();
+		assertThat(repository.findIdsSchuelerMitDoppeltemFach(List.of(), 8L)).isEmpty();
+		verifyNoInteractions(conn);
+	}
+
+	@Test
+	@DisplayName("Test: Änderungen an Kursen werden mit je einer Anfrage für alle Kurse übernommen.")
+	void testUpdateByKurse() {
+		final List<Long> ids = List.of(1L, 2L);
+
+		repository.updateFachlehrerByKurse(ids, 7L);
+		repository.updateFachlehrerByKurse(ids, null);
+		repository.updateFachByKurse(ids, 8L, 80);
+		repository.updateSchulnummerByKurse(ids, 123456);
+		repository.updateSchulnummerByKurse(ids, null);
+		repository.updateKursartByKurseAndAbifach(ids, null, "LK", "LK1", "1");
+		repository.updateKursartByKurseAndAbifach(ids, "2", "GK", "GKM", null);
+
+		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.Fachlehrer_ID = ?1"), eq(7L), eq(ids));
+		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.Fachlehrer_ID = NULL"), eq(ids));
+		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.Fach_ID = ?1, e.Sortierung = ?2"), eq(8L), eq(80), eq(ids));
+		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.SchulNr = ?1"), eq(123456), eq(ids));
+		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.SchulNr = NULL"), eq(ids));
+		verify(conn).transactionExecuteUpdateOrThrow(endsWith("AND e.AbiFach IS NULL"), eq(ids), eq("LK"), eq("LK1"), eq("1"));
+		verify(conn).transactionExecuteUpdateOrThrow(endsWith("AND e.AbiFach = ?5"), eq(ids), eq("GK"), eq("GKM"), isNull(), eq("2"));
 	}
 
 }

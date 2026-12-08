@@ -85,7 +85,7 @@ describe("GruppenprozessListe", () => {
 		liste.remove(10);
 		expect(() => liste.setValue(10, "anzahl", 1)).toThrow();
 		await liste.patchMultiple();
-		expect([...remove.mock.calls[0][0]]).toEqual([100, 200]);
+		expect(remove.mock.calls[0][0].map((eintrag: Eintrag) => eintrag.id)).toEqual([100, 200]);
 		expect(liste.rows.map(row => row.idKatalog)).toEqual([11]);
 	});
 
@@ -95,7 +95,7 @@ describe("GruppenprozessListe", () => {
 		liste.setValue(10, "anzahl", 0);
 		expect(liste.getValue(10, "anzahl")).toBe(0);
 		await liste.patchMultiple();
-		expect([...patch.mock.calls[0][0]]).toEqual([{ id: 100, anzahl: 0 }, { id: 200, anzahl: 0 }]);
+		expect(patch.mock.calls[0][0].map(({ eintrag, values }: { eintrag: Eintrag, values: Partial<Eintrag> }) => [eintrag.id, values])).toEqual([[100, { anzahl: 0 }], [200, { anzahl: 0 }]]);
 		expect(liste.getValue(10, "anzahl")).toBe(0);
 		expect(create).not.toHaveBeenCalled();
 	});

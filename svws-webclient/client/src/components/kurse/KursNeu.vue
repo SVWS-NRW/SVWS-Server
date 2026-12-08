@@ -45,6 +45,11 @@
 						v-model="model.proxy.sortierung"
 						:validation="() => model.getFehler('sortierung')"
 						:min="0" :readonly required />
+					<ui-select label="Schulnummer (Kooperation)"
+						v-model="model.schule.value"
+						:manager="schuleSelectManager"
+						:readonly searchable />
+					<svws-ui-checkbox v-model="model.proxy.istEpochalunterricht" :readonly>Epochalunterricht</svws-ui-checkbox>
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
 			<svws-ui-content-card title="Lehrkraft">
@@ -76,6 +81,7 @@
 	import { KursDaten } from "@core/asd/data/kurse/KursDaten";
 	import type { FachDaten } from "@core/core/data/fach/FachDaten";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+	import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { KursFortschreibungsart } from "@core/core/types/KursFortschreibungsart";
@@ -159,6 +165,12 @@
 		optionDisplayText: i => 'Schiene ' + i,
 		selectionDisplayText: i => 'Schiene ' + i,
 		sort: (a, b) => a - b,
+	});
+
+	const schuleSelectManager = new SelectManager<SchulEintrag>({
+		options: computed(() => kurseAuswahlState.schulen.list()),
+		optionDisplayText: s => kurseAuswahlState.getSchuleText(s),
+		selectionDisplayText: s => kurseAuswahlState.getSchuleText(s),
 	});
 
 	// --- util ---

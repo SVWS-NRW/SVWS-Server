@@ -23,6 +23,17 @@ export interface GruppenprozessListeCreate<TEintrag, TAttr extends keyof TEintra
 
 }
 
+/** Die Änderung eines vorhandenen Eintrags beim Speichern */
+export interface GruppenprozessListePatch<TEintrag, TAttr extends keyof TEintrag> {
+
+	/** Der Eintrag mit den bisherigen Werten */
+	eintrag: TEintrag;
+
+	/** Die geänderten Werte */
+	values: Partial<Pick<TEintrag, TAttr>>;
+
+}
+
 /**
  * Die Konfiguration einer {@link GruppenprozessListe}. Die Methoden zum Speichern enthalten nur die Aufrufe des Servers, die
  * Daten passt die Liste danach selbst an.
@@ -50,6 +61,9 @@ export interface GruppenprozessListeConfiguration<TEintrag, TAttr extends keyof 
 	/** Bestimmt den Text eines Katalogwertes für die Anzeige */
 	getText: (idKatalog: number) => string;
 
+	/** Bestimmt die Reihenfolge der Katalogwerte anhand ihrer IDs (Default: nach ihrem Text) */
+	compare?: (idKatalogA: number, idKatalogB: number) => number;
+
 	/** Die weiteren Werte, mit denen ein Katalogwert zunächst ergänzt wird */
 	defaultValues: Pick<TEintrag, TAttr>;
 
@@ -60,10 +74,10 @@ export interface GruppenprozessListeConfiguration<TEintrag, TAttr extends keyof 
 	validateValues?: (values: Partial<GruppenprozessListeValues<TEintrag, TAttr>>) => string | null;
 
 	/** Löscht Einträge auf dem Server */
-	remove: (ids: List<number>) => Promise<unknown>;
+	remove: (eintraege: TEintrag[]) => Promise<unknown>;
 
 	/** Ändert Einträge auf dem Server (nur nötig, wenn es weitere Werte gibt) */
-	patch?: (data: List<Partial<TEintrag>>) => Promise<unknown>;
+	patch?: (patches: GruppenprozessListePatch<TEintrag, TAttr>[]) => Promise<unknown>;
 
 	/** Legt Einträge auf dem Server an und gibt sie zurück */
 	create: (creates: GruppenprozessListeCreate<TEintrag, TAttr>[]) => Promise<Iterable<TEintrag>>;
@@ -106,7 +120,7 @@ export interface GruppenprozessListeRow<TEintrag> {
  * @typeParam TEintrag   der Typ der Einträge in den Listen der Datensätze
  * @typeParam TAttr      die Attribute eines Eintrags, die für alle Datensätze gesetzt werden können (Default: keine)
  */
-export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends keyof TEintrag = never> {
+export class GruppenprozessListe<TEintrag extends object, TAttr extends keyof TEintrag = never> {
 
 	/** Die Konfiguration */
 	private readonly _config: GruppenprozessListeConfiguration<TEintrag, TAttr>;
@@ -128,7 +142,7 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 		this._rows = computed(() => this.createRows());
 	}
 
-	/** Erzeugt die Zeilen aus den aktuellen Daten und den zu ergänzenden Katalogwerten, sortiert nach ihrem Text */
+	/** Erzeugt die Zeilen aus den aktuellen Daten und den zu ergänzenden Katalogwerten in deren Reihenfolge */
 	private createRows(): GruppenprozessListeRow<TEintrag>[] {
 		const data = this._config.data();
 		const eintraege = new Map<number, { id: number, eintrag: TEintrag }[]>();
@@ -155,7 +169,7 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 				idsMissing: [...data.keys()].filter(id => !idsPresent.has(id)),
 			};
 		});
-		return rows.sort((a, b) => a.text.localeCompare(b.text, "de"));
+		return rows.sort((a, b) => this.compare(a.idKatalog, b.idKatalog));
 	}
 
 	/** Setzt oder entfernt (null) die ausstehende Änderung zu einem Katalogwert */
@@ -172,7 +186,7 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 	/**
 	 * Gibt die Zeilen der Übersicht zurück.
 	 *
-	 * @returns die Zeilen, sortiert nach ihrem Text
+	 * @returns die Zeilen in der Reihenfolge der Katalogwerte
 	 */
 	public get rows(): GruppenprozessListeRow<TEintrag>[] {
 		return this._rows.value;
@@ -187,6 +201,18 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 	 */
 	public getText(idKatalog: number): string {
 		return this._config.getText(idKatalog);
+	}
+
+	/**
+	 * Vergleicht zwei Katalogwerte für die Reihenfolge in der Anzeige.
+	 *
+	 * @param idKatalogA   die ID des ersten Katalogwertes
+	 * @param idKatalogB   die ID des zweiten Katalogwertes
+	 *
+	 * @returns das Ergebnis des Vergleichs
+	 */
+	public compare(idKatalogA: number, idKatalogB: number): number {
+		return this._config.compare?.(idKatalogA, idKatalogB) ?? this.getText(idKatalogA).localeCompare(this.getText(idKatalogB), "de");
 	}
 
 	/**
@@ -372,7 +398,7 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 		if (eintraege.length === 0) {
 			return;
 		}
-		await this._config.remove(ArrayList.of(...eintraege.map(eintrag => eintrag.id)));
+		await this._config.remove(eintraege);
 		for (const liste of this._config.data().values()) {
 			for (const eintrag of eintraege) {
 				liste.remove(eintrag);
@@ -383,11 +409,11 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 
 	/** Ändert die Werte der vorhandenen Einträge */
 	private async doPatch(): Promise<void> {
-		const patches: { eintrag: TEintrag, values: Partial<TEintrag> }[] = [];
+		const patches: GruppenprozessListePatch<TEintrag, TAttr>[] = [];
 		for (const { idKatalog, eintraege } of this.rows) {
 			const pending = this._pending.value.get(idKatalog);
 			if (pending?.type === "patch") {
-				patches.push(...eintraege.map(eintrag => ({ eintrag, values: pending.values as Partial<TEintrag> })));
+				patches.push(...eintraege.map(eintrag => ({ eintrag, values: pending.values as Partial<Pick<TEintrag, TAttr>> })));
 			}
 		}
 		if (patches.length === 0) {
@@ -396,7 +422,7 @@ export class GruppenprozessListe<TEintrag extends { id: number }, TAttr extends 
 		if (this._config.patch === undefined) {
 			throw new DeveloperNotificationException("Das Ändern der Werte vorhandener Einträge wird nicht unterstützt.");
 		}
-		await this._config.patch(ArrayList.of(...patches.map(({ eintrag, values }) => ({ id: eintrag.id, ...values }))));
+		await this._config.patch(patches);
 		for (const { eintrag, values } of patches) {
 			Object.assign(eintrag, values);
 		}

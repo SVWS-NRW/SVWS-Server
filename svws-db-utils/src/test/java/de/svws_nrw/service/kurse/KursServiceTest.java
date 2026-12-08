@@ -6,28 +6,31 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,14 +38,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 import de.svws_nrw.asd.types.Geschlecht;
+import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursLehrer;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursSchueler;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
-import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.kurse.KursMapper;
 import de.svws_nrw.repo.kurse.KurseRepository;
@@ -94,12 +98,14 @@ class KursServiceTest {
 	@Mock
 	private SchuelerLeistungsdatenRepository schuelerLeistungsdatenRepository;
 
-	@Captor
-	private ArgumentCaptor<List<DTOSchuelerLeistungsdaten>> leistungsdatenCaptor;
-
 	private KursService service;
 
 	private MockedStatic<TransactionSupport> transactionSupportMock;
+
+	@BeforeAll
+	static void setUpAll() {
+		ASDCoreTypeUtils.initAll();
+	}
 
 	@BeforeEach
 	void setUp() {
@@ -129,6 +135,16 @@ class KursServiceTest {
 		final var kurs = new DTOKurs(id, 10L, "K" + id, 3L);
 		kurs.Sortierung = sortierung;
 		return kurs;
+	}
+
+	private static DTOFach createFach(final long id) {
+		final var fach = new DTOFach(id, false);
+		fach.SortierungAllg = (int) id * 10;
+		return fach;
+	}
+
+	private void mockAbschnitt() {
+		when(schuljahresabschnitteRepository.findMapByIds(List.of(10L))).thenReturn(Map.of(10L, new DTOSchuljahresabschnitte(10L, 2024, 1)));
 	}
 
 	private static DTOSchueler createSchueler(final long id, final Boolean hatLoeschvermerk) {
@@ -341,7 +357,7 @@ class KursServiceTest {
 		assertThatThrownBy(() -> service.patch(99L, request)).isInstanceOf(ApiOperationException.class)
 				.hasMessage("Kein Kurs mit der ID 99 gefunden.")
 				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
-		verify(kurseRepository, never()).update(any(DTOKurs.class));
+		verify(kurseRepository, never()).update(ArgumentMatchers.<List<DTOKurs>>any());
 	}
 
 	@Test
@@ -355,7 +371,7 @@ class KursServiceTest {
 				.hasFieldOrPropertyWithValue("KurzBez", "K1")
 				.hasFieldOrPropertyWithValue("Fach_ID", 3L)
 				.hasFieldOrPropertyWithValue("Sortierung", 5);
-		verify(kurseRepository).update(kurs);
+		verify(kurseRepository).update(List.of(kurs));
 		verifyNoInteractions(fachRepository, lehrerRepository, schuleRepository, jahrgangRepository, schuelerLeistungsdatenRepository);
 	}
 
@@ -368,10 +384,9 @@ class KursServiceTest {
 		request.idLehrer = JsonNullable.of(7L);
 		request.schulnummer = JsonNullable.of(123456);
 		request.sortierung = JsonNullable.of(7);
-		when(fachRepository.findById(8L)).thenReturn(Optional.of(new DTOFach(8L, false)));
-		when(lehrerRepository.existsById(7L)).thenReturn(true);
-		when(schuleRepository.existsBySchulnummer("123456")).thenReturn(true);
-		when(schuelerLeistungsdatenRepository.findListByKurs(1L)).thenReturn(List.of());
+		when(fachRepository.findMapByIds(List.of(8L))).thenReturn(Map.of(8L, createFach(8L)));
+		when(lehrerRepository.existsByIds(List.of(7L))).thenReturn(Set.of(7L));
+		when(schuleRepository.existsBySchulnummern(List.of("123456"))).thenReturn(Set.of("123456"));
 
 		service.patch(1L, request);
 
@@ -380,7 +395,7 @@ class KursServiceTest {
 				.hasFieldOrPropertyWithValue("Lehrer_ID", 7L)
 				.hasFieldOrPropertyWithValue("SchulNr", 123456)
 				.hasFieldOrPropertyWithValue("Sortierung", 7);
-		verify(kurseRepository).update(kurs);
+		verify(kurseRepository).update(List.of(kurs));
 	}
 
 	@Test
@@ -417,7 +432,7 @@ class KursServiceTest {
 		mockKursFuerPatch();
 		final var request = new KursPatchRequest();
 		request.idFach = JsonNullable.of(8L);
-		when(fachRepository.findById(8L)).thenReturn(Optional.empty());
+		when(fachRepository.findMapByIds(List.of(8L))).thenReturn(Map.of());
 
 		assertThatThrownBy(() -> service.patch(1L, request)).isInstanceOf(ApiOperationException.class)
 				.hasMessage("Es konnte kein Fach mit der ID 8 gefunden werden.")
@@ -430,7 +445,7 @@ class KursServiceTest {
 		mockKursFuerPatch();
 		final var request = new KursPatchRequest();
 		request.idLehrer = JsonNullable.of(7L);
-		when(lehrerRepository.existsById(7L)).thenReturn(false);
+		when(lehrerRepository.existsByIds(List.of(7L))).thenReturn(Set.of());
 
 		assertThatThrownBy(() -> service.patch(1L, request)).isInstanceOf(ApiOperationException.class)
 				.hasMessage("Es konnte kein Lehrer mit der angegebenen ID 7 gefunden werden.")
@@ -443,12 +458,12 @@ class KursServiceTest {
 		mockKursFuerPatch();
 		final var request = new KursPatchRequest();
 		request.schulnummer = JsonNullable.of(123456);
-		when(schuleRepository.existsBySchulnummer("123456")).thenReturn(false);
+		when(schuleRepository.existsBySchulnummern(List.of("123456"))).thenReturn(Set.of());
 
 		assertThatThrownBy(() -> service.patch(1L, request)).isInstanceOf(ApiOperationException.class)
 				.hasMessage("Für die Schulnummer 123456 konnte keine passende Schule gefunden werden.")
 				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
-		verify(schuleRepository).existsBySchulnummer("123456");
+		verify(schuleRepository).existsBySchulnummern(List.of("123456"));
 	}
 
 	@Test
@@ -484,40 +499,202 @@ class KursServiceTest {
 	}
 
 	@Test
-	@DisplayName("patch: Bei geändertem Lehrer wird nur bei abweichenden Leistungsdaten der Fachlehrer angepasst")
-	void patch_fachlehrerSeiteneffekt() {
-		final var kurs = mockKursFuerPatch();
-		final var request = new KursPatchRequest();
-		request.idLehrer = JsonNullable.of(7L);
-		when(lehrerRepository.existsById(7L)).thenReturn(true);
-		final var abweichend = new DTOSchuelerLeistungsdaten(100L, 1L, 3L);
-		abweichend.Fachlehrer_ID = 5L;
-		final var gleich = new DTOSchuelerLeistungsdaten(101L, 1L, 3L);
-		gleich.Fachlehrer_ID = 7L;
-		when(schuelerLeistungsdatenRepository.findListByKurs(1L)).thenReturn(List.of(abweichend, gleich));
-
-		service.patch(1L, request);
-
-		verify(schuelerLeistungsdatenRepository).update(leistungsdatenCaptor.capture());
-		assertThat(kurs.Lehrer_ID).isEqualTo(7L);
-		assertThat(leistungsdatenCaptor.getValue()).containsExactly(abweichend);
-		assertThat(abweichend.Fachlehrer_ID).isEqualTo(7L);
-	}
-
-	@Test
-	@DisplayName("patch: Stimmt der Fachlehrer überall überein, wird nichts gespeichert")
-	void patch_fachlehrerUnveraendert() {
+	@DisplayName("patch: Ein geänderter Lehrer wird als Fachlehrer übernommen, Fach und Kursart der Leistungsdaten bleiben")
+	void patch_lehrerInLeistungsdaten() {
 		mockKursFuerPatch();
 		final var request = new KursPatchRequest();
 		request.idLehrer = JsonNullable.of(7L);
-		when(lehrerRepository.existsById(7L)).thenReturn(true);
-		final var gleich = new DTOSchuelerLeistungsdaten(101L, 1L, 3L);
-		gleich.Fachlehrer_ID = 7L;
-		when(schuelerLeistungsdatenRepository.findListByKurs(1L)).thenReturn(List.of(gleich));
+		when(lehrerRepository.existsByIds(List.of(7L))).thenReturn(Set.of(7L));
 
 		service.patch(1L, request);
 
-		verify(schuelerLeistungsdatenRepository, never()).update(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		verify(schuelerLeistungsdatenRepository).updateFachlehrerByKurse(List.of(1L), 7L);
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Ein entfernter Lehrer wird auch in den Leistungsdaten entfernt")
+	void patch_lehrerEntfernt() {
+		mockKursFuerPatch().Lehrer_ID = 7L;
+		final var request = new KursPatchRequest();
+		request.idLehrer = JsonNullable.of(null);
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateFachlehrerByKurse(List.of(1L), null);
+		verifyNoInteractions(lehrerRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Ein geändertes Fach wird mit seiner Sortierung übernommen, nachdem der Kurs geschrieben wurde")
+	void patch_fachInLeistungsdaten() {
+		final var kurs = mockKursFuerPatch();
+		final var request = new KursPatchRequest();
+		request.idFach = JsonNullable.of(8L);
+		when(fachRepository.findMapByIds(List.of(8L))).thenReturn(Map.of(8L, createFach(8L)));
+
+		service.patch(1L, request);
+
+		final var reihenfolge = inOrder(kurseRepository, schuelerLeistungsdatenRepository);
+		reihenfolge.verify(kurseRepository).update(List.of(kurs));
+		reihenfolge.verify(kurseRepository).flush();
+		reihenfolge.verify(schuelerLeistungsdatenRepository).updateFachByKurse(List.of(1L), 8L, 80);
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Eine geänderte Schulnummer wird in die Leistungsdaten übernommen")
+	void patch_schulnummerInLeistungsdaten() {
+		mockKursFuerPatch();
+		final var request = new KursPatchRequest();
+		request.schulnummer = JsonNullable.of(123456);
+		when(schuleRepository.existsBySchulnummern(List.of("123456"))).thenReturn(Set.of("123456"));
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateSchulnummerByKurse(List.of(1L), 123456);
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Eine entfernte Schulnummer wird auch in den Leistungsdaten entfernt")
+	void patch_schulnummerEntfernt() {
+		mockKursFuerPatch().SchulNr = 123456;
+		final var request = new KursPatchRequest();
+		request.schulnummer = JsonNullable.of(null);
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateSchulnummerByKurse(List.of(1L), null);
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Fach, Kursart und Schulnummer lassen die Leistungsdaten unberührt, wenn sie unverändert sind")
+	void patch_fachKursartUndSchulnummerUnveraendert() {
+		mockKursFuerPatch().KursartAllg = "GK";
+		final var request = new KursPatchRequest();
+		request.idFach = JsonNullable.of(3L);
+		request.kursartAllg = JsonNullable.of("GK");
+		request.schulnummer = JsonNullable.of(null);
+		when(fachRepository.findMapByIds(List.of(3L))).thenReturn(Map.of(3L, createFach(3L)));
+
+		service.patch(1L, request);
+
+		verifyNoInteractions(schuelerLeistungsdatenRepository, schuljahresabschnitteRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Eine geänderte Kursart wird je bisherigem Abiturfach übernommen, GK -> LK setzt ein fehlendes Abiturfach auf 1")
+	void patch_kursartInLeistungsdaten() {
+		mockKursFuerPatch().KursartAllg = "GK";
+		mockAbschnitt();
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("LK");
+		when(schuelerLeistungsdatenRepository.findAbifaecherByKurseAndAbweichenderKursart(List.of(1L), "LK")).thenReturn(Arrays.asList(null, "2"));
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateKursartByKurseAndAbifach(List.of(1L), null, "LK", "LK1", "1");
+		verify(schuelerLeistungsdatenRepository).updateKursartByKurseAndAbifach(List.of(1L), "2", "LK", "LK2", "2");
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	private static KursBatchPatchRequest createBatchRequest(final long id) {
+		final var request = new KursBatchPatchRequest();
+		request.id = id;
+		return request;
+	}
+
+	private void mockKurse(final DTOKurs... kurse) {
+		mockTransaction();
+		when(kurseRepository.findMapByIds(anyCollection())).thenReturn(Arrays.stream(kurse).collect(Collectors.toMap(k -> k.ID, k -> k)));
+	}
+
+	@Test
+	@DisplayName("patchMultiple: Gleiche Änderungen an mehreren Kursen benötigen je Art nur einen Zugriff, das Ergebnis folgt den Requests")
+	void patchMultiple_wenigeZugriffe() {
+		final var kurs1 = createKurs(1L, 5);
+		final var kurs2 = createKurs(2L, 6);
+		mockKurse(kurs1, kurs2);
+		mockAbschnitt();
+		final var jahrgang = new DTOJahrgang(4L);
+		when(jahrgangRepository.findMapByIds(List.of(4L))).thenReturn(Map.of(4L, jahrgang));
+		when(fachRepository.findMapByIds(List.of(8L))).thenReturn(Map.of(8L, createFach(8L)));
+		when(lehrerRepository.existsByIds(List.of(7L))).thenReturn(Set.of(7L));
+		when(schuleRepository.existsBySchulnummern(List.of("123456"))).thenReturn(Set.of("123456"));
+		when(schuelerLeistungsdatenRepository.findAbifaecherByKurseAndAbweichenderKursart(List.of(2L, 1L), "GK")).thenReturn(List.of("1"));
+		final var requests = List.of(createBatchRequest(2L), createBatchRequest(1L));
+		requests.forEach(request -> {
+			request.idFach = JsonNullable.of(8L);
+			request.idLehrer = JsonNullable.of(7L);
+			request.kursartAllg = JsonNullable.of("GK");
+			request.schulnummer = JsonNullable.of(123456);
+			request.idJahrgaenge = JsonNullable.of(List.of(4L));
+		});
+
+		final var result = service.patchMultiple(requests);
+
+		assertThat(result).extracting(k -> k.id, k -> k.idFach, k -> k.idLehrer, k -> k.kursartAllg)
+				.containsExactly(tuple(2L, 8L, 7L, "GK"), tuple(1L, 8L, 7L, "GK"));
+		verify(kurseRepository).update(List.of(kurs2, kurs1));
+		verify(schuelerLeistungsdatenRepository).updateFachlehrerByKurse(List.of(2L, 1L), 7L);
+		verify(schuelerLeistungsdatenRepository).updateFachByKurse(List.of(2L, 1L), 8L, 80);
+		verify(schuelerLeistungsdatenRepository).updateKursartByKurseAndAbifach(List.of(2L, 1L), "1", "GK", "GKM", null);
+		verify(schuelerLeistungsdatenRepository).updateSchulnummerByKurse(List.of(2L, 1L), 123456);
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository, fachRepository, lehrerRepository, schuleRepository, jahrgangRepository,
+				schuljahresabschnitteRepository);
+	}
+
+	@Test
+	@DisplayName("patchMultiple: Ein unbekannter Kurs führt zu 404 mit den fehlenden IDs, kein Kurs wird geändert")
+	void patchMultiple_unbekannterKurs() {
+		final var kurs = createKurs(1L, 5);
+		mockKurse(kurs);
+		final var request = createBatchRequest(1L);
+		request.sortierung = JsonNullable.of(9);
+		final var requests = List.of(request, createBatchRequest(99L));
+
+		assertThatThrownBy(() -> service.patchMultiple(requests)).isInstanceOf(ApiOperationException.class)
+				.hasMessage("Kein Kurs zu folgenden IDs gefunden: [99]")
+				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
+		assertThat(kurs.Sortierung).isEqualTo(5);
+	}
+
+	@Test
+	@DisplayName("patchMultiple: Ein ungültiger Jahrgang bei einem Kurs verhindert die Änderung aller Kurse")
+	void patchMultiple_jahrgangUngueltig() {
+		final var kurs = createKurs(1L, 5);
+		mockKurse(kurs, createKurs(2L, 6));
+		when(jahrgangRepository.findMapByIds(List.of(4L))).thenReturn(Map.of());
+		final var request1 = createBatchRequest(1L);
+		request1.sortierung = JsonNullable.of(9);
+		final var request2 = createBatchRequest(2L);
+		request2.idJahrgaenge = JsonNullable.of(List.of(4L));
+		final var requests = List.of(request1, request2);
+
+		assertThatThrownBy(() -> service.patchMultiple(requests)).isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		assertThat(kurs.Sortierung).isEqualTo(5);
+	}
+
+	@Test
+	@DisplayName("patchMultiple: Eine leere Liste ändert nichts")
+	void patchMultiple_leer() {
+		mockTransaction();
+
+		assertThat(service.patchMultiple(List.of())).isEmpty();
+		verifyNoInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("getSchuelerMitDoppeltemFach: Schüler mit Löschvermerk fehlen, die übrigen sind nach Namen sortiert")
+	void getSchuelerMitDoppeltemFach() {
+		when(schuelerLeistungsdatenRepository.findIdsSchuelerMitDoppeltemFach(List.of(1L, 2L), 8L)).thenReturn(List.of(101L, 100L, 102L));
+		when(schuelerRepository.findListByIds(List.of(101L, 100L, 102L)))
+				.thenReturn(List.of(createSchueler(101L, false), createSchueler(100L, false), createSchueler(102L, true)));
+
+		assertThat(service.getSchuelerMitDoppeltemFach(8L, List.of(1L, 2L))).extracting(schueler -> schueler.id).containsExactly(100L, 101L);
 	}
 
 	@Test

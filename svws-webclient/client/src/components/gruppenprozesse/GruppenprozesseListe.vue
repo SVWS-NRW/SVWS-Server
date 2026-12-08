@@ -99,7 +99,7 @@
 	const selectManager = new SelectManager<number>({
 		options: computed(() => {
 			const idsPresent = new Set(props.liste.rows.map(row => row.idKatalog));
-			return props.katalog.filter(id => !idsPresent.has(id)).sort((a, b) => props.liste.getText(a).localeCompare(props.liste.getText(b), "de"));
+			return props.katalog.filter(id => !idsPresent.has(id)).sort((a, b) => props.liste.compare(a, b));
 		}),
 		optionDisplayText: id => props.liste.getText(id),
 		selectionDisplayText: id => props.liste.getText(id),

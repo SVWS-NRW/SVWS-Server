@@ -3,6 +3,7 @@ package de.svws_nrw.controller.kurse;
 import java.util.List;
 
 import de.svws_nrw.data.Responses;
+import de.svws_nrw.service.kurse.KursBatchPatchRequest;
 import de.svws_nrw.service.kurse.KursCreateRequest;
 import de.svws_nrw.service.kurse.KursPatchRequest;
 import de.svws_nrw.service.kurse.KursService;
@@ -45,6 +46,17 @@ public final class KursControllerImpl implements KursController {
 	public Response patch(final long id, final KursPatchRequest request) {
 		BeanValidator.validate(request);
 		return Responses.ok(service.patch(id, request));
+	}
+
+	@Override
+	public Response patchMultiple(final List<KursBatchPatchRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+		return Responses.ok(service.patchMultiple(requests));
+	}
+
+	@Override
+	public Response getSchuelerMitDoppeltemFach(final long idFach, final List<Long> idsKurse) {
+		return Responses.ok(service.getSchuelerMitDoppeltemFach(idFach, idsKurse));
 	}
 
 	@Override

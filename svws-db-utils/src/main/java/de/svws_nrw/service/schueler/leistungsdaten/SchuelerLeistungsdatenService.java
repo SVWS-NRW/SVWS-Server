@@ -114,7 +114,7 @@ public final class SchuelerLeistungsdatenService {
 
 	/**
 	 * Legt neue Leistungsdaten an. Das Fach setzt die Sortierung und den Kurs auf {@code null}. Weitere
-	 * Attribute des Requests werden übernommen, ein Kurs setzt dabei Fachlehrer und Kursart.
+	 * Attribute des Requests werden übernommen, ein Kurs setzt dabei Fachlehrer, Kursart und Schulnummer.
 	 * Nicht angegebene Attribute ({@code null}) werden mit ihren Standardwerten angelegt.
 	 *
 	 * @param dto   der Request mit den Daten der neuen Leistungsdaten

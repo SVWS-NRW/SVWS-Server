@@ -169,14 +169,22 @@ export class GenericGruppenprozessState<TAuswahl extends { id: number }> {
 	}
 
 	/**
-	 * Patcht die ausstehenden Änderungen aller Bereiche parallel. Bei einem Fehler in einem Bereich behält dieser seine
+	 * Patcht die ausstehenden Änderungen aller Bereiche parallel. Zuvor kann jeder Bereich eine Bestätigung des Benutzers
+	 * einholen. Lehnt dieser ab, so wird nichts gepatcht und alle ausstehenden Änderungen bleiben erhalten. Bei einem Fehler in einem Bereich behält dieser seine
 	 * ausstehenden Änderungen, die übrigen Bereiche werden trotzdem gepatcht. Anschließend werden alle aufgetretenen
 	 * Fehler gemeldet: ein einzelner Fehler unverändert, mehrere als AggregateError.
+	 *
+	 * @returns true, wenn gepatcht wurde, und false, wenn der Benutzer abgelehnt hat
 	 *
 	 * @throws Error            wenn das Patchen in genau einem Bereich fehlschlägt
 	 * @throws AggregateError   wenn das Patchen in mehreren Bereichen fehlschlägt, die Fehler stehen in errors
 	 */
-	public async patchMultiple(): Promise<void> {
+	public async patchMultiple(): Promise<boolean> {
+		for (const bereich of this._bereiche.value.values()) {
+			if (!(await bereich.confirmPatch())) {
+				return false;
+			}
+		}
 		const ergebnisse = await Promise.allSettled([...this._bereiche.value.values()].map(async bereich => await bereich.patchMultiple()));
 		const fehler: unknown[] = [];
 		for (const ergebnis of ergebnisse) {
@@ -190,6 +198,7 @@ export class GenericGruppenprozessState<TAuswahl extends { id: number }> {
 		if (fehler.length > 1) {
 			throw new AggregateError(fehler, fehler.map(e => (e instanceof Error) ? e.message : String(e)).join("; "));
 		}
+		return true;
 	}
 
 	/**

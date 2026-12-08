@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -21,7 +22,10 @@ import org.openapitools.jackson.nullable.JsonNullable;
 import de.svws_nrw.asd.data.kurse.KursLehrer;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.kurse.KurslehrerBatchCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerBatchPatchRequest;
 import de.svws_nrw.service.kurse.KurslehrerCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerIdRequest;
 import de.svws_nrw.service.kurse.KurslehrerPatchRequest;
 import de.svws_nrw.service.kurse.KurslehrerService;
 import jakarta.ws.rs.core.Response;
@@ -150,6 +154,41 @@ class KurslehrerControllerImplTest {
 				.isEqualTo(ergebnis);
 
 		verify(service).delete(1L, List.of(10L, 11L));
+	}
+
+	@Test
+	@DisplayName("createMultiple, patchMultiple und deleteMultiple | Erfolg liefert die betroffenen Zusatzkräfte")
+	void multiple_success() {
+		final var create = new KurslehrerBatchCreateRequest();
+		create.idKurs = 1L;
+		create.idLehrer = 10L;
+		final var patch = new KurslehrerBatchPatchRequest();
+		patch.idKurs = 1L;
+		patch.idLehrer = 10L;
+		final var delete = new KurslehrerIdRequest();
+		delete.idKurs = 1L;
+		delete.idLehrer = 10L;
+		final var kurslehrer = List.of(mock(KursLehrer.class));
+		when(service.createMultiple(List.of(create))).thenReturn(kurslehrer);
+		when(service.patchMultiple(List.of(patch))).thenReturn(kurslehrer);
+		when(service.deleteMultiple(List.of(delete))).thenReturn(kurslehrer);
+
+		assertThat(controller.createMultiple(List.of(create))).extracting(Response::getStatus, Response::getEntity).containsExactly(201, kurslehrer);
+		assertThat(controller.patchMultiple(List.of(patch))).extracting(Response::getStatus, Response::getEntity).containsExactly(200, kurslehrer);
+		assertThat(controller.deleteMultiple(List.of(delete))).extracting(Response::getStatus, Response::getEntity).containsExactly(200, kurslehrer);
+	}
+
+	@Test
+	@DisplayName("createMultiple, patchMultiple und deleteMultiple | Ohne IDs wird der Service nicht aufgerufen")
+	void multiple_ohneIds() {
+		final var create = List.of(new KurslehrerBatchCreateRequest());
+		final var patch = List.of(new KurslehrerBatchPatchRequest());
+		final var delete = List.of(new KurslehrerIdRequest());
+
+		assertThatThrownBy(() -> controller.createMultiple(create)).isInstanceOf(ApiOperationException.class);
+		assertThatThrownBy(() -> controller.patchMultiple(patch)).isInstanceOf(ApiOperationException.class);
+		assertThatThrownBy(() -> controller.deleteMultiple(delete)).isInstanceOf(ApiOperationException.class);
+		verifyNoInteractions(service);
 	}
 
 }

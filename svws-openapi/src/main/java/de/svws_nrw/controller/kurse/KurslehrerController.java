@@ -2,7 +2,10 @@ package de.svws_nrw.controller.kurse;
 
 import java.util.List;
 
+import de.svws_nrw.service.kurse.KurslehrerBatchCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerBatchPatchRequest;
 import de.svws_nrw.service.kurse.KurslehrerCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerIdRequest;
 import de.svws_nrw.service.kurse.KurslehrerPatchRequest;
 import jakarta.ws.rs.core.Response;
 
@@ -50,5 +53,32 @@ public interface KurslehrerController {
 	 * @return die Response mit dem Ergebnis je Lehrer
 	 */
 	Response delete(long idKurs, List<Long> idsLehrer);
+
+	/**
+	 * Legt Zusatzkräfte bei mehreren Kursen an.
+	 *
+	 * @param requests   die Daten der Zusatzkräfte mit den IDs der Kurse
+	 *
+	 * @return die Response mit den angelegten Zusatzkräften
+	 */
+	Response createMultiple(List<KurslehrerBatchCreateRequest> requests);
+
+	/**
+	 * Ändert die in den Requests gesetzten Attribute von Zusatzkräften mehrerer Kurse.
+	 *
+	 * @param requests   die zu ändernden Attribute mit den IDs der Kurse und Lehrer
+	 *
+	 * @return die Response mit den geänderten Zusatzkräften
+	 */
+	Response patchMultiple(List<KurslehrerBatchPatchRequest> requests);
+
+	/**
+	 * Löscht Zusatzkräfte mehrerer Kurse.
+	 *
+	 * @param requests   die IDs der Kurse und Lehrer
+	 *
+	 * @return die Response mit den gelöschten Zusatzkräften
+	 */
+	Response deleteMultiple(List<KurslehrerIdRequest> requests);
 
 }

@@ -89,7 +89,7 @@ export class LehrerPersonaldatenBereich extends GruppenprozessBereich<LehrerList
 		getText: id => useSchulinterneFunktionenState().schulinterneFunktionen.byId.get(id)?.bezeichnung ?? "—",
 		defaultValues: {},
 		bezeichnungDatensatz: id => this.abschnittsdaten.bezeichnung(id),
-		remove: async ids => await api.server.deleteLehrerFunktionen(ids, api.schema),
+		remove: async eintraege => await api.server.deleteLehrerFunktionen(ArrayList.of(...eintraege.map(eintrag => eintrag.id)), api.schema),
 		create: async creates => {
 			const ids = await this.getOrCreateIdsAbschnittsdaten(creates.map(create => create.idDatensatz));
 			const data = creates.map(({ idDatensatz, idKatalog }) => ({ idAbschnittsdaten: ids.get(idDatensatz), idFunktion: idKatalog }));
@@ -312,8 +312,8 @@ export class LehrerPersonaldatenBereich extends GruppenprozessBereich<LehrerList
 				}
 				return ((anzahl !== undefined) && (anzahl < 0)) ? "Die Anzahl der Stunden darf nicht negativ sein." : null;
 			},
-			remove: config.remove,
-			patch: config.patch,
+			remove: async eintraege => await config.remove(ArrayList.of(...eintraege.map(eintrag => eintrag.id))),
+			patch: async patches => await config.patch(ArrayList.of(...patches.map(({ eintrag, values }) => ({ id: eintrag.id, ...values })))),
 			create: async creates => {
 				const ids = await this.getOrCreateIdsAbschnittsdaten(creates.map(create => create.idDatensatz));
 				const data = creates.map(({ idDatensatz, idKatalog, values }) => ({ idAbschnittsdaten: ids.get(idDatensatz), idGrund: idKatalog, ...values }));

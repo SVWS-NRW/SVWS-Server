@@ -39,6 +39,20 @@ class SchuelerLeistungsdatenKursartResolverTest {
 		return kurs;
 	}
 
+	@ParameterizedTest(name = "Kursart {0}, Abiturfach {1} -> Kursart {2}, Abiturfach {3}")
+	@CsvSource(nullValues = "null", value = {
+			"GK,  null, GKM, null",
+			"GK,  1,    GKM, null",
+			"GK,  3,    AB3, 3",
+			"LK,  null, LK1, 1",
+			"LK,  2,    LK2, 2",
+	})
+	@DisplayName("resolve bestimmt Kursart und Abiturfach wie beim Zuordnen zu einem Kurs")
+	void resolve(final String kursartAllg, final String abifach, final String kursart, final String abifachNeu) {
+		assertThat(SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, abifach, SCHULJAHR))
+				.isEqualTo(new SchuelerLeistungsdatenKursartResolver.KursartUndAbifach(kursart, abifachNeu));
+	}
+
 	@Nested
 	@DisplayName("assignKurs")
 	class UebernehmeKurs {
@@ -110,6 +124,20 @@ class SchuelerLeistungsdatenKursartResolverTest {
 					.hasFieldOrPropertyWithValue("AbiFach", "3")
 					.hasFieldOrPropertyWithValue("Kurs_ID", ID_KURS)
 					.hasFieldOrPropertyWithValue("Fachlehrer_ID", ID_KURSLEHRER);
+		}
+
+		@ParameterizedTest(name = "Schulnummer des Kurses: {0}")
+		@CsvSource(nullValues = "null", value = { "123456", "null" })
+		@DisplayName("Die Schulnummer des Kurses ersetzt die der Leistungsdaten")
+		void schulnummer(final Integer schulnummer) {
+			final var entity = createLeistungsdaten("GK", null);
+			entity.SchulNr = 654321;
+			final var kurs = createKurs("GK");
+			kurs.SchulNr = schulnummer;
+
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, SCHULJAHR);
+
+			assertThat(entity).hasFieldOrPropertyWithValue("SchulNr", schulnummer);
 		}
 
 		@Test

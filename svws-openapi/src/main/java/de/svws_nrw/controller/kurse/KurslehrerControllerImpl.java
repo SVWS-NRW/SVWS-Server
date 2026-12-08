@@ -3,7 +3,10 @@ package de.svws_nrw.controller.kurse;
 import java.util.List;
 
 import de.svws_nrw.data.Responses;
+import de.svws_nrw.service.kurse.KurslehrerBatchCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerBatchPatchRequest;
 import de.svws_nrw.service.kurse.KurslehrerCreateRequest;
+import de.svws_nrw.service.kurse.KurslehrerIdRequest;
 import de.svws_nrw.service.kurse.KurslehrerPatchRequest;
 import de.svws_nrw.service.kurse.KurslehrerService;
 import de.svws_nrw.validation.BeanValidator;
@@ -45,6 +48,24 @@ public final class KurslehrerControllerImpl implements KurslehrerController {
 	@Override
 	public Response delete(final long idKurs, final List<Long> idsLehrer) {
 		return Responses.ok(service.delete(idKurs, idsLehrer));
+	}
+
+	@Override
+	public Response createMultiple(final List<KurslehrerBatchCreateRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+		return Responses.created(service.createMultiple(requests));
+	}
+
+	@Override
+	public Response patchMultiple(final List<KurslehrerBatchPatchRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+		return Responses.ok(service.patchMultiple(requests));
+	}
+
+	@Override
+	public Response deleteMultiple(final List<KurslehrerIdRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+		return Responses.ok(service.deleteMultiple(requests));
 	}
 
 }

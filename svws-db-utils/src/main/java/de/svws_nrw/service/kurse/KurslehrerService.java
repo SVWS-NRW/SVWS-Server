@@ -1,10 +1,13 @@
 package de.svws_nrw.service.kurse;
 
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.kurse.KursLehrer;
@@ -29,6 +32,7 @@ public final class KurslehrerService {
 	private static final String KEIN_LEHRER_GEFUNDEN = "Es konnte kein Lehrer mit der ID %d gefunden werden.";
 	private static final String KEIN_KURSLEHRER_GEFUNDEN = "Es existiert kein Eintrag für die Kombination aus Kurs-ID %d und Lehrer-ID %d.";
 	private static final String KURSLEHRER_EXISTIERT = "Es existiert bereits ein Eintrag für die Kombination aus Kurs-ID %d und Lehrer-ID %d.";
+	private static final String KURSLEHRER_DOPPELT = "Die Kombination aus Kurs-ID %d und Lehrer-ID %d darf nur einmal angegeben werden.";
 	private static final String IDS_LEHRER_UNGUELTIG = "Die Liste der Lehrer-IDs darf nicht null sein und keine null-Werte enthalten.";
 	private static final String KURSLEHRER_NICHT_GELOESCHT = "Der Eintrag für die Kombination aus Kurs-ID %d und Lehrer-ID %d wurde nicht gefunden.";
 
@@ -124,6 +128,112 @@ public final class KurslehrerService {
 					.collect(Collectors.toSet());
 			return buildDeleteResponses(idKurs, idsLehrerDistinct, idsDeleted);
 		});
+	}
+
+	/**
+	 * Legt Zusatzkräfte bei mehreren Kursen an. Die Operation läuft in einer Transaktion: Ist ein Request ungültig, so wird
+	 * keine Zusatzkraft angelegt.
+	 *
+	 * @param requests   die Daten der Zusatzkräfte mit den IDs der Kurse
+	 *
+	 * @return die angelegten Zusatzkräfte in der Reihenfolge der Requests
+	 */
+	public List<KursLehrer> createMultiple(final List<KurslehrerBatchCreateRequest> requests) {
+		return TransactionSupport.transactional(() -> {
+			final var idsKurse = distinct(requests, request -> request.idKurs);
+			final var idsLehrer = distinct(requests, request -> request.idLehrer);
+			assertAllKnown(idsKurse, kurseRepository.findMapByIds(idsKurse).keySet(), KEIN_KURS_GEFUNDEN);
+			assertAllKnown(idsLehrer, lehrerRepository.existsByIds(idsLehrer), KEIN_LEHRER_GEFUNDEN);
+
+			final var idsVorhanden = loadKurslehrerById(idsKurse).keySet();
+			final var idsNeu = new HashSet<DTOKursLehrerPK>();
+			for (final var request : requests) {
+				final var id = new DTOKursLehrerPK(request.idKurs, request.idLehrer);
+				if (idsVorhanden.contains(id)) {
+					throw new ApiOperationException(Status.BAD_REQUEST, KURSLEHRER_EXISTIERT.formatted(request.idKurs, request.idLehrer));
+				}
+				if (!idsNeu.add(id)) {
+					throw new ApiOperationException(Status.BAD_REQUEST, KURSLEHRER_DOPPELT.formatted(request.idKurs, request.idLehrer));
+				}
+			}
+
+			final var entities = requests.stream()
+					.map(request -> mapper.toDomain(request.idKurs, request))
+					.toList();
+			return kurslehrerRepository.create(entities).stream()
+					.map(mapper::toApi)
+					.toList();
+		});
+	}
+
+	/**
+	 * Ändert die in den Requests gesetzten Attribute von Zusatzkräften mehrerer Kurse. Die Operation läuft in einer
+	 * Transaktion: Fehlt eine Zusatzkraft, so wird keine geändert.
+	 *
+	 * @param requests   die zu ändernden Attribute mit den IDs der Kurse und Lehrer
+	 *
+	 * @return die geänderten Zusatzkräfte in der Reihenfolge der Requests
+	 */
+	public List<KursLehrer> patchMultiple(final List<KurslehrerBatchPatchRequest> requests) {
+		return TransactionSupport.transactional(() -> {
+			final var entities = loadKurslehrerById(distinct(requests, request -> request.idKurs));
+			for (final var request : requests) {
+				if (!entities.containsKey(new DTOKursLehrerPK(request.idKurs, request.idLehrer))) {
+					throw new ApiOperationException(Status.NOT_FOUND, KEIN_KURSLEHRER_GEFUNDEN.formatted(request.idKurs, request.idLehrer));
+				}
+			}
+			return requests.stream()
+					.map(request -> {
+						final var entity = entities.get(new DTOKursLehrerPK(request.idKurs, request.idLehrer));
+						mapper.patch(request, entity);
+						return mapper.toApi(entity);
+					})
+					.toList();
+		});
+	}
+
+	/**
+	 * Löscht Zusatzkräfte mehrerer Kurse. Nicht vorhandene Zusatzkräfte werden ignoriert. Die Operation läuft in einer
+	 * Transaktion.
+	 *
+	 * @param requests   die IDs der Kurse und Lehrer
+	 *
+	 * @return die gelöschten Zusatzkräfte
+	 */
+	public List<KursLehrer> deleteMultiple(final List<KurslehrerIdRequest> requests) {
+		return TransactionSupport.transactional(() -> {
+			final var entitiesById = loadKurslehrerById(distinct(requests, request -> request.idKurs));
+			final var entities = requests.stream()
+					.map(request -> entitiesById.get(new DTOKursLehrerPK(request.idKurs, request.idLehrer)))
+					.filter(Objects::nonNull)
+					.distinct()
+					.toList();
+			return kurslehrerRepository.delete(entities).stream()
+					.map(mapper::toApi)
+					.toList();
+		});
+	}
+
+	private static <T> List<Long> distinct(final List<T> requests, final Function<T, Long> getId) {
+		return requests.stream()
+				.map(getId)
+				.distinct()
+				.toList();
+	}
+
+	private static void assertAllKnown(final List<Long> ids, final Set<Long> known, final String message) {
+		ids.stream()
+				.filter(id -> !known.contains(id))
+				.findFirst()
+				.ifPresent(id -> {
+					throw new ApiOperationException(Status.NOT_FOUND, message.formatted(id));
+				});
+	}
+
+	private Map<DTOKursLehrerPK, DTOKursLehrer> loadKurslehrerById(final List<Long> idsKurse) {
+		return kurslehrerRepository.getMapZusatzkraefte(idsKurse).values().stream()
+				.flatMap(List::stream)
+				.collect(Collectors.toMap(entity -> new DTOKursLehrerPK(entity.Kurs_ID, entity.Lehrer_ID), entity -> entity));
 	}
 
 	private Optional<DTOKursLehrer> findKurslehrer(final long idKurs, final long idLehrer) {
