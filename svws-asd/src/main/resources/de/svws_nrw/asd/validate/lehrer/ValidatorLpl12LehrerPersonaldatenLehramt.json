@@ -11,7 +11,7 @@
     "svws" : true,
     "zebras" : true,
     "vorbedingung" : [],
-    "muss" : [ "G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB" ],
+    "muss" : [ "FW" ],
     "kann" : [ ],
     "hinweis" : [ ],
     "text" : "Bei Freien Waldorfschulen darf kein Lehramt erfasst sein.",
