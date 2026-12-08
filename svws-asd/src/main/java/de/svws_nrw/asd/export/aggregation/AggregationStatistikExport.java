@@ -234,7 +234,8 @@ public class AggregationStatistikExport {
 
 		// Klassendaten
 		final AggregationKlassenStatistikExport aggregationKlassenStatistikExport =
-				new AggregationKlassenStatistikExport(statistikGesamt, statistikExport, fehlermeldungen, jahrgangIdMap, foerderschwerpunktIdMap, fachIdMap,
+				new AggregationKlassenStatistikExport(statistikGesamt, statistikExport, fehlermeldungen, jahrgangIdMap,
+						foerderschwerpunktIdMap, fachIdMap,
 						klasseIdMap, lehrerIdMap, orteIdMap, aktuellesSchuljahr);
 		erfolg &= aggregationKlassenStatistikExport.run();
 

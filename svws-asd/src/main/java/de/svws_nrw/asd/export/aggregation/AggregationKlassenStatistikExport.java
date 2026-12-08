@@ -137,6 +137,7 @@ public class AggregationKlassenStatistikExport {
 
 
 
+
 	/**
 	 * Konstruktor
 	 * @param statistikGesamt
@@ -363,7 +364,7 @@ public class AggregationKlassenStatistikExport {
 				statistikGesamt.schueler.stream()
 						.filter(e -> SchuelerStatus.AKTIV == SchuelerStatus.data().getWertByIDOrNull((long) e.status)) // nur aktive Schüler
 						.collect(Collectors.groupingBy(
-								e -> new TeilKlassenKey(e, klasseIdMap, lehrerIdMap, statistikGesamt.schule.idSchuljahresabschnitt,
+								e -> new TeilKlassenKey(statistikGesamt.schule, e, klasseIdMap, lehrerIdMap, statistikGesamt.schule.idSchuljahresabschnitt,
 										jahrgangIdMap, schulform, foerderschwerpunktIdMap, fehlermeldungen)));
 
 		//Sortieren

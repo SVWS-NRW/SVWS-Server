@@ -1,5 +1,6 @@
 package de.svws_nrw.asd.export.aggregation;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -8,12 +9,14 @@ import de.svws_nrw.asd.data.statistik.KlassenStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.LehrerStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerLernabschnittStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerStatistikGesamt;
+import de.svws_nrw.asd.data.statistik.SchuleStatistikGesamt;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.klassen.Klassenart;
 import de.svws_nrw.asd.types.schule.AllgemeinbildendOrganisationsformen;
 import de.svws_nrw.asd.types.schule.BerufskollegOrganisationsformen;
 import de.svws_nrw.asd.types.schule.Foerderschwerpunkt;
+import de.svws_nrw.asd.types.schule.Reformpaedagogik;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.WeiterbildungskollegOrganisationsformen;
 
@@ -83,6 +86,7 @@ public class TeilKlassenKey {
 
 
 	/**
+	 * @param schule
 	 * @param schueler
 	 * @param klassenStatistikGesamt
 	 * @param lehrerStatistikGesamt
@@ -92,7 +96,8 @@ public class TeilKlassenKey {
 	 * @param foerderschwerpunktIdMap
 	 * @param fehlermeldungen
 	 */
-	public TeilKlassenKey(final SchuelerStatistikGesamt schueler, final Map<Long, KlassenStatistikGesamt> klassenStatistikGesamt,
+	public TeilKlassenKey(final SchuleStatistikGesamt schule, final SchuelerStatistikGesamt schueler,
+			final Map<Long, KlassenStatistikGesamt> klassenStatistikGesamt,
 			final Map<Long, LehrerStatistikGesamt> lehrerStatistikGesamt, final long idSchuljahresabschnitt, final Map<Long, Long> jahrgangIds,
 			final Schulform schulform, final Map<Long, Long> foerderschwerpunktIdMap, final List<String> fehlermeldungen) {
 		final SchuelerLernabschnittStatistikGesamt lernabschnitt = AggregationUtils.ermittelnLernabschnitt(schueler, idSchuljahresabschnitt);
@@ -167,7 +172,7 @@ public class TeilKlassenKey {
 
 		}
 		//TODO reformpdg auf Klassenebene in svws-server implementieren
-		reformpdg = AggregationStatistikExport.EIN_LEERZEICHEN;
+		reformpdg = getReformpdg(schule, schulform, klasse);
 		foerderschwerp2 = Foerderschwerpunkt.data().getSchluesselByIDOrNull(foerderschwerpunktIdMap.get(lernabschnitt.idFoerderschwerpunkt2)) == null ? ""
 				: Foerderschwerpunkt.data().getSchluesselByIDOrNull(foerderschwerpunktIdMap.get(lernabschnitt.idFoerderschwerpunkt2));
 		adressmerkmal =
@@ -181,6 +186,19 @@ public class TeilKlassenKey {
 
 		istJva = schueler.istJvaSchueler;
 		fachklasse = AggregationUtils.getFachklasseById(lernabschnitt.idFachklasse);
+	}
+
+	private static String getReformpdg(final SchuleStatistikGesamt schule, final Schulform schulform, final KlassenStatistikGesamt klasse) {
+		final String[] schulformen = { "G", "H", "V", "S", "R", "PS", "SK", "GE", "GY", "SR", "SG", "KS" };
+		String reformpdg = "";
+		if (Arrays.asList(schulformen).contains(schulform.name())) {
+			if (klasse.istReformpaedagogik) {
+				final String schluessel = Reformpaedagogik.data().getSchluesselByIDOrNull(schule.idReformpaedagogik);
+				reformpdg = (schluessel == null) || schluessel.equals("*") ? "" : schluessel;
+				return reformpdg;
+			}
+		}
+		return reformpdg;
 	}
 
 
