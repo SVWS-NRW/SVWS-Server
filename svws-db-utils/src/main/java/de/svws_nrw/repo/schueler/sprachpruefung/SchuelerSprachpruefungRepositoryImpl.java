@@ -1,18 +1,17 @@
 package de.svws_nrw.repo.schueler.sprachpruefung;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerSprachpruefungen;
 import de.svws_nrw.repo.RepositoryImpl;
 
 /**
- * Diese Repository-Klasse dient dem Datenbank-Zugriff auf die Fachinformationen der Abiturdaten von Schülern.
+ * Diese Repository-Klasse dient dem Datenbank-Zugriff auf die Sprachprüfungen der Schüler.
  */
 public final class SchuelerSprachpruefungRepositoryImpl extends RepositoryImpl<DTOSchuelerSprachpruefungen> implements SchuelerSprachpruefungRepository {
 
@@ -34,19 +33,14 @@ public final class SchuelerSprachpruefungRepositoryImpl extends RepositoryImpl<D
 	}
 
 	@Override
-	public Map<Long, List<DTOSchuelerSprachpruefungen>> getMapBySchuelerIDs(final Collection<Long> idsSchueler) {
-		if ((idsSchueler == null) || (idsSchueler.isEmpty())) {
-			return Collections.emptyMap();
-		}
+	public Map<Long, List<DTOSchuelerSprachpruefungen>> getMapBySchuelerIds(final Collection<Long> idsSchueler) {
+		return getListBySchuelerIds(idsSchueler).stream()
+				.collect(Collectors.groupingBy(pruefung -> pruefung.Schueler_ID));
+	}
 
-		final var listSprachpruefungen = conn.queryList(
-				"SELECT e FROM DTOSchuelerSprachpruefungen e WHERE e.Schueler_ID IN ?1",
-				DTOSchuelerSprachpruefungen.class, idsSchueler);
-		final Map<Long, List<DTOSchuelerSprachpruefungen>> result = HashMap.newHashMap(idsSchueler.size());
-		for (final var la : listSprachpruefungen) {
-			result.computeIfAbsent(la.Schueler_ID, k -> new ArrayList<>()).add(la);
-		}
-		return result;
+	@Override
+	public List<DTOSchuelerSprachpruefungen> getListBySchuelerId(final long idSchueler) {
+		return conn.queryList(DTOSchuelerSprachpruefungen.QUERY_BY_SCHUELER_ID, DTOSchuelerSprachpruefungen.class, idSchueler);
 	}
 
 }

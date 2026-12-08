@@ -40,7 +40,6 @@ import de.svws_nrw.data.erzieher.DataErzieherStammdaten;
 import de.svws_nrw.data.schueler.DataKatalogHerkuenfte;
 import de.svws_nrw.data.schueler.DataKatalogHerkunftsarten;
 import de.svws_nrw.data.schueler.DataKatalogUebergangsempfehlung;
-import de.svws_nrw.data.schueler.DataSchuelerSprachpruefung;
 import de.svws_nrw.data.schueler.DataSchuelerTelefon;
 import de.svws_nrw.data.schueler.DataSchuelerVermerke;
 import de.svws_nrw.data.schueler.betriebe.DataSchuelerBetriebe;
@@ -63,6 +62,8 @@ import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchPatchRequest;
 import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgeCreateRequest;
 import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgePatchRequest;
+import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungCreateRequest;
+import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungPatchRequest;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenBatchPatchRequest;
 import de.svws_nrw.service.schueler.stammdaten.SchuelerStammdatenPatchRequest;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartCreateRequest;
@@ -1621,14 +1622,15 @@ public class APISchueler {
 			description = "Liest die Sprachprüfungen des Schülers zu der angegebenen ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Sprachprüfungen des Schülers",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Sprachpruefung.class))))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = Sprachpruefung.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachprüfungen anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
 	public Response getSchuelerSprachpruefungen(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachpruefung(conn, id).getListAsResponse(),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenReadAccess(request)
+				.getSchuelerSprachpruefungController()
+				.getList(id);
 	}
 
 
@@ -1645,17 +1647,19 @@ public class APISchueler {
 	@GET
 	@Path("/{id : \\d+}/sprache/{idEintrag : \\d+}/pruefung")
 	@Operation(summary = "Liefert zu der ID des Schülers und der ID des Eintrages die zugehörige Sprachprüfung.",
-			description = "Liest die Sprachprüfung mit der angegebenen Eintrag-ID des Schülers mit seinerer angegebenen ID aus der Datenbank und liefert diese zurück. "
+			description = "Liest die Sprachprüfung mit der angegebenen Eintrag-ID des Schülers mit seiner angegebenen ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Sprachprüfung des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Sprachpruefung.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachprüfung anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID oder kein Sprachprüfungs-Eintrag mit der angegebenen Eintrags-ID gefunden")
+	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID oder kein Sprachprüfungs-Eintrag mit der angegebenen Eintrags-ID "
+			+ "für diesen Schüler gefunden")
 	public Response getSchuelerSprachpruefung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("idEintrag") final long idEintrag, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachpruefung(conn, id).getByIdAsResponse(idEintrag),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenReadAccess(request)
+				.getSchuelerSprachpruefungController()
+				.get(id, idEintrag);
 	}
 
 
@@ -1665,31 +1669,32 @@ public class APISchueler {
 	 * @param schema      das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id          die Datenbank-ID zur Identifikation des Schülers
 	 * @param idEintrag   die ID des Eintrages der Sprachprüfung
-	 * @param is          der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch       der Patch für die Sprachprüfung
 	 * @param request     die Informationen zur HTTP-Anfrage
 	 *
-	 * @return das Ergebnis der Patch-Operation
+	 * @return die Response mit der aktualisierten Sprachprüfung
 	 */
 	@PATCH
 	@Path("/{id : \\d+}/sprache/{idEintrag : \\d+}/pruefung")
-	@Operation(summary = "Passti die zu der ID des Schülers und der ID des Eintrages zugehörige Sprachprüfung am.",
+	@Operation(summary = "Passt die zu der ID des Schülers und der ID des Eintrages zugehörige Sprachprüfung an.",
 			description = "Passt die Sprachprüfung zu der angegebenen Schüler-ID und der angegebenen Eintrags-ID an und speichert das Ergebnis in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachprüfungen besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Sprachprüfung integriert.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Sprachprüfung integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Sprachprüfungen zu ändern.")
-	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden oder kein Sprachprüfungs-Eintrag mit der angegebenen Eintrags-ID gefunden")
-	@ApiResponse(responseCode = "409",
-			description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)")
+	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden oder kein Sprachprüfungs-Eintrag mit der angegebenen "
+			+ "Eintrags-ID für diesen Schüler gefunden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchSchuelerSprachpruefung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("idEintrag") final long idEintrag, @RequestBody(description = "Der Patch für die Sprachprüfung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
+			final SchuelerSprachpruefungPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachpruefung(conn, id).patchAsResponse(idEintrag, is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenWriteAccess(request)
+				.getSchuelerSprachpruefungController()
+				.patch(id, idEintrag, patch);
 	}
 
 
@@ -1698,59 +1703,61 @@ public class APISchueler {
 	 *
 	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
 	 * @param id        die Schüler-ID
-	 * @param is        der Input-Stream mit den Daten der Sprachprüfung
+	 * @param input     die Daten der neuen Sprachprüfung
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Response im Erfolgsfall mit der neuen Sprachprüfung
 	 */
 	@POST
 	@Path("/{id : \\d+}/sprachen/pruefungen")
-	@Operation(summary = "Erstellt eine neuen Sprachprüfung für einen Schüler", description = "Erstellt eine neuen Sprachprüfung "
+	@Operation(summary = "Erstellt eine neue Sprachprüfung für einen Schüler", description = "Erstellt eine neue Sprachprüfung "
 			+ "für den Schüler mit der angegebenen ID. "
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachprüfungen besitzt.")
 	@ApiResponse(responseCode = "201", description = "Die Sprachprüfung des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Sprachpruefung.class)))
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten der Sprachprüfung sind fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachprüfung anzulegen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchuelerSprachpruefung(@PathParam("schema") final String schema, @PathParam("id") final long id,
-			@RequestBody(description = "Die Sprachpruefung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class))) final InputStream is,
+			@RequestBody(description = "Die Sprachprüfung", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
+			final SchuelerSprachpruefungCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachpruefung(conn, id).addAsResponse(is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+		return SchuelerControllerFactory
+				.withLeistungsdatenWriteAccess(request)
+				.getSchuelerSprachpruefungController()
+				.create(id, input);
 	}
 
 
 	/**
-	 * Die OpenAPI-Methode für das Entfernen der Sprachprüfung eines Schülers.
+	 * Die OpenAPI-Methode für das Entfernen mehrerer Sprachprüfungen.
 	 *
-	 * @param schema      das Datenbankschema
-	 * @param id          die Schüler-ID
-	 * @param idEintrag   die ID des Eintrages der Sprachprüfung
-	 * @param request     die Informationen zur HTTP-Anfrage
+	 * @param schema    das Datenbankschema
+	 * @param ids       die IDs der zu löschenden Sprachprüfungen
+	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return die HTTP-Antwort mit dem Status und ggf. der gelöschten Sprachprüfung
+	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
 	 */
 	@DELETE
-	@Path("/{id : \\d+}/sprache/{idEintrag : \\d+}/pruefung")
-	@Operation(summary = "Entfernt eine Sprachprüfung eines Schülers.",
-			description = "Entfernt eine Sprachprüfung eines Schülers."
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachprüfungen besitzt.")
-	@ApiResponse(responseCode = "200", description = "Die Sprachprüfung wurde erfolgreich entfernt.",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Sprachpruefung.class)))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachprüfung zu entferne.")
-	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID oder kein Eintrag mit der angegebenen Eintrags-ID gefunden.")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
+	@Path("/sprachen/pruefungen/delete/multiple")
+	@Operation(summary = "Entfernt mehrere Sprachprüfungen.",
+			description = "Entfernt mehrere Sprachprüfungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern "
+					+ "der Sprachprüfungen der betroffenen Schüler besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der IDs ist null oder enthält null-Werte.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachprüfungen zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
-	public Response deleteSchuelerSprachpruefung(@PathParam("schema") final String schema, @PathParam("id") final long id,
-			@PathParam("idEintrag") final long idEintrag, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchuelerSprachpruefung(conn, id).deleteAsResponse(idEintrag),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
-				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+	public Response deleteSchuelerSprachpruefungen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Sprachprüfungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory
+				.withLeistungsdatenWriteAccess(request)
+				.getSchuelerSprachpruefungController()
+				.deleteMultiple(ids);
 	}
 
 	/**

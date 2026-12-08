@@ -17,6 +17,7 @@ import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerBisherigeSchuleMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchuelerMerkmalMapper;
 import de.svws_nrw.mapper.schueler.schulbesuch.SchulbesuchMapper;
 import de.svws_nrw.mapper.schueler.sprachenfolge.SchuelerSprachenfolgeMapper;
+import de.svws_nrw.mapper.schueler.sprachpruefung.SchuelerSprachpruefungMapper;
 import de.svws_nrw.mapper.schueler.stammdaten.SchuelerStammdatenMapper;
 import de.svws_nrw.repo.DbConnectionProvider;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
@@ -200,12 +201,17 @@ public final class SchuelerServiceFactory {
 
 
 	/**
-	 * Erstellt einen neuen Service für die SchuelerSprachpruefungen
+	 * Erstellt einen neuen Service für die Sprachprüfungen der Schüler
 	 *
 	 * @return der Service
 	 */
-	public SchuelerSprachpruefungService getSchuelerSprachpruefungenService() {
-		return new SchuelerSprachpruefungService(schuelerRepositoryFactory.getSchuelerSprachpruefungenRepository());
+	public SchuelerSprachpruefungService getSchuelerSprachpruefungService() {
+		return new SchuelerSprachpruefungService(
+				schuelerRepositoryFactory.getSchuelerSprachpruefungenRepository(),
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				eigeneSchuleServiceFactory.getSchuljahresabschnittService(),
+				getSchuelerKlassenKompetenzService(),
+				SchuelerSprachpruefungMapper.INSTANCE);
 	}
 
 
@@ -215,9 +221,7 @@ public final class SchuelerServiceFactory {
 	 * @return der Service
 	 */
 	public SchuelerSprachdatenService getSchuelerSprachdatenService() {
-		return new SchuelerSprachdatenService(benutzerRepositoryFactory.getBenutzerAllgemeinRepository(),
-				this.getSchuelerSprachenfolgeService(),
-				this.getSchuelerSprachpruefungenService());
+		return new SchuelerSprachdatenService(this.getSchuelerSprachenfolgeService(), this.getSchuelerSprachpruefungService());
 	}
 
 	/**

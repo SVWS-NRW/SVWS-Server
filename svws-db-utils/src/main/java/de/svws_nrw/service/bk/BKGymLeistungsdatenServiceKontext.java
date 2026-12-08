@@ -16,7 +16,6 @@ import org.apache.commons.lang3.StringUtils;
 import de.svws_nrw.asd.data.schueler.Sprachbelegung;
 import de.svws_nrw.asd.data.schueler.Sprachendaten;
 import de.svws_nrw.asd.data.schueler.Sprachpruefung;
-import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.data.bk.abi.BKGymLeistungenFach;
@@ -31,7 +30,6 @@ import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
-import de.svws_nrw.mapper.schule.SchuljahresabschnittMapper;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
@@ -165,7 +163,6 @@ public final class BKGymLeistungsdatenServiceKontext {
 		// Bestimme zunächst die Schulspezifischen Informationen, insbesondere zum Schuljahresabschnitt
 		final long idSchuljahresabschnitt = eigeneSchuleRepository.getFirst().Schuljahresabschnitts_ID;
 		schuljahresabschnitt = schuljahresabschnitteRepository.getById(idSchuljahresabschnitt);
-		final Schuljahresabschnitt schuljahresabschnittApi = SchuljahresabschnittMapper.INSTANCE.toApi(schuljahresabschnitt);
 
 		// Lade die Schuljahresabschnitte in den Cache, damit diese für die Sortierung der Lernabschnitte zur Verfügung stehen.
 		mapSchuljahresabschnitte = schuljahresabschnitteRepository.getMap();
@@ -180,7 +177,7 @@ public final class BKGymLeistungsdatenServiceKontext {
 		mapSprachenfolgen = schuelerSprachenfolgeService.getMapSprachenfolgen(idsSchueler);
 
 		// Lade die SchuelerSprachpruefungen in den Cache des zugehörigen Services
-		mapSprachenpruefungen = schuelerSprachpruefungService.getMapSprachenfolgen(idsSchueler, schuljahresabschnittApi);
+		mapSprachenpruefungen = schuelerSprachpruefungService.getMapSprachpruefungen(idsSchueler);
 
 		final var alleLernabschnittIDs = mapLernabschnittIDs.values().stream().flatMap(List::stream).toList();
 		mapLeistungsdaten = schuelerLeistungsdatenRepository.getMapByLernabschnittsIds(alleLernabschnittIDs);

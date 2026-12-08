@@ -30,6 +30,7 @@ import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schueler.einwilligung.SchuelerEinwilligungRepository;
 import de.svws_nrw.repo.schueler.lernplattform.SchuelerLernplattformRepository;
 import de.svws_nrw.repo.schueler.sprachenfolge.SchuelerSprachenfolgeRepository;
+import de.svws_nrw.repo.schueler.sprachpruefung.SchuelerSprachpruefungRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
@@ -177,6 +178,27 @@ class SchuelerServiceFactoryTest {
 		verify(schuelerRepositoryFactory).getSchuelerRepository();
 		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
 		verify(eigeneSchuleRepositoryFactory).getSchuleRepository();
+		verify(eigeneSchuleServiceFactory).getSchuljahresabschnittService();
+	}
+
+	@Test
+	@DisplayName("getSchuelerSprachpruefungService | Erstellt den Service und ruft alle benötigten Repositories und Services ab")
+	void getSchuelerSprachpruefungService_success() {
+		final var sprachpruefungRepository = mock(SchuelerSprachpruefungRepository.class);
+		final var schuelerRepository = mock(SchuelerRepository.class);
+		final var lernabschnittRepository = mock(SchuelerLernabschnittRepository.class);
+		final var schuljahresabschnittService = mock(SchuljahresabschnittService.class);
+		when(schuelerRepositoryFactory.getSchuelerSprachpruefungenRepository()).thenReturn(sprachpruefungRepository);
+		when(schuelerRepositoryFactory.getSchuelerRepository()).thenReturn(schuelerRepository);
+		when(schuelerRepositoryFactory.getSchuelerLernabschnittRepository()).thenReturn(lernabschnittRepository);
+		when(eigeneSchuleServiceFactory.getSchuljahresabschnittService()).thenReturn(schuljahresabschnittService);
+
+		final var service = factory.getSchuelerSprachpruefungService();
+
+		assertThat(service).isNotNull();
+		verify(schuelerRepositoryFactory).getSchuelerSprachpruefungenRepository();
+		verify(schuelerRepositoryFactory).getSchuelerRepository();
+		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
 		verify(eigeneSchuleServiceFactory).getSchuljahresabschnittService();
 	}
 

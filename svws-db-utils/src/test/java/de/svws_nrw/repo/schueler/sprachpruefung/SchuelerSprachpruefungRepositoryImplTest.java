@@ -107,23 +107,23 @@ class SchuelerSprachpruefungRepositoryImplTest {
 	}
 
 	@Test
-	@DisplayName("Test: prüfe, ob getMapBySchuelerIDs bei null/leer eine leere Map ohne DB-Interaktion zurückgibt.")
+	@DisplayName("Test: prüfe, ob getMapBySchuelerIds bei null/leer eine leere Map ohne DB-Interaktion zurückgibt.")
 	void testGetMapBySchuelerIDsEmptyInputs() {
-		assertTrue(repository.getMapBySchuelerIDs(null).isEmpty());
-		assertTrue(repository.getMapBySchuelerIDs(Collections.emptyList()).isEmpty());
+		assertTrue(repository.getMapBySchuelerIds(null).isEmpty());
+		assertTrue(repository.getMapBySchuelerIds(Collections.emptyList()).isEmpty());
 		verifyNoInteractions(conn);
 	}
 
 	@Test
-	@DisplayName("Test: prüfe, ob getMapBySchuelerIDs Sprachprüfungen korrekt nach Schüler-ID gruppiert.")
+	@DisplayName("Test: prüfe, ob getMapBySchuelerIds Sprachprüfungen korrekt nach Schüler-ID gruppiert.")
 	void testGetMapBySchuelerIDs() {
 		final List<Long> idsSchueler = Arrays.asList(100L, 101L);
-		final String query = "SELECT e FROM DTOSchuelerSprachpruefungen e WHERE e.Schueler_ID IN ?1";
+		final String query = DTOSchuelerSprachpruefungen.QUERY_LIST_BY_SCHUELER_ID;
 
 		when(conn.queryList(query, DTOSchuelerSprachpruefungen.class, idsSchueler))
 				.thenReturn(List.of(testSprachpruefung1, testSprachpruefung2, testSprachpruefung3));
 
-		final Map<Long, List<DTOSchuelerSprachpruefungen>> result = repository.getMapBySchuelerIDs(idsSchueler);
+		final Map<Long, List<DTOSchuelerSprachpruefungen>> result = repository.getMapBySchuelerIds(idsSchueler);
 
 		assertNotNull(result);
 		assertEquals(2, result.size());
@@ -133,14 +133,14 @@ class SchuelerSprachpruefungRepositoryImplTest {
 	}
 
 	@Test
-	@DisplayName("Test: prüfe, ob getMapBySchuelerIDs bei nicht-leerem Input und leerem DB-Ergebnis eine leere Map liefert.")
+	@DisplayName("Test: prüfe, ob getMapBySchuelerIds bei nicht-leerem Input und leerem DB-Ergebnis eine leere Map liefert.")
 	void testGetMapBySchuelerIDsEmptyDbResult() {
 		final List<Long> idsSchueler = Arrays.asList(100L, 101L);
-		final String query = "SELECT e FROM DTOSchuelerSprachpruefungen e WHERE e.Schueler_ID IN ?1";
+		final String query = DTOSchuelerSprachpruefungen.QUERY_LIST_BY_SCHUELER_ID;
 
 		when(conn.queryList(query, DTOSchuelerSprachpruefungen.class, idsSchueler)).thenReturn(Collections.emptyList());
 
-		final Map<Long, List<DTOSchuelerSprachpruefungen>> result = repository.getMapBySchuelerIDs(idsSchueler);
+		final Map<Long, List<DTOSchuelerSprachpruefungen>> result = repository.getMapBySchuelerIds(idsSchueler);
 
 		assertNotNull(result);
 		assertTrue(result.isEmpty());
@@ -161,5 +161,17 @@ class SchuelerSprachpruefungRepositoryImplTest {
 		assertEquals(neueId, result.ID);
 		verify(conn).transactionGetNextID(DTOSchuelerSprachpruefungen.class);
 		verify(conn).transactionPersist(neu);
+	}
+
+	@Test
+	@DisplayName("Test: prüfe, ob getListBySchuelerId die Sprachprüfungen des Schülers liefert.")
+	void testFindListBySchuelerId() {
+		when(conn.queryList(DTOSchuelerSprachpruefungen.QUERY_BY_SCHUELER_ID, DTOSchuelerSprachpruefungen.class, 100L))
+				.thenReturn(List.of(testSprachpruefung1, testSprachpruefung3));
+
+		final List<DTOSchuelerSprachpruefungen> result = repository.getListBySchuelerId(100L);
+
+		assertEquals(List.of(testSprachpruefung1, testSprachpruefung3), result);
+		verify(conn).queryList(DTOSchuelerSprachpruefungen.QUERY_BY_SCHUELER_ID, DTOSchuelerSprachpruefungen.class, 100L);
 	}
 }

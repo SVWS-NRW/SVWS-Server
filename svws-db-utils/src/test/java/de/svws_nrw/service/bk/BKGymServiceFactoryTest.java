@@ -52,7 +52,7 @@ class BKGymServiceFactoryTest {
 	}
 
 	@Test
-	@DisplayName("getLeistungsdatenService | Erstellt den Service samt Sprachenfolge-Service und ruft alle benötigten Repositories ab")
+	@DisplayName("getLeistungsdatenService | Erstellt den Service samt Sprachenfolge- und Sprachprüfungs-Service und ruft alle benötigten Repositories ab")
 	void getLeistungsdatenService_success() {
 		final var conn = mock(DBEntityManager.class);
 		try (var dbConnectionProvider = mockStatic(DbConnectionProvider.class)) {
@@ -67,7 +67,6 @@ class BKGymServiceFactoryTest {
 		verify(katalogRepositoryFactory).getFachRepository();
 		verify(schuelerRepositoryFactory).getSchuelerLernabschnittRepository();
 		verify(schuelerRepositoryFactory).getSchuelerLeistungsdatenRepository();
-		verify(schuelerRepositoryFactory).getSchuelerSprachpruefungenRepository();
 		verify(katalogRepositoryFactory).getJahrgangRepository();
 	}
 

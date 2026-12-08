@@ -13,6 +13,7 @@ import de.svws_nrw.controller.schueler.schulbesuch.SchuelerBisherigeSchuleContro
 import de.svws_nrw.controller.schueler.schulbesuch.SchuelerMerkmalController;
 import de.svws_nrw.controller.schueler.schulbesuch.SchuelerSchulbesuchController;
 import de.svws_nrw.controller.schueler.sprachenfolge.SchuelerSprachenfolgeController;
+import de.svws_nrw.controller.schueler.sprachpruefung.SchuelerSprachpruefungController;
 import de.svws_nrw.controller.schueler.stammdaten.SchuelerStammdatenController;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
@@ -208,6 +209,16 @@ class SchuelerControllerFactoryTest {
 		final var factory = SchuelerControllerFactory.withLeistungsdatenWriteAccess(request);
 
 		final SchuelerSprachenfolgeController controller = factory.getSchuelerSprachenfolgeController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("withLeistungsdatenWriteAccess | getSchuelerSprachpruefungController gibt einen Controller zurück")
+	void getSchuelerSprachpruefungController() {
+		final var factory = SchuelerControllerFactory.withLeistungsdatenWriteAccess(request);
+
+		final SchuelerSprachpruefungController controller = factory.getSchuelerSprachpruefungController();
 
 		assertNotNull(controller);
 	}

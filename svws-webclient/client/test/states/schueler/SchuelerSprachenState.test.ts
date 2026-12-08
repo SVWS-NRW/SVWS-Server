@@ -28,9 +28,9 @@ const mocks = vi.hoisted(() => ({
 	patchSchuelerSprachbelegung: vi.fn(async (data: Partial<Sprachbelegung>) => Object.assign(belegung("E", 1), data)),
 	addSchuelerSprachbelegung: vi.fn(),
 	deleteSchuelerSprachbelegungen: vi.fn(),
-	patchSchuelerSprachpruefung: vi.fn(async () => { /* erfolgreich */ }),
+	patchSchuelerSprachpruefung: vi.fn(async (data: Partial<Sprachpruefung>) => Object.assign(pruefung(8, "AR"), data)),
 	addSchuelerSprachpruefung: vi.fn(),
-	deleteSchuelerSprachpruefung: vi.fn(),
+	deleteSchuelerSprachpruefungen: vi.fn(),
 	call: vi.fn(async (func: () => Promise<unknown>) => await func()),
 }));
 
@@ -119,9 +119,9 @@ describe("Tests für SchuelerSprachenState", () => {
 		await state.pruefungen.patch({ zeugnisbezeichnung: "Arabisch" }, 8);
 		expect(mocks.patchSchuelerSprachpruefung).toHaveBeenCalledWith({ zeugnisbezeichnung: "Arabisch" }, "test", 42, 8);
 		expect(state.pruefungen.entries.get(1).zeugnisbezeichnung).toBe("Arabisch");
-		mocks.deleteSchuelerSprachpruefung.mockResolvedValueOnce(pruefung(7, "AM"));
-		await state.pruefungen.remove(state.pruefungen.entries.get(0));
-		expect(mocks.deleteSchuelerSprachpruefung).toHaveBeenCalledWith("test", 42, 7);
+		mocks.deleteSchuelerSprachpruefungen.mockResolvedValueOnce(ArrayList.of(response(7, true), response(8, false)));
+		await state.pruefungen.remove([...state.pruefungen.entries]);
+		expect([...mocks.deleteSchuelerSprachpruefungen.mock.calls[0][0]]).toEqual([7, 8]);
 		expect([...state.pruefungen.entries].map(p => p.id)).toEqual([8]);
 	});
 

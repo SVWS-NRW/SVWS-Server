@@ -10,9 +10,7 @@ import java.util.stream.Collectors;
 import de.svws_nrw.asd.data.schueler.Sprachbelegung;
 import de.svws_nrw.asd.data.schueler.Sprachendaten;
 import de.svws_nrw.asd.data.schueler.Sprachpruefung;
-import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.db.utils.ApiOperationException;
-import de.svws_nrw.repo.benutzer.BenutzerAllgemeinRepository;
 import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgeService;
 import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungService;
 import jakarta.ws.rs.core.Response;
@@ -23,8 +21,6 @@ import jakarta.ws.rs.core.Response;
  */
 public final class SchuelerSprachdatenService {
 
-	private final BenutzerAllgemeinRepository benutzerRepository;
-
 	private final SchuelerSprachenfolgeService schuelerSprachenfolgeService;
 	private final SchuelerSprachpruefungService schuelerSprachpruefungService;
 
@@ -32,14 +28,11 @@ public final class SchuelerSprachdatenService {
 	/**
 	 * Erstellt einen neuen Service.
 	 *
-	 * @param benutzerRepository                das Repository für den Zugriff auf Benutzerdaten und den angemeldeten Benutzer
-	 * @param schuelerSprachenfolgeService      der Service für die Sprachenfolge
+	 * @param schuelerSprachenfolgeService    der Service für die Sprachenfolge
 	 * @param schuelerSprachpruefungService   der Service für die Sprachprüfungen
 	 */
-	public SchuelerSprachdatenService(final BenutzerAllgemeinRepository benutzerRepository,
-			final SchuelerSprachenfolgeService schuelerSprachenfolgeService,
+	public SchuelerSprachdatenService(final SchuelerSprachenfolgeService schuelerSprachenfolgeService,
 			final SchuelerSprachpruefungService schuelerSprachpruefungService) {
-		this.benutzerRepository = benutzerRepository;
 		this.schuelerSprachenfolgeService = schuelerSprachenfolgeService;
 		this.schuelerSprachpruefungService = schuelerSprachpruefungService;
 	}
@@ -73,9 +66,8 @@ public final class SchuelerSprachdatenService {
 			return Collections.emptyList();
 		}
 
-		final Schuljahresabschnitt schuljahresabschnitt = benutzerRepository.getAktuellerBenutzer().schuleGetSchuljahresabschnitt();
 		final Map<Long, List<Sprachbelegung>> mapSprachenfolgen = schuelerSprachenfolgeService.getMapSprachenfolgen(idsSchueler);
-		final Map<Long, List<Sprachpruefung>> mapSprachenpruefungen = schuelerSprachpruefungService.getMapSprachenfolgen(idsSchueler, schuljahresabschnitt);
+		final Map<Long, List<Sprachpruefung>> mapSprachenpruefungen = schuelerSprachpruefungService.getMapSprachpruefungen(idsSchueler);
 
 		final List<Sprachendaten> result = new ArrayList<>();
 		for (final Long idSchueler : idsSchueler) {

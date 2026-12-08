@@ -106,7 +106,7 @@
 		sprachpruefungen: () => List<Sprachpruefung>;
 		patchSprachpruefung: (data: Partial<Sprachpruefung>, id: number) => Promise<void>;
 		addSprachpruefung: (data: Partial<Sprachpruefung>) => Promise<Sprachpruefung | null>;
-		removeSprachpruefung: (data: Sprachpruefung) => Promise<Sprachpruefung>;
+		removeSprachpruefungen: (pruefungen: Sprachpruefung[]) => Promise<void>;
 		readonly: boolean;
 	}>();
 	const schuleState = useSchuleState();
@@ -229,10 +229,7 @@
 	}
 
 	async function remove() {
-		const list = auswahl.value;
-		for (const pruefung of list) {
-			await props.removeSprachpruefung(pruefung);
-		}
+		await props.removeSprachpruefungen(auswahl.value);
 		auswahl.value = [];
 	}
 

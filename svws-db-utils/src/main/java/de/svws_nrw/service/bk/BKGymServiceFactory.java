@@ -4,7 +4,6 @@ import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.service.schueler.SchuelerServiceFactory;
-import de.svws_nrw.service.schueler.sprachpruefung.SchuelerSprachpruefungService;
 
 /**
  * Eine Factory zum Erstellen der Services für das Berufliche Gymnasium
@@ -63,15 +62,15 @@ public final class BKGymServiceFactory {
 	 * @return der Service
 	 */
 	public BKGymLeistungsdatenService getLeistungsdatenService() {
+		final var schuelerServiceFactory = SchuelerServiceFactory.getNewInstance();
 		return new BKGymLeistungsdatenService(BKGymLeistungsdatenServiceKontext.of(
 				eigeneSchuleRepositoryFactory.getSchuleRepository(),
 				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
 				katalogRepositoryFactory.getFachRepository(),
 				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
 				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
-				SchuelerServiceFactory.getNewInstance().getSchuelerSprachenfolgeService(),
-				new SchuelerSprachpruefungService(
-						schuelerRepositoryFactory.getSchuelerSprachpruefungenRepository()),
+				schuelerServiceFactory.getSchuelerSprachenfolgeService(),
+				schuelerServiceFactory.getSchuelerSprachpruefungService(),
 				katalogRepositoryFactory.getJahrgangRepository()));
 	}
 

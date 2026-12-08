@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
@@ -116,6 +117,7 @@ class SchuelerSprachenfolgeServiceTest {
 		when(schuljahresabschnittService.getById(ID_ABSCHNITT)).thenReturn(createAbschnitt());
 		when(schuleRepository.findFirst()).thenReturn(Optional.of(schule));
 		when(lernabschnittRepository.findAktuellBySchuelerID(ID_SCHUELER)).thenReturn(Optional.of(createLernabschnitt()));
+		when(lernabschnittRepository.getMapAktuelleBySchuelerIDs(anyCollection())).thenReturn(Map.of(ID_SCHUELER, createLernabschnitt()));
 		when(repository.create(any(DTOSchuelerSprachenfolge.class))).thenAnswer(invocation -> {
 			final DTOSchuelerSprachenfolge entity = invocation.getArgument(0);
 			entity.ID = ID_BELEGUNG;
@@ -499,7 +501,6 @@ class SchuelerSprachenfolgeServiceTest {
 		final var andererSchueler = new DTOSchuelerSprachenfolge(ID_BELEGUNG + 1, ID_SCHUELER_OHNE_LERNABSCHNITT, "F");
 		final var ids = List.of(ID_BELEGUNG, ID_BELEGUNG + 1);
 		givenBelegungenZumLoeschen(ids, List.of(createEntity("E"), andererSchueler));
-		when(lernabschnittRepository.findAktuellBySchuelerID(ID_SCHUELER_OHNE_LERNABSCHNITT)).thenReturn(Optional.empty());
 
 		service.deleteMultiple(ids);
 

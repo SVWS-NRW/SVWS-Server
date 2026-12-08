@@ -1,11 +1,14 @@
 package de.svws_nrw.service.schueler;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -48,9 +51,14 @@ class SchuelerKlassenKompetenzServiceTest {
 	}
 
 	private void givenLernabschnitt(final long idSchueler, final Long idKlasse) {
+		final var lernabschnitt = createLernabschnitt(idSchueler, idKlasse);
+		when(lernabschnittRepository.findAktuellBySchuelerID(idSchueler)).thenReturn(Optional.of(lernabschnitt));
+	}
+
+	private static DTOSchuelerLernabschnittsdaten createLernabschnitt(final long idSchueler, final Long idKlasse) {
 		final var lernabschnitt = new DTOSchuelerLernabschnittsdaten(1L, idSchueler, 7L, false, false, 1L);
 		lernabschnitt.Klassen_ID = idKlasse;
-		when(lernabschnittRepository.findAktuellBySchuelerID(idSchueler)).thenReturn(Optional.of(lernabschnitt));
+		return lernabschnitt;
 	}
 
 	@Test
@@ -86,17 +94,18 @@ class SchuelerKlassenKompetenzServiceTest {
 	}
 
 	@Test
-	@DisplayName("validateKompetenzLeistungsdatenAendern | prüft die Klassen mehrerer Schüler, je Schüler einmal")
-	void validateKompetenz_mehrereSchueler() {
-		givenLernabschnitt(ID_SCHUELER, ID_KLASSE);
-		givenLernabschnitt(ID_SCHUELER_2, ID_KLASSE_2);
-		when(lernabschnittRepository.findAktuellBySchuelerID(ID_SCHUELER_OHNE_LERNABSCHNITT)).thenReturn(Optional.empty());
+	@DisplayName("validateKompetenzLeistungsdatenAendern | prüft die Klassen mehrerer Schüler, je Schüler einmal und mit einer Abfrage")
+	void validateKompetenzLeistungsdatenAendern_multipleSchueler_checksKlassenWithSingleQuery() {
 		final var idsSchueler = List.of(ID_SCHUELER, ID_SCHUELER_2, ID_SCHUELER, ID_SCHUELER_OHNE_LERNABSCHNITT);
+		final var lernabschnitte = Map.of(
+				ID_SCHUELER, createLernabschnitt(ID_SCHUELER, ID_KLASSE),
+				ID_SCHUELER_2, createLernabschnitt(ID_SCHUELER_2, ID_KLASSE_2));
+		when(lernabschnittRepository.getMapAktuelleBySchuelerIDs(idsSchueler)).thenReturn(lernabschnitte);
 
 		service.validateKompetenzLeistungsdatenAendern(idsSchueler);
 
 		verify(benutzerKompetenzService).pruefeKompetenzLeistungsdatenAendernKlassen(ID_KLASSE, ID_KLASSE_2, null);
-		verify(lernabschnittRepository).findAktuellBySchuelerID(ID_SCHUELER);
+		verify(lernabschnittRepository, never()).findAktuellBySchuelerID(anyLong());
 	}
 
 }

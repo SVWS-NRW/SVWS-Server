@@ -1,5 +1,5 @@
 import type { Sprachpruefung } from "@core/asd/data/schueler/Sprachpruefung";
-import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
+import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 import { useApiStatusState } from "@ui/states/ApiStatusState";
 
@@ -56,8 +56,8 @@ export class SchuelerSprachpruefungenListState extends GenericDetailListStateImp
 		}
 		const idSchueler = this.getIdSchueler();
 		await useApiStatusState().call(async () => {
-			await api.server.patchSchuelerSprachpruefung(data, api.schema, idSchueler, id);
-			this.applyPatch(id, data);
+			const aktualisiert = await api.server.patchSchuelerSprachpruefung(data, api.schema, idSchueler, id);
+			this.applyPatch(id, aktualisiert);
 		});
 	}
 
@@ -78,24 +78,28 @@ export class SchuelerSprachpruefungenListState extends GenericDetailListStateImp
 	}
 
 	/**
-	 * Entfernt die Sprachprüfung des Schülers.
+	 * Entfernt die Sprachprüfungen des Schülers mit einem Aufruf. Aus der Liste entfernt werden nur die Sprachprüfungen,
+	 * die der Server gelöscht hat. Die Antworten werden über die ID zugeordnet.
 	 *
-	 * @param data   die Sprachprüfung
-	 *
-	 * @returns die entfernte Sprachprüfung
-	 *
-	 * @throws DeveloperNotificationException   wenn die Sprachprüfung nicht existiert
+	 * @param pruefungen   die zu entfernenden Sprachprüfungen
 	 */
-	public async remove(data: Sprachpruefung): Promise<Sprachpruefung> {
-		const pruefung = this.getPruefung(data.id);
-		if (pruefung === null) {
-			throw new DeveloperNotificationException("Die zu löschende Sprachpruefung existiert nicht.");
+	public async remove(pruefungen: Sprachpruefung[]): Promise<void> {
+		if (pruefungen.length === 0) {
+			return;
 		}
-		const idSchueler = this.getIdSchueler();
-		return await useApiStatusState().call(async () => {
-			const result = await api.server.deleteSchuelerSprachpruefung(api.schema, idSchueler, pruefung.id);
-			this.applyRemove([pruefung.id]);
-			return result;
+		const ids = new ArrayList<number>();
+		for (const pruefung of pruefungen) {
+			ids.add(pruefung.id);
+		}
+		await useApiStatusState().call(async () => {
+			const responses = await api.server.deleteSchuelerSprachpruefungen(ids, api.schema);
+			const geloeschteIDs: number[] = [];
+			for (const response of responses) {
+				if (response.success && (response.id !== null)) {
+					geloeschteIDs.push(response.id);
+				}
+			}
+			this.applyRemove(geloeschteIDs);
 		});
 	}
 
