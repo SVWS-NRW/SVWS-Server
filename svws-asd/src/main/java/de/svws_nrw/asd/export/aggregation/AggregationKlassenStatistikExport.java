@@ -186,7 +186,7 @@ public class AggregationKlassenStatistikExport {
 					.thenComparing(e -> e.getKey().foerderschwerp)
 					.thenComparing(e -> e.getKey().foerderschwerp2)
 					.thenComparing(e -> e.getKey().schwerstbeh)
-					.thenComparing(e -> e.getKey().istJva)
+					.thenComparing(e -> e.getKey().jvaKlasse)
 					.thenComparing(e -> e.getKey().adressmerkmal);
 		}
 
@@ -521,7 +521,7 @@ public class AggregationKlassenStatistikExport {
 			klassenStatistikExport.foerderschwerpunkt1 = e.getKey().foerderschwerp;
 			klassenStatistikExport.foerderschwerpunkt2 = e.getKey().foerderschwerp2;
 			klassenStatistikExport.hatSchwerbehinderungsNachweis = e.getKey().schwerstbeh;
-			klassenStatistikExport.jvaKlasse = e.getValue().getFirst().istJvaSchueler ? "1" : "0";
+			klassenStatistikExport.jvaKlasse = e.getKey().jvaKlasse;
 			klassenStatistikExport.klassenart = e.getKey().klassenart;
 			klassenStatistikExport.kuerzelKlassenlehrer = e.getKey().labk;
 			klassenStatistikExport.organisationsform = e.getKey().orgForm;

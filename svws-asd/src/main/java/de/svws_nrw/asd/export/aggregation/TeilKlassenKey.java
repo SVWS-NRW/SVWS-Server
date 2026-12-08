@@ -73,7 +73,7 @@ public class TeilKlassenKey {
 	/**
 	 *
 	 */
-	boolean istJva;
+	String jvaKlasse;
 	/**
 	 *
 	 */
@@ -171,7 +171,6 @@ public class TeilKlassenKey {
 
 
 		}
-		//TODO reformpdg auf Klassenebene in svws-server implementieren
 		reformpdg = getReformpdg(schule, schulform, klasse);
 		foerderschwerp2 = Foerderschwerpunkt.data().getSchluesselByIDOrNull(foerderschwerpunktIdMap.get(lernabschnitt.idFoerderschwerpunkt2)) == null ? ""
 				: Foerderschwerpunkt.data().getSchluesselByIDOrNull(foerderschwerpunktIdMap.get(lernabschnitt.idFoerderschwerpunkt2));
@@ -184,8 +183,18 @@ public class TeilKlassenKey {
 					"Beim Schüler mit der ID: " + schueler.id + " konnte zu folgender Klasse kein Adressmerkmal ermittelt werden: " + lernabschnitt.idKlasse);
 		}
 
-		istJva = schueler.istJvaSchueler;
+		jvaKlasse = getJvaKlasse(schulform, schueler);
 		fachklasse = AggregationUtils.getFachklasseById(lernabschnitt.idFachklasse);
+	}
+
+	private static String getJvaKlasse(final Schulform schulform, final SchuelerStatistikGesamt schueler) {
+
+		if (AggregationUtils.istBK(schulform)) {
+			if (schueler.istJvaSchueler) {
+				return "1";
+			}
+		}
+		return "0";
 	}
 
 	private static String getReformpdg(final SchuleStatistikGesamt schule, final Schulform schulform, final KlassenStatistikGesamt klasse) {
@@ -203,13 +212,20 @@ public class TeilKlassenKey {
 
 
 
+
 	@Override
-	public final int hashCode() {
-		return Objects.hash(adressmerkmal, aktJahrgang, epJahre, fachklasse, foerderschwerp, foerderschwerp2, gliederung, Boolean.valueOf(istJva),
-				klassenKuerzel, klassenart, labk, orgForm, reformpdg, Boolean.valueOf(schwerstbeh));
+	public final String toString() {
+		return "TeilKlassenKey [klassenKuerzel=" + klassenKuerzel + ", gliederung=" + gliederung + ", klassenart=" + klassenart + ", orgForm=" + orgForm
+				+ ", aktJahrgang=" + aktJahrgang + ", epJahre=" + epJahre + ", foerderschwerp=" + foerderschwerp + ", schwerstbeh=" + schwerstbeh + ", labk="
+				+ labk + ", reformpdg=" + reformpdg + ", foerderschwerp2=" + foerderschwerp2 + ", adressmerkmal=" + adressmerkmal + ", jvaKlasse=" + jvaKlasse
+				+ ", fachklasse=" + fachklasse + "]";
 	}
 
-
+	@Override
+	public final int hashCode() {
+		return Objects.hash(adressmerkmal, aktJahrgang, epJahre, fachklasse, foerderschwerp, foerderschwerp2, gliederung, jvaKlasse, klassenKuerzel, klassenart,
+				labk, orgForm, reformpdg, Boolean.valueOf(schwerstbeh));
+	}
 
 	@Override
 	public final boolean equals(final Object obj) {
@@ -225,19 +241,10 @@ public class TeilKlassenKey {
 		final TeilKlassenKey other = (TeilKlassenKey) obj;
 		return Objects.equals(adressmerkmal, other.adressmerkmal) && Objects.equals(aktJahrgang, other.aktJahrgang) && Objects.equals(epJahre, other.epJahre)
 				&& Objects.equals(fachklasse, other.fachklasse) && Objects.equals(foerderschwerp, other.foerderschwerp)
-				&& Objects.equals(foerderschwerp2, other.foerderschwerp2) && Objects.equals(gliederung, other.gliederung) && (istJva == other.istJva)
-				&& Objects.equals(klassenKuerzel, other.klassenKuerzel) && Objects.equals(klassenart, other.klassenart) && Objects.equals(labk, other.labk)
-				&& Objects.equals(orgForm, other.orgForm) && Objects.equals(reformpdg, other.reformpdg) && (schwerstbeh == other.schwerstbeh);
-	}
-
-
-
-	@Override
-	public final String toString() {
-		return "TeilKlassenKey [klassenKuerzel=" + klassenKuerzel + ", gliederung=" + gliederung + ", klassenart=" + klassenart + ", orgForm=" + orgForm
-				+ ", aktJahrgang=" + aktJahrgang + ", epJahre=" + epJahre + ", foerderschwerp=" + foerderschwerp + ", schwerstbeh=" + schwerstbeh + ", labk="
-				+ labk + ", reformpdg=" + reformpdg + ", foerderschwerp2=" + foerderschwerp2 + ", adressmerkmal=" + adressmerkmal + ", istJva=" + istJva
-				+ ", fachklasse=" + fachklasse + "]";
+				&& Objects.equals(foerderschwerp2, other.foerderschwerp2) && Objects.equals(gliederung, other.gliederung)
+				&& Objects.equals(jvaKlasse, other.jvaKlasse) && Objects.equals(klassenKuerzel, other.klassenKuerzel)
+				&& Objects.equals(klassenart, other.klassenart) && Objects.equals(labk, other.labk) && Objects.equals(orgForm, other.orgForm)
+				&& Objects.equals(reformpdg, other.reformpdg) && (schwerstbeh == other.schwerstbeh);
 	}
 
 
