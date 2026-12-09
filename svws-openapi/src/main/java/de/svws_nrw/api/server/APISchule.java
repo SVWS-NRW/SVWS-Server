@@ -93,7 +93,6 @@ import de.svws_nrw.data.schule.DataSchuelerStatus;
 import de.svws_nrw.data.schule.DataSchuleStammdaten;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.data.schule.DataSchulinterneFunktionen;
-import de.svws_nrw.data.schule.DataTelefonarten;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
@@ -107,6 +106,8 @@ import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformCreateReque
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformPatchRequest;
 import de.svws_nrw.service.schule.katalog.religion.ReligionCreateRequest;
 import de.svws_nrw.service.schule.katalog.religion.ReligionPatchRequest;
+import de.svws_nrw.service.schule.katalog.telefonart.TelefonartCreateRequest;
+import de.svws_nrw.service.schule.katalog.telefonart.TelefonartPatchRequest;
 import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartCreateRequest;
 import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartPatchRequest;
 import de.svws_nrw.service.schule.logoverwaltung.LogoCreateRequest;
@@ -2525,10 +2526,12 @@ public class APISchule {
 	@ApiResponse(responseCode = "200", description = "Eine Liste von Katalog-Einträgen",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Telefonart.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response getTelefonarten(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataTelefonarten(conn).getAllAsResponse(),
-				request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+		return KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getTelefonartController()
+				.getAll();
 	}
 
 
@@ -2537,7 +2540,7 @@ public class APISchule {
 	 *
 	 * @param schema       das Datenbankschema, in welchem die Telefonart erstellt wird
 	 * @param request      die Informationen zur HTTP-Anfrage
-	 * @param is           das JSON-Objekt
+	 * @param input        die Daten der neuen Telefonart
 	 *
 	 * @return die HTTP-Antwort mit der neuen Telefonart
 	 */
@@ -2548,16 +2551,17 @@ public class APISchule {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Erstellen einer Telefonart besitzt.")
 	@ApiResponse(responseCode = "201", description = "Telefonart wurde erfolgreich angelegt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Telefonart.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten der Telefonart sind fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um eine Telefonart anzulegen.")
-	@ApiResponse(responseCode = "409", description = "Fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addTelefonart(@PathParam("schema") final String schema,
 			@RequestBody(description = "Der initiale Patch für die neue Telefonart", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Telefonart.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Telefonart.class))) final TelefonartCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataTelefonarten(conn).addAsResponse(is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getTelefonartController()
+				.create(input);
 	}
 
 	/**
@@ -2565,7 +2569,7 @@ public class APISchule {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die Datenbank-ID zur Identifikation der Telefonart
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     die zu ändernden Felder
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das Ergebnis der Patch-Operation
@@ -2575,28 +2579,28 @@ public class APISchule {
 	@Operation(summary = "Passt die zu der ID der Telefonart zugehörigen Stammdaten an.",
 			description = "Passt die Telefonart-Stammdaten zu der angegebenen ID an und speichert das Ergebnis in der Datenbank. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern der Daten der Telefonart besitzt.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Telefonart-Daten integriert.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Telefonart-Daten integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Telefonart.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Telefonart-Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Keine Telefonart mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchTelefonart(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch für die Telefonart", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = Telefonart.class))) final InputStream is,
+							schema = @Schema(implementation = Telefonart.class))) final TelefonartPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataTelefonarten(conn).patchAsResponse(id, is),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getTelefonartController()
+				.patch(id, patch);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer Telefonarten der Schule.
 	 *
 	 * @param schema       das Datenbankschema
-	 * @param is           die IDs der Telefonarten
+	 * @param ids          die IDs der Telefonarten
 	 * @param request      die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
@@ -2608,15 +2612,17 @@ public class APISchule {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Bearbeiten von Katalogen hat.")
 	@ApiResponse(responseCode = "200", description = "Die Telefonarten wurden erfolgreich entfernt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Es wurden keine IDs übergeben.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.")
-	@ApiResponse(responseCode = "404", description = "Telefonarten nicht vorhanden")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteTelefonarten(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden Telefonarten", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataTelefonarten(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
-				request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return KatalogControllerFactory
+				.withDeleteAccessStable(request)
+				.getTelefonartController()
+				.delete(ids);
 	}
 
 	/**

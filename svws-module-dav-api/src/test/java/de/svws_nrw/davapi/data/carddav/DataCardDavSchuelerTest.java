@@ -139,7 +139,7 @@ class DataCardDavSchuelerTest {
 
 	private static DTOTelefonArt createTelefonart(final long id, final String bezeichnung, final boolean sichtbar) {
 		final var telefonart = new DTOTelefonArt(id, bezeichnung);
-		telefonart.Sichtbar = sichtbar;
+		telefonart.istSichtbar = sichtbar;
 		return telefonart;
 	}
 

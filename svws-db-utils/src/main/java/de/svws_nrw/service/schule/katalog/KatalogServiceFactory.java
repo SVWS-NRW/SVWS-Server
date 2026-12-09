@@ -19,6 +19,7 @@ import de.svws_nrw.mapper.schule.katalog.merkmal.MerkmalMapper;
 import de.svws_nrw.mapper.schule.katalog.ort.OrtMapper;
 import de.svws_nrw.mapper.schule.katalog.ortsteil.OrtsteilMapper;
 import de.svws_nrw.mapper.schule.katalog.religion.ReligionMapper;
+import de.svws_nrw.mapper.schule.katalog.telefonart.TelefonartMapper;
 import de.svws_nrw.mapper.schule.katalog.vermerkart.VermerkartMapper;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.gost.GostRepositoryFactory;
@@ -53,6 +54,7 @@ import de.svws_nrw.service.schule.katalog.ort.OrtService;
 import de.svws_nrw.service.schule.katalog.ortsteil.OrtsteilService;
 import de.svws_nrw.service.schule.katalog.religion.ReligionService;
 import de.svws_nrw.service.schule.katalog.teilleistungsart.TeilleistungsartService;
+import de.svws_nrw.service.schule.katalog.telefonart.TelefonartService;
 import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartService;
 
 /**
@@ -362,6 +364,15 @@ public final class KatalogServiceFactory {
 	public FloskelJahrgangZuordnungService getFloskelJahrgangZuordnungService() {
 		return new FloskelJahrgangZuordnungService(katalogRepositoryFactory.getFloskelJahrgangRepository(),
 				katalogRepositoryFactory.getJahrgangRepository(), FloskelJahrgangZuordnungMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des TelefonartService.
+	 *
+	 * @return eine neue Instanz des TelefonartService
+	 */
+	public TelefonartService getTelefonartService() {
+		return new TelefonartService(katalogRepositoryFactory.getTelefonartRepository(), TelefonartMapper.INSTANCE);
 	}
 
 }

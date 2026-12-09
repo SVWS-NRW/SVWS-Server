@@ -796,7 +796,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 		telefonArten.add(new DTOTelefonArt(8L, "Mobilnummer"));
 		telefonArten.add(new DTOTelefonArt(9L, "Fax-Nummer"));
 		for (i = 0; i < telefonArten.size(); i++) {
-			telefonArten.get(i).Sortierung = i + 1;
+			telefonArten.get(i).sortierung = i + 1;
 		}
 		conn.transactionPersistAll(telefonArten);
 		conn.transactionFlush();

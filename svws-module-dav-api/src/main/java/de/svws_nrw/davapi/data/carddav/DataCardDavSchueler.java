@@ -160,7 +160,7 @@ public final class DataCardDavSchueler extends DataManagerCardDav {
 	 */
 	Map<Long, List<Telefonnummer>> getMapTelefonnummernBySchuelerId(final Collection<Long> idsSchueler) {
 		final Map<Long, DTOTelefonArt> mapTelefonartById = conn.queryAll(DTOTelefonArt.class).stream()
-				.collect(Collectors.toMap(ta -> ta.ID, Function.identity()));
+				.collect(Collectors.toMap(ta -> ta.id, Function.identity()));
 		return conn.queryList(DTOSchuelerTelefon.QUERY_LIST_BY_IDSCHUELER, DTOSchuelerTelefon.class, idsSchueler).stream()
 				.filter(dto -> isSichtbar(dto, mapTelefonartById.get(dto.idTelefonArt)))
 				.collect(Collectors.groupingBy(dto -> dto.idSchueler,
@@ -171,13 +171,13 @@ public final class DataCardDavSchueler extends DataManagerCardDav {
 		return !Boolean.TRUE.equals(dto.istGesperrt)
 				&& (dto.telefonnummer != null)
 				&& (art != null)
-				&& Boolean.TRUE.equals(art.Sichtbar);
+				&& Boolean.TRUE.equals(art.istSichtbar);
 	}
 
 	private static Telefonnummer mapTelefonnummer(final DTOSchuelerTelefon dto, final DTOTelefonArt art) {
 		final var tel = new Telefonnummer();
 		tel.number = dto.telefonnummer;
-		tel.type = art.Bezeichnung;
+		tel.type = art.bezeichnung;
 		return tel;
 	}
 

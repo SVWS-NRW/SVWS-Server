@@ -19,6 +19,7 @@ import de.svws_nrw.repo.schule.kataloge.ort.OrtRepository;
 import de.svws_nrw.repo.schule.kataloge.ortsteil.OrtsteilRepository;
 import de.svws_nrw.repo.schule.kataloge.religion.ReligionRepository;
 import de.svws_nrw.repo.schule.kataloge.teilleistungsart.TeilleistungsartRepository;
+import de.svws_nrw.repo.schule.kataloge.telefonart.TelefonartRepository;
 import de.svws_nrw.repo.schule.kataloge.vermerkart.VermerkartRepository;
 import de.svws_nrw.service.lehrer.einwilligung.LehrerEinwilligungService;
 import de.svws_nrw.service.lehrer.lernplattform.LehrerLernplattformService;
@@ -1038,6 +1039,38 @@ class KatalogServiceFactoryTest {
 		@DisplayName("getFloskelJahrgangZuordnungService | gibt eine neue Instanz bei jedem Aufruf zurück")
 		void shouldReturnNewInstanceOnEachCall() {
 			assertThat(underTest.getFloskelJahrgangZuordnungService()).isNotSameAs(underTest.getFloskelJahrgangZuordnungService());
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getTelefonartService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getTelefonartService()")
+	class GetTelefonartService {
+
+		@Mock
+		private TelefonartRepository telefonartRepository;
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getTelefonartRepository())
+					.thenReturn(telefonartRepository);
+		}
+
+		@Test
+		@DisplayName("getTelefonartService | gibt eine nicht-null Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getTelefonartService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("getTelefonartService | gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getTelefonartService()).isNotSameAs(underTest.getTelefonartService());
 		}
 	}
 

@@ -21071,7 +21071,7 @@ export class ApiServer extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<Telefonart>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.
-	 *   Code 404: Keine Katalog-Einträge gefunden
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
@@ -21098,22 +21098,27 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Patch wurde erfolgreich in die Telefonart-Daten integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Telefonart
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Telefonart-Daten zu ändern.
 	 *   Code 404: Keine Telefonart mit der angegebenen ID gefunden
-	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<Telefonart>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der Patch wurde erfolgreich in die Telefonart-Daten integriert.
 	 */
-	public async patchTelefonart(data: Partial<Telefonart>, schema: string, id: number): Promise<void> {
+	public async patchTelefonart(data: Partial<Telefonart>, schema: string, id: number): Promise<Telefonart> {
 		const path = "/db/{schema}/schule/telefonarten/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Telefonart.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Telefonart.transpilerFromJSON(text);
 	}
 
 
@@ -21126,8 +21131,8 @@ export class ApiServer extends BaseApi {
 	 *   Code 201: Telefonart wurde erfolgreich angelegt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: Telefonart
+	 *   Code 400: Die Daten der Telefonart sind fehlerhaft.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um eine Telefonart anzulegen.
-	 *   Code 409: Fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<Telefonart>} data - der Request-Body für die HTTP-Methode
@@ -21154,9 +21159,8 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Die Telefonarten wurden erfolgreich entfernt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Es wurden keine IDs übergeben.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.
-	 *   Code 404: Telefonarten nicht vorhanden
-	 *   Code 409: Die übergebenen Daten sind fehlerhaft
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode

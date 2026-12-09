@@ -34,6 +34,8 @@ import de.svws_nrw.controller.schule.katalog.religion.ReligionController;
 import de.svws_nrw.controller.schule.katalog.religion.ReligionControllerImpl;
 import de.svws_nrw.controller.schule.katalog.teilleistungsart.TeilleistungsartController;
 import de.svws_nrw.controller.schule.katalog.teilleistungsart.TeilleistungsartControllerImpl;
+import de.svws_nrw.controller.schule.katalog.telefonart.TelefonartController;
+import de.svws_nrw.controller.schule.katalog.telefonart.TelefonartControllerImpl;
 import de.svws_nrw.controller.schule.katalog.vermerkart.VermerkartController;
 import de.svws_nrw.controller.schule.katalog.vermerkart.VermerkartControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
@@ -287,6 +289,15 @@ public final class KatalogControllerFactory {
 	 */
 	public VermerkartController getVermerkartController() {
 		return new VermerkartControllerImpl(serviceFactory.getVermerkartService());
+	}
+
+	/**
+	 * Erstellt einen neuen TelefonartController.
+	 *
+	 * @return {@link TelefonartController} - neu erzeugter Controller
+	 */
+	public TelefonartController getTelefonartController() {
+		return new TelefonartControllerImpl(serviceFactory.getTelefonartService());
 	}
 
 }

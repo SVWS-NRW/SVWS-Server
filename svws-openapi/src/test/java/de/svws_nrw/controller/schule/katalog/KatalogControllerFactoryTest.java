@@ -296,4 +296,14 @@ class KatalogControllerFactoryTest {
 		assertNotNull(controller);
 	}
 
+	@Test
+	@DisplayName("getTelefonartController | gibt einen Controller zurück")
+	void getTelefonartController() {
+		final var controller = KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getTelefonartController();
+
+		assertNotNull(controller);
+	}
+
 }

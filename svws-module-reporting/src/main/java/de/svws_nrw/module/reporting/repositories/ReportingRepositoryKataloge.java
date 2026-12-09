@@ -23,7 +23,6 @@ import de.svws_nrw.core.logger.LogLevel;
 import de.svws_nrw.data.erzieher.DataErzieherarten;
 import de.svws_nrw.data.schueler.DataKatalogSchuelerFoerderschwerpunkte;
 import de.svws_nrw.data.schule.DataSchulen;
-import de.svws_nrw.data.schule.DataTelefonarten;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schule.katalog.ankreuzkompetenz.AnkreuzkompetenzKonfigurationMapper;
@@ -286,7 +285,7 @@ public class ReportingRepositoryKataloge {
 		if (katalogTelefonnummerArten == null) {
 			try {
 				this.reportingContext.logger().logLn(LogLevel.DEBUG, 8, "Lade Katalog TelefonnummerArten.");
-				katalogTelefonnummerArten = new DataTelefonarten(this.reportingContext.conn()).getAll().stream()
+				katalogTelefonnummerArten = getKatalogServiceFactory().getTelefonartService().getAll().stream()
 						.collect(Collectors.toMap(ta -> ta.id, ta -> ta));
 			} catch (final Exception e) {
 				throw fehlerKatalogdatenLaden("Telefonnummer-Arten", e);
