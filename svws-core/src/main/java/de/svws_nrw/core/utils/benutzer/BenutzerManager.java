@@ -100,10 +100,10 @@ public class BenutzerManager {
 		}
 		_mapGruppen.put(bgd.id, bgd);
 		_setGruppenIDs.add(bgd.id);
-		for (final @NotNull Long kid : bgd.kompetenzen) {
-			final BenutzerKompetenz komp = BenutzerKompetenz.getByID(kid);
+		for (final @NotNull Long idKompetenz : bgd.kompetenzen) {
+			final BenutzerKompetenz komp = BenutzerKompetenz.getByID(idKompetenz);
 			if (komp == null) {
-				throw new NullPointerException("Fehlerhafte Daten: Die Kompetenz mit der ID " + kid + " existiert nicht.");
+				throw new NullPointerException("Fehlerhafte Daten: Die Kompetenz mit der ID " + idKompetenz + " existiert nicht.");
 			}
 			// Aktualisiere die Menge der zugeordneten Kompetenzen
 			_setKompetenzenAlle.add(komp);
@@ -134,8 +134,8 @@ public class BenutzerManager {
 		}
 		_mapGruppen.remove(bgd.id);
 		_setGruppenIDs.remove(bgd.id);
-		for (final @NotNull Long kid : bgd.kompetenzen) {
-			final BenutzerKompetenz komp = BenutzerKompetenz.getByID(kid);
+		for (final @NotNull Long idKompetenz : bgd.kompetenzen) {
+			final BenutzerKompetenz komp = BenutzerKompetenz.getByID(idKompetenz);
 			if (komp != null) {
 				final ArrayList<BenutzergruppeDaten> gruppen = _mapKompetenzenVonGruppe.get(komp);
 				if (gruppen == null) {
@@ -378,6 +378,19 @@ public class BenutzerManager {
 	}
 
 	/**
+	 * Prüft, ob dem Benutzer die angegebene Kompetenz direkt zugeordnet ist.
+	 * Kompetenzen, die nur über eine Gruppe vererbt werden, und administrative Rechte
+	 * werden hierbei nicht berücksichtigt.
+	 *
+	 * @param kompetenz die zu prüfende Kompetenz
+	 *
+	 * @return true, falls dem Benutzer die Kompetenz direkt zugeordnet ist.
+	 */
+	public boolean hatKompetenzDirekt(final @NotNull BenutzerKompetenz kompetenz) {
+		return _setKompetenzen.contains(kompetenz);
+	}
+
+	/**
 	 * Prüft, ob der Benutzer alle angebenen Kompetenzen direkt oder über eine
 	 * Gruppe
 	 * besitzt oder nicht.
@@ -460,6 +473,36 @@ public class BenutzerManager {
 		final @NotNull List<BenutzergruppeDaten> gruppen = getGruppen(kompetenz);
 		if (gruppen.isEmpty()) {
 			_setKompetenzenAlle.remove(kompetenz);
+		}
+	}
+
+	/**
+	 * Fügt die Kompetenzen mit den übergebenen IDs direkt bei dem Benutzer hinzu.
+	 * Bereits direkt zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public void addKompetenzenIfMissing(final @NotNull List<Long> ids) {
+		for (final @NotNull Long id : ids) {
+			final BenutzerKompetenz kompetenz = BenutzerKompetenz.getByID(id);
+			if ((kompetenz != null) && !hatKompetenzDirekt(kompetenz)) {
+				addKompetenz(kompetenz);
+			}
+		}
+	}
+
+	/**
+	 * Entfernt die Kompetenzen mit den übergebenen IDs bei dem Benutzer, sofern sie ihm direkt zugeordnet sind.
+	 * Nicht direkt zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public void removeKompetenzenIfPresent(final @NotNull List<Long> ids) {
+		for (final @NotNull Long id : ids) {
+			final BenutzerKompetenz kompetenz = BenutzerKompetenz.getByID(id);
+			if ((kompetenz != null) && hatKompetenzDirekt(kompetenz)) {
+				removeKompetenz(kompetenz);
+			}
 		}
 	}
 

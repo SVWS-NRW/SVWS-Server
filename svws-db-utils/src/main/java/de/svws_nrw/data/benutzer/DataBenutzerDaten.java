@@ -26,6 +26,7 @@ import de.svws_nrw.core.data.benutzer.LehrerCredentialsOhneBenutzerEintrag;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.types.benutzer.BenutzerTyp;
 import de.svws_nrw.data.DataManager;
+import de.svws_nrw.data.Responses;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.gost.DTOGostJahrgangBeratungslehrer;
@@ -48,6 +49,7 @@ import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.dto.current.svws.auth.DTOCredentials;
 import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.benutzer.BenutzerKompetenzImplikationen;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -60,6 +62,8 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 
 	private static final String strBenutzerMitIDExistiertNicht = "Der Benutzer mit der ID existiert nicht.";
 
+	private final BenutzerKompetenzZuordnung<DTOBenutzerKompetenz> kompetenzZuordnung;
+
 	/**
 	 * Erstellt einen neuen {@link DataManager} für den Core-DTO
 	 * {@link BenutzerDaten}.
@@ -68,6 +72,14 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 	 */
 	public DataBenutzerDaten(final DBEntityManager conn) {
 		super(conn);
+		this.kompetenzZuordnung = new BenutzerKompetenzZuordnung<>(
+				conn,
+				DTOBenutzerKompetenz.class,
+				DTOBenutzerKompetenz::new,
+				this::getDTO,
+				this::istKompetenzZulaessig,
+				this::getBezeichnungenGruppenByIdKompetenz,
+				"Die ID des zu ändernden Benutzers bzw IDs der Kompetenzen darf bzw. dürfen nicht null sein.");
 	}
 
 	/**
@@ -134,14 +146,37 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 	}
 
 	/**
+	 * Bestimmt zu jeder Kompetenz, die dem Benutzer über seine Benutzergruppen vererbt wird,
+	 * die Bezeichnungen der vererbenden Benutzergruppen.
+	 *
+	 * @param idBenutzer   die ID des Benutzers
+	 *
+	 * @return die Bezeichnungen der vererbenden Benutzergruppen je ID der vererbten Kompetenz
+	 */
+	private Map<Long, List<String>> getBezeichnungenGruppenByIdKompetenz(final Long idBenutzer) {
+		final var idsGruppen = conn.queryList(DTOBenutzergruppenMitglied.QUERY_BY_BENUTZER_ID, DTOBenutzergruppenMitglied.class, idBenutzer).stream()
+				.map(m -> m.Gruppe_ID)
+				.toList();
+		if (idsGruppen.isEmpty()) {
+			return Map.of();
+		}
+
+		final Map<Long, String> bezeichnungByIdGruppe = conn.queryByKeyList(DTOBenutzergruppe.class, idsGruppen).stream()
+				.collect(Collectors.toMap(g -> g.ID, g -> g.Bezeichnung));
+		return conn.queryList(DTOBenutzergruppenKompetenz.QUERY_LIST_BY_GRUPPE_ID, DTOBenutzergruppenKompetenz.class, idsGruppen).stream()
+				.collect(Collectors.groupingBy(k -> k.Kompetenz_ID,
+						Collectors.mapping(k -> bezeichnungByIdGruppe.get(k.Gruppe_ID), Collectors.toList())));
+	}
+
+	/**
 	 * Überprüft für die Schulform die Zulässigkeit der Kompetenzen, die einem Objekt hinzugefügt bzw. entzogen werden.
 	 *
-	 * @param kids   die IDs der Kompetenzen
+	 * @param idsKompetenzen   die IDs der Kompetenzen
 	 *
 	 * @return true, wenn alle Kompetenzen zulässig sind, sonst false
 	 *
 	 */
-	private boolean istKompetenzZulaessig(final List<Long> kids) throws ApiOperationException {
+	private boolean istKompetenzZulaessig(final List<Long> idsKompetenzen) throws ApiOperationException {
 		// Überprüfe die Zulässigkeit der Kompetenzen für die Schulform
 		final DTOEigeneSchule schule = conn.querySingle(DTOEigeneSchule.class);
 		if (schule == null) {
@@ -154,8 +189,8 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 		}
 
 		final List<BenutzerKompetenz> bks = new ArrayList<>();
-		for (final Long kid : kids) {
-			bks.add(BenutzerKompetenz.getByID(kid));
+		for (final Long idKompetenz : idsKompetenzen) {
+			bks.add(BenutzerKompetenz.getByID(idKompetenz));
 		}
 
 		for (final BenutzerKompetenz bk : bks) {
@@ -194,38 +229,18 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 	}
 
 	/**
-	 * Setzt für die angegebene Benutzer-ID die Benutzerkompetenzen.
+	 * Setzt für die angegebene Benutzer-ID die Benutzerkompetenzen. Zusätzlich werden die Kompetenzen gesetzt,
+	 * welche von den übergebenen Kompetenzen vorausgesetzt werden (siehe {@link BenutzerKompetenzImplikationen}).
+	 * Bereits gesetzte Kompetenzen werden übersprungen.
 	 *
-	 * @param id     die ID des Benutzers
-	 * @param kids   die IDs der Kompetenzen
+	 * @param id               die ID des Benutzers
+	 * @param idsKompetenzen   die IDs der Kompetenzen
 	 *
-	 * @return bei Erfolg eine HTTP-Response 200
-	 *
-	 * @throws ApiOperationException   eine Exception mit dem entsprechenden HTTP-Fehlercode im Fehlerfall
+	 * @return bei Erfolg eine HTTP-Response 200 mit den aufsteigend sortierten IDs aller danach gesetzten Kompetenzen,
+	 *         d. h. der übergebenen Kompetenzen und ihrer Voraussetzungen
 	 */
-	public Response addKompetenzen(final Long id, final List<Long> kids) throws ApiOperationException {
-		// Prüft die Zulässigkeit der Kompetenzen für die Schulform
-		this.istKompetenzZulaessig(kids);
-		if ((id == null) || (kids == null)) {
-			throw new ApiOperationException(Status.NOT_FOUND, "Die ID des zu ändernden Benutzers bzw IDs der Kompetenzen darf bzw. dürfen nicht null sein.");
-		}
-		// Prüfe, ob der Benutzer mit der ID existiert.
-		getDTO(id);
-		// Prüfe, ob die Benutzerkompetenzen mit den Ids existieren.
-		for (final Long kid : kids) {
-			if (BenutzerKompetenz.getByID(kid) == null) {
-				throw new ApiOperationException(Status.NOT_FOUND, "Die Benutzerkompetenz mit der ID " + kid + " existiert nicht!");
-			}
-		}
-		// Füge die Kompetenzen hinzu
-		for (final Long kid : kids) {
-			DTOBenutzerKompetenz bk = conn.queryByKey(DTOBenutzerKompetenz.class, id, kid);
-			if (bk == null) {
-				bk = new DTOBenutzerKompetenz(id, kid);
-				conn.transactionPersist(bk);
-			}
-		}
-		return Response.status(Status.OK).build();
+	public Response addKompetenzen(final Long id, final List<Long> idsKompetenzen) {
+		return Responses.ok(kompetenzZuordnung.add(id, idsKompetenzen));
 	}
 
 
@@ -847,48 +862,20 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 	}
 
 	/**
-	 * Entfernt für die angegebene Benutzer-ID die Benutzerkompetenzen.
+	 * Entfernt für die angegebene Benutzer-ID die Benutzerkompetenzen. Zusätzlich werden die Kompetenzen entfernt,
+	 * welche von den übergebenen Kompetenzen abhängen (siehe {@link BenutzerKompetenzImplikationen}).
+	 * Nicht direkt beim Benutzer gesetzte Kompetenzen werden übersprungen. Wird eine der übergebenen Kompetenzen dem
+	 * Benutzer über eine Benutzergruppe vererbt, wird nichts entfernt und mit dem Status 409 abgebrochen, damit die
+	 * davon abhängigen Kompetenzen nicht verloren gehen.
 	 *
-	 * @param id     die ID des Benutzers
-	 * @param kids   die IDs der Kompetenzen
+	 * @param id               die ID des Benutzers
+	 * @param idsKompetenzen   die IDs der Kompetenzen
 	 *
-	 * @return bei Erfolg eine HTTP-Response 204
-	 *
-	 * @throws ApiOperationException   im Fehlerfall
+	 * @return bei Erfolg eine HTTP-Response 200 mit den aufsteigend sortierten IDs aller danach nicht mehr direkt gesetzten
+	 *         Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen
 	 */
-	public Response removeKompetenzen(final Long id, final List<Long> kids) throws ApiOperationException {
-		// Prüft die Zulässigkeit der Kompetenzen für die Schulform
-		this.istKompetenzZulaessig(kids);
-
-		if ((id == null) || (kids == null)) {
-			throw new ApiOperationException(Status.NOT_FOUND, "Die ID des zu ändernden Benutzers bzw IDs der Kompetenzen darf bzw. dürfen nicht null sein.");
-		}
-		// Prüfe, ob der Benutzer mit der ID existiert.
-		getDTO(id);
-		// Prüfe, ob die Benutzerkompetenzen mit den Ids existieren.
-		for (final Long kid : kids) {
-			if (BenutzerKompetenz.getByID(kid) == null) {
-				throw new ApiOperationException(Status.NOT_FOUND, "Die Benutzerkompetenz mit der ID " + kid + " existiert nicht!");
-			}
-		}
-		try {
-			for (final Long kid : kids) {
-				// Bestimme den Datensatz aus DTOBenutzerKompetenz
-				final DTOBenutzerKompetenz bk = conn.queryByKey(DTOBenutzerKompetenz.class, id, kid);
-				if (bk == null) {
-					throw new ApiOperationException(Status.NOT_FOUND,
-							"Der zu löschende Datensatz in DTOBenutzerkompetenz mit Benutzer_ID " + id + " und Kompetenz_ID " + kid + " existiert nicht");
-				}
-				// Entferne die Kompetenz
-				conn.transactionRemove(bk);
-			}
-		} catch (final Exception e) {
-			if (e instanceof final ApiOperationException aoe) {
-				throw aoe;
-			}
-			throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR);
-		}
-		return Response.status(Status.OK).build();
+	public Response removeKompetenzen(final Long id, final List<Long> idsKompetenzen) {
+		return Responses.ok(kompetenzZuordnung.remove(id, idsKompetenzen));
 	}
 
 	@Override

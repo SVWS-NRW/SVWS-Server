@@ -206,6 +206,36 @@ export class BenutzergruppenManager extends JavaObject {
 		this._setKompetenzen.remove(kompetenz.daten.id);
 	}
 
+	/**
+	 * Fügt die Kompetenzen mit den übergebenen IDs zu der Gruppe hinzu.
+	 * Bereits zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public addKompetenzenIfMissing(ids: List<number>): void {
+		for (const id of ids) {
+			const kompetenz: BenutzerKompetenz | null = BenutzerKompetenz.getByID(id);
+			if ((kompetenz !== null) && !this._setKompetenzen.contains(id)) {
+				this.addKompetenz(kompetenz);
+			}
+		}
+	}
+
+	/**
+	 * Entfernt die Kompetenzen mit den übergebenen IDs aus der Gruppe.
+	 * Nicht zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public removeKompetenzenIfPresent(ids: List<number>): void {
+		for (const id of ids) {
+			const kompetenz: BenutzerKompetenz | null = BenutzerKompetenz.getByID(id);
+			if ((kompetenz !== null) && this._setKompetenzen.contains(id)) {
+				this.removeKompetenz(kompetenz);
+			}
+		}
+	}
+
 	transpilerCanonicalName(): string {
 		return 'de.svws_nrw.core.utils.benutzer.BenutzergruppenManager';
 	}

@@ -366,10 +366,10 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Hinzufügen von einer oder mehreren Kompetenzen bei einem Benutzer
 	 *
-	 * @param schema    das Datenbankschema, in welchem die Blockung erstellt wird
-	 * @param id        die ID des Benutzers
-	 * @param kids      die IDs der Kompetenzen
-	 * @param request   die Informationen zur HTTP-Anfrage
+	 * @param schema           das Datenbankschema, in welchem die Blockung erstellt wird
+	 * @param id               die ID des Benutzers
+	 * @param idsKompetenzen   die IDs der Kompetenzen
+	 * @param request          die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -377,7 +377,10 @@ public class APIBenutzer {
 	@Path("/{id : \\d+}/kompetenz/add")
 	@Operation(summary = "Fügt Kompetenzen bei einem Benutzer hinzu.", description = "Fügt Kompetenzen bei einem Benutzer hinzu."
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Setzen der Kompetenzen besitzt.")
-	@ApiResponse(responseCode = "204", description = "Die Kompetenzen wurden erfolgreich hinzugefügt.")
+	@ApiResponse(responseCode = "200", description = "Die Kompetenzen wurden erfolgreich hinzugefügt. Geliefert werden die aufsteigend sortierten IDs aller "
+			+ "danach gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und ihrer implizit gesetzten Voraussetzungen.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = Long.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu hinzuzufügen.")
 	@ApiResponse(responseCode = "404", description = "Benötigte Information zum Benutzer wurden nicht in der DB gefunden.")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
@@ -386,9 +389,9 @@ public class APIBenutzer {
 			@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Kompetenzen", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> kids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKompetenzen,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).addKompetenzen(id, kids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).addKompetenzen(id, idsKompetenzen),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
@@ -396,10 +399,10 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Entfernen von einer oder mehreren Kompetenzen bei einem Benutzer
 	 *
-	 * @param schema   das Datenbankschema, in welchem die Blockung erstellt wird
-	 * @param id       die ID des Benutzers
-	 * @param kids     die IDs der Kompetenzen
-	 * @param request  die Informationen zur HTTP-Anfrage
+	 * @param schema           das Datenbankschema, in welchem die Blockung erstellt wird
+	 * @param id               die ID des Benutzers
+	 * @param idsKompetenzen   die IDs der Kompetenzen
+	 * @param request          die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -408,18 +411,22 @@ public class APIBenutzer {
 	@Operation(summary = "Entfernt Kompetenzen bei einem Benutzer.", description = "Entfernt Kompetenzen bei einem Benutzer."
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen der Kompetenzen besitzt.")
 
-	@ApiResponse(responseCode = "204", description = "Die Kompetenzen wurden erfolgreich entfernt.")
+	@ApiResponse(responseCode = "200", description = "Die Kompetenzen wurden erfolgreich entfernt. Geliefert werden die aufsteigend sortierten IDs aller "
+			+ "danach nicht mehr gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = Long.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Benötigte Information zum Benutzer wurden nicht in der DB gefunden.")
-	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
+	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft, z. B. weil eine der Kompetenzen dem Benutzer über "
+			+ "eine Benutzergruppe vererbt wird und daher nicht direkt entzogen werden kann.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response removeBenutzerKompetenzen(
 			@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Kompetenzen", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> kids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKompetenzen,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).removeKompetenzen(id, kids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).removeKompetenzen(id, idsKompetenzen),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
@@ -559,10 +566,10 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Hinzufügen von einer oder mehreren Kompetenzen bei einer Benutzergruppe
 	 *
-	 * @param schema    das Datenbankschema
-	 * @param id        die ID der Benutzergruppe
-	 * @param kids      die IDs der Kompetenzen
-	 * @param request   die Informationen zur HTTP-Anfrage
+	 * @param schema           das Datenbankschema
+	 * @param id               die ID der Benutzergruppe
+	 * @param idsKompetenzen   die IDs der Kompetenzen
+	 * @param request          die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -570,7 +577,10 @@ public class APIBenutzer {
 	@Path("/gruppe/{id : \\d+}/kompetenz/add")
 	@Operation(summary = "Fügt Kompetenzen bei einer Benutzergruppe hinzu.", description = "Fügt Kompetenzen bei einer Benutzergruppe hinzu."
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Setzen der Kompetenzen besitzt.")
-	@ApiResponse(responseCode = "204", description = "Die Kompetenzen wurden erfolgreich hinzugefügt.")
+	@ApiResponse(responseCode = "200", description = "Die Kompetenzen wurden erfolgreich hinzugefügt. Geliefert werden die aufsteigend sortierten IDs aller "
+			+ "danach gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und ihrer implizit gesetzten Voraussetzungen.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = Long.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu hinzuzufügen.")
 	@ApiResponse(responseCode = "404", description = "Benötigte Information zum Benutzer wurden nicht in der DB gefunden.")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
@@ -578,9 +588,9 @@ public class APIBenutzer {
 	public Response addBenutzergruppeKompetenzen(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Kompetenzen", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> kids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKompetenzen,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).addKompetenzen(id, kids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).addKompetenzen(id, idsKompetenzen),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
@@ -588,10 +598,10 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Entfernen von einer oder mehreren Kompetenzen bei einer Benutzergruppe
 	 *
-	 * @param schema    das Datenbankschema
-	 * @param id        die ID der Benutzergruppe
-	 * @param kids      die IDs der Kompetenzen
-	 * @param request   die Informationen zur HTTP-Anfrage
+	 * @param schema           das Datenbankschema
+	 * @param id               die ID der Benutzergruppe
+	 * @param idsKompetenzen   die IDs der Kompetenzen
+	 * @param request          die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -599,7 +609,10 @@ public class APIBenutzer {
 	@Path("/gruppe/{id : \\d+}/kompetenz/remove")
 	@Operation(summary = "Entfernt Kompetenzen bei einer Benutzergruppe.", description = "Entfernt Kompetenzen bei einer Benutzergruppe hinzu."
 			+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entferen der Kompetenzen besitzt.")
-	@ApiResponse(responseCode = "204", description = "Die Kompetenzen wurden erfolgreich hinzugefügt.")
+	@ApiResponse(responseCode = "200", description = "Die Kompetenzen wurden erfolgreich entfernt. Geliefert werden die aufsteigend sortierten IDs aller "
+			+ "danach nicht mehr gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = Long.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu entfernen.")
 	@ApiResponse(responseCode = "404", description = "Benötigte Information zum Benutzer wurden nicht in der DB gefunden.")
 	@ApiResponse(responseCode = "409", description = "Die übergebenen Daten sind fehlerhaft")
@@ -607,9 +620,9 @@ public class APIBenutzer {
 	public Response removeBenutzergruppeKompetenzen(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Kompetenzen", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> kids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKompetenzen,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).removeKompetenzen(id, kids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).removeKompetenzen(id, idsKompetenzen),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
@@ -617,10 +630,10 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Hinzufügen von einen oder mehreren Benutzern bei einer Benutzergruppe
 	 *
-	 * @param schema    das Datenbankschema
-	 * @param id        die ID der Benutzergruppe
-	 * @param bids      die IDs der Benutzer
-	 * @param request   die Informationen zur HTTP-Anfrage
+	 * @param schema        das Datenbankschema
+	 * @param id            die ID der Benutzergruppe
+	 * @param idsBenutzer   die IDs der Benutzer
+	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -638,9 +651,9 @@ public class APIBenutzer {
 			@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Benutzer", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> bids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsBenutzer,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).addBenutzer(id, bids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).addBenutzer(id, idsBenutzer),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
@@ -648,10 +661,10 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Entfernen von einem oder mehreren Benutzern bei einer Benutzergruppe
 	 *
-	 * @param schema    das Datenbankschema
-	 * @param id        die ID der Benutzergruppe
-	 * @param bids      die IDs der Benutzer
-	 * @param request   die Informationen zur HTTP-Anfrage
+	 * @param schema        das Datenbankschema
+	 * @param id            die ID der Benutzergruppe
+	 * @param idsBenutzer   die IDs der Benutzer
+	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -669,9 +682,9 @@ public class APIBenutzer {
 			@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Benutzer", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> bids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsBenutzer,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).removeBenutzer(id, bids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzergruppeDaten(conn).removeBenutzer(id, idsBenutzer),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 
@@ -767,9 +780,9 @@ public class APIBenutzer {
 	/**
 	 * Die OpenAPI-Methode zum Löschen von einer oder mehreren Benutzern
 	 *
-	 * @param schema    das Datenbankschema
-	 * @param bids      die IDs der Benutzer
-	 * @param request   die Informationen zur HTTP-Anfrage
+	 * @param schema        das Datenbankschema
+	 * @param idsBenutzer   die IDs der Benutzer
+	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort
 	 */
@@ -786,9 +799,9 @@ public class APIBenutzer {
 			@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der Benutzer", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> bids,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsBenutzer,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).removeBenutzerMenge(bids),
+		return DBBenutzerUtils.runWithTransaction(conn -> new DataBenutzerDaten(conn).removeBenutzerMenge(idsBenutzer),
 				request, ServerMode.STABLE, BenutzerKompetenz.ADMIN);
 	}
 

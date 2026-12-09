@@ -928,7 +928,9 @@ export class ApiServer extends BaseApi {
 	 * Fügt Kompetenzen bei einem Benutzer hinzu.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Setzen der Kompetenzen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Die Kompetenzen wurden erfolgreich hinzugefügt.
+	 *   Code 200: Die Kompetenzen wurden erfolgreich hinzugefügt. Geliefert werden die aufsteigend sortierten IDs aller danach gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und ihrer implizit gesetzten Voraussetzungen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Long>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu hinzuzufügen.
 	 *   Code 404: Benötigte Information zum Benutzer wurden nicht in der DB gefunden.
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -937,14 +939,22 @@ export class ApiServer extends BaseApi {
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die Kompetenzen wurden erfolgreich hinzugefügt. Geliefert werden die aufsteigend sortierten IDs aller danach gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und ihrer implizit gesetzten Voraussetzungen.
 	 */
-	public async addBenutzerKompetenzen(data: List<number>, schema: string, id: number): Promise<void> {
+	public async addBenutzerKompetenzen(data: List<number>, schema: string, id: number): Promise<List<number>> {
 		const path = "/db/{schema}/benutzer/{id : \\d+}/kompetenz/add"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
-		await super.postJSON(path, body);
-		return;
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<number>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Number.parseFloat(JSON.parse(text)));
+		});
+		return ret;
 	}
 
 
@@ -954,23 +964,33 @@ export class ApiServer extends BaseApi {
 	 * Entfernt Kompetenzen bei einem Benutzer.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entfernen der Kompetenzen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Die Kompetenzen wurden erfolgreich entfernt.
+	 *   Code 200: Die Kompetenzen wurden erfolgreich entfernt. Geliefert werden die aufsteigend sortierten IDs aller danach nicht mehr gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Long>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu entfernen.
 	 *   Code 404: Benötigte Information zum Benutzer wurden nicht in der DB gefunden.
-	 *   Code 409: Die übergebenen Daten sind fehlerhaft
+	 *   Code 409: Die übergebenen Daten sind fehlerhaft, z. B. weil eine der Kompetenzen dem Benutzer über eine Benutzergruppe vererbt wird und daher nicht direkt entzogen werden kann.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die Kompetenzen wurden erfolgreich entfernt. Geliefert werden die aufsteigend sortierten IDs aller danach nicht mehr gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen.
 	 */
-	public async removeBenutzerKompetenzen(data: List<number>, schema: string, id: number): Promise<void> {
+	public async removeBenutzerKompetenzen(data: List<number>, schema: string, id: number): Promise<List<number>> {
 		const path = "/db/{schema}/benutzer/{id : \\d+}/kompetenz/remove"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
-		await super.deleteJSON(path, body);
-		return;
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<number>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Number.parseFloat(JSON.parse(text)));
+		});
+		return ret;
 	}
 
 
@@ -1392,7 +1412,9 @@ export class ApiServer extends BaseApi {
 	 * Fügt Kompetenzen bei einer Benutzergruppe hinzu.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Setzen der Kompetenzen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Die Kompetenzen wurden erfolgreich hinzugefügt.
+	 *   Code 200: Die Kompetenzen wurden erfolgreich hinzugefügt. Geliefert werden die aufsteigend sortierten IDs aller danach gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und ihrer implizit gesetzten Voraussetzungen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Long>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu hinzuzufügen.
 	 *   Code 404: Benötigte Information zum Benutzer wurden nicht in der DB gefunden.
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -1401,14 +1423,22 @@ export class ApiServer extends BaseApi {
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die Kompetenzen wurden erfolgreich hinzugefügt. Geliefert werden die aufsteigend sortierten IDs aller danach gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und ihrer implizit gesetzten Voraussetzungen.
 	 */
-	public async addBenutzergruppeKompetenzen(data: List<number>, schema: string, id: number): Promise<void> {
+	public async addBenutzergruppeKompetenzen(data: List<number>, schema: string, id: number): Promise<List<number>> {
 		const path = "/db/{schema}/benutzer/gruppe/{id : \\d+}/kompetenz/add"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
-		await super.postJSON(path, body);
-		return;
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<number>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Number.parseFloat(JSON.parse(text)));
+		});
+		return ret;
 	}
 
 
@@ -1418,7 +1448,9 @@ export class ApiServer extends BaseApi {
 	 * Entfernt Kompetenzen bei einer Benutzergruppe hinzu.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Entferen der Kompetenzen besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Die Kompetenzen wurden erfolgreich hinzugefügt.
+	 *   Code 200: Die Kompetenzen wurden erfolgreich entfernt. Geliefert werden die aufsteigend sortierten IDs aller danach nicht mehr gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Long>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Kompetenzen zu entfernen.
 	 *   Code 404: Benötigte Information zum Benutzer wurden nicht in der DB gefunden.
 	 *   Code 409: Die übergebenen Daten sind fehlerhaft
@@ -1427,14 +1459,22 @@ export class ApiServer extends BaseApi {
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die Kompetenzen wurden erfolgreich entfernt. Geliefert werden die aufsteigend sortierten IDs aller danach nicht mehr gesetzten Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen.
 	 */
-	public async removeBenutzergruppeKompetenzen(data: List<number>, schema: string, id: number): Promise<void> {
+	public async removeBenutzergruppeKompetenzen(data: List<number>, schema: string, id: number): Promise<List<number>> {
 		const path = "/db/{schema}/benutzer/gruppe/{id : \\d+}/kompetenz/remove"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
-		await super.deleteJSON(path, body);
-		return;
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<number>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Number.parseFloat(JSON.parse(text)));
+		});
+		return ret;
 	}
 
 

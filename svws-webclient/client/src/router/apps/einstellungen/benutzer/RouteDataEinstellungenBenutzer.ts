@@ -323,40 +323,38 @@ export class RouteDataEinstellungenBenutzer extends RouteData<RouteStateEinstell
 	};
 
 	/**
-	 * Fügt die übergebene Kompetenz zu dem Benutzer hinzu
+	 * Fügt die übergebene Kompetenz zu dem Benutzer hinzu. Die vom Server implizit
+	 * gesetzten Kompetenzen (z. B. "Ansehen" bei "Ändern") werden ebenfalls übernommen.
 	 *
 	 * @param kompetenz   die hinzuzufügende Kompetenz
 	 */
 	addKompetenz = async (kompetenz: BenutzerKompetenz) => {
-		const kid = new ArrayList<number>();
-		kid.add(kompetenz.daten.id);
 		if (this.benutzerManager.hatKompetenz(kompetenz)) {
 			return false;
 		}
-		await api.server.addBenutzerKompetenzen(kid, api.schema, this.benutzerManager.getID());
-		this.benutzerManager.addKompetenz(kompetenz);
-		this.setPatchedState({
-			benutzerManager: this._state.value.benutzerManager,
-		});
+		const idsKompetenzen = new ArrayList<number>();
+		idsKompetenzen.add(kompetenz.daten.id);
+		const gesetzt = await api.server.addBenutzerKompetenzen(idsKompetenzen, api.schema, this.benutzerManager.getID());
+		this.benutzerManager.addKompetenzenIfMissing(gesetzt);
+		this.setPatchedState({ benutzerManager: this._state.value.benutzerManager });
 		return true;
 	};
 
 	/**
-	 * Entfernt die übergebene Kompetenz von diesem Benutzer
+	 * Entfernt die übergebene Kompetenz von diesem Benutzer. Die vom Server implizit
+	 * entfernten Kompetenzen (z. B. "Ändern" bei "Ansehen") werden ebenfalls übernommen.
 	 *
 	 * @param kompetenz   die zu entfernende Kompetenz
 	 */
 	removeKompetenz = async (kompetenz: BenutzerKompetenz) => {
-		const kid = new ArrayList<number>();
-		kid.add(kompetenz.daten.id);
 		if (!this.benutzerManager.hatKompetenz(kompetenz)) {
 			return false;
 		}
-		await api.server.removeBenutzerKompetenzen(kid, api.schema, this.benutzerManager.getID());
-		this.benutzerManager.removeKompetenz(kompetenz);
-		this.setPatchedState({
-			benutzerManager: this._state.value.benutzerManager,
-		});
+		const idsKompetenzen = new ArrayList<number>();
+		idsKompetenzen.add(kompetenz.daten.id);
+		const entfernt = await api.server.removeBenutzerKompetenzen(idsKompetenzen, api.schema, this.benutzerManager.getID());
+		this.benutzerManager.removeKompetenzenIfPresent(entfernt);
+		this.setPatchedState({ benutzerManager: this._state.value.benutzerManager });
 		return true;
 	};
 
@@ -366,28 +364,11 @@ export class RouteDataEinstellungenBenutzer extends RouteData<RouteStateEinstell
 	 * @param kompetenzgruppe   die Kompetenzgruppe, deren Kompetenzen hinzugefügt werden.
 	 */
 	addBenutzerKompetenzGruppe = async (kompetenzgruppe: BenutzerKompetenzGruppe) => {
-		const kids = new ArrayList<number>();
 		if (!this.benutzerManager.istAdmin()) {
-			// Es werden nur die IDs der Kompetenzen in kids gespreichert, welche dem Benutzer direkt zugordnet sind.
-			// Sie sind also nicht über Benutzergruppen vererbt.
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				if (this.benutzerManager.getGruppen(komp).size() === 0) {
-					kids.add(komp.daten.id);
-				}
-			}
-			await api.server.addBenutzerKompetenzen(kids, api.schema, this.benutzerManager.getID());
-			// Den obigen Schritten entsprechende Anpassung des Client-Objekts mithilfe des Managers
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				if (this.benutzerManager.getGruppen(komp).size() === 0) {
-					if (!this.benutzerManager.hatKompetenz(komp)) {
-						this.benutzerManager.addKompetenz(komp);
-					}
-				}
-			}
+			const gesetzt = await api.server.addBenutzerKompetenzen(this.getNichtVererbteKompetenzIDs(kompetenzgruppe), api.schema, this.benutzerManager.getID());
+			this.benutzerManager.addKompetenzenIfMissing(gesetzt);
+			this.setPatchedState({ benutzerManager: this._state.value.benutzerManager });
 		}
-		this.setPatchedState({
-			benutzerManager: this._state.value.benutzerManager,
-		});
 		return true;
 	};
 
@@ -397,27 +378,30 @@ export class RouteDataEinstellungenBenutzer extends RouteData<RouteStateEinstell
 	 * @param kompetenzgruppe   die Kompetenzgruppe, deren Kompetenzen entfernt werden.
 	 */
 	removeBenutzerKompetenzGruppe = async (kompetenzgruppe: BenutzerKompetenzGruppe) => {
-		const kids = new ArrayList<number>();
 		if (!this.benutzerManager.istAdmin()) {
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				if (this.benutzerManager.getGruppen(komp).size() === 0) {
-					kids.add(komp.daten.id);
-				}
-			}
-			await api.server.removeBenutzerKompetenzen(kids, api.schema, this.benutzerManager.getID());
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				if (this.benutzerManager.getGruppen(komp).size() === 0) {
-					if (this.benutzerManager.hatKompetenz(komp)) {
-						this.benutzerManager.removeKompetenz(komp);
-					}
-				}
-			}
+			const entfernt = await api.server.removeBenutzerKompetenzen(this.getNichtVererbteKompetenzIDs(kompetenzgruppe), api.schema, this.benutzerManager.getID());
+			this.benutzerManager.removeKompetenzenIfPresent(entfernt);
+			this.setPatchedState({ benutzerManager: this._state.value.benutzerManager });
 		}
-		this.setPatchedState({
-			benutzerManager: this._state.value.benutzerManager,
-		});
 		return true;
 	};
+
+	/**
+	 * Gibt die IDs der Kompetenzen der Kompetenzgruppe zurück, welche dem Benutzer nicht über Benutzergruppen vererbt werden.
+	 *
+	 * @param kompetenzgruppe   die Kompetenzgruppe
+	 *
+	 * @returns die Liste der Kompetenz-IDs
+	 */
+	private getNichtVererbteKompetenzIDs(kompetenzgruppe: BenutzerKompetenzGruppe): List<number> {
+		const idsKompetenzen = new ArrayList<number>();
+		for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
+			if (this.benutzerManager.getGruppen(komp).size() === 0) {
+				idsKompetenzen.add(komp.daten.id);
+			}
+		}
+		return idsKompetenzen;
+	}
 
 	/**
 	 * Erstellt einen neuen Benutzer

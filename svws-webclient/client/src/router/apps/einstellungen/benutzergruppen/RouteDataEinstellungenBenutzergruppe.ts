@@ -208,7 +208,8 @@ export class RouteDataEinstellungenBenutzergruppe extends RouteData<RoutStateEin
 
 
 	/**
-	 * Fügt die übergebene Kompetenz zu dieser Benutzergruppe hinzu
+	 * Fügt die übergebene Kompetenz zu dieser Benutzergruppe hinzu. Die vom Server implizit
+	 * gesetzten Kompetenzen (z. B. "Ansehen" bei "Ändern") werden ebenfalls übernommen.
 	 *
 	 * @param kompetenz   die hinzuzufügende Kompetenz
 	 */
@@ -216,35 +217,29 @@ export class RouteDataEinstellungenBenutzergruppe extends RouteData<RoutStateEin
 		if (this.manager.hatKompetenz(kompetenz)) {
 			return false;
 		}
-
 		const idsKompetenzen = new ArrayList<number>();
 		idsKompetenzen.add(kompetenz.daten.id);
-
-		await api.server.addBenutzergruppeKompetenzen(idsKompetenzen, api.schema, this.manager.getID());
-
-		this.manager.addKompetenz(kompetenz);
-		this.setPatchedState({
-			manager: this.manager,
-		});
+		const gesetzt = await api.server.addBenutzergruppeKompetenzen(idsKompetenzen, api.schema, this.manager.getID());
+		this.manager.addKompetenzenIfMissing(gesetzt);
+		this.setPatchedState({ manager: this.manager });
 		return true;
 	};
 
 	/**
-	 * Entfernt die übergebene Kompetenz aus dieser Benutzergruppe
+	 * Entfernt die übergebene Kompetenz aus dieser Benutzergruppe. Die vom Server implizit
+	 * entfernten Kompetenzen (z. B. "Ändern" bei "Ansehen") werden ebenfalls übernommen.
 	 *
 	 * @param kompetenz   die zu entfernende Kompetenz
 	 */
 	removeKompetenz = async (kompetenz: BenutzerKompetenz) => {
-		const kid = new ArrayList<number>();
-		kid.add(kompetenz.daten.id);
 		if (!this.manager.hatKompetenz(kompetenz)) {
 			return false;
 		}
-		await api.server.removeBenutzergruppeKompetenzen(kid, api.schema, this.manager.getID());
-		this.manager.removeKompetenz(kompetenz);
-		this.setPatchedState({
-			manager: this.manager,
-		});
+		const idsKompetenzen = new ArrayList<number>();
+		idsKompetenzen.add(kompetenz.daten.id);
+		const entfernt = await api.server.removeBenutzergruppeKompetenzen(idsKompetenzen, api.schema, this.manager.getID());
+		this.manager.removeKompetenzenIfPresent(entfernt);
+		this.setPatchedState({ manager: this.manager });
 		return true;
 	};
 
@@ -254,21 +249,11 @@ export class RouteDataEinstellungenBenutzergruppe extends RouteData<RoutStateEin
 	 * @param kompetenzgruppe   die Kompetenzgruppe, deren Kompetenzen hinzugefügt werden.
 	 */
 	addBenutzerKompetenzGruppe = async (kompetenzgruppe: BenutzerKompetenzGruppe) => {
-		const kids = new ArrayList<number>();
 		if (!this.manager.istAdmin()) {
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				kids.add(komp.daten.id);
-			}
-			await api.server.addBenutzergruppeKompetenzen(kids, api.schema, this.manager.getID());
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				if (!this.manager.hatKompetenz(komp)) {
-					this.manager.addKompetenz(komp);
-				}
-			}
+			const gesetzt = await api.server.addBenutzergruppeKompetenzen(this.getKompetenzIDs(kompetenzgruppe), api.schema, this.manager.getID());
+			this.manager.addKompetenzenIfMissing(gesetzt);
+			this.setPatchedState({ manager: this.manager });
 		}
-		this.setPatchedState({
-			manager: this.manager,
-		});
 		return true;
 	};
 
@@ -278,23 +263,28 @@ export class RouteDataEinstellungenBenutzergruppe extends RouteData<RoutStateEin
 	 * @param kompetenzgruppe   die Kompetenzgruppe, deren Kompetenzen entfernt werden.
 	 */
 	removeBenutzerKompetenzGruppe = async (kompetenzgruppe: BenutzerKompetenzGruppe) => {
-		const kids = new ArrayList<number>();
 		if (!this.manager.istAdmin()) {
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				kids.add(komp.daten.id);
-			}
-			await api.server.removeBenutzergruppeKompetenzen(kids, api.schema, this.manager.getID());
-			for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
-				if (this.manager.hatKompetenz(komp)) {
-					this.manager.removeKompetenz(komp);
-				}
-			}
+			const entfernt = await api.server.removeBenutzergruppeKompetenzen(this.getKompetenzIDs(kompetenzgruppe), api.schema, this.manager.getID());
+			this.manager.removeKompetenzenIfPresent(entfernt);
+			this.setPatchedState({ manager: this.manager });
 		}
-		this.setPatchedState({
-			manager: this.manager,
-		});
 		return true;
 	};
+
+	/**
+	 * Gibt die IDs aller Kompetenzen der Kompetenzgruppe zurück.
+	 *
+	 * @param kompetenzgruppe   die Kompetenzgruppe
+	 *
+	 * @returns die Liste der Kompetenz-IDs
+	 */
+	private getKompetenzIDs(kompetenzgruppe: BenutzerKompetenzGruppe): List<number> {
+		const idsKompetenzen = new ArrayList<number>();
+		for (const komp of BenutzerKompetenz.getKompetenzen(kompetenzgruppe)) {
+			idsKompetenzen.add(komp.daten.id);
+		}
+		return idsKompetenzen;
+	}
 
 	/**
 	 * Erstellt eine neue Benutzergruppe

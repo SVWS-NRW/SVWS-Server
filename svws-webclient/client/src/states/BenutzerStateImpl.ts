@@ -146,16 +146,16 @@ export class BenutzerStateImpl extends StateManager<BenutzerReactiveState> imple
 			return result;
 		}
 		// Lese die Kompetenzen ein, die der Benutzer direkt hat
-		for (const kid of daten.kompetenzen) {
-			const k = BenutzerKompetenz.getByID(kid);
+		for (const idKompetenz of daten.kompetenzen) {
+			const k = BenutzerKompetenz.getByID(idKompetenz);
 			if (k !== null) {
 				result.add(k);
 			}
 		}
 		// Lese die Kompetenzen ein, die der Benutzer indirekt über eine Gruppe hat
 		for (const gruppe of daten.gruppen) {
-			for (const kid of gruppe.kompetenzen) {
-				const k = BenutzerKompetenz.getByID(kid);
+			for (const idKompetenz of gruppe.kompetenzen) {
+				const k = BenutzerKompetenz.getByID(idKompetenz);
 				if (k !== null) {
 					result.add(k);
 				}

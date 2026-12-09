@@ -13,6 +13,7 @@ import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.utils.benutzer.BenutzergruppenManager;
 import de.svws_nrw.data.DataManager;
 import de.svws_nrw.data.JSONMapper;
+import de.svws_nrw.data.Responses;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schema.DTOSchemaAutoInkremente;
 import de.svws_nrw.db.dto.current.schild.benutzer.DTOBenutzer;
@@ -23,6 +24,7 @@ import de.svws_nrw.db.dto.current.schild.schule.DTOEigeneSchule;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.benutzer.BenutzerKompetenzImplikationen;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -33,6 +35,8 @@ import jakarta.ws.rs.core.Response.Status;
  */
 public final class DataBenutzergruppeDaten extends DataManager<Long> {
 
+	private final BenutzerKompetenzZuordnung<DTOBenutzergruppenKompetenz> kompetenzZuordnung;
+
 	/**
 	 * Erstellt einen neuen {@link DataManager} für den Core-DTO
 	 * {@link BenutzergruppeDaten}.
@@ -41,6 +45,14 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	 */
 	public DataBenutzergruppeDaten(final DBEntityManager conn) {
 		super(conn);
+		this.kompetenzZuordnung = new BenutzerKompetenzZuordnung<>(
+				conn,
+				DTOBenutzergruppenKompetenz.class,
+				DTOBenutzergruppenKompetenz::new,
+				this::getDTO,
+				this::istKompetenzZulaessig,
+				idGruppe -> Map.of(),
+				"Die ID der zu ändernden Benutzergruppe bzw IDs der Kompetenzen darf bzw. dürfen nicht null sein.");
 	}
 
 	/**
@@ -116,12 +128,12 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	/**
 	 * Überprüft für die Schulform die zulässigkeit der Kompetenzen, die einem Objekt hinzugefügt bzw. entzogen werden.
 	 *
-	 * @param kids die IDs der Kompetenzen
+	 * @param idsKompetenzen die IDs der Kompetenzen
 	 *
 	 * @return true, wenn alle Kompetenzen zulässig sind, sonst false
 	 *
 	 */
-	private boolean istKompetenzZulaessig(final List<Long> kids) throws ApiOperationException {
+	private boolean istKompetenzZulaessig(final List<Long> idsKompetenzen) throws ApiOperationException {
 		// Überprüfe die Zulässigkeit der Kompetenzen für die Schulform
 		final DTOEigeneSchule schule = conn.querySingle(DTOEigeneSchule.class);
 		if (schule == null) {
@@ -134,10 +146,10 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 		}
 
 		final List<BenutzerKompetenz> bks = new ArrayList<>();
-		for (final Long kid : kids) {
-			final BenutzerKompetenz k = BenutzerKompetenz.getByID(kid);
+		for (final Long idKompetenz : idsKompetenzen) {
+			final BenutzerKompetenz k = BenutzerKompetenz.getByID(idKompetenz);
 			if (k == null) {
-				throw new ApiOperationException(Status.BAD_REQUEST, "Es existiert keine Kompetenz mit der ID %d".formatted(kid));
+				throw new ApiOperationException(Status.BAD_REQUEST, "Es existiert keine Kompetenz mit der ID %d".formatted(idKompetenz));
 			}
 			bks.add(k);
 		}
@@ -174,7 +186,7 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response setBezeichnung(final Long id, final String bezeichnung) throws ApiOperationException {
-		if ((bezeichnung == null) || "".equals(bezeichnung)) {
+		if ((bezeichnung == null) || bezeichnung.isEmpty()) {
 			throw new ApiOperationException(Status.CONFLICT, "Die Bezeichnung muss gültig sein und darf nicht null oder leer sein");
 		}
 		final DTOBenutzergruppe bg = getDTO(id);
@@ -194,7 +206,7 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	 */
 	public Response addAdmin(final Long id) throws ApiOperationException {
 		final DTOBenutzergruppe bg = getDTO(id);
-		if (!bg.IstAdmin) {
+		if (Boolean.FALSE.equals(bg.IstAdmin)) {
 			bg.IstAdmin = true;
 			conn.transactionPersist(bg);
 		}
@@ -212,7 +224,7 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	 */
 	public Response removeAdmin(final Long id) throws ApiOperationException {
 		final DTOBenutzergruppe bg = getDTO(id);
-		if (!bg.IstAdmin) {
+		if (Boolean.FALSE.equals(bg.IstAdmin)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Die Gruppe mit der ID " + id + " ist nicht administrativ, "
 					+ "weshalb keine Admin-Berechtigung entfernt werden kann.");
 		}
@@ -224,157 +236,110 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 
 
 	/**
-	 * Fügt die übergebenen Kompetenzen bei der Benutzergruppe hinzu.
+	 * Fügt die übergebenen Kompetenzen bei der Benutzergruppe hinzu. Zusätzlich werden die Kompetenzen gesetzt,
+	 * welche von den übergebenen Kompetenzen vorausgesetzt werden (siehe {@link BenutzerKompetenzImplikationen}).
+	 * Bereits gesetzte Kompetenzen werden übersprungen.
 	 *
-	 * @param id   die ID der Benutzergruppe
-	 * @param kids die ID der Kompetenz
+	 * @param id               die ID der Benutzergruppe
+	 * @param idsKompetenzen   die IDs der Kompetenzen
 	 *
-	 * @return die Response 204 bei Erfolg.
-	 *
-	 * @throws ApiOperationException   im Fehlerfall
+	 * @return bei Erfolg eine HTTP-Response 200 mit den aufsteigend sortierten IDs aller danach gesetzten Kompetenzen,
+	 *         d. h. der übergebenen Kompetenzen und ihrer Voraussetzungen
 	 */
-	public Response addKompetenzen(final Long id, final List<Long> kids) throws ApiOperationException {
-
-		//Überprüfe die Zulässigkeit der Kompetenzen für die Schulform
-		this.istKompetenzZulaessig(kids);
-
-		if ((id == null) || (kids == null)) {
-			throw new ApiOperationException(Status.NOT_FOUND,
-					"Die ID der zu ändernden Benutzergruppe bzw IDs der Kompetenzen darf bzw. dürfen nicht null sein.");
-		}
-		getDTO(id); // Prüfe, ob die Gruppe überhaupt in der DB definiert ist
-		if (!kids.isEmpty()) {
-			// Prüfe, ob die Benutzerkompetenzen mit den Ids existieren.
-			for (final Long kid : kids) {
-				if (BenutzerKompetenz.getByID(kid) == null) {
-					throw new ApiOperationException(Status.NOT_FOUND, "Die Benutzerkompetenz mit der ID " + kid + " existiert nicht!!");
-				}
-			}
-			for (final Long k_id : kids) {
-				// Hat die Gruppe die Kompetenz?
-				DTOBenutzergruppenKompetenz bgkomp = conn.queryByKey(DTOBenutzergruppenKompetenz.class, id, k_id);
-				// Nein, also hinzufügen.
-				if (bgkomp == null) {
-					bgkomp = new DTOBenutzergruppenKompetenz(id, k_id);
-					conn.transactionPersist(bgkomp);
-				}
-			}
-		}
-		return Response.status(Status.OK).build();
+	public Response addKompetenzen(final Long id, final List<Long> idsKompetenzen) {
+		return Responses.ok(kompetenzZuordnung.add(id, idsKompetenzen));
 	}
 
 
 	/**
-	 * Entfernt die übergebenen Kompetenzen bei der Benutzergruppe.
+	 * Entfernt die übergebenen Kompetenzen bei der Benutzergruppe. Zusätzlich werden die Kompetenzen entfernt,
+	 * welche von den übergebenen Kompetenzen abhängen (siehe {@link BenutzerKompetenzImplikationen}).
+	 * Nicht bei der Benutzergruppe gesetzte Kompetenzen werden übersprungen.
 	 *
-	 * @param id   die ID der Benutzergruppe
-	 * @param kids die ID der Kompetenz
+	 * @param id               die ID der Benutzergruppe
+	 * @param idsKompetenzen   die IDs der Kompetenzen
 	 *
-	 * @return die Response 204 bei Erfolg.
-	 *
-	 * @throws ApiOperationException   im Fehlerfall
+	 * @return bei Erfolg eine HTTP-Response 200 mit den aufsteigend sortierten IDs aller danach nicht mehr gesetzten
+	 *         Kompetenzen, d. h. der übergebenen Kompetenzen und der von ihnen abhängigen Kompetenzen
 	 */
-	public Response removeKompetenzen(final Long id, final List<Long> kids) throws ApiOperationException {
-		//Überprüfe die Zulässigkeit der Kompetenzen für die Schulform
-		this.istKompetenzZulaessig(kids);
-		if ((id == null) || (kids == null)) {
-			throw new ApiOperationException(Status.NOT_FOUND,
-					"Die ID der zu ändernden Benutzergruppe bzw IDs der Kompetenzen darf bzw. dürfen nicht null sein.");
-		}
-		getDTO(id); // Prüfe, ob die Gruppe überhaupt in der DB definiert ist
-		if (!kids.isEmpty()) {
-			// Prüfe, ob die Benutzerkompetenzen mit den Ids existieren.
-			for (final Long kid : kids) {
-				if (BenutzerKompetenz.getByID(kid) == null) {
-					throw new ApiOperationException(Status.NOT_FOUND, "Die Benutzerkompetenz mit der ID " + kid + " existiert nicht!!");
-				}
-			}
-			for (final Long k_id : kids) {
-				// Hat die Gruppe die Kompetenz?
-				final DTOBenutzergruppenKompetenz bgkomp = conn.queryByKey(DTOBenutzergruppenKompetenz.class, id, k_id);
-				// Ja, also entfernen.
-				if (bgkomp != null) {
-					conn.transactionRemove(bgkomp);
-				}
-			}
-		}
-		return Response.status(Status.OK).build();
+	public Response removeKompetenzen(final Long id, final List<Long> idsKompetenzen) {
+		return Responses.ok(kompetenzZuordnung.remove(id, idsKompetenzen));
 	}
 
 
 	/**
 	 * Fügt die übergebenen Benutzer bei der Benutzergruppe hinzu.
 	 *
-	 * @param id   die ID der Benutzergruppe
-	 * @param bids die ID der Benutzer
+	 * @param idGruppe   die ID der Benutzergruppe
+	 * @param idsBenutzer die ID der Benutzer
 	 *
 	 * @return die Response 200 bei Erfolg.
 	 *
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
-	public Response addBenutzer(final Long id, final List<Long> bids) throws ApiOperationException {
-		if ((id == null) || (bids == null)) {
+	public Response addBenutzer(final Long idGruppe, final List<Long> idsBenutzer) throws ApiOperationException {
+		if ((idGruppe == null) || (idsBenutzer == null)) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Die ID der zu ändernden Benutzergruppe bzw IDs der Benutzer darf bzw. dürfen nicht null sein.");
 		}
-		getDTO(id); // Prüfe, ob die Gruppe überhaupt in der DB definiert ist
-		if (!bids.isEmpty()) {
+		getDTO(idGruppe); // Prüfe, ob die Gruppe überhaupt in der DB definiert ist
+		if (!idsBenutzer.isEmpty()) {
 			// Prüfe, ob die Benutzer mit den Ids existieren.
-			for (final Long bid : bids) {
-				final DTOBenutzer benutzer = conn.queryByKey(DTOBenutzer.class, bid);
+			for (final Long idBenutzer : idsBenutzer) {
+				final DTOBenutzer benutzer = conn.queryByKey(DTOBenutzer.class, idBenutzer);
 				if (benutzer == null) {
-					throw new ApiOperationException(Status.NOT_FOUND, "Der Benutzermit der ID " + bid + " existiert nicht!");
+					throw new ApiOperationException(Status.NOT_FOUND, "Der Benutzermit der ID " + idBenutzer + " existiert nicht!");
 				}
 			}
-			for (final Long bid : bids) {
+			for (final Long idBenutzer : idsBenutzer) {
 				// Hat die Gruppe den Benutzer?
-				DTOBenutzergruppenMitglied bgm = conn.queryByKey(DTOBenutzergruppenMitglied.class, id, bid);
+				DTOBenutzergruppenMitglied bgm = conn.queryByKey(DTOBenutzergruppenMitglied.class, idGruppe, idBenutzer);
 				// Nein, also hinzufügen.
 				if (bgm == null) {
-					bgm = new DTOBenutzergruppenMitglied(id, bid);
+					bgm = new DTOBenutzergruppenMitglied(idGruppe, idBenutzer);
 					conn.transactionPersist(bgm);
 				}
 			}
 		}
-		final BenutzergruppeDaten daten = dtoMapper.apply(getDTO(id));
+		final BenutzergruppeDaten daten = dtoMapper.apply(getDTO(idGruppe));
 		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
 	}
 
 	/**
 	 * Entfernt die übergebenen Benutzer der Benutzergruppe.
 	 *
-	 * @param id    die ID der Benutzergruppe
-	 * @param bids  die ID der Benutzer
+	 * @param idGruppe    die ID der Benutzergruppe
+	 * @param idsBenutzer  die ID der Benutzer
 	 *
 	 * @return die Response 200 bei Erfolg.
 	 *
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
-	public Response removeBenutzer(final Long id, final List<Long> bids) throws ApiOperationException {
-		if ((id == null) || (bids == null)) {
+	public Response removeBenutzer(final Long idGruppe, final List<Long> idsBenutzer) throws ApiOperationException {
+		if ((idGruppe == null) || (idsBenutzer == null)) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Die ID der zu ändernden Benutzergruppe bzw IDs der Benutzer darf bzw. dürfen nicht null sein.");
 		}
-		final DTOBenutzergruppe dto = getDTO(id); // Prüfe, ob die Gruppe überhaupt in der DB definiert ist
-		if (!bids.isEmpty()) {
+		final DTOBenutzergruppe dto = getDTO(idGruppe); // Prüfe, ob die Gruppe überhaupt in der DB definiert ist
+		if (!idsBenutzer.isEmpty()) {
 			// Prüfe, ob die Benutzer mit den Ids existieren.
-			final List<DTOBenutzer> benutzer = conn.queryByKeyList(DTOBenutzer.class, bids);
-			if (benutzer.size() != bids.size()) {
+			final List<DTOBenutzer> benutzer = conn.queryByKeyList(DTOBenutzer.class, idsBenutzer);
+			if (benutzer.size() != idsBenutzer.size()) {
 				throw new ApiOperationException(Status.NOT_FOUND, "Ein übergebener Benutzer existiert nicht!");
 			}
-			for (final Long bid : bids) {
+			for (final Long idBenutzer : idsBenutzer) {
 				// Prüfe zunächst, ob der Benutzer überhaupt Mitglied der Gruppe ist...
-				final DTOBenutzergruppenMitglied bgm = conn.queryByKey(DTOBenutzergruppenMitglied.class, id, bid);
+				final DTOBenutzergruppenMitglied bgm = conn.queryByKey(DTOBenutzergruppenMitglied.class, idGruppe, idBenutzer);
 				if (bgm == null) {
-					throw new ApiOperationException(Status.NOT_FOUND, "Der Benutzer mit der ID " + bid + " kann nicht aus der Gruppe "
-							+ "mit der ID " + id + " entfernt werden, da dieser nicht Mitglied in der Gruppe ist.");
+					throw new ApiOperationException(Status.NOT_FOUND, "Der Benutzer mit der ID " + idBenutzer + " kann nicht aus der Gruppe "
+							+ "mit der ID " + idGruppe + " entfernt werden, da dieser nicht Mitglied in der Gruppe ist.");
 				}
 				// Prüfe, ob der zu entfernende Benutzer der aktuelle Benutzer und die betroffene Gruppe administrativ ist...
-				if ((bid.equals(conn.getUser().getId())) && (dto.IstAdmin)) {
-					pruefeAdminUeberGruppe(id);
+				if ((idBenutzer.equals(conn.getUser().getId())) && Boolean.TRUE.equals(dto.IstAdmin)) {
+					pruefeAdminUeberGruppe(idGruppe);
 				}
 				conn.transactionRemove(bgm);
 			}
 		}
-		final BenutzergruppeDaten daten = dtoMapper.apply(getDTO(id));
+		final BenutzergruppeDaten daten = dtoMapper.apply(getDTO(idGruppe));
 		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
 	}
 
@@ -392,7 +357,7 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	private void pruefeAdminUeberGruppe(final long idGruppe) throws ApiOperationException {
 		// Ermittle den aktuellen Benutzer und prüfe, ob dieser direkt als Benutzer Admin-Rechte besitzt.
 		final DTOBenutzer benutzer = conn.queryByKey(DTOBenutzer.class, conn.getUser().getId());
-		if (benutzer.IstAdmin) {
+		if (Boolean.TRUE.equals(benutzer.IstAdmin)) {
 			return;
 		}
 
@@ -429,7 +394,7 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	public Response create(final InputStream is) throws ApiOperationException {
 		DTOBenutzergruppe bg = null;
 		final Map<String, Object> map = JSONMapper.toMap(is);
-		if (map.size() > 0) {
+		if (!map.isEmpty()) {
 			// Bestimme die ID der neuen Benutzergruppe
 			final DTOSchemaAutoInkremente lastID = conn.queryByKey(DTOSchemaAutoInkremente.class, "Benutzergruppen");
 			final Long id = (lastID == null) ? 1 : (lastID.MaxID + 1);
@@ -488,29 +453,29 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 		}
 
 		// In diesem Fall wird der mögliche Verlust der Adminberechtigung des Benutzers über Gruppen überprüft und ggf. verhindert
-		if (!user.IstAdmin) {
+		if (Boolean.FALSE.equals(user.IstAdmin)) {
 			// Lese die Benutzergruppen_IDs des Users ein.
 			final List<Long> user_gruppen_ids = conn.queryList(DTOBenutzergruppenMitglied.QUERY_BY_BENUTZER_ID, DTOBenutzergruppenMitglied.class,
 					conn.getUser().getId()).stream().map(g -> g.Gruppe_ID).sorted().toList();
 
 			// Lese die IDs der administrativen Benutzergruppen aus user_gruppen_ids ein
-			final List<Long> user_admingruppen_ids = new ArrayList<>();
+			final List<Long> userAdmingruppenIds = new ArrayList<>();
 			for (final Long id : user_gruppen_ids) {
-				if (getDTO(id).IstAdmin) {
-					user_admingruppen_ids.add(id);
+				if (Boolean.TRUE.equals(getDTO(id).IstAdmin)) {
+					userAdmingruppenIds.add(id);
 				}
 			}
 
 			// Lese aus den bgids die ids der administrativen Benutzergruppen vom User.
-			final List<Long> user_admingruppen_ids_request = bgids.stream().filter(item -> {
+			final List<Long> userAdmingruppenIdsRequest = bgids.stream().filter(item -> {
 				try {
-					return getDTO(item).IstAdmin && user_admingruppen_ids.contains(item);
+					return getDTO(item).IstAdmin && userAdmingruppenIds.contains(item);
 				} catch (@SuppressWarnings("unused") final ApiOperationException e) {
 					return false;
 				}
 			}).toList();
 
-			if (user_admingruppen_ids_request.size() == user_admingruppen_ids.size()) {
+			if (userAdmingruppenIdsRequest.size() == userAdmingruppenIds.size()) {
 				throw new ApiOperationException(Status.BAD_REQUEST,
 						"Der Löschvorgang ist nicht erlaubt, weil dadurch die Adminberechtigung des Benutzers entfernt wird.");
 			}

@@ -117,10 +117,10 @@ export class BenutzerManager extends JavaObject {
 		}
 		this._mapGruppen.put(bgd.id, bgd);
 		this._setGruppenIDs.add(bgd.id);
-		for (const kid of bgd.kompetenzen) {
-			const komp: BenutzerKompetenz | null = BenutzerKompetenz.getByID(kid);
+		for (const idKompetenz of bgd.kompetenzen) {
+			const komp: BenutzerKompetenz | null = BenutzerKompetenz.getByID(idKompetenz);
 			if (komp === null) {
-				throw new NullPointerException("Fehlerhafte Daten: Die Kompetenz mit der ID " + kid + " existiert nicht.");
+				throw new NullPointerException("Fehlerhafte Daten: Die Kompetenz mit der ID " + idKompetenz + " existiert nicht.");
 			}
 			this._setKompetenzenAlle.add(komp);
 			const gruppen: ArrayList<BenutzergruppeDaten> | null = this._mapKompetenzenVonGruppe.get(komp);
@@ -147,8 +147,8 @@ export class BenutzerManager extends JavaObject {
 		}
 		this._mapGruppen.remove(bgd.id);
 		this._setGruppenIDs.remove(bgd.id);
-		for (const kid of bgd.kompetenzen) {
-			const komp: BenutzerKompetenz | null = BenutzerKompetenz.getByID(kid);
+		for (const idKompetenz of bgd.kompetenzen) {
+			const komp: BenutzerKompetenz | null = BenutzerKompetenz.getByID(idKompetenz);
 			if (komp !== null) {
 				const gruppen: ArrayList<BenutzergruppeDaten> | null = this._mapKompetenzenVonGruppe.get(komp);
 				if (gruppen === null) {
@@ -385,6 +385,19 @@ export class BenutzerManager extends JavaObject {
 	}
 
 	/**
+	 * Prüft, ob dem Benutzer die angegebene Kompetenz direkt zugeordnet ist.
+	 * Kompetenzen, die nur über eine Gruppe vererbt werden, und administrative Rechte
+	 * werden hierbei nicht berücksichtigt.
+	 *
+	 * @param kompetenz die zu prüfende Kompetenz
+	 *
+	 * @return true, falls dem Benutzer die Kompetenz direkt zugeordnet ist.
+	 */
+	public hatKompetenzDirekt(kompetenz: BenutzerKompetenz): boolean {
+		return this._setKompetenzen.contains(kompetenz);
+	}
+
+	/**
 	 * Prüft, ob der Benutzer alle angebenen Kompetenzen direkt oder über eine
 	 * Gruppe
 	 * besitzt oder nicht.
@@ -466,6 +479,36 @@ export class BenutzerManager extends JavaObject {
 		const gruppen: List<BenutzergruppeDaten> = this.getGruppen(kompetenz);
 		if (gruppen.isEmpty()) {
 			this._setKompetenzenAlle.remove(kompetenz);
+		}
+	}
+
+	/**
+	 * Fügt die Kompetenzen mit den übergebenen IDs direkt bei dem Benutzer hinzu.
+	 * Bereits direkt zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public addKompetenzenIfMissing(ids: List<number>): void {
+		for (const id of ids) {
+			const kompetenz: BenutzerKompetenz | null = BenutzerKompetenz.getByID(id);
+			if ((kompetenz !== null) && !this.hatKompetenzDirekt(kompetenz)) {
+				this.addKompetenz(kompetenz);
+			}
+		}
+	}
+
+	/**
+	 * Entfernt die Kompetenzen mit den übergebenen IDs bei dem Benutzer, sofern sie ihm direkt zugeordnet sind.
+	 * Nicht direkt zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public removeKompetenzenIfPresent(ids: List<number>): void {
+		for (const id of ids) {
+			const kompetenz: BenutzerKompetenz | null = BenutzerKompetenz.getByID(id);
+			if ((kompetenz !== null) && this.hatKompetenzDirekt(kompetenz)) {
+				this.removeKompetenz(kompetenz);
+			}
 		}
 	}
 

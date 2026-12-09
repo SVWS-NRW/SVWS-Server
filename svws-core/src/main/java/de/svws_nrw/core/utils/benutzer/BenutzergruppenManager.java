@@ -202,4 +202,36 @@ public class BenutzergruppenManager {
 		_setKompetenzen.remove(kompetenz.daten.id);
 	}
 
+
+	/**
+	 * Fügt die Kompetenzen mit den übergebenen IDs zu der Gruppe hinzu.
+	 * Bereits zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public void addKompetenzenIfMissing(final @NotNull List<Long> ids) {
+		for (final @NotNull Long id : ids) {
+			final BenutzerKompetenz kompetenz = BenutzerKompetenz.getByID(id);
+			if ((kompetenz != null) && !_setKompetenzen.contains(id)) {
+				addKompetenz(kompetenz);
+			}
+		}
+	}
+
+
+	/**
+	 * Entfernt die Kompetenzen mit den übergebenen IDs aus der Gruppe.
+	 * Nicht zugeordnete Kompetenzen und unbekannte IDs werden übersprungen.
+	 *
+	 * @param ids   die IDs der Kompetenzen
+	 */
+	public void removeKompetenzenIfPresent(final @NotNull List<Long> ids) {
+		for (final @NotNull Long id : ids) {
+			final BenutzerKompetenz kompetenz = BenutzerKompetenz.getByID(id);
+			if ((kompetenz != null) && _setKompetenzen.contains(id)) {
+				removeKompetenz(kompetenz);
+			}
+		}
+	}
+
 }
