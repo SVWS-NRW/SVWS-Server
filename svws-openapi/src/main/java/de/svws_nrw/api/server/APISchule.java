@@ -68,7 +68,6 @@ import de.svws_nrw.data.kataloge.DataKatalogZeitraster;
 import de.svws_nrw.data.schueler.DataSchuelerVermerkartenZusammenfassung;
 import de.svws_nrw.data.schule.DataBetriebAnsprechpartner;
 import de.svws_nrw.data.schule.DataBetriebe;
-import de.svws_nrw.data.schule.DataFloskelgruppen;
 import de.svws_nrw.data.schule.DataFloskeln;
 import de.svws_nrw.data.schule.DataKatalogAbgangsartenAllgemeinbildend;
 import de.svws_nrw.data.schule.DataKatalogAbgangsartenBerufsbildend;
@@ -102,6 +101,8 @@ import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartPatchRequest;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartPatchRequest;
+import de.svws_nrw.service.schule.katalog.floskelgruppe.FloskelgruppeCreateRequest;
+import de.svws_nrw.service.schule.katalog.floskelgruppe.FloskelgruppePatchRequest;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformCreateRequest;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformPatchRequest;
 import de.svws_nrw.service.schule.katalog.religion.ReligionCreateRequest;
@@ -2775,8 +2776,10 @@ public class APISchule {
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
 	public Response getFloskelgruppen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataFloskelgruppen(conn).getAllAsResponse(),
-				request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+		return KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getFloskelgruppeController()
+				.getAll();
 	}
 
 	/**
@@ -2784,7 +2787,7 @@ public class APISchule {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die ID zur Identifikation der Floskelgruppe
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     der Patch mit den zu ändernden Daten
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das Ergebnis der Patch-Operation
@@ -2793,27 +2796,28 @@ public class APISchule {
 	@Path("/floskelgruppen/{id : \\d+}")
 	@Operation(summary = "Patched die Floskelgruppe mit der angegebenen ID.",
 			description = "Patched die Floskelgruppe mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "204", description = "Der Patch wurde erfolgreich integriert.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Floskelgruppe.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
-	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
+	@ApiResponse(responseCode = "404", description = "Keine Floskelgruppe mit der angegebenen ID oder keine Floskelgruppenart mit der angegebenen ID gefunden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response patchFloskelgruppe(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch einer Floskelgruppe", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Floskelgruppe.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Floskelgruppe.class))) final FloskelgruppePatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataFloskelgruppen(conn).patchAsResponse(id, is), request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getFloskelgruppeController()
+				.patch(id, patch);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Hinzufügen einer Floskelgruppe.
 	 *
 	 * @param schema       das Datenbankschema
-	 * @param is           der Input-Stream mit den Daten der Floskelgruppe
+	 * @param dto          die Daten der Floskelgruppe
 	 * @param request      die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit der erstellten Floskelgruppe
@@ -2824,21 +2828,26 @@ public class APISchule {
 			description = "Erstellt eine neue Floskelgruppe, insofern die notwendigen Berechtigungen vorliegen")
 	@ApiResponse(responseCode = "201", description = "Die Floskelgruppe wurde erfolgreich hinzugefügt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Floskelgruppe.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten der Floskelgruppe sind fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Floskelgruppen anzulegen.")
+	@ApiResponse(responseCode = "404", description = "Keine Floskelgruppenart mit der angegebenen ID gefunden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addFloskelgruppe(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten der zu erstellenden Floskelgruppe", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Floskelgruppe.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Floskelgruppe.class))) final FloskelgruppeCreateRequest dto,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataFloskelgruppen(conn).addAsResponse(is), request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getFloskelgruppeController()
+				.create(dto);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer Floskelgruppen.
 	 *
 	 * @param schema    das Datenbankschema
-	 * @param is        der InputStream, mit der Liste der zu löschenden ids
+	 * @param ids       die IDs der zu löschenden Floskelgruppen
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
@@ -2846,19 +2855,22 @@ public class APISchule {
 	@DELETE
 	@Path("/floskelgruppen/delete/multiple")
 	@Operation(summary = "Entfernt mehrere Floskelgruppen.",
-			description = "Entfernt mehrere Floskelgruppen, insofern die notwendigen Berechtigungen vorhanden sind.")
+			description = "Entfernt mehrere Floskelgruppen, insofern die notwendigen Berechtigungen vorhanden sind. "
+					+ "Floskelgruppen, die von Floskeln verwendet werden, werden ohne Prüfung gelöscht.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Es wurden keine IDs übergeben.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Floskelgruppen zu entfernen.")
-	@ApiResponse(responseCode = "404", description = "Floskelgruppen nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
-	public Response deleteFloskelgruppen(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Floskelgruppen",
-			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-			array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransactionOnErrorSimpleResponse(
-				conn -> new DataFloskelgruppen(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+	public Response deleteFloskelgruppen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Floskelgruppen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return KatalogControllerFactory
+				.withDeleteAccessStable(request)
+				.getFloskelgruppeController()
+				.delete(ids);
 	}
 
 

@@ -306,4 +306,14 @@ class KatalogControllerFactoryTest {
 		assertNotNull(controller);
 	}
 
+	@Test
+	@DisplayName("getFloskelgruppeController | gibt einen Controller zurück")
+	void getFloskelgruppeController() {
+		final var controller = KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getFloskelgruppeController();
+
+		assertNotNull(controller);
+	}
+
 }

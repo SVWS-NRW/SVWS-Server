@@ -12,6 +12,7 @@ import de.svws_nrw.mapper.schule.katalog.entlassgrund.EntlassgrundMapper;
 import de.svws_nrw.mapper.schule.katalog.fachklasse.FachklasseMapper;
 import de.svws_nrw.mapper.schule.katalog.fahrschuelerart.FahrschuelerartMapper;
 import de.svws_nrw.mapper.schule.katalog.floskel.FloskelJahrgangZuordnungMapper;
+import de.svws_nrw.mapper.schule.katalog.floskelgruppe.FloskelgruppeMapper;
 import de.svws_nrw.mapper.schule.katalog.haltestelle.HaltestelleMapper;
 import de.svws_nrw.mapper.schule.katalog.jahrgang.JahrgangMapper;
 import de.svws_nrw.mapper.schule.katalog.lernplattform.LernplattformMapper;
@@ -46,6 +47,7 @@ import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseService;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartService;
 import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungService;
+import de.svws_nrw.service.schule.katalog.floskelgruppe.FloskelgruppeService;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleService;
 import de.svws_nrw.service.schule.katalog.jahrgang.JahrgangService;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformService;
@@ -373,6 +375,15 @@ public final class KatalogServiceFactory {
 	 */
 	public TelefonartService getTelefonartService() {
 		return new TelefonartService(katalogRepositoryFactory.getTelefonartRepository(), TelefonartMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des FloskelgruppeService.
+	 *
+	 * @return eine neue Instanz des FloskelgruppeService
+	 */
+	public FloskelgruppeService getFloskelgruppeService() {
+		return new FloskelgruppeService(katalogRepositoryFactory.getFloskelgruppeRepository(), FloskelgruppeMapper.INSTANCE);
 	}
 
 }

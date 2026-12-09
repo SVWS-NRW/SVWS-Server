@@ -19281,23 +19281,28 @@ export class ApiServer extends BaseApi {
 	 * Patched die Floskelgruppe mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Floskelgruppe
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
-	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
-	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
+	 *   Code 404: Keine Floskelgruppe mit der angegebenen ID oder keine Floskelgruppenart mit der angegebenen ID gefunden
 	 *   Code 500: Unspezifizierter Fehler (z. B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<Floskelgruppe>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der Patch wurde erfolgreich integriert.
 	 */
-	public async patchFloskelgruppe(data: Partial<Floskelgruppe>, schema: string, id: number): Promise<void> {
+	public async patchFloskelgruppe(data: Partial<Floskelgruppe>, schema: string, id: number): Promise<Floskelgruppe> {
 		const path = "/db/{schema}/schule/floskelgruppen/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Floskelgruppe.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Floskelgruppe.transpilerFromJSON(text);
 	}
 
 
@@ -19310,7 +19315,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 201: Die Floskelgruppe wurde erfolgreich hinzugefügt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: Floskelgruppe
+	 *   Code 400: Die Daten der Floskelgruppe sind fehlerhaft.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Floskelgruppen anzulegen.
+	 *   Code 404: Keine Floskelgruppenart mit der angegebenen ID gefunden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<Floskelgruppe>} data - der Request-Body für die HTTP-Methode
@@ -19331,14 +19338,14 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der DELETE-Methode deleteFloskelgruppen für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/floskelgruppen/delete/multiple
 	 *
-	 * Entfernt mehrere Floskelgruppen, insofern die notwendigen Berechtigungen vorhanden sind.
+	 * Entfernt mehrere Floskelgruppen, insofern die notwendigen Berechtigungen vorhanden sind. Floskelgruppen, die von Floskeln verwendet werden, werden ohne Prüfung gelöscht.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Es wurden keine IDs übergeben.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Floskelgruppen zu entfernen.
-	 *   Code 404: Floskelgruppen nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode

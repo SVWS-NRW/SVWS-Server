@@ -13,25 +13,30 @@ public class Tabelle_Katalog_Floskeln_Gruppen extends SchemaTabelle {
 
 	/** Die Definition der Tabellenspalte ID */
 	public SchemaTabelleSpalte col_ID = add("ID", SchemaDatentypen.BIGINT, true)
+			.setJavaName("id")
 			.setNotNull()
 			.setJavaComment("ID der Floskelgruppe (generiert)");
 
 	/** Die Definition der Tabellenspalte Kuerzel */
 	public SchemaTabelleSpalte col_Kuerzel = add("Kuerzel", SchemaDatentypen.VARCHAR, false).setDatenlaenge(10)
+			.setJavaName("kuerzel")
 			.setNotNull()
 			.setJavaComment("Das Kürzel der Floskelgruppe");
 
 	/** Die Definition der Tabellenspalte Hauptgruppe_ID */
 	public SchemaTabelleSpalte col_Hauptgruppe_ID = add("Hauptgruppe_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idFloskelgruppenart")
 			.setJavaComment("Die übergeordnete Hauptgruppe, welche spezifiziert zu welchem Bemerkungskatalog die Floskeln der Floskelgruppe gehören. (siehe Core-Type)");
 
 	/** Die Definition der Tabellenspalte Bezeichnung */
 	public SchemaTabelleSpalte col_Bezeichnung = add("Bezeichnung", SchemaDatentypen.VARCHAR, false).setDatenlaenge(50)
+			.setJavaName("bezeichnung")
 			.setNotNull()
 			.setJavaComment("Die Bezeichnung der Floskelgruppe");
 
 	/** Die Definition der Tabellenspalte Farbe */
 	public SchemaTabelleSpalte col_Farbe = add("Farbe", SchemaDatentypen.INT, false)
+			.setJavaName("farbe")
 			.setJavaComment("Die Farbe für die Floskelgruppe");
 
 	/** Die Definition des Unique-Index KatalogFloskelGruppen_UC1 */

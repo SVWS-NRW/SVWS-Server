@@ -18,6 +18,8 @@ import de.svws_nrw.controller.schule.katalog.fachklasse.FachklasseController;
 import de.svws_nrw.controller.schule.katalog.fachklasse.FachklasseControllerImpl;
 import de.svws_nrw.controller.schule.katalog.fahrschuelerart.FahrschuelerartController;
 import de.svws_nrw.controller.schule.katalog.fahrschuelerart.FahrschuelerartControllerImpl;
+import de.svws_nrw.controller.schule.katalog.floskelgruppe.FloskelgruppeController;
+import de.svws_nrw.controller.schule.katalog.floskelgruppe.FloskelgruppeControllerImpl;
 import de.svws_nrw.controller.schule.katalog.haltestelle.HaltestelleController;
 import de.svws_nrw.controller.schule.katalog.haltestelle.HaltestelleControllerImpl;
 import de.svws_nrw.controller.schule.katalog.jahrgang.JahrgangController;
@@ -298,6 +300,15 @@ public final class KatalogControllerFactory {
 	 */
 	public TelefonartController getTelefonartController() {
 		return new TelefonartControllerImpl(serviceFactory.getTelefonartService());
+	}
+
+	/**
+	 * Erstellt einen neuen FloskelgruppeController.
+	 *
+	 * @return {@link FloskelgruppeController} - neu erzeugter Controller
+	 */
+	public FloskelgruppeController getFloskelgruppeController() {
+		return new FloskelgruppeControllerImpl(serviceFactory.getFloskelgruppeService());
 	}
 
 }

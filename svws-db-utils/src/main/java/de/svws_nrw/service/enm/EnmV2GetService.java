@@ -656,11 +656,11 @@ public final class EnmV2GetService {
 		final HashMap<Long, ENMv2Floskelgruppe> map = new HashMap<>();
 		for (final DTOFloskelgruppen dto : kontext.getFloskelgruppen()) {
 			final ENMv2Floskelgruppe enmFG = new ENMv2Floskelgruppe();
-			enmFG.kuerzel = dto.Kuerzel;
-			enmFG.bezeichnung = dto.Bezeichnung;
-			final FloskelgruppenartKatalogEintrag eintrag = Floskelgruppenart.data().getEintragByID(dto.Hauptgruppe_ID);
+			enmFG.kuerzel = dto.kuerzel;
+			enmFG.bezeichnung = dto.bezeichnung;
+			final FloskelgruppenartKatalogEintrag eintrag = Floskelgruppenart.data().getEintragByID(dto.idFloskelgruppenart);
 			enmFG.hauptgruppe = (eintrag == null) ? null : eintrag.schluessel;
-			map.put(dto.ID, enmFG);
+			map.put(dto.id, enmFG);
 			kontext.manager.daten.floskelgruppen.add(enmFG);
 		}
 		return map;

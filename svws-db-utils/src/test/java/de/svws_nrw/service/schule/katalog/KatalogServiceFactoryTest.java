@@ -10,6 +10,7 @@ import de.svws_nrw.repo.schule.kataloge.entlassgrund.EntlassgrundRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.floskel.FloskelJahrgangRepository;
+import de.svws_nrw.repo.schule.kataloge.floskelgruppe.FloskelgruppeRepository;
 import de.svws_nrw.repo.schule.kataloge.haltestelle.HaltestelleRepository;
 import de.svws_nrw.repo.schule.kataloge.fahrschuelerart.FahrschuelerartRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
@@ -101,6 +102,9 @@ class KatalogServiceFactoryTest {
 
 	@Mock
 	private VermerkartRepository vermerkartRepository;
+
+	@Mock
+	private FloskelgruppeRepository floskelgruppeRepository;
 
 	private KatalogServiceFactory underTest;
 
@@ -1071,6 +1075,43 @@ class KatalogServiceFactoryTest {
 		@DisplayName("getTelefonartService | gibt eine neue Instanz bei jedem Aufruf zurück")
 		void shouldReturnNewInstanceOnEachCall() {
 			assertThat(underTest.getTelefonartService()).isNotSameAs(underTest.getTelefonartService());
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getFloskelgruppeService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getFloskelgruppeService()")
+	class GetFloskelgruppeService {
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getFloskelgruppeRepository())
+					.thenReturn(floskelgruppeRepository);
+		}
+
+		@Test
+		@DisplayName("getFloskelgruppeService | gibt eine nicht-null Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getFloskelgruppeService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("getFloskelgruppeService | gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getFloskelgruppeService()).isNotSameAs(underTest.getFloskelgruppeService());
+		}
+
+		@Test
+		@DisplayName("getFloskelgruppeService | ruft getFloskelgruppeRepository() auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getFloskelgruppeService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getFloskelgruppeRepository();
 		}
 	}
 
