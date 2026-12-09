@@ -24,6 +24,7 @@ import de.svws_nrw.asd.data.statistik.SchuelerLernabschnittStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.export.data.KlassenAltersstrukturStatistikExport;
+import de.svws_nrw.asd.export.data.KlassenBetreuungStatistikExport;
 import de.svws_nrw.asd.export.data.KlassenHerkunftStatistikExport;
 import de.svws_nrw.asd.export.data.KlassenNationalitaetenStatistikExport;
 import de.svws_nrw.asd.export.data.KlassenStatistikExport;
@@ -35,6 +36,7 @@ import de.svws_nrw.asd.types.fach.BilingualeSprache;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.klassen.Klassenart;
+import de.svws_nrw.asd.types.schueler.Betreuungsart;
 import de.svws_nrw.asd.types.schueler.Einschulungsart;
 import de.svws_nrw.asd.types.schueler.HerkunftBildungsgang;
 import de.svws_nrw.asd.types.schueler.HerkunftSchulform;
@@ -44,6 +46,7 @@ import de.svws_nrw.asd.types.schueler.Hochschulabschluss;
 import de.svws_nrw.asd.types.schueler.SchuelerStatus;
 import de.svws_nrw.asd.types.schueler.Uebergangsempfehlung;
 import de.svws_nrw.asd.types.schueler.Versetzungsvermerk;
+import de.svws_nrw.asd.types.schule.AllgemeinbildendOrganisationsformen;
 import de.svws_nrw.asd.types.schule.Laender;
 import de.svws_nrw.asd.types.schule.Nationalitaeten;
 import de.svws_nrw.asd.types.schule.Orte;
@@ -552,7 +555,8 @@ public class AggregationKlassenStatistikExport {
 			// **K85 - Ausbildungsort**
 			//TODO KlassenAusbildungsortsartStatistikExport - BK-Thema
 			// **K87 - Betreuung**
-			//TODO KlassenBetreuungStatistikExport - muss noch vorbereitet werden
+			rstellenKlassenBetreuungStatistikExport(e.getValue(), klassenStatistikExport);
+
 			// **X94 - Regionale Herkunft der Schüler (Wohnort)
 			erstellenKlassenWohnorteStatistikExport(e.getValue(), klassenStatistikExport);
 			// **X95 - Altersstruktur der Schüler**
@@ -569,6 +573,38 @@ public class AggregationKlassenStatistikExport {
 
 
 
+
+	}
+
+	private void rstellenKlassenBetreuungStatistikExport(final List<SchuelerStatistikGesamt> schuelerStatistikGesamt,
+			final KlassenStatistikExport klassenStatistikExport) {
+		final String[] schulformen = { "G", "H", "V", "S", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "SR", "SG", "KS" };
+		final String[] jahrgaenge = { "JAHRGANG_00", "JAHRGANG_01", "JAHRGANG_02", "JAHRGANG_03", "JAHRGANG_04", "JAHRGANG_05", "JAHRGANG_06", "JAHRGANG_07",
+				"JAHRGANG_08", "JAHRGANG_09", "JAHRGANG_10", "JAHRGANG_11" };
+
+		if (Arrays.asList(schulformen).contains(schulform.name())) {
+			final Map<String, List<SchuelerStatistikGesamt>> map =
+					schuelerStatistikGesamt.stream().filter(s -> {
+
+						final Jahrgaenge jahrgang = Jahrgaenge.data().getWertByIDOrNull(jahrgangIdMap.get(s.lernabschnitte.getLast().idJahrgang));
+						final String jahrgangBezeichner = jahrgang == null ? "" : jahrgang.name();
+
+						return Arrays.asList(jahrgaenge).contains(jahrgangBezeichner);
+					}).filter(s -> {
+						return AllgemeinbildendOrganisationsformen.HALBTAG == AllgemeinbildendOrganisationsformen.data()
+								.getWertByIDOrNull(s.lernabschnitte.getLast().idOrganisationsform);
+
+					}).collect(Collectors.groupingBy(s -> Betreuungsart.data().getSchluesselByIDOrNull(s.lernabschnitte.getLast().idBetreuung)));
+
+			map.forEach((betreuungsart, schuelerListe) -> {
+				final KlassenBetreuungStatistikExport klassenBetreuungStatistikExport = new KlassenBetreuungStatistikExport();
+
+				klassenBetreuungStatistikExport.betreuungsart = betreuungsart;
+				klassenBetreuungStatistikExport.insgesamtZusammen = schuelerListe.size();
+
+				klassenStatistikExport.klassenBetreuungStatistikExport.add(klassenBetreuungStatistikExport);
+			});
+		}
 
 	}
 
