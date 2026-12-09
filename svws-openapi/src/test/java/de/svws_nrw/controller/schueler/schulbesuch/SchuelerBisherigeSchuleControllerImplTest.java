@@ -142,4 +142,19 @@ class SchuelerBisherigeSchuleControllerImplTest {
 
 		verify(service, times(1)).delete(ids);
 	}
+
+	@Test
+	@DisplayName("createMultiple | Erfolg")
+	void createMultiple_success() {
+		final var dtos = List.of(new SchuelerBisherigeSchuleCreateRequest(), new SchuelerBisherigeSchuleCreateRequest());
+		final var created = List.of(new SchuelerSchulbesuchSchule());
+		when(service.createMultiple(dtos)).thenReturn(created);
+
+		final var response = controller.createMultiple(dtos);
+
+		assertThat(response.getStatus()).isEqualTo(Response.Status.CREATED.getStatusCode());
+		assertThat(response.getEntity()).isEqualTo(created);
+		dtos.forEach(dto -> beanValidatorMock.verify(() -> BeanValidator.validate(dto), times(1)));
+	}
+
 }

@@ -1,6 +1,9 @@
 package de.svws_nrw.controller.schueler.schulbesuch;
 
+import java.util.List;
+
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchsdaten;
+import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchBatchPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchService;
 import de.svws_nrw.validation.BeanValidator;
@@ -103,6 +106,46 @@ class SchuelerSchulbesuchControllerImplTest {
 				.hasMessage("Validation failed");
 
 		verify(service, never()).patch(anyLong(), any());
+	}
+
+	// -------------------------------------------------------------------------
+	// mehrere Schüler
+	// -------------------------------------------------------------------------
+
+	@Test
+	@DisplayName("getListByIdsSchueler | Erfolg")
+	void getListByIdsSchueler_success() {
+		final var daten = List.of(new SchuelerSchulbesuchsdaten());
+		when(service.getByIds(List.of(1L))).thenReturn(daten);
+
+		final var response = controller.getListByIdsSchueler(List.of(1L));
+
+		assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
+		assertThat(response.getEntity()).isEqualTo(daten);
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Erfolg")
+	void patchMultiple_success() {
+		final var dtos = List.of(new SchuelerSchulbesuchBatchPatchRequest(), new SchuelerSchulbesuchBatchPatchRequest());
+		final var daten = List.of(new SchuelerSchulbesuchsdaten());
+		when(service.patchMultiple(dtos)).thenReturn(daten);
+
+		final var response = controller.patchMultiple(dtos);
+
+		assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
+		assertThat(response.getEntity()).isEqualTo(daten);
+		dtos.forEach(dto -> beanValidatorMock.verify(() -> BeanValidator.validate(dto), times(1)));
+	}
+
+	@Test
+	@DisplayName("patchMultiple | Validierungsfehler")
+	void patchMultiple_validationError() {
+		final var dtos = List.of(new SchuelerSchulbesuchBatchPatchRequest());
+		beanValidatorMock.when(() -> BeanValidator.validate(dtos.getFirst())).thenThrow(new ValidationException("Validation failed"));
+
+		assertThatThrownBy(() -> controller.patchMultiple(dtos)).isInstanceOf(ValidationException.class);
+		verify(service, never()).patchMultiple(any());
 	}
 
 }

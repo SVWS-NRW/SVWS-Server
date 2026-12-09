@@ -33,6 +33,7 @@ import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { KatalogEntlassgrund } from "@core/core/data/kataloge/KatalogEntlassgrund";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { Kindergarten } from "@core/core/data/schule/Kindergarten";
+import { DateUtils } from "@core/core/utils/DateUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useEntlassgruendeState } from "@ui/states/kataloge/EntlassgruendeState";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
@@ -81,6 +82,10 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 	vorherigeSchule = computed<SchulEintrag | null>({
 		get: () => this._herkunftschulenState.herkunftschulen.byId.get(this.proxy.idVorherigeSchule ?? -1) ?? null,
 		set: (v: SchulEintrag | null) => {
+			// Bei derselben Schule bleibt eine abweichend gewählte Schulform erhalten
+			if ((v !== null) && (v.id === this.proxy.idVorherigeSchule)) {
+				return;
+			}
 			this.proxy.idHerkunftSonstigeVorherigeSchule = null;
 			this.proxy.idVorherigeSchule = v?.id ?? null;
 			if (this.isSonstigeSchule(v?.schulnummerStatistik ?? '')) {
@@ -143,8 +148,41 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 
 	schulnummerStatistik = computed<string | null>(() => this.vorherigeSchule.value?.schulnummerStatistik ?? null);
 
+	/**
+	 * Das Schuljahr, nach dem die Kataloge der vorherigen Schule ausgewählt werden: wie im Server das Schuljahr der Entlassung,
+	 * ohne Entlassdatum das Schuljahr des Abschnitts.
+	 */
+	schuljahrEntlassung = computed<number>(() => (this.proxy.entlassdatumVorherigeSchule === null)
+		? this.schuljahr() : DateUtils.getSchuljahrFromDateISO8601(this.proxy.entlassdatumVorherigeSchule));
+
+	/**
+	 * Das Entlassdatum der vorherigen Schule. Gespeicherte Angaben, die der Server nach dem Schuljahr der Entlassung auflöst
+	 * und die es im Schuljahr eines neuen Datums nicht gibt, werden mit geleert, da der Server sie sonst behält, aber nicht
+	 * mehr liefert.
+	 */
+	entlassdatumVorherigeSchule = computed<string | null>({
+		get: () => this.proxy.entlassdatumVorherigeSchule,
+		set: (v: string | null) => {
+			this.proxy.entlassdatumVorherigeSchule = v;
+			if (v === null) {
+				return;
+			}
+			const schuljahr = DateUtils.getSchuljahrFromDateISO8601(v);
+			const { idHerkunftSchulformVorherigeSchule: idSchulform, idSchulgliederungVorherigeSchule: idGliederung, kuerzelEntlassjahrgangVorherigeSchule: jahrgang } = this.proxy;
+			if ((idSchulform !== null) && (HerkunftSchulform.data().getWertByIDOrNull(idSchulform)?.daten(schuljahr) === null)) {
+				this.proxy.idHerkunftSchulformVorherigeSchule = null;
+			}
+			if ((idGliederung !== null) && (HerkunftBildungsgang.data().getWertByIDOrNull(idGliederung)?.daten(schuljahr) === null)) {
+				this.proxy.idSchulgliederungVorherigeSchule = null;
+			}
+			if ((jahrgang !== null) && (Jahrgaenge.data().getWertByKuerzel(jahrgang)?.daten(schuljahr) === null)) {
+				this.proxy.kuerzelEntlassjahrgangVorherigeSchule = null;
+			}
+		},
+	});
+
 	kuerzelEntlassjahrgangVorherigeSchule = computed<JahrgaengeKatalogEintrag | null>({
-		get: () => Jahrgaenge.data().getWertByKuerzel(this.proxy.kuerzelEntlassjahrgangVorherigeSchule ?? '')?.daten(this.schuljahr()) ?? null,
+		get: () => Jahrgaenge.data().getWertByKuerzel(this.proxy.kuerzelEntlassjahrgangVorherigeSchule ?? '')?.daten(this.schuljahrEntlassung.value) ?? null,
 		set: (v: JahrgaengeKatalogEintrag | null) => this.proxy.kuerzelEntlassjahrgangVorherigeSchule = v?.kuerzel ?? null,
 	});
 

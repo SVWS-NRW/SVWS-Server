@@ -15589,6 +15589,39 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der POST-Methode addBisherigeSchulen für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/bisherigeSchule/multiple
+	 *
+	 * Erstellt bisher besuchte Schulen, z.B. für mehrere Schüler. Ist ein Eintrag ungültig, so wird keiner erstellt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die erstellten bisher besuchten Schulen
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerSchulbesuchSchule>
+	 *   Code 400: Die Eingabedaten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schülerdaten zu ändern.
+	 *   Code 404: Eine angegebene Schule wurde nicht gefunden.
+	 *
+	 * @param {List<Partial<SchuelerSchulbesuchSchule>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die erstellten bisher besuchten Schulen
+	 */
+	public async addBisherigeSchulen(data: List<Partial<SchuelerSchulbesuchSchule>>, schema: string): Promise<List<SchuelerSchulbesuchSchule>> {
+		const path = "/db/{schema}/schueler/bisherigeSchule/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<SchuelerSchulbesuchSchule>).map(d => SchuelerSchulbesuchSchule.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerSchulbesuchSchule>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerSchulbesuchSchule.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
 	 * Implementierung der DELETE-Methode deleteBisherigeSchulen für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/bisherigeSchule/multiple
 	 *
 	 * Entfernt bisher besuchte Schulen, insofern der SVWS-Benutzer die erforderliche Berechtigung besitzt.
@@ -16415,6 +16448,70 @@ export class ApiServer extends BaseApi {
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
 			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode getSchuelerSchulbesuchMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/schulbesuch
+	 *
+	 * Liest die Schulbesuchsdaten der Schüler zu den angegebenen IDs aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Schulbesuchsdaten der Schüler
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerSchulbesuchsdaten>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Schulbesuchsdaten der Schüler
+	 */
+	public async getSchuelerSchulbesuchMultiple(data: List<number>, schema: string): Promise<List<SchuelerSchulbesuchsdaten>> {
+		const path = "/db/{schema}/schueler/schulbesuch"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerSchulbesuchsdaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerSchulbesuchsdaten.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchSchuelerSchulbesuchMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/schulbesuch
+	 *
+	 * Passt die Schulbesuchsdaten der Schüler mit den angegebenen IDs an. Ist ein Patch ungültig, so wird keiner ausgeführt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die geänderten Schulbesuchsdaten
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerSchulbesuchsdaten>
+	 *   Code 400: Die Eingabedaten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Schülerdaten zu ändern.
+	 *   Code 404: Ein Schüler zu einer der angegebenen IDs wurde nicht gefunden.
+	 *
+	 * @param {List<Partial<SchuelerSchulbesuchsdaten>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die geänderten Schulbesuchsdaten
+	 */
+	public async patchSchuelerSchulbesuchMultiple(data: List<Partial<SchuelerSchulbesuchsdaten>>, schema: string): Promise<List<SchuelerSchulbesuchsdaten>> {
+		const path = "/db/{schema}/schueler/schulbesuch"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<SchuelerSchulbesuchsdaten>).map(d => SchuelerSchulbesuchsdaten.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerSchulbesuchsdaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerSchulbesuchsdaten.transpilerFromJSON(text));
 		});
 		return ret;
 	}

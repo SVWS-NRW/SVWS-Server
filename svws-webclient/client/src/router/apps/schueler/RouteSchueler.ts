@@ -21,6 +21,7 @@ import { routeSchuelerNeu } from "~/router/apps/schueler/neu/RouteSchuelerNeu";
 import { routeSchuelerSchnelleingabe } from "~/router/apps/schueler/neu/RouteSchuelerSchnelleingabe";
 import { RouteDataSchueler } from "~/router/apps/schueler/RouteDataSchueler";
 import { routeSchuelerSchulbesuch } from "~/router/apps/schueler/schulbesuch/RouteSchuelerSchulbesuch";
+import { routeSchuelerSchulbesuchGruppenprozesse } from "~/router/apps/schueler/schulbesuch/RouteSchuelerSchulbesuchGruppenprozesse";
 import { routeSchuelerStundenplan } from "~/router/apps/schueler/stundenplan/RouteSchuelerStundenplan";
 import { routeError } from "~/router/error/RouteError";
 import { GruppenprozessRouting } from "~/router/GruppenprozessRouting";
@@ -82,6 +83,7 @@ export class RouteSchueler extends RouteTabNode<RouteDataSchueler, RouteApp> {
 			routeSchuelerSchnelleingabe,
 			routeSchuelerAllgemeinesGruppenprozesse,
 			routeSchuelerIndividualdatenGruppenprozesse,
+			routeSchuelerSchulbesuchGruppenprozesse,
 			routeSchuelerNeu,
 		];
 		super.defaultChild = routeSchuelerIndividualdaten;

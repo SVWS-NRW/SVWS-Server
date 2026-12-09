@@ -23,12 +23,12 @@ import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintr
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useSchuleState } from "@ui/states/SchuleState";
+import { ValidatorDateStartEnd } from "@ui/validation/common/ValidatorDateStartEnd";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
 
-import { ValidatorSchuelerLernabschnittDatumVonBis } from "~/components/schueler/lernabschnitte/allgemein/modelproxy/validation/ValidatorSchuelerLernabschnittDatumVonBis";
 import { ValidatorSchuelerLernabschnittKlasseUndJahrgang } from "~/components/schueler/lernabschnitte/allgemein/modelproxy/validation/ValidatorSchuelerLernabschnittKlasseUndJahrgang";
 
 export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<SchuelerLernabschnittsdaten> {
@@ -80,11 +80,11 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 			this.klassen,
 			this.jahrgaenge),
 		"jahrgangID", "klassenID");
-		this.addBlockingValidator(new ValidatorSchuelerLernabschnittDatumVonBis(
+		this.addBlockingValidator(new ValidatorDateStartEnd(
 			() => this.proxy.datumAnfang,
 			() => this.proxy.datumEnde),
 		"datumAnfang", "datumEnde");
-		this.addBlockingValidator(new ValidatorSchuelerLernabschnittDatumVonBis(
+		this.addBlockingValidator(new ValidatorDateStartEnd(
 			() => this.proxy.datumAnfang,
 			() => this.proxy.datumEnde),
 		"datumEnde", "datumAnfang");

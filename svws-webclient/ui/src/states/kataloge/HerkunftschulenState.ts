@@ -1,5 +1,6 @@
 import type { InjectionKey } from "vue";
 
+import type { Schulform } from "@core/asd/types/schule/Schulform";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { AppContext } from "@ui/AppContext";
@@ -16,6 +17,17 @@ export interface HerkunftSchuleKatalogState extends KatalogState<SchulEintrag> {
  */
 export interface HerkunftschulenState {
 	readonly herkunftschulen: HerkunftSchuleKatalogState;
+
+	/**
+	 * Gibt die Schulform einer Schule zurück. Bei sonstigen Schulen verweist deren Schulform-ID auf den Katalog der
+	 * Herkunftsschulformen, die Schulform ergibt sich dann aus dessen Kürzel.
+	 *
+	 * @param schule   die Schule
+	 *
+	 * @returns die Schulform oder null, wenn es keine gibt
+	 */
+	getSchulform(schule: SchulEintrag | null | undefined): Schulform | null;
+
 	init(): Promise<void>;
 	reset(): void;
 }

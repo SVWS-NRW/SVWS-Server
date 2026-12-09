@@ -58,6 +58,7 @@ import de.svws_nrw.service.schueler.schulbesuch.SchuelerBisherigeSchuleCreateReq
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerBisherigeSchulePatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalCreateRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerMerkmalPatchRequest;
+import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchBatchPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchPatchRequest;
 import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgeCreateRequest;
 import de.svws_nrw.service.schueler.sprachenfolge.SchuelerSprachenfolgePatchRequest;
@@ -463,6 +464,36 @@ public class APISchueler {
 	}
 
 	/**
+	 * Die OpenAPI-Methode für das Erstellen mehrerer bisher besuchter Schulen.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Daten der zu erstellenden Einträge
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die erstellten Einträge
+	 */
+	@POST
+	@Path("/bisherigeSchule/multiple")
+	@Operation(summary = "Erstellt mehrere bisher besuchte Schulen und gibt sie zurück.",
+			description = "Erstellt bisher besuchte Schulen, z.B. für mehrere Schüler. Ist ein Eintrag ungültig, so wird keiner erstellt. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerdaten besitzt.")
+	@ApiResponse(responseCode = "201", description = "Die erstellten bisher besuchten Schulen",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerSchulbesuchSchule.class))))
+	@ApiResponse(responseCode = "400", description = "Die Eingabedaten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Eine angegebene Schule wurde nicht gefunden.")
+	public Response addBisherigeSchulen(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der zu erstellenden Schulen ohne die IDs, da diese automatisch generiert werden.", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(
+							schema = @Schema(implementation = SchuelerSchulbesuchSchule.class)))) final List<SchuelerBisherigeSchuleCreateRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory
+				.withWriteAccess(request)
+				.getSchuelerBisherigeSchuleController()
+				.createMultiple(dtos);
+	}
+
+	/**
 	 * Die OpenAPI-Methode für das Patchen von bisher besuchten Schulen.
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
@@ -669,6 +700,64 @@ public class APISchueler {
 				.withWriteAccess(request)
 				.getSchuelerSchulbesuchController()
 				.patch(idSchulbesuch, patch);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für die Abfrage der Schulbesuchsdaten mehrerer Schüler.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param ids       die IDs der Schüler
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Schulbesuchsdaten der Schüler
+	 */
+	@POST
+	@GZIP
+	@Path("/schulbesuch")
+	@Operation(summary = "Liefert zu den IDs der Schüler die zugehörigen Schulbesuchsdaten.",
+			description = "Liest die Schulbesuchsdaten der Schüler zu den angegebenen IDs aus der Datenbank und liefert diese zurück. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Schulbesuchsdaten der Schüler",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerSchulbesuchsdaten.class))))
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.")
+	public Response getSchuelerSchulbesuchMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der Schüler", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory
+				.withReadAccess(request)
+				.getSchuelerSchulbesuchController()
+				.getListByIdsSchueler(ids);
+	}
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen der Schulbesuchsdaten mehrerer Schüler.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Patches, jeweils mit der ID des Schülers
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die geänderten Schulbesuchsdaten
+	 */
+	@PATCH
+	@Path("/schulbesuch")
+	@Operation(summary = "Passt die Schulbesuchsdaten mehrerer Schüler an.",
+			description = "Passt die Schulbesuchsdaten der Schüler mit den angegebenen IDs an. Ist ein Patch ungültig, so wird keiner ausgeführt. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die geänderten Schulbesuchsdaten",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerSchulbesuchsdaten.class))))
+	@ApiResponse(responseCode = "400", description = "Die Eingabedaten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Ein Schüler zu einer der angegebenen IDs wurde nicht gefunden.")
+	public Response patchSchuelerSchulbesuchMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches für die Schulbesuchsdaten", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(
+							implementation = SchuelerSchulbesuchsdaten.class)))) final List<SchuelerSchulbesuchBatchPatchRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory
+				.withWriteAccess(request)
+				.getSchuelerSchulbesuchController()
+				.patchMultiple(dtos);
 	}
 
 

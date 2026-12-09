@@ -1,5 +1,6 @@
 package de.svws_nrw.repo.schueler.schulbesuch;
 
+import java.util.Collection;
 import java.util.List;
 
 import de.svws_nrw.db.DBEntityManager;
@@ -20,6 +21,14 @@ public final class SchuelerMerkmalRepositoryImpl extends RepositoryImpl<DTOSchue
 	@Override
 	public List<DTOSchuelerMerkmale> getAllByIdSchueler(final Long idSchueler) {
 		return this.conn.queryList(DTOSchuelerMerkmale.QUERY_BY_IDSCHUELER, DTOSchuelerMerkmale.class, idSchueler);
+	}
+
+	@Override
+	public List<DTOSchuelerMerkmale> getAllByIdsSchueler(final Collection<Long> idsSchueler) {
+		if (idsSchueler.isEmpty()) {
+			return List.of();
+		}
+		return this.conn.queryList(DTOSchuelerMerkmale.QUERY_LIST_BY_IDSCHUELER, DTOSchuelerMerkmale.class, idsSchueler);
 	}
 
 }

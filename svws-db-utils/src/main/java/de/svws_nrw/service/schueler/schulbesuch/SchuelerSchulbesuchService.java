@@ -2,12 +2,16 @@ package de.svws_nrw.service.schueler.schulbesuch;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchMerkmal;
+import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchsdaten;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.schueler.Einschulungsart;
@@ -17,6 +21,7 @@ import de.svws_nrw.asd.types.schule.Fachklasse;
 import de.svws_nrw.asd.types.schule.Kindergartenbesuch;
 import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
 import de.svws_nrw.asd.types.schule.SchulabschlussBerufsbildend;
+import de.svws_nrw.core.utils.DateUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
@@ -28,6 +33,7 @@ import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import jakarta.ws.rs.core.Response.Status;
 import org.apache.commons.lang3.StringUtils;
+import org.openapitools.jackson.nullable.JsonNullable;
 
 /**
  * Service für die Verwaltung der Schulbesuchsdaten von Schülern.
@@ -36,6 +42,8 @@ import org.apache.commons.lang3.StringUtils;
  * und löst Schulen und Entlassgründe über ihre Kataloge auf.
  */
 public final class SchuelerSchulbesuchService {
+
+	private static final String SCHUELER_NOT_FOUND = "Kein Schüler zur ID %d gefunden.";
 
 	private final SchuelerRepository repository;
 	private final SchuelerMerkmalService schuelerMerkmalService;
@@ -96,10 +104,7 @@ public final class SchuelerSchulbesuchService {
 		if (schueler.isEmpty()) {
 			return Collections.emptyList();
 		}
-		final var schulenBySchulnummer = getSchulenBySchulnummer();
-		final var entlassartenByBezeichnung = this.entlassgrundService.getIdsByBezeichnung();
-		return schueler.stream()
-				.map(s -> this.map(s, schulenBySchulnummer, entlassartenByBezeichnung))
+		return mapMultiple(schueler).stream()
 				.sorted(Comparator.comparing(s -> s.id))
 				.toList();
 	}
@@ -122,8 +127,30 @@ public final class SchuelerSchulbesuchService {
 		});
 	}
 
+	/**
+	 * Aktualisiert die Schulbesuchsdaten mehrerer Schüler teilweise (PATCH).
+	 * Die Operation wird in einer Transaktion ausgeführt. Ist ein Patch ungültig, so wird keiner ausgeführt.
+	 *
+	 * @param patchRequests die zu aktualisierenden Felder, jeweils mit der ID des Schülers
+	 * @return die aktualisierten Schulbesuchsdaten als API-Modelle
+	 */
+	public List<SchuelerSchulbesuchsdaten> patchMultiple(final List<SchuelerSchulbesuchBatchPatchRequest> patchRequests) {
+		return TransactionSupport.transactional(() -> {
+			final var schuelerById = repository.findMapByIds(patchRequests.stream().map(p -> p.id).toList());
+			for (final var patchRequest : patchRequests) {
+				final var schueler = schuelerById.get(patchRequest.id);
+				if (schueler == null) {
+					throw new ApiOperationException(Status.NOT_FOUND, SCHUELER_NOT_FOUND.formatted(patchRequest.id));
+				}
+				validateAndResolvePatch(schueler, patchRequest);
+				mapper.patch(patchRequest, schueler);
+			}
+			return mapMultiple(schuelerById.values());
+		});
+	}
+
 	private void validateAndResolvePatch(final DTOSchueler entity, final SchuelerSchulbesuchPatchRequest patchRequest) {
-		patchRequest.idVorherigeSchule.ifPresent(id -> SchuelerSchulbesuchResolver.patchVorherigeSchuleAndSchulform(entity, id, dataSchulen));
+		patchVorherigeSchule(entity, patchRequest);
 		patchRequest.idEntlassgrundVorherigeSchule.ifPresent(id -> patchLSEntlassgrund(entity, id));
 		patchRequest.idEntlassgrundDieseSchule.ifPresent(id -> patchEntlassgrund(entity, id));
 		patchRequest.idAufnehmendeSchule.ifPresent(id -> patchSchulwechselNr(entity, id));
@@ -133,12 +160,35 @@ public final class SchuelerSchulbesuchService {
 		patchRequest.idDauerKindergartenbesuch.ifPresent(id -> patchKindergartenbesuch(entity, id));
 		patchRequest.schluesselAbschlussartAllgemeinbildendVorherigeSchule.ifPresent(
 				schluessel -> patchAbschlussartAllgemeinbildendVorherigeSchule(entity, schluessel));
-		patchRequest.idSchulgliederungVorherigeSchule.ifPresent(id -> SchuelerSchulbesuchResolver.patchHerkunftbildungsgang(entity, id));
 		patchRequest.schluesselCoreTypeFachklasseVorherigeSchule.ifPresent(schluessel -> patchFachklasse(entity, schluessel));
-		patchRequest.idHerkunftSonstigeVorherigeSchule.ifPresent(id -> SchuelerSchulbesuchResolver.patchHerkunftSonstigeVorherigeSchule(entity, id));
 		patchRequest.idHochschulabschluss.ifPresent(this::validateIdHochschulabschluss);
-		patchRequest.idHerkunftSchulformVorherigeSchule.ifPresent(id -> SchuelerSchulbesuchResolver.patchSchulformSonstigeVorherigeSchule(entity, id));
 		patchAbschlussartDieseSchule(entity, patchRequest);
+	}
+
+	/**
+	 * Setzt die Angaben zur vorherigen Schule. Da sich die Attribute in der Datenbank Felder teilen, werden zunächst die Angaben
+	 * geleert und erst danach die neuen Werte gesetzt. Sonst würde z.B. eine geleerte Herkunft die Schulform einer zugleich
+	 * gesetzten Schule entfernen.
+	 *
+	 * @param entity         die Schüler-Entity
+	 * @param patchRequest   der Patch
+	 */
+	private void patchVorherigeSchule(final DTOSchueler entity, final SchuelerSchulbesuchPatchRequest patchRequest) {
+		for (final boolean clear : new boolean[] { true, false }) {
+			final Predicate<JsonNullable<Long>> isRelevant = value -> value.isPresent() && ((value.get() == null) == clear);
+			if (isRelevant.test(patchRequest.idVorherigeSchule)) {
+				SchuelerSchulbesuchResolver.patchVorherigeSchuleAndSchulform(entity, patchRequest.idVorherigeSchule.get(), dataSchulen);
+			}
+			if (isRelevant.test(patchRequest.idHerkunftSchulformVorherigeSchule)) {
+				SchuelerSchulbesuchResolver.patchSchulformSonstigeVorherigeSchule(entity, patchRequest.idHerkunftSchulformVorherigeSchule.get());
+			}
+			if (isRelevant.test(patchRequest.idSchulgliederungVorherigeSchule)) {
+				SchuelerSchulbesuchResolver.patchHerkunftbildungsgang(entity, patchRequest.idSchulgliederungVorherigeSchule.get());
+			}
+			if (isRelevant.test(patchRequest.idHerkunftSonstigeVorherigeSchule)) {
+				SchuelerSchulbesuchResolver.patchHerkunftSonstigeVorherigeSchule(entity, patchRequest.idHerkunftSonstigeVorherigeSchule.get());
+			}
+		}
 	}
 
 	private void patchFachklasse(final DTOSchueler entity, final String schluessel) {
@@ -325,7 +375,7 @@ public final class SchuelerSchulbesuchService {
 
 	private DTOSchueler getSchueler(final long id) {
 		return repository.findById(id)
-				.orElseThrow(() -> new ApiOperationException(Status.NOT_FOUND, "Kein Schüler zur ID %d gefunden.".formatted(id)));
+				.orElseThrow(() -> new ApiOperationException(Status.NOT_FOUND, SCHUELER_NOT_FOUND.formatted(id)));
 	}
 
 	private Map<String, DTOSchuleNRW> getSchulenBySchulnummer() {
@@ -335,9 +385,26 @@ public final class SchuelerSchulbesuchService {
 
 	private SchuelerSchulbesuchsdaten map(final DTOSchueler schueler, final Map<String, DTOSchuleNRW> schulenBySchulnummer,
 			final Map<String, Long> entlassartenByBezeichnung) {
-		final var merkmale = this.schuelerMerkmalService.getAllByIdSchueler(schueler.ID);
-		final var bisherigeSchulen = this.schuelerBisherigeSchuleService.getAllByIdSchueler(schueler.ID);
-		final var schuljahr = extractYearOrNull(schueler.LSSchulEntlassDatum);
+		return map(schueler, schulenBySchulnummer, entlassartenByBezeichnung, this.schuelerMerkmalService.getAllByIdSchueler(schueler.ID),
+				this.schuelerBisherigeSchuleService.getAllByIdSchueler(schueler.ID));
+	}
+
+	private List<SchuelerSchulbesuchsdaten> mapMultiple(final Collection<DTOSchueler> schueler) {
+		final var ids = schueler.stream().map(s -> s.ID).toList();
+		final var schulenBySchulnummer = getSchulenBySchulnummer();
+		final var entlassartenByBezeichnung = this.entlassgrundService.getIdsByBezeichnung();
+		final var merkmale = this.schuelerMerkmalService.getMapByIdsSchueler(ids);
+		final var bisherigeSchulen = this.schuelerBisherigeSchuleService.getMapByIdsSchueler(ids);
+		return schueler.stream()
+				.map(s -> map(s, schulenBySchulnummer, entlassartenByBezeichnung, merkmale.getOrDefault(s.ID, List.of()),
+						bisherigeSchulen.getOrDefault(s.ID, List.of())))
+				.toList();
+	}
+
+	private SchuelerSchulbesuchsdaten map(final DTOSchueler schueler, final Map<String, DTOSchuleNRW> schulenBySchulnummer,
+			final Map<String, Long> entlassartenByBezeichnung, final List<SchuelerSchulbesuchMerkmal> merkmale,
+			final List<SchuelerSchulbesuchSchule> bisherigeSchulen) {
+		final var schuljahr = extractSchuljahrOrNull(schueler.LSSchulEntlassDatum);
 		final var ctx = new SchulbesuchMappingContext(
 				entlassartenByBezeichnung,
 				schulenBySchulnummer,
@@ -348,12 +415,19 @@ public final class SchuelerSchulbesuchService {
 		return mapper.toApi(schueler, ctx);
 	}
 
-	private static Integer extractYearOrNull(final String isoDate) {
+	/**
+	 * Bestimmt das Schuljahr zu einem Datum (Stichtag 1.8.), nach dem die Katalogeinträge aufgelöst werden.
+	 *
+	 * @param isoDate   das Datum im ISO-8601-Format
+	 *
+	 * @return das Schuljahr oder null, wenn kein gültiges Datum angegeben ist
+	 */
+	private static Integer extractSchuljahrOrNull(final String isoDate) {
 		if (StringUtils.isBlank(isoDate)) {
 			return null;
 		}
 		try {
-			return LocalDate.parse(isoDate).getYear();
+			return DateUtils.getSchuljahrFromDateISO8601(LocalDate.parse(isoDate).toString());
 		} catch (final DateTimeParseException ex) {
 			return null;
 		}

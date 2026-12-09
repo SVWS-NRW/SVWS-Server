@@ -11,10 +11,13 @@ import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchsdaten;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.schueler.Einschulungsart;
+import de.svws_nrw.asd.types.schueler.HerkunftBildungsgang;
 import de.svws_nrw.asd.types.schueler.HerkunftSchulform;
+import de.svws_nrw.asd.types.schueler.HerkunftSonstige;
 import de.svws_nrw.asd.types.schueler.Uebergangsempfehlung;
 import de.svws_nrw.asd.types.schule.Kindergartenbesuch;
 import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
+import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.kataloge.SchulEintrag;
 import de.svws_nrw.data.TransactionSupport;
@@ -35,6 +38,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
@@ -51,6 +56,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -151,6 +157,21 @@ class SchuelerSchulbesuchServiceTest {
 		verify(schulbesuchMapper, times(1)).toApi(eq(schueler), any(SchulbesuchMappingContext.class));
 	}
 
+	@ParameterizedTest(name = "Entlassdatum {0} -> Schuljahr {1}")
+	@CsvSource(nullValues = "null", value = { "2023-07-31, 2022", "2023-08-01, 2023", "2023-12-31, 2023", "null, null", "kein Datum, null" })
+	@DisplayName("getById - die Kataloge der vorherigen Schule werden nach dem Schuljahr der Entlassung aufgelöst (Stichtag 1.8.)")
+	void getById_schuljahrEntlassungVorherigeSchule(final String entlassdatum, final Integer schuljahr) {
+		schueler.LSSchulEntlassDatum = entlassdatum;
+		final var ctx = ArgumentCaptor.forClass(SchulbesuchMappingContext.class);
+		when(schuelerRepository.findById(idSchueler)).thenReturn(Optional.of(schueler));
+		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
+		when(schulbesuchMapper.toApi(eq(schueler), ctx.capture())).thenReturn(apiModel);
+
+		schuelerSchulbesuchService.getById(idSchueler);
+
+		assertThat(ctx.getValue().jahrEntlassungVorherigeSchule()).isEqualTo(schuljahr);
+	}
+
 	// -------------------------------------------------------------------------
 	// getByIds
 	// -------------------------------------------------------------------------
@@ -187,8 +208,10 @@ class SchuelerSchulbesuchServiceTest {
 		apiModel3.id = 3L;
 
 		when(schuelerRepository.findListByIds(ids)).thenReturn(List.of(schueler3, schueler1, schueler2));
-		when(schuelerMerkmalService.getAllByIdSchueler(anyLong())).thenReturn(List.of());
-		when(schuelerBisherigeSchuleService.getAllByIdSchueler(anyLong())).thenReturn(List.of());
+		final var merkmale = List.of(mock(SchuelerSchulbesuchMerkmal.class));
+		final var bisherigeSchulen = List.of(mock(SchuelerSchulbesuchSchule.class));
+		when(schuelerMerkmalService.getMapByIdsSchueler(List.of(3L, 1L, 2L))).thenReturn(Map.of(1L, merkmale));
+		when(schuelerBisherigeSchuleService.getMapByIdsSchueler(List.of(3L, 1L, 2L))).thenReturn(Map.of(2L, bisherigeSchulen));
 		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
 		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of(entlassart.bezeichnung, entlassart.id));
 		when(schulbesuchMapper.toApi(eq(schueler1), any())).thenReturn(apiModel1);
@@ -200,6 +223,121 @@ class SchuelerSchulbesuchServiceTest {
 		assertThat(result)
 				.extracting("id", Long.class)
 				.containsExactly(1L, 2L, 3L);
+		final var context = ArgumentCaptor.forClass(SchulbesuchMappingContext.class);
+		verify(schulbesuchMapper, times(3)).toApi(any(), context.capture());
+		assertThat(context.getAllValues()).extracting(SchulbesuchMappingContext::merkmale).containsExactly(List.of(), merkmale, List.of());
+		assertThat(context.getAllValues()).extracting(SchulbesuchMappingContext::bisherigeSchulen).containsExactly(List.of(), List.of(), bisherigeSchulen);
+		verify(schuelerMerkmalService, never()).getAllByIdSchueler(anyLong());
+		verify(schuelerBisherigeSchuleService, never()).getAllByIdSchueler(anyLong());
+	}
+
+	// -------------------------------------------------------------------------
+	// patchMultiple
+	// -------------------------------------------------------------------------
+
+	private static SchuelerSchulbesuchBatchPatchRequest createBatchPatch(final long id, final Long idEingangsphase) {
+		final var patchRequest = new SchuelerSchulbesuchBatchPatchRequest();
+		patchRequest.id = id;
+		patchRequest.idEingangsphaseGrundschule = JsonNullable.of(idEingangsphase);
+		return patchRequest;
+	}
+
+	@Test
+	@DisplayName("patchMultiple - ändert alle Schüler und gibt deren Daten zurück")
+	void patchMultiple() {
+		final var schueler2 = new DTOSchueler(2L, "b", 0, true);
+		final var idEingangsphase = PrimarstufeSchuleingangsphaseBesuchsjahre.data().getWerte().getFirst().historie().getFirst().id;
+		final var patches = List.of(createBatchPatch(1L, idEingangsphase), createBatchPatch(2L, null));
+		schueler2.EPJahre = 99;
+		when(schuelerRepository.findMapByIds(List.of(1L, 2L))).thenReturn(Map.of(1L, schueler, 2L, schueler2));
+		when(schulbesuchMapper.toApi(any(), any())).thenReturn(apiModel);
+
+		assertThat(schuelerSchulbesuchService.patchMultiple(patches)).containsExactly(apiModel, apiModel);
+
+		assertThat(schueler.EPJahre).isEqualTo(Math.toIntExact(idEingangsphase));
+		assertThat(schueler2.EPJahre).isNull();
+		verify(schulbesuchMapper).patch(patches.get(0), schueler);
+		verify(schulbesuchMapper).patch(patches.get(1), schueler2);
+		verify(schuelerRepository, never()).findById(anyLong());
+	}
+
+	@Test
+	@DisplayName("patchMultiple - schueler not found")
+	void patchMultiple_schuelerNotFound() {
+		final var patches = List.of(createBatchPatch(1L, null), createBatchPatch(7L, null));
+		when(schuelerRepository.findMapByIds(List.of(1L, 7L))).thenReturn(Map.of(1L, schueler));
+
+		assertThatException()
+				.isThrownBy(() -> schuelerSchulbesuchService.patchMultiple(patches))
+				.isInstanceOf(ApiOperationException.class)
+				.withMessage("Kein Schüler zur ID 7 gefunden.")
+				.hasFieldOrPropertyWithValue("status", Status.NOT_FOUND);
+	}
+
+	// -------------------------------------------------------------------------
+	// patch - mehrere Angaben zur vorherigen Schule in einem Patch
+	// -------------------------------------------------------------------------
+
+	private void mockSchule(final String schulnummer, final long idSchulform) {
+		final var eintrag = new SchulEintrag();
+		eintrag.id = 1L;
+		eintrag.schulnummerIntern = schulnummer;
+		eintrag.idSchulform = idSchulform;
+		when(dataSchulen.getById(1L)).thenReturn(eintrag);
+	}
+
+	private void patchAndAssertVorherigeSchule(final SchuelerSchulbesuchPatchRequest patchRequest, final String schulnummer, final String schulform,
+			final String schulformSIM) {
+		when(schuelerRepository.findById(idSchueler)).thenReturn(Optional.of(schueler));
+
+		schuelerSchulbesuchService.patch(idSchueler, patchRequest);
+
+		assertThat(schueler.LSSchulNr).isEqualTo(schulnummer);
+		assertThat(schueler.LSSchulform).isEqualTo(schulform);
+		assertThat(schueler.LSSchulformSIM).isEqualTo(schulformSIM);
+	}
+
+	@Test
+	@DisplayName("patch - Schule mit zugleich geleerten Angaben - die Schulform der Schule bleibt erhalten")
+	void patchVorherigeSchule_andereAngabenNull() {
+		mockSchule("100001", Schulform.GE.historie().getLast().id);
+		final var patchRequest = new SchuelerSchulbesuchPatchRequest();
+		patchRequest.idVorherigeSchule = JsonNullable.of(1L);
+		patchRequest.idHerkunftSonstigeVorherigeSchule = JsonNullable.of(null);
+		patchRequest.idHerkunftSchulformVorherigeSchule = JsonNullable.of(null);
+		patchRequest.idSchulgliederungVorherigeSchule = JsonNullable.of(null);
+		schueler.LSSchulformSIM = "XX";
+
+		patchAndAssertVorherigeSchule(patchRequest, "100001", "GE", "GE");
+	}
+
+	@Test
+	@DisplayName("patch - sonstige Schule mit Schulform und Schulgliederung - die Schulgliederung bleibt erhalten")
+	void patchVorherigeSchule_schulformUndSchulgliederung() {
+		mockSchule("200001", HerkunftSchulform.data().getWertByKuerzel("GE").historie().getLast().id);
+		final var bildungsgang = HerkunftBildungsgang.data().getWerte().getFirst().historie().getLast();
+		final var patchRequest = new SchuelerSchulbesuchPatchRequest();
+		patchRequest.idVorherigeSchule = JsonNullable.of(1L);
+		patchRequest.idHerkunftSchulformVorherigeSchule = JsonNullable.of(HerkunftSchulform.data().getWertByKuerzel("BK").historie().getLast().id);
+		patchRequest.idSchulgliederungVorherigeSchule = JsonNullable.of(bildungsgang.id);
+
+		patchAndAssertVorherigeSchule(patchRequest, "200001", "BK", bildungsgang.schluessel);
+	}
+
+	@Test
+	@DisplayName("patch - kein Schulbesuch mit zugleich geleerten Angaben - die Herkunft bleibt erhalten")
+	void patchVorherigeSchule_keinSchulbesuch() {
+		final var herkunft = HerkunftSonstige.data().getWerte().getFirst().historie().getLast();
+		final var patchRequest = new SchuelerSchulbesuchPatchRequest();
+		patchRequest.idVorherigeSchule = JsonNullable.of(null);
+		patchRequest.idHerkunftSchulformVorherigeSchule = JsonNullable.of(null);
+		patchRequest.idSchulgliederungVorherigeSchule = JsonNullable.of(null);
+		patchRequest.idHerkunftSonstigeVorherigeSchule = JsonNullable.of(herkunft.id);
+		schueler.LSSchulNr = "100001";
+		schueler.LSSchulform = "GE";
+		schueler.LSSchulformSIM = "GE";
+
+		patchAndAssertVorherigeSchule(patchRequest, null, null, herkunft.kuerzel);
 	}
 
 	// -------------------------------------------------------------------------

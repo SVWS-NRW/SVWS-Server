@@ -30,6 +30,12 @@ public final class SchuelerBisherigeSchuleControllerImpl implements SchuelerBish
 	}
 
 	@Override
+	public Response createMultiple(final List<SchuelerBisherigeSchuleCreateRequest> dtos) {
+		dtos.forEach(BeanValidator::validate);
+		return Responses.created(this.service.createMultiple(dtos));
+	}
+
+	@Override
 	public Response patch(final long id, final SchuelerBisherigeSchulePatchRequest dto) {
 		BeanValidator.validate(dto);
 		final var patched = this.service.patch(id, dto);

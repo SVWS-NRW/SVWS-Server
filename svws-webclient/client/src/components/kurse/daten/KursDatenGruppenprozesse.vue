@@ -2,7 +2,7 @@
 	<div v-if="!hatKompetenzUpdate" class="pt-8 px-6 lg:px-9 3xl:px-12 4xl:px-20">
 		Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 	</div>
-	<template v-else>
+	<div v-else class="flex flex-col w-full h-full overflow-hidden">
 		<gruppenprozesse-aktionen :gruppenprozesse="kurseAuswahlState.gruppenprozesse" />
 		<div class="page page-grid-cards">
 			<svws-ui-content-card title="Allgemein">
@@ -71,7 +71,7 @@
 				</gruppenprozesse-liste>
 			</svws-ui-content-card>
 		</div>
-	</template>
+	</div>
 </template>
 
 <script setup lang="ts">

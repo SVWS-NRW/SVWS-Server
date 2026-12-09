@@ -2,9 +2,10 @@ import { BasicValidator } from "@core/asd/validate/BasicValidator";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
 
 /**
- * Ein Validator, welcher prüft, ob das Enddatum eines Lernabschnitts nicht vor dem Anfangsdatum liegt.
+ * Ein Validator, welcher prüft, ob das Enddatum nicht vor dem Anfangsdatum liegt, z.B. bei einem Lernabschnitt oder dem
+ * Besuch einer Schule.
  */
-export class ValidatorSchuelerLernabschnittDatumVonBis extends BasicValidator {
+export class ValidatorDateStartEnd extends BasicValidator {
 
 	/** Eine Funktion, um auf das Anfangsdatum zugreifen zu können. */
 	private readonly getDatumVon: () => string | null;

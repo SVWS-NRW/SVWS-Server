@@ -1,6 +1,7 @@
 package de.svws_nrw.service.schueler.schulbesuch;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,23 @@ public class SchuelerMerkmalService {
 				.stream()
 				.map(s -> this.mapApi(s, merkmaleByKuerzel))
 				.toList();
+	}
+
+	/**
+	 * Gibt alle Merkmale des Schulbesuchs mehrerer Schüler als API-Modelle zurück.
+	 *
+	 * @param idsSchueler die IDs der Schüler
+	 * @return die Merkmale, zugeordnet zur ID des Schülers. Schüler ohne Merkmale sind nicht enthalten
+	 */
+	public Map<Long, List<SchuelerSchulbesuchMerkmal>> getMapByIdsSchueler(final Collection<Long> idsSchueler) {
+		final var merkmaleByKuerzel = this.merkmalService.getAll()
+				.stream()
+				.collect(Collectors.toMap(m -> m.kuerzel, m -> m));
+
+		return this.repository
+				.getAllByIdsSchueler(idsSchueler)
+				.stream()
+				.collect(Collectors.groupingBy(s -> s.idSchueler, Collectors.mapping(s -> this.mapApi(s, merkmaleByKuerzel), Collectors.toList())));
 	}
 
 	private SchuelerSchulbesuchMerkmal mapApi(final DTOSchuelerMerkmale entity, final Map<String, Merkmal> merkmaleByKuerzel) {

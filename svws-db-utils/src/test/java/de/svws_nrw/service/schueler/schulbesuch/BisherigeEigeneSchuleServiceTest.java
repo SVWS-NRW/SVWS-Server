@@ -105,6 +105,66 @@ class BisherigeEigeneSchuleServiceTest {
 	}
 
 	@Test
+	@DisplayName("getMapByIdsSchueler | Ordnet die Schulen den Schülern zu und lädt die Kataloge nur einmal")
+	void getMapByIdsSchueler_success() {
+		final var entity1 = new DTOSchuelerAbgaenge(1L, 5L);
+		entity1.schulnummer = schule.SchulNr;
+		final var entity2 = new DTOSchuelerAbgaenge(2L, 6L);
+		final var apiModel1 = mock(SchuelerSchulbesuchSchule.class);
+		final var apiModel2 = mock(SchuelerSchulbesuchSchule.class);
+		final var ids = List.of(5L, 6L, 7L);
+		when(dataSchulen.getAllEntities()).thenReturn(List.of(schule));
+		when(entlassgrundService.getIdsByBezeichnung()).thenReturn(Map.of());
+		when(repository.getAllByIdsSchueler(ids)).thenReturn(List.of(entity1, entity2));
+		when(mapper.toApi(entity1, null, schule.ID)).thenReturn(apiModel1);
+		when(mapper.toApi(entity2, null, null)).thenReturn(apiModel2);
+
+		assertThat(service.getMapByIdsSchueler(ids))
+				.containsOnlyKeys(5L, 6L)
+				.containsEntry(5L, List.of(apiModel1))
+				.containsEntry(6L, List.of(apiModel2));
+		verify(dataSchulen, times(1)).getAllEntities();
+	}
+
+	@Test
+	@DisplayName("createMultiple | Erfolg")
+	void createMultiple_success() {
+		final var dto1 = new SchuelerBisherigeSchuleCreateRequest();
+		dto1.idSchule = schule.ID;
+		final var dto2 = new SchuelerBisherigeSchuleCreateRequest();
+		dto2.idSchule = schule.ID;
+		final var entity1 = new DTOSchuelerAbgaenge(1L, 5L);
+		final var entity2 = new DTOSchuelerAbgaenge(2L, 6L);
+		final var apiModel1 = mock(SchuelerSchulbesuchSchule.class);
+		final var apiModel2 = mock(SchuelerSchulbesuchSchule.class);
+		when(dataSchulen.getEntityById(schule.ID)).thenReturn(schule);
+		when(mapper.toDomain(dto1, null, schule.SchulNr)).thenReturn(entity1);
+		when(mapper.toDomain(dto2, null, schule.SchulNr)).thenReturn(entity2);
+		when(repository.create(List.of(entity1, entity2))).thenReturn(List.of(entity1, entity2));
+		when(mapper.toApi(entity1, null, schule.ID)).thenReturn(apiModel1);
+		when(mapper.toApi(entity2, null, schule.ID)).thenReturn(apiModel2);
+
+		assertThat(service.createMultiple(List.of(dto1, dto2))).containsExactly(apiModel1, apiModel2);
+	}
+
+	@Test
+	@DisplayName("createMultiple | Ist ein Eintrag ungültig, wird keiner erstellt")
+	void createMultiple_invalid() {
+		final var dto1 = new SchuelerBisherigeSchuleCreateRequest();
+		dto1.idSchule = schule.ID;
+		final var dto2 = new SchuelerBisherigeSchuleCreateRequest();
+		dto2.idSchule = schule.ID;
+		dto2.datumVon = "2024-08-01";
+		dto2.datumBis = "2023-08-01";
+		final var dtos = List.of(dto1, dto2);
+		when(dataSchulen.getEntityById(schule.ID)).thenReturn(schule);
+		when(mapper.toDomain(dto1, null, schule.SchulNr)).thenReturn(new DTOSchuelerAbgaenge(1L, 5L));
+
+		assertThatThrownBy(() -> service.createMultiple(dtos)).isInstanceOf(ApiOperationException.class);
+		verifyNoInteractions(repository);
+	}
+
+	@Test
 	@DisplayName("getAllByIdSchueler | Leere Liste")
 	void getAllByIdSchueler_emptyList() {
 		final var idSchueler = 99L;

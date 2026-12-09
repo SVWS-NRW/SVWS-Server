@@ -1,11 +1,13 @@
 package de.svws_nrw.service.schueler.schulbesuch;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
 import de.svws_nrw.core.data.LongIdOperationResponse;
@@ -78,6 +80,25 @@ public final class SchuelerBisherigeSchuleService {
 				.toList();
 	}
 
+	/**
+	 * Gibt alle bisherigen Schulen mehrerer Schüler als API-Modelle zurück.
+	 *
+	 * @param idsSchueler die IDs der Schüler
+	 * @return die bisherigen Schulen, zugeordnet zur ID des Schülers. Schüler ohne bisherige Schulen sind nicht enthalten
+	 */
+	public Map<Long, List<SchuelerSchulbesuchSchule>> getMapByIdsSchueler(final Collection<Long> idsSchueler) {
+		final var schulenBySchulnummer = this.dataSchulen.getAllEntities()
+				.stream()
+				.collect(Collectors.toMap(s -> s.SchulNr, s -> s));
+		final var entlassartenByBezeichnung = this.entlassgrundService.getIdsByBezeichnung();
+
+		return this.repository
+				.getAllByIdsSchueler(idsSchueler)
+				.stream()
+				.collect(Collectors.groupingBy(s -> s.idSchueler,
+						Collectors.mapping(s -> this.map(s, schulenBySchulnummer, entlassartenByBezeichnung), Collectors.toList())));
+	}
+
 	private SchuelerSchulbesuchSchule map(
 			final DTOSchuelerAbgaenge entity,
 			final Map<String, DTOSchuleNRW> schulenBySchulnummer,
@@ -104,6 +125,22 @@ public final class SchuelerBisherigeSchuleService {
 			final var bisherigeSchule = this.validateCreate(dto);
 			final var created = this.repository.create(bisherigeSchule);
 			return this.mapper.toApi(created, dto.idEntlassgrund, dto.idSchule);
+		});
+	}
+
+	/**
+	 * Erstellt mehrere neue Einträge bisheriger Schulen.
+	 * Validiert die Eingabedaten und erstellt die Einträge in einer Transaktion. Ist ein Eintrag ungültig, so wird keiner erstellt.
+	 *
+	 * @param dtos die Daten für die neuen Einträge
+	 * @return die erstellten Einträge
+	 */
+	public List<SchuelerSchulbesuchSchule> createMultiple(final List<SchuelerBisherigeSchuleCreateRequest> dtos) {
+		return TransactionSupport.transactional(() -> {
+			final var created = this.repository.create(dtos.stream().map(this::validateCreate).toList());
+			return IntStream.range(0, dtos.size())
+					.mapToObj(i -> this.mapper.toApi(created.get(i), dtos.get(i).idEntlassgrund, dtos.get(i).idSchule))
+					.toList();
 		});
 	}
 

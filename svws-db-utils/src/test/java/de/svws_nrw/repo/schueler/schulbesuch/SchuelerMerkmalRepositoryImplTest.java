@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,6 +58,24 @@ class SchuelerMerkmalRepositoryImplTest {
 
 		assertThat(result).isNotNull().isEmpty();
 		verify(conn, times(1)).queryList(DTOSchuelerMerkmale.QUERY_BY_IDSCHUELER, DTOSchuelerMerkmale.class, idSchueler);
+	}
+
+	@Test
+	@DisplayName("getAllByIdsSchueler | Gibt die Einträge aller Schüler mit einer Abfrage zurück")
+	void getAllByIdsSchueler_success() {
+		final var ids = List.of(42L, 43L);
+		final var entity1 = new DTOSchuelerMerkmale(1L, 42L);
+		final var entity2 = new DTOSchuelerMerkmale(2L, 43L);
+		when(conn.queryList(DTOSchuelerMerkmale.QUERY_LIST_BY_IDSCHUELER, DTOSchuelerMerkmale.class, ids)).thenReturn(List.of(entity1, entity2));
+
+		assertThat(repository.getAllByIdsSchueler(ids)).containsExactly(entity1, entity2);
+	}
+
+	@Test
+	@DisplayName("getAllByIdsSchueler | Ohne IDs keine Abfrage")
+	void getAllByIdsSchueler_emptyIds() {
+		assertThat(repository.getAllByIdsSchueler(List.of())).isEmpty();
+		verifyNoInteractions(conn);
 	}
 
 	@Test

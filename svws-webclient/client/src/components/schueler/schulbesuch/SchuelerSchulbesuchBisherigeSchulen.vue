@@ -61,9 +61,9 @@
 						readonly />
 					<svws-ui-spacing />
 					<svws-ui-text-input placeholder="Start des Schulbesuchs" type="date"
-						v-model="model.proxy.datumVon" />
+						v-model="model.datumVon.value" />
 					<svws-ui-text-input placeholder="Ende des Schulbesuchs" type="date"
-						v-model="model.proxy.datumBis" />
+						v-model="model.datumBis.value" />
 					<ui-select label="Jahrgang von"
 						v-model="model.jahrgangVon.value"
 						:manager="jahrgangVonManager"
@@ -99,9 +99,9 @@
 	import { SchuelerSchulbesuchSchule } from "@core/asd/data/schueler/SchuelerSchulbesuchSchule";
 	import type { SchulgliederungKatalogEintrag } from "@core/asd/data/schule/SchulgliederungKatalogEintrag";
 	import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
-	import { Schulform } from "@core/asd/types/schule/Schulform";
 	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 	import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
+	import { DateUtils } from "@core/core/utils/DateUtils";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { useEntlassgruendeState } from "@ui/states/kataloge/EntlassgruendeState";
@@ -127,10 +127,9 @@
 	let model = new SchuelerSchulbesuchSchuleModelProxy(() => new SchuelerSchulbesuchSchule(), () => schuelerAuswahlState.schulbesuchsdaten.schuljahr);
 	const entries = computed(() => [...schuelerAuswahlState.schulbesuchsdaten.datenOrException().bisherBesuchteSchulen]);
 
-	const bezeichnungSchulformModal = computed<string>(() => Schulform.data().getEintragByID(model.schule.value?.idSchulform ?? -1)?.text ?? '');
-	const schuljahrDatumVon = computed<number>(() => (model.proxy.datumVon === null) ? -1 : Number(model.proxy.datumVon.substring(0, 4)));
-	const schuljahrDatumBis = computed<number>(() => (model.proxy.datumBis === null) ? -1 : Number(model.proxy.datumBis.substring(0, 4)));
-	const schulformSelectedSchule = computed<Schulform | null>(() => Schulform.data().getWertByIDOrNull(model.schule.value?.idSchulform ?? -1));
+	const bezeichnungSchulformModal = computed<string>(() => model.schulform.value?.historie().getLast().text ?? '');
+	const schuljahrDatumVon = computed<number>(() => (model.proxy.datumVon === null) ? -1 : DateUtils.getSchuljahrFromDateISO8601(model.proxy.datumVon));
+	const schuljahrDatumBis = computed<number>(() => (model.proxy.datumBis === null) ? -1 : DateUtils.getSchuljahrFromDateISO8601(model.proxy.datumBis));
 
 	const schulenManager = new SelectManager<SchulEintrag>({
 		options: computed(() => herkunftschulenState.herkunftschulen.list),
@@ -141,7 +140,7 @@
 	const jahrgangVonManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
 		schuljahr: schuljahrDatumVon,
-		schulformen: schulformSelectedSchule,
+		schulformen: model.schulform,
 		selectionDisplayText: "text",
 		optionDisplayText: "text",
 	});
@@ -149,7 +148,7 @@
 	const jahrgangBisManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
 		schuljahr: schuljahrDatumBis,
-		schulformen: schulformSelectedSchule,
+		schulformen: model.schulform,
 		selectionDisplayText: "text",
 		optionDisplayText: "text",
 	});
@@ -158,7 +157,7 @@
 		key: "isNotUsed",
 		apply: (options: List<SchulgliederungKatalogEintrag>) => {
 			const filtered = new ArrayList<SchulgliederungKatalogEintrag>();
-			const kuerzelSchulform = Schulform.data().getEintragByID(model.schule.value?.idSchulform ?? -1)?.kuerzel ?? '';
+			const kuerzelSchulform = model.schulform.value?.historie().getLast().kuerzel ?? '';
 			for (const option of options) {
 				if (option.schulformen.contains(kuerzelSchulform)) {
 					filtered.add(option);
@@ -233,8 +232,8 @@
 	// --- table ---
 
 	function bezeichnungSchulformTable(schule: SchuelerSchulbesuchSchule): string {
-		const idSchulform = herkunftschulenState.herkunftschulen.byId.get(schule.idSchule ?? -1)?.idSchulform ?? -1;
-		return Schulform.data().getEintragByID(idSchulform)?.kuerzel ?? '-';
+		const schulform = herkunftschulenState.getSchulform(herkunftschulenState.herkunftschulen.byId.get(schule.idSchule ?? -1));
+		return schulform?.historie().getLast().kuerzel ?? '-';
 	}
 
 	function bezeichnungSchulname(schule: SchuelerSchulbesuchSchule): string {

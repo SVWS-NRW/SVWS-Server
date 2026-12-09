@@ -95,6 +95,19 @@ class SchuelerMerkmalServiceTest {
 	}
 
 	@Test
+	@DisplayName("getMapByIdsSchueler | Ordnet die Merkmale den Schülern zu")
+	void getMapByIdsSchueler_success() {
+		final var entity = new DTOSchuelerMerkmale(1L, 5L);
+		entity.kuerzelMerkmal = merkmal.kuerzel;
+		final var apiModel = mock(SchuelerSchulbesuchMerkmal.class);
+		when(merkmalService.getAll()).thenReturn(List.of(merkmal));
+		when(repository.getAllByIdsSchueler(List.of(5L, 6L))).thenReturn(List.of(entity));
+		when(mapper.toApi(entity, merkmal.id)).thenReturn(apiModel);
+
+		assertThat(service.getMapByIdsSchueler(List.of(5L, 6L))).containsOnlyKeys(5L).containsEntry(5L, List.of(apiModel));
+	}
+
+	@Test
 	@DisplayName("getAllByIdSchueler | Leere Liste")
 	void getAllByIdSchueler_emptyList() {
 		final var idSchueler = 99L;

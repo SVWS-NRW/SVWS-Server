@@ -1,6 +1,9 @@
 package de.svws_nrw.controller.schueler.schulbesuch;
 
+import java.util.List;
+
 import de.svws_nrw.data.Responses;
+import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchBatchPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerSchulbesuchService;
 import de.svws_nrw.validation.BeanValidator;
@@ -29,6 +32,17 @@ public final class SchuelerSchulbesuchControllerImpl implements SchuelerSchulbes
 		BeanValidator.validate(dto);
 		final var patched = schuelerSchulbesuchService.patch(id, dto);
 		return Responses.ok(patched);
+	}
+
+	@Override
+	public Response getListByIdsSchueler(final List<Long> idsSchueler) {
+		return Responses.ok(schuelerSchulbesuchService.getByIds(idsSchueler));
+	}
+
+	@Override
+	public Response patchMultiple(final List<SchuelerSchulbesuchBatchPatchRequest> dtos) {
+		dtos.forEach(BeanValidator::validate);
+		return Responses.ok(schuelerSchulbesuchService.patchMultiple(dtos));
 	}
 
 }

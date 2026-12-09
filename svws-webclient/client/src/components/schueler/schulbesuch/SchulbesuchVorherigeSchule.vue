@@ -55,7 +55,7 @@
 				v-model="model.fachklasseVorherigeSchule.value"
 				:readonly statistics />
 			<svws-ui-text-input placeholder="Entlassen am" type="date" v-if="currentMode !== Schulauswahl.KEIN_SCHULBESUCH"
-				v-model="model.proxy.entlassdatumVorherigeSchule"
+				v-model="model.entlassdatumVorherigeSchule.value"
 				statistics :readonly />
 			<div v-else />
 			<ui-select label="Entlassjahrgang" v-if="currentMode !== Schulauswahl.KEIN_SCHULBESUCH"
@@ -250,15 +250,15 @@
 
 	const herkunftSchulformManager = new CoreTypeSelectManager({
 		clazz: HerkunftSchulform.class,
-		schuljahr: schuljahr,
-		schulformen: props.model.schulformVorherigeSchule,
+		schuljahr: props.model.schuljahrEntlassung,
+		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzelText",
 		selectionDisplayText: "kuerzelText",
 	});
 
 	const vorherigeEntlassjahrgaengeManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
-		schuljahr: schuljahr,
+		schuljahr: props.model.schuljahrEntlassung,
 		schulformen: props.model.schulformVorherigeSchule,
 		optionDisplayText: "kuerzelText",
 		selectionDisplayText: "kuerzelText",
@@ -293,7 +293,7 @@
 
 	const schulgliederungManager = new CoreTypeSelectManager({
 		clazz: HerkunftBildungsgang.class,
-		schuljahr: schuljahr,
+		schuljahr: props.model.schuljahrEntlassung,
 		schulformen: props.model.schulformVorherigeSchule,
 		optionDisplayText: "kuerzelText",
 		selectionDisplayText: "kuerzelText",

@@ -17,6 +17,14 @@ public interface SchuelerBisherigeSchuleController {
 	Response create(SchuelerBisherigeSchuleCreateRequest request);
 
 	/**
+	 * Erstellt mehrere neue BisherigeSchule-Einträge und gibt sie zurück.
+	 *
+	 * @param dtos   die Daten für die neuen Einträge
+	 * @return die Response
+	 */
+	Response createMultiple(List<SchuelerBisherigeSchuleCreateRequest> dtos);
+
+	/**
 	 * Führt einen Patch für eine BisherigeSchule aus.
 	 *
 	 * @param id      die ID des Eintrags

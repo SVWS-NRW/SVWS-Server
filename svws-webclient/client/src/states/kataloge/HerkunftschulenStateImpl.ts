@@ -1,3 +1,4 @@
+import { HerkunftSchulform } from "@core/asd/types/schueler/HerkunftSchulform";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
@@ -97,25 +98,25 @@ export class HerkunftschulenStateImpl extends StateManager<HerkunftschulenReacti
 		return this._herkunftschulen;
 	}
 
+	public getSchulform(schule: SchulEintrag | null | undefined): Schulform | null {
+		const idSchulform = schule?.idSchulform ?? -1;
+		switch (schule?.schulnummerStatistik?.charAt(0)) {
+			case "1": return Schulform.data().getWertByIDOrNull(idSchulform);
+			case "9": return Schulform.data().getWertByKuerzel(HerkunftSchulform.data().getEintragByID(idSchulform)?.kuerzel ?? "");
+			default: return null;
+		}
+	}
+
 	private initBySchulnummerStatikstikFilteredByEigeneSchuleSchulform() {
 		const schuleState = useSchuleState();
 		const bySchulnummerStatistik = new Map<string, SchulEintrag>();
 
 		for (const schule of this.state.schulen) {
-			if (schule.schulnummerStatistik === null) {
+			// Nur Schulen in NRW, da die Schulform-ID sonstiger Schulen auf die Herkunftsschulformen verweist
+			if ((schule.schulnummerStatistik === null) || !schule.schulnummerStatistik.startsWith("1")) {
 				continue;
 			}
-
-			const sfEintrag =
-				schule.idSchulform === null
-					? null
-					: Schulform.data().getEintragByID(schule.idSchulform);
-
-			const sf =
-				sfEintrag === null
-					? null
-					: Schulform.data().getWertBySchluessel(sfEintrag.schluessel);
-			if (sf === schuleState.schulform) {
+			if (this.getSchulform(schule) === schuleState.schulform) {
 				bySchulnummerStatistik.set(schule.schulnummerStatistik, schule);
 			}
 		}

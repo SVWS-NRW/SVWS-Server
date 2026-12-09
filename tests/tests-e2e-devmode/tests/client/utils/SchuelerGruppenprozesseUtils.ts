@@ -30,8 +30,11 @@ export async function startGruppenprozessMitSchuelern(page: Page, schuelerNames:
 	}
 }
 
+/** Liest den Inhalt des aktiven Tooltips und bewegt die Maus danach weg, damit der Tooltip schließt und keine weiteren Felder verdeckt */
 export const getContentOfActiveTooltip = async (page: Page) => {
-	return await page.locator(".tooltip-content .py-1.px-1.flex.flex-col").last().textContent();
+	const content = await page.locator(".tooltip-content .py-1.px-1.flex.flex-col").last().textContent();
+	await page.mouse.move(0, 0);
+	return content;
 };
 
 export const getSaveButton = async (page: Page) => {
