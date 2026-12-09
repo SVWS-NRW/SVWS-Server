@@ -40,8 +40,8 @@ class FloskelJahrgangRepositoryImplTest {
 		final DTOFloskelnJahrgaenge result = repository.getById(id);
 
 		assertNotNull(result);
-		assertEquals(idFloskel, result.Floskel_ID);
-		assertEquals(idJahrgang, result.Jahrgang_ID);
+		assertEquals(idFloskel, result.idFloskel);
+		assertEquals(idJahrgang, result.idJahrgang);
 		verify(conn).queryByKey(DTOFloskelnJahrgaenge.class, id);
 	}
 
@@ -58,7 +58,16 @@ class FloskelJahrgangRepositoryImplTest {
 		when(conn.transactionGetNextID(DTOFloskelnJahrgaenge.class)).thenReturn(1000L);
 		when(conn.transactionPersist(k)).thenReturn(true);
 		repository.create(k);
-		assertThat(k.ID).isEqualTo(1000L);
+		assertThat(k.id).isEqualTo(1000L);
+	}
+
+	@Test
+	@DisplayName("getListByIdFloskel | liefert die Zuordnungen der Floskel")
+	void getListByIdFloskel() {
+		final var entity = new DTOFloskelnJahrgaenge(1L, 2L, 3L);
+		when(conn.queryList(DTOFloskelnJahrgaenge.QUERY_BY_IDFLOSKEL, DTOFloskelnJahrgaenge.class, 2L)).thenReturn(List.of(entity));
+
+		assertThat(repository.getListByIdFloskel(2L)).containsExactly(entity);
 	}
 
 }

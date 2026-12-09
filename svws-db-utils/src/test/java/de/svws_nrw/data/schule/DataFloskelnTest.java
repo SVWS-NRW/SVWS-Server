@@ -14,17 +14,21 @@ import de.svws_nrw.db.dto.current.katalog.DTOFloskelgruppen;
 import de.svws_nrw.db.dto.current.katalog.DTOFloskeln;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungCreateRequest;
+import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungService;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatException;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -40,7 +44,7 @@ class DataFloskelnTest {
 	private DBEntityManager conn;
 
 	@Mock
-	private DataFloskelJahrgangZuordnung dataZuordnung;
+	private FloskelJahrgangZuordnungService zuordnungService;
 
 	@InjectMocks
 	private DataFloskeln data;
@@ -176,7 +180,7 @@ class DataFloskelnTest {
 		zuordnung1.idJahrgang = 11L;
 		zuordnung2.idJahrgang = 22;
 		zuordnung3.idJahrgang = 33;
-		when(this.dataZuordnung.getListByIdFloskel(1L))
+		when(this.zuordnungService.getListByIdFloskel(1L))
 				.thenReturn(List.of(zuordnung1, zuordnung2, zuordnung3));
 		final var dto = new DTOFloskeln(1L, "kue", "t");
 		dto.Gruppe_ID = 1L;
@@ -202,7 +206,7 @@ class DataFloskelnTest {
 	@Test
 	@DisplayName("map | jahrgaenge empty")
 	void mapTest_jahrgaengeEmpty() {
-		when(this.dataZuordnung.getListByIdFloskel(1L))
+		when(this.zuordnungService.getListByIdFloskel(1L))
 				.thenReturn(Collections.emptyList());
 
 		final var result = this.data.map(new DTOFloskeln(1L, "kue", "t"));
@@ -467,13 +471,16 @@ class DataFloskelnTest {
 		zuordnung.id = 0L;
 		zuordnung.idFloskel = 1L;
 		zuordnung.idJahrgang = 1L;
-		when(this.dataZuordnung.getListByIdFloskel(1L)).thenReturn(List.of(zuordnung));
+		when(this.zuordnungService.getListByIdFloskel(1L)).thenReturn(List.of(zuordnung));
 
 		this.data.patch(1L, Map.of("idsJahrgaenge", List.of(1, 2, 3)));
 
-		verify(this.dataZuordnung, times(1)).add(Map.of("idFloskel", 1L, "idJahrgang", 2L));
-		verify(this.dataZuordnung, times(1)).add(Map.of("idFloskel", 1L, "idJahrgang", 3L));
-		verify(this.dataZuordnung, never()).delete(any());
+		final var captor = ArgumentCaptor.forClass(FloskelJahrgangZuordnungCreateRequest.class);
+		verify(this.zuordnungService, times(2)).create(captor.capture());
+		assertThat(captor.getAllValues())
+				.extracting(r -> r.idFloskel, r -> r.idJahrgang)
+				.containsExactlyInAnyOrder(tuple(1L, 2L), tuple(1L, 3L));
+		verify(this.zuordnungService, never()).delete(any());
 	}
 
 	@Test
@@ -490,12 +497,12 @@ class DataFloskelnTest {
 		zuordnung2.id = 1L;
 		zuordnung2.idFloskel = 1L;
 		zuordnung2.idJahrgang = 2L;
-		when(this.dataZuordnung.getListByIdFloskel(1L)).thenReturn(List.of(zuordnung1, zuordnung2));
+		when(this.zuordnungService.getListByIdFloskel(1L)).thenReturn(List.of(zuordnung1, zuordnung2));
 
 		this.data.patch(1L, Map.of("idsJahrgaenge", List.of(1)));
 
-		verify(this.dataZuordnung, times(1)).delete(1L);
-		verify(this.dataZuordnung, never()).add(any());
+		verify(this.zuordnungService, times(1)).delete(List.of(1L));
+		verify(this.zuordnungService, never()).create(any());
 	}
 
 	@Test
@@ -526,13 +533,17 @@ class DataFloskelnTest {
 		zuordnung2.id = 1L;
 		zuordnung2.idFloskel = 1L;
 		zuordnung2.idJahrgang = 2L;
-		when(this.dataZuordnung.getListByIdFloskel(1L))
+		when(this.zuordnungService.getListByIdFloskel(1L))
 				.thenReturn(List.of(zuordnung1, zuordnung2));
 
 		this.data.patch(1L, Map.of("idsJahrgaenge", List.of(1, 3)));
 
-		verify(this.dataZuordnung, times(1)).delete(1L);
-		verify(this.dataZuordnung, times(1)).add(Map.of("idFloskel", 1L, "idJahrgang", 3L));
+		verify(this.zuordnungService, times(1)).delete(List.of(1L));
+		final var captor = ArgumentCaptor.forClass(FloskelJahrgangZuordnungCreateRequest.class);
+		verify(this.zuordnungService, times(1)).create(captor.capture());
+		assertThat(captor.getValue())
+				.extracting(r -> r.idFloskel, r -> r.idJahrgang)
+				.containsExactly(1L, 3L);
 	}
 
 	@Test
@@ -545,13 +556,13 @@ class DataFloskelnTest {
 		final var zuordnung2 = new FloskelJahrgangZuordnung();
 		zuordnung1.idJahrgang = 1L;
 		zuordnung2.idJahrgang = 2L;
-		when(this.dataZuordnung.getListByIdFloskel(1L))
+		when(this.zuordnungService.getListByIdFloskel(1L))
 				.thenReturn(List.of(zuordnung1, zuordnung2));
 
 		this.data.patch(1L, Map.of("idsJahrgaenge", List.of(1, 2)));
 
-		verify(this.dataZuordnung, never()).delete(any());
-		verify(this.dataZuordnung, never()).add(any());
+		verify(this.zuordnungService, never()).delete(any());
+		verify(this.zuordnungService, never()).create(any());
 	}
 
 	@Test

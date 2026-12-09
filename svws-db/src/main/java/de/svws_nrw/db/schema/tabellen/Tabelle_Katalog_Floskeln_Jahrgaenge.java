@@ -17,16 +17,19 @@ public class Tabelle_Katalog_Floskeln_Jahrgaenge extends SchemaTabelle {
 
 	/** Die Definition der Tabellenspalte ID */
 	public SchemaTabelleSpalte col_ID = add("ID", SchemaDatentypen.BIGINT, true)
+			.setJavaName("id")
 			.setNotNull()
 			.setJavaComment("ID der Floskel-Jahrgangszuordnung (generiert)");
 
 	/** Die Definition der Tabellenspalte Floskel_ID */
 	public SchemaTabelleSpalte col_Floskel_ID = add("Floskel_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idFloskel")
 			.setNotNull()
 			.setJavaComment("Die ID der Floskel");
 
 	/** Die Definition der Tabellenspalte Jahrgang_ID */
 	public SchemaTabelleSpalte col_Jahrgang_ID = add("Jahrgang_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idJahrgang")
 			.setNotNull()
 			.setJavaComment("Die ID des Jahrgangs");
 

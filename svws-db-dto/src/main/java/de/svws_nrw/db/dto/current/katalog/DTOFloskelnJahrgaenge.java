@@ -18,54 +18,54 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 @Entity
 @Cacheable(DBEntityManager.use_db_caching)
 @Table(name = "Katalog_Floskeln_Jahrgaenge")
-@JsonPropertyOrder({"ID", "Floskel_ID", "Jahrgang_ID"})
+@JsonPropertyOrder({"id", "idFloskel", "idJahrgang"})
 public final class DTOFloskelnJahrgaenge {
 
 	/** Die Datenbankabfrage für alle DTOs */
 	public static final String QUERY_ALL = "SELECT e FROM DTOFloskelnJahrgaenge e";
 
 	/** Die Datenbankabfrage für DTOs anhand der Primärschlüsselattribute */
-	public static final String QUERY_PK = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.ID = ?1";
+	public static final String QUERY_PK = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.id = ?1";
 
 	/** Die Datenbankabfrage für DTOs anhand einer Liste von Primärschlüsselattributwerten */
-	public static final String QUERY_LIST_PK = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.ID IN ?1";
+	public static final String QUERY_LIST_PK = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.id IN ?1";
 
 	/** Die Datenbankabfrage für alle DTOs im Rahmen der Migration, wobei die Einträge entfernt werden, die nicht der Primärschlüssel-Constraint entsprechen */
-	public static final String QUERY_MIGRATION_ALL = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.ID IS NOT NULL";
+	public static final String QUERY_MIGRATION_ALL = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.id IS NOT NULL";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes ID */
-	public static final String QUERY_BY_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes id */
+	public static final String QUERY_BY_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.id = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes ID */
-	public static final String QUERY_LIST_BY_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes id */
+	public static final String QUERY_LIST_BY_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.id IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Floskel_ID */
-	public static final String QUERY_BY_FLOSKEL_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.Floskel_ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes idFloskel */
+	public static final String QUERY_BY_IDFLOSKEL = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.idFloskel = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Floskel_ID */
-	public static final String QUERY_LIST_BY_FLOSKEL_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.Floskel_ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes idFloskel */
+	public static final String QUERY_LIST_BY_IDFLOSKEL = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.idFloskel IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Jahrgang_ID */
-	public static final String QUERY_BY_JAHRGANG_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.Jahrgang_ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes idJahrgang */
+	public static final String QUERY_BY_IDJAHRGANG = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.idJahrgang = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Jahrgang_ID */
-	public static final String QUERY_LIST_BY_JAHRGANG_ID = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.Jahrgang_ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes idJahrgang */
+	public static final String QUERY_LIST_BY_IDJAHRGANG = "SELECT e FROM DTOFloskelnJahrgaenge e WHERE e.idJahrgang IN ?1";
 
 	/** ID der Floskel-Jahrgangszuordnung (generiert) */
 	@Id
 	@Column(name = "ID")
 	@JsonProperty
-	public long ID;
+	public long id;
 
 	/** Die ID der Floskel */
 	@Column(name = "Floskel_ID")
 	@JsonProperty
-	public long Floskel_ID;
+	public long idFloskel;
 
 	/** Die ID des Jahrgangs */
 	@Column(name = "Jahrgang_ID")
 	@JsonProperty
-	public long Jahrgang_ID;
+	public long idJahrgang;
 
 	/**
 	 * Erstellt ein neues Objekt der Klasse DTOFloskelnJahrgaenge ohne eine Initialisierung der Attribute.
@@ -76,14 +76,14 @@ public final class DTOFloskelnJahrgaenge {
 
 	/**
 	 * Erstellt ein neues Objekt der Klasse DTOFloskelnJahrgaenge ohne eine Initialisierung der Attribute.
-	 * @param ID   der Wert für das Attribut ID
-	 * @param Floskel_ID   der Wert für das Attribut Floskel_ID
-	 * @param Jahrgang_ID   der Wert für das Attribut Jahrgang_ID
+	 * @param id   der Wert für das Attribut id
+	 * @param idFloskel   der Wert für das Attribut idFloskel
+	 * @param idJahrgang   der Wert für das Attribut idJahrgang
 	 */
-	public DTOFloskelnJahrgaenge(final long ID, final long Floskel_ID, final long Jahrgang_ID) {
-		this.ID = ID;
-		this.Floskel_ID = Floskel_ID;
-		this.Jahrgang_ID = Jahrgang_ID;
+	public DTOFloskelnJahrgaenge(final long id, final long idFloskel, final long idJahrgang) {
+		this.id = id;
+		this.idFloskel = idFloskel;
+		this.idJahrgang = idJahrgang;
 	}
 
 
@@ -99,14 +99,14 @@ public final class DTOFloskelnJahrgaenge {
 			return false;
 		}
 		DTOFloskelnJahrgaenge other = (DTOFloskelnJahrgaenge) obj;
-		return ID == other.ID;
+		return id == other.id;
 	}
 
 	@Override
 	public int hashCode() {
 		final int prime = 31;
 		int result = 1;
-		result = prime * result + Long.hashCode(ID);
+		result = prime * result + Long.hashCode(id);
 		return result;
 	}
 
@@ -118,7 +118,7 @@ public final class DTOFloskelnJahrgaenge {
 	 */
 	@Override
 	public String toString() {
-		return "DTOFloskelnJahrgaenge(ID=" + this.ID + ", Floskel_ID=" + this.Floskel_ID + ", Jahrgang_ID=" + this.Jahrgang_ID + ")";
+		return "DTOFloskelnJahrgaenge(id=" + this.id + ", idFloskel=" + this.idFloskel + ", idJahrgang=" + this.idJahrgang + ")";
 	}
 
 }

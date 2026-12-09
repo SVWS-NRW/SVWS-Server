@@ -11,6 +11,7 @@ import de.svws_nrw.mapper.schule.katalog.einwilligungsart.EinwilligungsartMapper
 import de.svws_nrw.mapper.schule.katalog.entlassgrund.EntlassgrundMapper;
 import de.svws_nrw.mapper.schule.katalog.fachklasse.FachklasseMapper;
 import de.svws_nrw.mapper.schule.katalog.fahrschuelerart.FahrschuelerartMapper;
+import de.svws_nrw.mapper.schule.katalog.floskel.FloskelJahrgangZuordnungMapper;
 import de.svws_nrw.mapper.schule.katalog.haltestelle.HaltestelleMapper;
 import de.svws_nrw.mapper.schule.katalog.jahrgang.JahrgangMapper;
 import de.svws_nrw.mapper.schule.katalog.lernplattform.LernplattformMapper;
@@ -43,6 +44,7 @@ import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartServi
 import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundService;
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseService;
 import de.svws_nrw.service.schule.katalog.fahrschuelerart.FahrschuelerartService;
+import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungService;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleService;
 import de.svws_nrw.service.schule.katalog.jahrgang.JahrgangService;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformService;
@@ -352,5 +354,15 @@ public final class KatalogServiceFactory {
 	public VermerkartService getVermerkartService() {
 		return new VermerkartService(katalogRepositoryFactory.getVermerkartRepository(), VermerkartMapper.INSTANCE);
 	}
+	/**
+	 * Erstellt eine neue Instanz des FloskelJahrgangZuordnungService.
+	 *
+	 * @return eine neue Instanz des FloskelJahrgangZuordnungService
+	 */
+	public FloskelJahrgangZuordnungService getFloskelJahrgangZuordnungService() {
+		return new FloskelJahrgangZuordnungService(katalogRepositoryFactory.getFloskelJahrgangRepository(),
+				katalogRepositoryFactory.getJahrgangRepository(), FloskelJahrgangZuordnungMapper.INSTANCE);
+	}
+
 }
 

@@ -68,7 +68,6 @@ import de.svws_nrw.data.kataloge.DataKatalogZeitraster;
 import de.svws_nrw.data.schueler.DataSchuelerVermerkartenZusammenfassung;
 import de.svws_nrw.data.schule.DataBetriebAnsprechpartner;
 import de.svws_nrw.data.schule.DataBetriebe;
-import de.svws_nrw.data.schule.DataFloskelJahrgangZuordnung;
 import de.svws_nrw.data.schule.DataFloskelgruppen;
 import de.svws_nrw.data.schule.DataFloskeln;
 import de.svws_nrw.data.schule.DataKatalogAbgangsartenAllgemeinbildend;
@@ -95,6 +94,11 @@ import de.svws_nrw.data.schule.DataSchuleStammdaten;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.data.schule.DataSchulinterneFunktionen;
 import de.svws_nrw.data.schule.DataTelefonarten;
+import de.svws_nrw.db.DBEntityManager;
+import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
+import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
+import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
+import de.svws_nrw.service.schule.katalog.KatalogServiceFactory;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartPatchRequest;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartCreateRequest;
@@ -840,7 +844,8 @@ public class APISchule {
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um eine Vermerkart anzulegen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response createVermerkart(@PathParam("schema") final String schema, @RequestBody(description = "Der Post für die Vermerkart-Daten", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VermerkartEintrag.class))) final VermerkartCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = VermerkartEintrag.class))) final VermerkartCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -958,7 +963,8 @@ public class APISchule {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response createEinwilligungsart(@PathParam("schema") final String schema,
 			@RequestBody(description = "Der initiale Patch für die neue Einwilligungsart", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Einwilligungsart.class))) final EinwilligungsartCreateRequest dto,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Einwilligungsart.class))) final EinwilligungsartCreateRequest dto,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -2309,8 +2315,8 @@ public class APISchule {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchSchulleitungsfunktion(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch für die Leitungsfunktion der Schule", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Schulleitung.class)))
-			final SchulleitungPatchRequest patch,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Schulleitung.class))) final SchulleitungPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return SchulleitungControllerFactory
 				.withWriteAccess(request)
@@ -2341,8 +2347,8 @@ public class APISchule {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchulleitungsfunktion(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten der zu erstellenden Leitungsfunktion ohne ID, welche automatisch generiert wird", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Schulleitung.class)))
-			final SchulleitungCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Schulleitung.class))) final SchulleitungCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return SchulleitungControllerFactory
 				.withWriteAccess(request)
@@ -2428,7 +2434,8 @@ public class APISchule {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addLernplattform(@PathParam("schema") final String schema,
 			@RequestBody(description = "Der initiale Patch für die neue Lernplattform", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Lernplattform.class))) final LernplattformCreateRequest dto,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Lernplattform.class))) final LernplattformCreateRequest dto,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withWriteAccessStable(request)
@@ -2849,6 +2856,13 @@ public class APISchule {
 	}
 
 
+	private static DataFloskeln createDataFloskeln(final DBEntityManager conn) {
+		final var serviceFactory = KatalogServiceFactory.getNewInstance(
+				KatalogRepositoryFactory.getNewInstance(),
+				EigeneSchuleServiceFactory.getNewInstance(EigeneSchuleRepositoryFactory.getNewInstance()));
+		return new DataFloskeln(conn, serviceFactory.getFloskelJahrgangZuordnungService());
+	}
+
 	/**
 	 * Die OpenAPI-Methode für die Abfrage der Liste der Floskeln.
 	 *
@@ -2866,7 +2880,7 @@ public class APISchule {
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
 	public Response getFloskeln(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataFloskeln(conn, new DataFloskelJahrgangZuordnung(conn)).getAllAsResponse(),
+		return DBBenutzerUtils.runWithTransaction(conn -> createDataFloskeln(conn).getAllAsResponse(),
 				request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
 	}
 
@@ -2896,7 +2910,7 @@ public class APISchule {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Floskel.class))) final InputStream is,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataFloskeln(conn, new DataFloskelJahrgangZuordnung(conn)).patchAsResponse(id, is), request, ServerMode.STABLE,
+				conn -> createDataFloskeln(conn).patchAsResponse(id, is), request, ServerMode.STABLE,
 				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
 	}
 
@@ -2922,7 +2936,7 @@ public class APISchule {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Floskel.class))) final InputStream is,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataFloskeln(conn, new DataFloskelJahrgangZuordnung(conn)).addAsResponse(is), request, ServerMode.STABLE,
+				conn -> createDataFloskeln(conn).addAsResponse(is), request, ServerMode.STABLE,
 				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
 	}
 
@@ -2947,7 +2961,7 @@ public class APISchule {
 			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 			array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is, @Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithTransactionOnErrorSimpleResponse(
-				conn -> new DataFloskeln(conn, new DataFloskelJahrgangZuordnung(conn)).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
+				conn -> createDataFloskeln(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
 				request, ServerMode.STABLE,
 				BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
 	}
@@ -3262,8 +3276,8 @@ public class APISchule {
 	@ApiResponse(responseCode = "404", description = "Betriebsarten nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteBetriebsarten(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Betriebsarten",
-					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids, @Context final HttpServletRequest request) {
+			required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+			array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids, @Context final HttpServletRequest request) {
 		return KatalogControllerFactory
 				.withDeleteAccessStable(request)
 				.getBetriebsartController()
@@ -3783,7 +3797,8 @@ public class APISchule {
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung besitzt.")
 	@ApiResponse(responseCode = "201", description = "Der angelegte Schuljahresabschnitt",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Schuljahresabschnitt.class)))
-	@ApiResponse(responseCode = "400", description = "Der Schuljahresabschnitt kann nicht angelegt werden (z.B. weil noch kein Schuljahresabschnitt existiert).")
+	@ApiResponse(responseCode = "400",
+			description = "Der Schuljahresabschnitt kann nicht angelegt werden (z.B. weil noch kein Schuljahresabschnitt existiert).")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schuljahresabschnitte anzulegen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response createVorErstemSchuljahresabschnitt(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
@@ -3806,10 +3821,11 @@ public class APISchule {
 	@POST
 	@Path("/schuljahresabschnitte/nach-letztem")
 	@Operation(summary = "Legt den Schuljahresabschnitt nach dem letzten vorhandenen Schuljahresabschnitt an.",
-			description = "Legt den Schuljahresabschnitt direkt nach dem letzten vorhandenen Schuljahresabschnitt an und verknüpft beide Schuljahresabschnitte. "
-					+ "Schuljahr, Halbjahresabschnitt und Verknüpfung werden vom Server bestimmt, sodass keine Lücken entstehen. "
-					+ "Es dürfen höchstens 3 Schuljahresabschnitte hinter dem aktiven Schuljahresabschnitt angelegt werden. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung besitzt.")
+			description =
+					"Legt den Schuljahresabschnitt direkt nach dem letzten vorhandenen Schuljahresabschnitt an und verknüpft beide Schuljahresabschnitte. "
+							+ "Schuljahr, Halbjahresabschnitt und Verknüpfung werden vom Server bestimmt, sodass keine Lücken entstehen. "
+							+ "Es dürfen höchstens 3 Schuljahresabschnitte hinter dem aktiven Schuljahresabschnitt angelegt werden. "
+							+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung besitzt.")
 	@ApiResponse(responseCode = "201", description = "Der angelegte Schuljahresabschnitt",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Schuljahresabschnitt.class)))
 	@ApiResponse(responseCode = "400", description = "Der Schuljahresabschnitt kann nicht angelegt werden "

@@ -9,6 +9,7 @@ import de.svws_nrw.repo.schule.kataloge.einwilligungsart.EinwilligungsartReposit
 import de.svws_nrw.repo.schule.kataloge.entlassgrund.EntlassgrundRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
+import de.svws_nrw.repo.schule.kataloge.floskel.FloskelJahrgangRepository;
 import de.svws_nrw.repo.schule.kataloge.haltestelle.HaltestelleRepository;
 import de.svws_nrw.repo.schule.kataloge.fahrschuelerart.FahrschuelerartRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
@@ -1000,6 +1001,43 @@ class KatalogServiceFactoryTest {
 			underTest.getVermerkartService();
 
 			verify(katalogRepositoryFactory, atLeastOnce()).getVermerkartRepository();
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getFloskelJahrgangZuordnungService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getFloskelJahrgangZuordnungService()")
+	class GetFloskelJahrgangZuordnungService {
+
+		@Mock
+		private FloskelJahrgangRepository floskelJahrgangRepository;
+
+		@Mock
+		private JahrgangRepository jahrgangRepository;
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getFloskelJahrgangRepository())
+					.thenReturn(floskelJahrgangRepository);
+			when(katalogRepositoryFactory.getJahrgangRepository())
+					.thenReturn(jahrgangRepository);
+		}
+
+		@Test
+		@DisplayName("getFloskelJahrgangZuordnungService | gibt eine nicht-null Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getFloskelJahrgangZuordnungService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("getFloskelJahrgangZuordnungService | gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getFloskelJahrgangZuordnungService()).isNotSameAs(underTest.getFloskelJahrgangZuordnungService());
 		}
 	}
 

@@ -18,6 +18,8 @@ import de.svws_nrw.db.dto.current.katalog.DTOFloskeln;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungCreateRequest;
+import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungService;
 import jakarta.ws.rs.core.Response;
 
 
@@ -26,17 +28,17 @@ import jakarta.ws.rs.core.Response;
  */
 public final class DataFloskeln extends DataManagerRevised<Long, DTOFloskeln, Floskel> {
 
-	private final DataFloskelJahrgangZuordnung dataZuordnung;
+	private final FloskelJahrgangZuordnungService zuordnungService;
 
 	/**
 	 * Erstellt einen neuen Datenmanager mit der angegebenen Verbindung
 	 *
 	 * @param conn 				die Datenbank-Verbindung, welche vom Daten-Manager benutzt werden soll
-	 * @param dataZuordnung 	DataFloskelJahrgangZuordnung
+	 * @param zuordnungService 	der Service für die Jahrgangszuordnungen
 	 */
-	public DataFloskeln(final DBEntityManager conn, final DataFloskelJahrgangZuordnung dataZuordnung) {
+	public DataFloskeln(final DBEntityManager conn, final FloskelJahrgangZuordnungService zuordnungService) {
 		super(conn);
-		this.dataZuordnung = dataZuordnung;
+		this.zuordnungService = zuordnungService;
 		setAttributesNotPatchable("id");
 		setAttributesDelayedOnCreation("idsJahrgaenge");
 		setAttributesRequiredOnCreation("kuerzel");
@@ -104,7 +106,7 @@ public final class DataFloskeln extends DataManagerRevised<Long, DTOFloskeln, Fl
 	}
 
 	private List<Long> getIdsJahrgaenge(final long idFloskel) {
-		return this.dataZuordnung
+		return this.zuordnungService
 				.getListByIdFloskel(idFloskel).stream()
 				.map(fj -> fj.idJahrgang)
 				.toList();
@@ -168,37 +170,44 @@ public final class DataFloskeln extends DataManagerRevised<Long, DTOFloskeln, Fl
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, "Die Liste der neuen JahrgangIDs darf keine Duplikate enthalten.");
 		}
 
-		final Map<Long, FloskelJahrgangZuordnung> zuordnungenById = this.dataZuordnung
+		final Map<Long, FloskelJahrgangZuordnung> zuordnungenByIdJahrgang = this.zuordnungService
 				.getListByIdFloskel(dto.ID).stream()
 				.collect(Collectors.toMap(
 						z -> z.idJahrgang,
 						Function.identity()
 				));
 
-		final Set<Long> oldIdsJahrgaenge = Set.copyOf(zuordnungenById.keySet());
+		final Set<Long> oldIdsJahrgaenge = Set.copyOf(zuordnungenByIdJahrgang.keySet());
 		if (newIdsJahrgaenge.equals(oldIdsJahrgaenge)) {
 			return;
 		}
 
-		deleteObsoleteZuordnungen(oldIdsJahrgaenge, newIdsJahrgaenge, zuordnungenById);
+		deleteObsoleteZuordnungen(newIdsJahrgaenge, zuordnungenByIdJahrgang);
 		addNewZuordnungen(oldIdsJahrgaenge, newIdsJahrgaenge, dto.ID);
 	}
 
-	private void deleteObsoleteZuordnungen(final Set<Long> oldIdsJahrgaenge, final Set<Long> newIdsJahrgaenge, final Map<Long, FloskelJahrgangZuordnung> zuordnungenByIdJahrgang)
-			throws ApiOperationException {
-		for (final Long oldIdJahrgang: oldIdsJahrgaenge) {
-			if (!newIdsJahrgaenge.contains(oldIdJahrgang)) {
-				this.dataZuordnung.delete(zuordnungenByIdJahrgang.get(oldIdJahrgang).id);
-			}
+	private void deleteObsoleteZuordnungen(final Set<Long> newIdsJahrgaenge, final Map<Long, FloskelJahrgangZuordnung> zuordnungenByIdJahrgang) {
+		final var obsoleteIds = zuordnungenByIdJahrgang.values().stream()
+				.filter(z -> !newIdsJahrgaenge.contains(z.idJahrgang))
+				.map(z -> z.id)
+				.toList();
+		if (!obsoleteIds.isEmpty()) {
+			this.zuordnungService.delete(obsoleteIds);
 		}
 	}
 
-	private void addNewZuordnungen(final Set<Long> oldIds, final Set<Long> newIds, final Long idFloskel) throws ApiOperationException {
-		for (final Long newId: newIds) {
-			if (!oldIds.contains(newId)) {
-				this.dataZuordnung.add(Map.of("idFloskel", idFloskel, "idJahrgang", newId));
-			}
-		}
+	private void addNewZuordnungen(final Set<Long> oldIds, final Set<Long> newIds, final long idFloskel) {
+		newIds.stream()
+				.filter(newId -> !oldIds.contains(newId))
+				.map(newId -> createZuordnungRequest(idFloskel, newId))
+				.forEach(this.zuordnungService::create);
+	}
+
+	private static FloskelJahrgangZuordnungCreateRequest createZuordnungRequest(final long idFloskel, final long idJahrgang) {
+		final var request = new FloskelJahrgangZuordnungCreateRequest();
+		request.idFloskel = idFloskel;
+		request.idJahrgang = idJahrgang;
+		return request;
 	}
 
 	private static void updateSortierung(final DTOFloskeln dto, final String name, final Object value) throws ApiOperationException {

@@ -502,7 +502,7 @@ public final class EnmV1GetServiceKontext {
 
 		this.listFloskelgruppen = floskelgruppeRepository.getAll();
 		this.mapJahrgangIdsByFloskelIds = floskelJahrgangRepository.getAll().stream()
-				.collect(Collectors.groupingBy(fj -> fj.Floskel_ID, Collectors.mapping(f -> f.Jahrgang_ID, Collectors.toList())));
+				.collect(Collectors.groupingBy(fj -> fj.idFloskel, Collectors.mapping(f -> f.idJahrgang, Collectors.toList())));
 		this.listFloskeln = floskelRepository.getAll();
 	}
 

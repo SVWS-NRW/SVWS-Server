@@ -1,5 +1,7 @@
 package de.svws_nrw.repo.schule.kataloge.floskel;
 
+import java.util.List;
+
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.katalog.DTOFloskelnJahrgaenge;
 import de.svws_nrw.repo.RepositoryImpl;
@@ -15,7 +17,12 @@ public final class FloskelJahrgangRepositoryImpl extends RepositoryImpl<DTOFlosk
 	 * @param conn   die aktuelle Datenbank-Verbindung
 	 */
 	public FloskelJahrgangRepositoryImpl(final DBEntityManager conn) {
-		super(conn, DTOFloskelnJahrgaenge.class, o -> o.ID, (o, id) -> o.ID = id);
+		super(conn, DTOFloskelnJahrgaenge.class, o -> o.id, (o, id) -> o.id = id);
+	}
+
+	@Override
+	public List<DTOFloskelnJahrgaenge> getListByIdFloskel(final long idFloskel) {
+		return conn.queryList(DTOFloskelnJahrgaenge.QUERY_BY_IDFLOSKEL, DTOFloskelnJahrgaenge.class, idFloskel);
 	}
 
 }
