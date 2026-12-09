@@ -28,7 +28,7 @@ export class RouteUv extends RouteAuswahlNode<UvPlanungsabschnitteListeManager, 
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "uv", String.raw`uv/:id(-?\d+)?`, SUvApp, SUvPlanungsabschnitteAuswahl, new RouteDataUv());
-		super.text = "Unterrichtsverteilung";
+		super.text = "Unterrichte";
 		super.mode = ServerMode.DEV;
 		super.menugroup = AppMenuGroup.MAIN;
 		super.icon = "i-ri-calendar-2-line";
