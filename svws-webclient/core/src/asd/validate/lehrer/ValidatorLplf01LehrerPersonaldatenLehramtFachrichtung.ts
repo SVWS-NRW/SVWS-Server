@@ -1,36 +1,38 @@
 import { ValidatorLplf02LehrerPersonaldatenLehramtFachrichtung } from '../../../asd/validate/lehrer/ValidatorLplf02LehrerPersonaldatenLehramtFachrichtung';
 import { LehrerFachrichtung } from '../../../asd/types/lehrer/LehrerFachrichtung';
 import type { Supplier } from '../../../java/util/function/Supplier';
+import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
 import { ValidatorKontext } from '../../../asd/validate/ValidatorKontext';
 import { Validator } from '../../../asd/validate/Validator';
+import { LehrerFachrichtungEintrag } from '../../../asd/data/lehrer/LehrerFachrichtungEintrag';
 
 export class ValidatorLplf01LehrerPersonaldatenLehramtFachrichtung extends Validator {
 
 	/**
 	 * Die Katalog-ID der Fachrichtung.
 	 */
-	private readonly _idFachrichtung: Supplier<number | null>;
+	private readonly _idFachrichtungen: Supplier<List<LehrerFachrichtungEintrag>>;
 
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
-	 * @param schuljahr        Schuljahr
-	 * @param idLehramt        die Katalog-ID des Lehramtes
-	 * @param idFachrichtung   die Katalog-ID der Fachrichtung
-	 * @param kontext          der Kontext des Validators
+	 * @param schuljahr          Schuljahr
+	 * @param idLehramt          die Katalog-ID des Lehramtes
+	 * @param idFachrichtungen   die Liste der Katalog-IDs der Fachrichtungen
+	 * @param kontext            der Kontext des Validators
 	 */
-	public constructor(schuljahr: Supplier<number>, idLehramt: Supplier<number | null>, idFachrichtung: Supplier<number | null>, kontext: ValidatorKontext) {
+	public constructor(schuljahr: Supplier<number>, idLehramt: Supplier<number | null>, idFachrichtungen: Supplier<List<LehrerFachrichtungEintrag>>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._idFachrichtung = idFachrichtung;
-		this._validatoren.add(new ValidatorLplf02LehrerPersonaldatenLehramtFachrichtung(schuljahr, idLehramt, idFachrichtung, kontext));
+		this._idFachrichtungen = idFachrichtungen;
+		this._validatoren.add(new ValidatorLplf02LehrerPersonaldatenLehramtFachrichtung(schuljahr, idLehramt, idFachrichtungen, kontext));
 	}
 
 	protected pruefe(): boolean {
-		const idFachrichtung: number | null = this._idFachrichtung.get();
-		if (idFachrichtung !== null) {
-			if (LehrerFachrichtung.data().getSchluesselByIDOrNull(idFachrichtung) === null) {
+		const fachrichtungen: List<LehrerFachrichtungEintrag> = this._idFachrichtungen.get();
+		for (let fachrichtung of fachrichtungen) {
+			if (LehrerFachrichtung.data().getSchluesselByIDOrNull(fachrichtung.idFachrichtung) === null) {
 				this.addFehler(0, "Lehrer Fachrichtung: Das Feld 'Fachrichtung' muss zulässig sein.");
 				return false;
 			}

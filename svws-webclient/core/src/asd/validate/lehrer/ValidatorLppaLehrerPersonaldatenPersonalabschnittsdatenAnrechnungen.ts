@@ -37,7 +37,7 @@ export class ValidatorLppaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungen
 	protected pruefe(): boolean {
 		const sja: Schuljahresabschnitt | null = this.kontext().getSchuljahresabschnittByID(this.getNotNullSupplierLong(this._idSchuljahresabschnitt).get());
 		if (sja === null) {
-			this.addFehler(0, "Dem Schüler ist kein Schuljahresabschnitt zugeordnet");
+			this.addFehler(0, "Dem Lehrer ist kein Schuljahresabschnitt zugeordnet");
 			return false;
 		}
 		return true;

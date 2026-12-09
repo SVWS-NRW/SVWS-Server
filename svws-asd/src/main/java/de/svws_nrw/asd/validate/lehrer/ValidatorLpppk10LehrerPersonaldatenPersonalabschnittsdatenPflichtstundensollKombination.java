@@ -64,8 +64,7 @@ public final class ValidatorLpppk10LehrerPersonaldatenPersonalabschnittsdatenPfl
 		if ((einsatzstatus != LehrerEinsatzstatus.A)
 				&& (beschaeftigungsart != LehrerBeschaeftigungsart.WT)
 				&& (beschaeftigungsart != LehrerBeschaeftigungsart.WV)) {
-			addFehler(0,
-					"Pflichtstundensoll des Lehrers: Bei einer Lehrkraft mit 'Pflichtstundensoll' = 0.00 muss der Einsatzstatus 'Stammschule, ganz oder teilweise auch an anderen Schulen tätig' oder die Beschäftigungsart 'Beamte auf Widerruf (LAA) in Vollzeit' bzw. 'Beamte auf Widerruf (LAA) in Teilzeit' lauten.");
+			this.addFehler(0, "Pflichtstundensoll des Lehrers: Bei einer Lehrkraft mit 'Pflichtstundensoll' = 0.00 muss der Einsatzstatus 'Stammschule, ganz oder teilweise auch an anderen Schulen tätig' oder die Beschäftigungsart 'Beamte auf Widerruf (LAA) in Vollzeit' bzw. 'Beamte auf Widerruf (LAA) in Teilzeit' lauten.");
 			return false;
 		}
 

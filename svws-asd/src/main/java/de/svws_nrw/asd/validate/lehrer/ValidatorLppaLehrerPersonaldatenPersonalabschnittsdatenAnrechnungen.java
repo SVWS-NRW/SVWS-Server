@@ -58,7 +58,7 @@ public final class ValidatorLppaLehrerPersonaldatenPersonalabschnittsdatenAnrech
 	protected boolean pruefe() {
 		final Schuljahresabschnitt sja = kontext().getSchuljahresabschnittByID(getNotNullSupplierLong(_idSchuljahresabschnitt).get());
 		if (sja == null) {
-			addFehler(0, "Dem Schüler ist kein Schuljahresabschnitt zugeordnet");
+			addFehler(0, "Dem Lehrer ist kein Schuljahresabschnitt zugeordnet");
 			return false;
 		}
 

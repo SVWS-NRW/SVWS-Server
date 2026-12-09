@@ -1,7 +1,9 @@
 package de.svws_nrw.asd.validate.lehrer;
 
+import java.util.List;
 import java.util.function.Supplier;
 
+import de.svws_nrw.asd.data.lehrer.LehrerFachrichtungEintrag;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.validate.Validator;
 import de.svws_nrw.asd.validate.ValidatorKontext;
@@ -20,13 +22,13 @@ public final class ValidatorLplfLehrerPersonaldatenLehramtFachrichtung extends V
 	 *
 	 * @param idSchuljahresabschnitt   Schuljahresabschnitt ID
 	 * @param idLehramt                die Katalog-ID des Lehramtes
-	 * @param idFachrichtung           die Katalog-ID der Fachrichtung
+	 * @param idFachrichtungen         die Liste der Katalog-IDs der Fachrichtungen
 	 * @param kontext                  der Kontext des Validators
 	 */
 	public ValidatorLplfLehrerPersonaldatenLehramtFachrichtung(
 			final @NotNull Supplier<@AllowNull Long> idSchuljahresabschnitt,
 			final @NotNull Supplier<@AllowNull Long> idLehramt,
-			final @NotNull Supplier<@AllowNull Long> idFachrichtung,
+			final @NotNull Supplier<@NotNull List<LehrerFachrichtungEintrag>> idFachrichtungen,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 
@@ -34,7 +36,7 @@ public final class ValidatorLplfLehrerPersonaldatenLehramtFachrichtung extends V
 
 		final @NotNull Supplier<@NotNull Integer> schuljahr = () ->  kontext.getSchuljahrBySchuljahresabschnitt(getNotNullSupplierLong(idSchuljahresabschnitt));
 
-		_validatoren.add(new ValidatorLplf01LehrerPersonaldatenLehramtFachrichtung(schuljahr, idLehramt, idFachrichtung, kontext));
+		_validatoren.add(new ValidatorLplf01LehrerPersonaldatenLehramtFachrichtung(schuljahr, idLehramt, idFachrichtungen, kontext));
 
 	}
 

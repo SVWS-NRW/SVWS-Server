@@ -18,9 +18,6 @@ import jakarta.validation.constraints.NotNull;
  */
 public final class ValidatorLppLehrerPersonaldatenPersonalabschnittsdaten extends Validator {
 
-	/** Eine Liste von Einzel-Validatoren, die von diesem Sammel-Validator verwaltet werden. */
-	private final @NotNull List<Validator> validatoren = new ArrayList<>();
-
 	/**
 	 * Erstellt einen neuen Sammel-Validator für Personalabschnittsdaten.
 	 *
@@ -55,19 +52,19 @@ public final class ValidatorLppLehrerPersonaldatenPersonalabschnittsdaten extend
 		super(kontext);
 
 		// Hinzufügen der fachspezifischen Validatoren
-		validatoren.add(new ValidatorLppaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
+		_validatoren.add(new ValidatorLppaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
 				idSchuljahresabschnitt, anrechnungen, mehrleistungen, minderleistungen,
 				lehraemter, pflichtstundensoll, idBeschaeftigungsart, idEinsatzstatus, geschlecht, kontext));
 
-		validatoren.add(new ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(idSchuljahresabschnitt, idBeschaeftigungsart,
+		_validatoren.add(new ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(idSchuljahresabschnitt, idBeschaeftigungsart,
 				getNotNullSupplierLong(idEinsatzstatus), pflichtstundensoll, kontext));
 
-		validatoren.add(new ValidatorLppbbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsartBlockmodell(idBeschaeftigungsart, pflichtstundensoll,
+		_validatoren.add(new ValidatorLppbbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsartBlockmodell(idBeschaeftigungsart, pflichtstundensoll,
 				idEinsatzstatus, mehrleistungen, minderleistungen, kontext));
 
-		validatoren.add(new ValidatorLppeLehrerPersonaldatenPersonalabschnittsdatenEinsatzstatus(idSchuljahresabschnitt, idEinsatzstatus, kontext));
+		_validatoren.add(new ValidatorLppeLehrerPersonaldatenPersonalabschnittsdatenEinsatzstatus(idSchuljahresabschnitt, idEinsatzstatus, kontext));
 
-		validatoren.add(
+		_validatoren.add(
 				new ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll(pflichtstundensoll, idEinsatzstatus, idBeschaeftigungsart,
 						kontext));
 

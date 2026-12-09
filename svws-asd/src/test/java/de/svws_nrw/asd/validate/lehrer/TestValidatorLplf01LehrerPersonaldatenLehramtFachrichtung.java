@@ -2,11 +2,15 @@ package de.svws_nrw.asd.validate.lehrer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import de.svws_nrw.asd.data.lehrer.LehrerFachrichtungEintrag;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
@@ -24,7 +28,6 @@ class TestValidatorLplf01LehrerPersonaldatenLehramtFachrichtung {
 	private static final String TESTDATEN_FACHRICHTUNG = """
 			78   , true
 			-1   , false
-			null , true
 		""";
 
 	/** Stammdaten der Schule */
@@ -52,8 +55,16 @@ class TestValidatorLplf01LehrerPersonaldatenLehramtFachrichtung {
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
+
+		List<LehrerFachrichtungEintrag> idFachrichtungen = new ArrayList<>();
+		LehrerFachrichtungEintrag lehrerFachrichtungEintrag1 = new LehrerFachrichtungEintrag();
+		lehrerFachrichtungEintrag1.idFachrichtung = idFachrichtung;
+		List<LehrerFachrichtungEintrag> listLehrerFachrichtungEintrag = new ArrayList<>();
+		listLehrerFachrichtungEintrag.add(lehrerFachrichtungEintrag1);
+		idFachrichtungen.add(lehrerFachrichtungEintrag1);
+
 		final ValidatorLplf01LehrerPersonaldatenLehramtFachrichtung validator =
-				new ValidatorLplf01LehrerPersonaldatenLehramtFachrichtung(() -> 0, () -> null, () -> idFachrichtung, kontext);
+				new ValidatorLplf01LehrerPersonaldatenLehramtFachrichtung(() -> 0, () -> null, () -> idFachrichtungen, kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

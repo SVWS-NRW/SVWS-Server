@@ -53,6 +53,7 @@ class TestValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 			ID_70,  ID_310,  null, 28.0, ja   , ja   , true
 			ID_70,  ID_310,  28.0, null, ja   , ja   , true
 			ID_70,  ID_310,  28.0, 28.0, null , ja   , true
+			ID_70,  ID_935,  28.0, 28.0, null , ja   , true
 			ID_70,  ID_310,  28.0, 28.0, ja   , null , true
 			null,   ID_935,  28.0, 28.0, ja   , ja   , true
 			ID_70,  null  ,  28.0, 28.0, ja   , ja   , true

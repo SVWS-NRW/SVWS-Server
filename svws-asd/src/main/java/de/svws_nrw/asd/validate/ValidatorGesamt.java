@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import de.svws_nrw.asd.data.kurse.KursLehrer;
-import de.svws_nrw.asd.data.lehrer.LehrerFachrichtungEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehrbefaehigungEintrag;
 import de.svws_nrw.asd.data.statistik.FachStatistikGesamt;
@@ -149,13 +148,11 @@ public final class ValidatorGesamt extends Validator {
 							() -> lehrbefaehigungen.idAnerkennungsgrund,
 							this.kontext()));
 				}
-				for (final LehrerFachrichtungEintrag fachrichtungen : lehraemter.fachrichtungen) {
-					list.add(new ValidatorLplfLehrerPersonaldatenLehramtFachrichtung(
-							() -> gesamt.schule.idSchuljahresabschnitt,
-							() -> lehraemter.idKatalogLehramt,
-							() -> fachrichtungen.idFachrichtung,
+				list.add(new ValidatorLplfLehrerPersonaldatenLehramtFachrichtung(
+						() -> gesamt.schule.idSchuljahresabschnitt,
+						() -> lehraemter.idKatalogLehramt,
+						() -> lehraemter.fachrichtungen,
 							this.kontext()));
-				}
 			}
 
 			// Füge diese in die allgemeine Liste für die Ausführung ein und in die Map für den Lehrer
