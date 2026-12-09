@@ -32,9 +32,10 @@ public class ReligionCreateRequest {
 	@NotNull
 	public Integer sortierung;
 
-	/** Gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. */
-	@Schema(description = "gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht", example = "true")
+	/** Gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. Standard, wenn nicht angegeben: true. */
+	@Schema(description = "gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. Standard, wenn nicht angegeben: true.",
+			example = "true")
 	@NotNull
-	public Boolean istSichtbar;
+	public Boolean istSichtbar = true;
 
 }

@@ -110,8 +110,8 @@ class BeschaeftigungsartMapperTest {
 		}
 
 		@Test
-		@DisplayName("Optionale Felder bleiben null, wenn sie im Request fehlen")
-		void toDomain_optionaleFelderBleibenNull() {
+		@DisplayName("Fehlen optionale Felder im Request, bleibt die Sortierung null und die Beschäftigungsart ist sichtbar")
+		void toDomain_optionalFieldsMissing_istSichtbarTrue() {
 			final var dto = new BeschaeftigungsartCreateRequest();
 			dto.bezeichnung = "Praktikant";
 
@@ -119,7 +119,7 @@ class BeschaeftigungsartMapperTest {
 
 			assertThat(result)
 					.extracting(r -> r.bezeichnung, r -> r.sortierung, r -> r.istSichtbar)
-					.containsExactly("Praktikant", null, null);
+					.containsExactly("Praktikant", null, true);
 		}
 
 		@Test

@@ -110,8 +110,8 @@ class BetriebsartMapperTest {
 		}
 
 		@Test
-		@DisplayName("Optionale Felder bleiben null, wenn sie im Request fehlen")
-		void toDomain_optionaleFelderBleibenNull() {
+		@DisplayName("Fehlen optionale Felder im Request, bleibt die Sortierung null und die Betriebsart ist sichtbar")
+		void toDomain_optionalFieldsMissing_istSichtbarTrue() {
 			final var dto = new BetriebsartCreateRequest();
 			dto.bezeichnung = "Kammer";
 
@@ -119,7 +119,7 @@ class BetriebsartMapperTest {
 
 			assertThat(result)
 					.extracting(r -> r.bezeichnung, r -> r.sortierung, r -> r.istSichtbar)
-					.containsExactly("Kammer", null, null);
+					.containsExactly("Kammer", null, true);
 		}
 
 		@Test
