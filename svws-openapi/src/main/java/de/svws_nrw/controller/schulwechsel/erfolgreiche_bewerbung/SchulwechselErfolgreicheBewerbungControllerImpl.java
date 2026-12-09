@@ -63,4 +63,8 @@ public final class SchulwechselErfolgreicheBewerbungControllerImpl implements Sc
 		return Responses.ok(this.service.syncPreview());
 	}
 
+	@Override
+	public Response createSchuelerFromBewerbung(final long idBewerbung) {
+		return Responses.created(this.service.createSchuelerFromBewerbung(idBewerbung));
+	}
 }

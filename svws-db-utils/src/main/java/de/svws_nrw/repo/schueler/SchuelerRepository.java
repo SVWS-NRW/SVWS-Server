@@ -22,7 +22,6 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 */
 	List<DTOSchueler> getListAktiveBySchuljahresabschnitt(long idSchuljahresabschnitt);
 
-
 	/**
 	 * Gibt eine Map aller aktiven, nicht gelöschten Schüler zugeordnet zu ihrer ID zurück,
 	 * welche in dem übergebenen Schuljahresabschnitt sind.
@@ -32,7 +31,6 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 * @return die Map mit den Schülern zugeordnet zu ihrer ID
 	 */
 	Map<Long, DTOSchueler> getMapAktiveBySchuljahresabschnitt(long idSchuljahresabschnitt);
-
 
 	/**
 	 * Gibt die Liste aller nicht gelöschten Schüler mit einem angegebenen Status zurück,
@@ -44,7 +42,6 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 * @return die Liste der Schüler
 	 */
 	List<DTOSchueler> getListByStatusAndSchuljahresabschnitt(long idSchuljahresabschnitt, Collection<Long> status);
-
 
 	/**
 	 * Gibt die Map aller nicht gelöschten Schüler mit einem angegebenen Status zugeordnet
@@ -68,7 +65,6 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 */
 	List<DTOSchueler> getListByStatusAndSchuljahresabschnitte(Collection<Long> idsSchuljahresabschnitte, Collection<Long> status);
 
-
 	/**
 	 * Gibt die Map aller nicht gelöschten Schüler mit einem angegebenen Status zugeordnet
 	 * zu ihrer ID zurück, welche in einem der übergebenen Schuljahresabschnitte sind.
@@ -90,7 +86,6 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 */
 	List<DTOSchueler> getListNichtGeloescht(boolean nurAktive);
 
-
 	/**
 	 * Gibt die IDs aller Schüler zurück, unabhängig von Status und Löschvermerk.
 	 *
@@ -106,5 +101,19 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 * @return {@code true}, wenn ein Eintrag gefunden wurde, sonst {@code false}
 	 */
 	boolean existsById(Long idSchueler);
+
+	/**
+	 * Gibt die Liste der Schüler zurück, deren Nachname, vollständiger Vorname und Geburtsdatum mit den
+	 * übergebenen Werten übereinstimmen. Der vollständige Vorname eines Schülers ist das Feld mit allen
+	 * Vornamen, sofern es gesetzt ist, andernfalls der Vorname. Der Vergleich der Namen erfolgt ohne
+	 * Beachtung der Groß-/Kleinschreibung und ohne führende oder nachfolgende Leerzeichen.
+	 *
+	 * @param nachname      der Nachname des Schülers
+	 * @param alleVornamen  alle Vornamen des Schülers, mit je einem Leerzeichen zwischen den Namensteilen
+	 * @param geburtsdatum  das Geburtsdatum im ISO-Format (yyyy-MM-dd)
+	 *
+	 * @return die Liste der übereinstimmenden Schüler
+	 */
+	List<DTOSchueler> findByNachnameAndVornamenAndGeburtsdatum(String nachname, String alleVornamen, String geburtsdatum);
 
 }

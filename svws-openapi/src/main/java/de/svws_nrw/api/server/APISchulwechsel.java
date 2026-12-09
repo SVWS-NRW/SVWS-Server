@@ -510,4 +510,42 @@ public class APISchulwechsel {
 				.getSchulwechselErfolgreicheBewerbungController()
 				.sync();
 	}
+
+	/**
+	 * Die OpenAPI-Methode für das Anlegen eines Schülers aus einer erfolgreichen Bewerbung.
+	 *
+	 * @param schema  das Datenbankschema, auf dem der Schüler angelegt wird
+	 * @param id      die Datenbank-ID der erfolgreichen Bewerbung, aus der der Schüler angelegt werden soll
+	 * @param request die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit der erfolgreichen Bewerbung, die nun mit dem angelegten Schüler verknüpft ist
+	 */
+	@POST
+	@Path("/erfolgreiche-bewerbungen/{id : \\d+}/schueler")
+	@Operation(summary = "Legt einen Schüler aus einer erfolgreichen Bewerbung an.",
+			description = "Legt genau einen Schüler aus dem gespeicherten XSchule-Dokument der erfolgreichen Bewerbung mit der angegebenen ID an "
+					+ "und verknüpft die Bewerbung mit dem angelegten Schüler. Die Bewerbung erhält dabei den Status AUFGENOMMEN. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung SCHUELER_INDIVIDUALDATEN_AENDERN besitzt.")
+	@ApiResponse(responseCode = "201", description = "Der Schüler wurde angelegt. Die erfolgreiche Bewerbung ist nun mit dem Schüler verknüpft "
+			+ "und hat den Status AUFGENOMMEN.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchulwechselErfolgreicheBewerbung.class)))
+	@ApiResponse(responseCode = "400", description = "Das gespeicherte Dokument ist unlesbar oder unvollständig, oder die Daten sind nicht gültig "
+			+ "(Validierungsfehler).")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat nicht die erforderlichen Rechte, um Schüler zu ändern oder anzulegen "
+			+ "(SCHUELER_INDIVIDUALDATEN_AENDERN), oder er besitzt nur die funktionsbezogene Kompetenz zum Ändern von Leistungsdaten. "
+			+ "Schüler aus Bewerbungen werden ohne Klasse angelegt, dafür ist die Kompetenz zum Ändern der Leistungsdaten aller Schüler "
+			+ "(SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN) nötig.")
+	@ApiResponse(responseCode = "404", description = "Keine erfolgreiche Bewerbung mit der angegebenen ID gefunden.")
+	@ApiResponse(responseCode = "409", description = "Der Schüler kann nicht angelegt werden, weil die Bewerbung nicht den Status NEU hat, "
+			+ "bereits mit einem Schüler verknüpft ist, das Dokument fehlt, ein gleicher Schüler bereits existiert, der Schuljahresabschnitt fehlt "
+			+ "oder die Bewerbung gleichzeitig verarbeitet wird.")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	@ApiResponse(responseCode = "503", description = "Der Dienst ist nur verfügbar, wenn der Server im Modus DEV läuft.")
+	public Response createSchuelerFromBewerbung(@PathParam("schema") final String schema,
+			@PathParam("id") final long id,
+			@Context final HttpServletRequest request) {
+		return SchulwechselControllerFactory.withWriteAccessSchueler(request)
+				.getSchulwechselErfolgreicheBewerbungController()
+				.createSchuelerFromBewerbung(id);
+	}
 }

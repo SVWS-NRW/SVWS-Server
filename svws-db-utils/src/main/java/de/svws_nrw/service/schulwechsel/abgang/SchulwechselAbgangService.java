@@ -47,11 +47,11 @@ public class SchulwechselAbgangService {
 	}
 
 	/**
-	 * Gibt ein SchulwechselAbgang-Element anhand seiner ID zurück.
+	 * Gibt ein SchulwechselAbgang-Element anhand seiner ID zurück. Existiert kein Element mit der ID, wird eine
+	 * {@link ApiOperationException} geworfen.
 	 *
 	 * @param id die ID des SchulwechselAbgang-Elements
 	 * @return das Dokument als API-Modell
-	 * @throws ApiOperationException wenn kein SchulwechselAbgang-Element mit der ID existiert
 	 */
 	public SchulwechselAbgang getById(final long id) {
 		return this.mapper.toApi(this.repository.getById(id));

@@ -49,10 +49,11 @@ public final class ErfolgreicheBewerbungenClient {
 	 * Ruft alle erfolgreichen Bewerbungen vom Schulbewerbungs-Service ab.
 	 * <p>
 	 * Jede schulkindId der gelieferten Bewerbungen ist garantiert eine gültige UUID.
+	 * <p>
+	 * Eine {@link ApiOperationException} wird bei HTTP-Fehlern oder unerwartetem Antwortverhalten geworfen, mit Status 500,
+	 * wenn eine schulkindId fehlt oder keine gültige UUID ist.
 	 *
 	 * @return Liste der erfolgreichen Bewerbungen
-	 * @throws ApiOperationException bei HTTP-Fehlern oder unerwartetem Antwortverhalten,
-	 *                               sowie mit Status 500 wenn eine schulkindId fehlt oder keine gültige UUID ist
 	 */
 	public List<ErfolgreicheBewerbungResponse> getAllBewerbungen() {
 		final HttpRequest request = HttpRequest.newBuilder()
@@ -70,11 +71,12 @@ public final class ErfolgreicheBewerbungenClient {
 
 	/**
 	 * Ruft das XSchule-Dokument für das Schulkind mit der angegebenen ID ab.
+	 * <p>
+	 * Eine {@link ApiOperationException} wird bei HTTP-Fehlern oder unerwartetem Antwortverhalten geworfen, mit Status 500,
+	 * wenn die schulkindId fehlt oder keine gültige UUID ist.
 	 *
 	 * @param schulkindId die UUID des Schulkinds bei schulbewerbung.de
 	 * @return das XSchule-Dokument als XML-String
-	 * @throws ApiOperationException bei HTTP-Fehlern oder unerwartetem Antwortverhalten,
-	 *                               sowie mit Status 500 wenn die schulkindId fehlt oder keine gültige UUID ist
 	 */
 	public String getXSchule(final String schulkindId) {
 		validateSchulkindId(schulkindId);
@@ -100,7 +102,7 @@ public final class ErfolgreicheBewerbungenClient {
 
 	/**
 	 * Wertet die Antwort des Remote-Servers aus. Bei Status 200 wird der Body geprüft und umgewandelt,
-	 * andernfalls wird eine passende {@link ApiOperationException} geworfen.
+	 * andernfalls wird eine passende {@link ApiOperationException} geworfen, ebenso bei leerem Body.
 	 *
 	 * @param response     die Antwort des Remote-Servers
 	 * @param isBodyEmpty  Prüfung, ob der Body bei Status 200 als leer gilt
@@ -108,7 +110,6 @@ public final class ErfolgreicheBewerbungenClient {
 	 * @param <B>          Typ des Response-Bodys
 	 * @param <R>          Rückgabetyp
 	 * @return das umgewandelte Ergebnis
-	 * @throws ApiOperationException bei HTTP-Fehlern oder leerem Body
 	 */
 	private static <B, R> R handleResponse(final HttpResponse<B> response, final Predicate<B> isBodyEmpty, final Function<B, R> bodyMapper) {
 		final int statusCode = response.statusCode();

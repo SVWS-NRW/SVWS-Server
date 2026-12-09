@@ -8,7 +8,6 @@ repositories {
 
 dependencies {
 	implementation project(':svws-asd')
-	implementation project(':svws-db-dto')
 }
 
 configurations {

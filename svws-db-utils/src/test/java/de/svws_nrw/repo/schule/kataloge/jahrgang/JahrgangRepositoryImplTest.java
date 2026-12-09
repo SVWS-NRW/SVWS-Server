@@ -1,6 +1,7 @@
 package de.svws_nrw.repo.schule.kataloge.jahrgang;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import de.svws_nrw.db.DBEntityManager;
@@ -331,4 +332,46 @@ class JahrgangRepositoryImplTest {
 			verify(conn, times(1)).query(anyString(), eq(Long.class));
 		}
 	}
+
+	// -------------------------------------------------------------------------
+	// findFirstByAsdJahrgang
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("findFirstByAsdJahrgang")
+	class FindFirstByAsdJahrgang {
+
+		private static final String EXPECTED_QUERY = "SELECT e FROM DTOJahrgang e WHERE e.ASDJahrgang = ?1 ORDER BY e.ID";
+
+		@Test
+		@DisplayName("Gibt den Jahrgang zurück und sortiert nach ID")
+		void findFirstByAsdJahrgang_hit_returnsJahrgangOrderedById() {
+			final var jahrgang = new DTOJahrgang(3L);
+			jahrgang.ASDJahrgang = "05";
+			when(conn.queryFirst(EXPECTED_QUERY, DTOJahrgang.class, "05")).thenReturn(Optional.of(jahrgang));
+
+			final var result = repository.findFirstByAsdJahrgang("05");
+
+			assertThat(result).containsSame(jahrgang);
+			verify(conn, times(1)).queryFirst(EXPECTED_QUERY, DTOJahrgang.class, "05");
+		}
+
+		@Test
+		@DisplayName("Gibt leeres Optional zurück wenn kein Jahrgang gefunden wird")
+		void findFirstByAsdJahrgang_noHit_returnsEmpty() {
+			when(conn.queryFirst(EXPECTED_QUERY, DTOJahrgang.class, "99")).thenReturn(Optional.empty());
+
+			assertThat(repository.findFirstByAsdJahrgang("99")).isEmpty();
+		}
+
+		@Test
+		@DisplayName("Gibt leeres Optional ohne Abfrage zurück wenn das Kürzel null oder leer ist")
+		void findFirstByAsdJahrgang_nullOrBlank_returnsEmptyWithoutQuery() {
+			assertThat(repository.findFirstByAsdJahrgang(null)).isEmpty();
+			assertThat(repository.findFirstByAsdJahrgang("  ")).isEmpty();
+
+			verifyNoInteractions(conn);
+		}
+	}
+
 }

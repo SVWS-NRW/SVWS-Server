@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,7 +50,7 @@ class ErfolgreicheBewerbungenClientTest {
 	void getAllBewerbungenUsesResourceTypeSchuelerAbruf() {
 		when(bewerbungenResponse.statusCode()).thenReturn(200);
 		when(bewerbungenResponse.body()).thenReturn(new ErfolgreicheBewerbungResponse[] {
-				new ErfolgreicheBewerbungResponse(SCHULKIND_ID, OffsetDateTime.parse("2026-11-01T10:00:00Z"), "ERFOLGREICH")
+				new ErfolgreicheBewerbungResponse(SCHULKIND_ID, LocalDateTime.parse("2026-11-01T10:00:00"), "ERFOLGREICH")
 		});
 		doReturn(bewerbungenResponse).when(httpClient)
 				.send(any(HttpRequest.class), eq(OAuthResourceType.SCHULBEWERBUNG_ERFOLGREICHE_BEWERBUNGEN), eq(ErfolgreicheBewerbungResponse[].class));

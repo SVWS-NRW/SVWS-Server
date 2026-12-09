@@ -1,6 +1,7 @@
 package de.svws_nrw.repo.schule.kataloge.ort;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 
 import de.svws_nrw.db.dto.current.schild.katalog.DTOOrt;
@@ -43,5 +44,18 @@ public interface OrtRepository extends Repository<DTOOrt>, ReferencedBulkDeletio
 	 * @return Menge der gefundenen IDs
 	 */
 	Set<Long> existsByIds(Collection<Long> ids);
+
+	/**
+	 * Gibt den ersten sichtbaren Ort mit der übergebenen Postleitzahl und dem übergebenen Ortsnamen zurück. Der Vergleich
+	 * erfolgt exakt, aber ohne Beachtung der Groß-/Kleinschreibung. Bei mehreren Treffern wird der Ort mit der
+	 * kleinsten Sortierung und danach der kleinsten ID zurückgegeben. Ist die Postleitzahl oder der Ortsname
+	 * {@code null}, wird ohne Datenbankabfrage ein leeres Optional zurückgegeben.
+	 *
+	 * @param plz       die Postleitzahl des Orts
+	 * @param ortsname  der Name des Orts
+	 *
+	 * @return der erste passende, sichtbare Ort oder ein leeres Optional, falls keiner existiert
+	 */
+	Optional<DTOOrt> findFirstByPlzAndOrtsname(String plz, String ortsname);
 
 }

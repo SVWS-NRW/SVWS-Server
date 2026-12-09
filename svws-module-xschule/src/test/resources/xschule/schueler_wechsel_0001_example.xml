@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsc:schueler.wechsel.0001 xmlns:xbd="http://xbildung.de/def/xbildung/1.2/xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xoev-code="http://xoev.de/schemata/code/1_0" xmlns:din91379="urn:xoev-de:kosit:xoev:datentyp:din-91379_2022-08" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsc="http://xschule.digital/def/xschule/1.2/xsd">
+  <xbd:sprache>
+    <code>http://publications.europa.eu/resource/authority/language/DEU</code>
+  </xbd:sprache>
+  <xsc:schueler>
+    <xsc:nameNatuerlichePerson>
+      <xsc:familienname>
+        <xsc:name>Ackermann</xsc:name>
+      </xsc:familienname>
+      <xsc:vorname>
+        <xsc:name>Erika</xsc:name>
+      </xsc:vorname>
+    </xsc:nameNatuerlichePerson>
+    <xsc:geburt>
+      <xsc:datum>
+        <xbd:jahrMonatTag>2019-11-17</xbd:jahrMonatTag>
+      </xsc:datum>
+      <xsc:geburtsort>
+        <xsc:ort>Geburtsort</xsc:ort>
+        <xsc:staat listVersionID="2026-08-05">
+          <code>000</code>
+          <name>Deutschland</name>
+        </xsc:staat>
+      </xsc:geburtsort>
+    </xsc:geburt>
+    <xsc:staatsangehoerigkeit listVersionID="2026-08-05">
+      <code>000</code>
+      <name>deutsch</name>
+    </xsc:staatsangehoerigkeit>
+    <xsc:anschrift>
+      <xsc:strasse>Friedhofstraße</xsc:strasse>
+      <xsc:hausnummer>0b</xsc:hausnummer>
+      <xsc:postleitzahl>48653</xsc:postleitzahl>
+      <xsc:ort>Coesfeld</xsc:ort>
+      <xsc:staat listVersionID="2026-08-05">
+        <code>000</code>
+        <name>Deutschland</name>
+      </xsc:staat>
+    </xsc:anschrift>
+    <xsc:geschlecht>
+      <code>w</code>
+    </xsc:geschlecht>
+  </xsc:schueler>
+</xsc:schueler.wechsel.0001>

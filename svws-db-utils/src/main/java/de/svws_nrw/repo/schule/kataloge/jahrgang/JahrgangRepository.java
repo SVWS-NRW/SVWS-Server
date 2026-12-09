@@ -1,5 +1,7 @@
 package de.svws_nrw.repo.schule.kataloge.jahrgang;
 
+import java.util.Optional;
+
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.repo.ReferencedBulkDeletionRepository;
 import de.svws_nrw.repo.Repository;
@@ -60,4 +62,16 @@ public interface JahrgangRepository extends Repository<DTOJahrgang>, ReferencedB
 	 * @return {@code true}, wenn ein anderer Jahrgang mit dieser Bezeichnung existiert, {@code false} sonst
 	 */
 	boolean bezeichnungIsAlreadyUsedPatch(String bezeichnung, long id);
+
+	/**
+	 * Gibt den ersten Jahrgang mit dem übergebenen ASD-Jahrgangskürzel zurück. Bei mehreren Treffern wird der
+	 * Jahrgang mit der kleinsten ID zurückgegeben. Ist das Kürzel {@code null} oder leer, wird ohne
+	 * Datenbankabfrage ein leeres Optional zurückgegeben.
+	 *
+	 * @param asdJahrgang  das ASD-Jahrgangskürzel (z. B. "05")
+	 *
+	 * @return der erste passende Jahrgang oder ein leeres Optional, falls keiner existiert
+	 */
+	Optional<DTOJahrgang> findFirstByAsdJahrgang(String asdJahrgang);
+
 }

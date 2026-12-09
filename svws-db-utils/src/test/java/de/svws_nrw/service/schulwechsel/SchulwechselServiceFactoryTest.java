@@ -1,12 +1,18 @@
 package de.svws_nrw.service.schulwechsel;
 
 import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
+import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.schulwechsel.SchulwechselRepositoryFactory;
 import de.svws_nrw.repo.schulwechsel.abgang.SchulwechselAbgangRepository;
 import de.svws_nrw.repo.schulwechsel.dokument.SchulwechselDokumentRepository;
+import de.svws_nrw.repo.schulwechsel.erfolgreiche_bewerbung.SchulwechselErfolgreicheBewerbungRepository;
+import de.svws_nrw.service.benutzer.BenutzerServiceFactory;
+import de.svws_nrw.service.schueler.SchuelerServiceFactory;
+import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 import de.svws_nrw.service.schulwechsel.abgang.SchulwechselAbgangService;
 import de.svws_nrw.service.schulwechsel.client.SchulbewerbungClientFactory;
 import de.svws_nrw.service.schulwechsel.dokument.SchulwechselDokumentService;
+import de.svws_nrw.service.schulwechsel.erfolgreiche_bewerbung.SchulwechselErfolgreicheBewerbungService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,10 +37,27 @@ class SchulwechselServiceFactoryTest {
 	@Mock
 	private SchulbewerbungClientFactory clientFactory;
 
+	@Mock
+	private SchuelerServiceFactory schuelerServiceFactory;
+
+	@Mock
+	private EigeneSchuleServiceFactory eigeneSchuleServiceFactory;
+
+	@Mock
+	private KatalogRepositoryFactory katalogRepositoryFactory;
+
+	@Mock
+	private BenutzerServiceFactory benutzerServiceFactory;
+
+	private SchulwechselServiceFactory createFactory() {
+		return SchulwechselServiceFactory.getNewInstance(repoFactory, schuelerRepoFactory, clientFactory, schuelerServiceFactory,
+				eigeneSchuleServiceFactory, katalogRepositoryFactory, benutzerServiceFactory);
+	}
+
 	@Test
 	@DisplayName("getNewInstance | Erfolg")
 	void getNewInstance_success() {
-		assertThat(SchulwechselServiceFactory.getNewInstance(repoFactory, schuelerRepoFactory, clientFactory))
+		assertThat(createFactory())
 				.isNotNull()
 				.isInstanceOf(SchulwechselServiceFactory.class);
 	}
@@ -43,7 +66,7 @@ class SchulwechselServiceFactoryTest {
 	@DisplayName("getSchulwechselAbgangService | Erfolg")
 	void getSchulwechselAbgangService_success() {
 		final var repository = mock(SchulwechselAbgangRepository.class);
-		final var factory = SchulwechselServiceFactory.getNewInstance(repoFactory, schuelerRepoFactory, clientFactory);
+		final var factory = createFactory();
 
 		when(repoFactory.getSchulwechselAbgangRepository()).thenReturn(repository);
 
@@ -58,7 +81,7 @@ class SchulwechselServiceFactoryTest {
 	@DisplayName("getSchulwechselAbgangService | Mehrfache Aufrufe erstellen neue Instanzen")
 	void getSchulwechselAbgangService_multipleCallsCreateNewInstances() {
 		final var repository = mock(SchulwechselAbgangRepository.class);
-		final var factory = SchulwechselServiceFactory.getNewInstance(repoFactory, schuelerRepoFactory, clientFactory);
+		final var factory = createFactory();
 
 		when(repoFactory.getSchulwechselAbgangRepository()).thenReturn(repository);
 
@@ -75,7 +98,7 @@ class SchulwechselServiceFactoryTest {
 	@DisplayName("getSchulwechselDokumentService | Erfolg")
 	void getSchulwechselDokumentService_success() {
 		final var repository = mock(SchulwechselDokumentRepository.class);
-		final var factory = SchulwechselServiceFactory.getNewInstance(repoFactory, schuelerRepoFactory, clientFactory);
+		final var factory = createFactory();
 
 		when(repoFactory.getSchulwechselDokumentRepository()).thenReturn(repository);
 
@@ -90,7 +113,7 @@ class SchulwechselServiceFactoryTest {
 	@DisplayName("getSchulwechselDokumentService | Mehrfache Aufrufe erstellen neue Instanzen")
 	void getSchulwechselDokumentService_multipleCallsCreateNewInstances() {
 		final var repository = mock(SchulwechselDokumentRepository.class);
-		final var factory = SchulwechselServiceFactory.getNewInstance(repoFactory, schuelerRepoFactory, clientFactory);
+		final var factory = createFactory();
 
 		when(repoFactory.getSchulwechselDokumentRepository()).thenReturn(repository);
 
@@ -101,5 +124,29 @@ class SchulwechselServiceFactoryTest {
 		assertThat(service2).isNotNull();
 
 		verify(repoFactory, times(2)).getSchulwechselDokumentRepository();
+	}
+
+	@Test
+	@DisplayName("getSchulwechselErfolgreicheBewerbungService | Erfolg")
+	void getSchulwechselErfolgreicheBewerbungService_success() {
+		final var repository = mock(SchulwechselErfolgreicheBewerbungRepository.class);
+		final var dokumentRepository = mock(SchulwechselDokumentRepository.class);
+		final var factory = createFactory();
+
+		when(repoFactory.getSchulwechselErfolgreicheBewerbungRepository()).thenReturn(repository);
+		when(repoFactory.getSchulwechselDokumentRepository()).thenReturn(dokumentRepository);
+
+		assertThat(factory.getSchulwechselErfolgreicheBewerbungService())
+				.isNotNull()
+				.isInstanceOf(SchulwechselErfolgreicheBewerbungService.class);
+
+		verify(repoFactory, times(1)).getSchulwechselErfolgreicheBewerbungRepository();
+		verify(schuelerServiceFactory, times(1)).getSchuelerCreateService();
+		verify(schuelerServiceFactory, times(1)).getSchuelerStammdatenService();
+		verify(eigeneSchuleServiceFactory, times(1)).getSchuleService();
+		verify(eigeneSchuleServiceFactory, times(1)).getSchuljahresabschnittService();
+		verify(katalogRepositoryFactory, times(1)).getOrtRepository();
+		verify(katalogRepositoryFactory, times(1)).getJahrgangRepository();
+		verify(benutzerServiceFactory, times(1)).getBenutzerKompetenzService();
 	}
 }

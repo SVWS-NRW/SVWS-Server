@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -113,6 +114,30 @@ class SchulwechselControllerFactoryTest {
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(request, ServerMode.DEV,
 				BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE), times(1));
+		serviceFactoryStaticMock.verify(SchulwechselServiceFactory::getNewInstance, times(1));
+	}
+
+	@Test
+	@DisplayName("withWriteAccessSchueler | Erfolg, verlangt SCHUELER_INDIVIDUALDATEN_AENDERN")
+	void withWriteAccessSchueler_success() {
+		final var dbConnection = mock(DBEntityManager.class);
+		final var mockedServiceFactory = mock(SchulwechselServiceFactory.class);
+
+		dbBenutzerUtilsMock.when(() -> DBBenutzerUtils.getDBConnection(request, ServerMode.DEV,
+				BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN)).thenReturn(dbConnection);
+		serviceFactoryStaticMock.when(SchulwechselServiceFactory::getNewInstance)
+				.thenReturn(mockedServiceFactory);
+
+		final var factory = SchulwechselControllerFactory.withWriteAccessSchueler(request);
+
+		assertThat(factory)
+				.isNotNull()
+				.isInstanceOf(SchulwechselControllerFactory.class);
+
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(request, ServerMode.DEV,
+				BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN), times(1));
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(request, ServerMode.DEV,
+				BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE), never());
 		serviceFactoryStaticMock.verify(SchulwechselServiceFactory::getNewInstance, times(1));
 	}
 

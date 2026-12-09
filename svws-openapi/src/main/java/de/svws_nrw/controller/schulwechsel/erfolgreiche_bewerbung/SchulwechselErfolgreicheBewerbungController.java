@@ -65,4 +65,11 @@ public interface SchulwechselErfolgreicheBewerbungController {
 	 */
 	Response syncPreview();
 
+	/**
+	 * Legt aus der erfolgreichen Bewerbung mit der übergebenen ID genau einen Schüler an und verknüpft die Bewerbung mit diesem.
+	 *
+	 * @param idBewerbung die ID der erfolgreichen Bewerbung, aus der der Schüler angelegt werden soll
+	 * @return die Response mit der nun verknüpften erfolgreichen Bewerbung
+	 */
+	Response createSchuelerFromBewerbung(long idBewerbung);
 }

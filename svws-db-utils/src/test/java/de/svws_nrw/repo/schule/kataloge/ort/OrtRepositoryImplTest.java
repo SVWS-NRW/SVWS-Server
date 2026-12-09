@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +22,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -293,4 +295,49 @@ class OrtRepositoryImplTest {
 			assertThat(result).isEmpty();
 		}
 	}
+
+	// -------------------------------------------------------------------------
+	// findFirstByPlzAndOrtsname
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("findFirstByPlzAndOrtsname")
+	class FindFirstByPlzAndOrtsname {
+
+		private static final String EXPECTED_QUERY =
+				"SELECT o FROM DTOOrt o WHERE LOWER(o.plz) = LOWER(?1) AND LOWER(o.ortsname) = LOWER(?2) AND o.istSichtbar = ?3 ORDER BY o.sortierung, o.id";
+
+		@Test
+		@DisplayName("Gibt den sichtbaren Ort zurück und sortiert nach Sortierung und ID")
+		void findFirstByPlzAndOrtsname_hit_returnsVisibleOrtOrderedBySortierungThenId() {
+			final var ort = new DTOOrt(7L, "53840", "Troisdorf");
+			ort.sortierung = 1;
+			when(conn.queryFirst(EXPECTED_QUERY, DTOOrt.class, "53840", "TROISDORF", Boolean.TRUE)).thenReturn(Optional.of(ort));
+
+			final var result = repository.findFirstByPlzAndOrtsname("53840", "TROISDORF");
+
+			assertThat(result).containsSame(ort);
+			verify(conn, times(1)).queryFirst(EXPECTED_QUERY, DTOOrt.class, "53840", "TROISDORF", Boolean.TRUE);
+		}
+
+		@Test
+		@DisplayName("Gibt leeres Optional zurück wenn kein Ort gefunden wird")
+		void findFirstByPlzAndOrtsname_noHit_returnsEmpty() {
+			when(conn.queryFirst(EXPECTED_QUERY, DTOOrt.class, "53840", "Unbekannt", Boolean.TRUE)).thenReturn(Optional.empty());
+
+			final var result = repository.findFirstByPlzAndOrtsname("53840", "Unbekannt");
+
+			assertThat(result).isEmpty();
+		}
+
+		@Test
+		@DisplayName("Gibt leeres Optional ohne Abfrage zurück wenn PLZ oder Ortsname null ist")
+		void findFirstByPlzAndOrtsname_nullArguments_returnsEmptyWithoutQuery() {
+			assertThat(repository.findFirstByPlzAndOrtsname(null, "Troisdorf")).isEmpty();
+			assertThat(repository.findFirstByPlzAndOrtsname("53840", null)).isEmpty();
+
+			verifyNoInteractions(conn);
+		}
+	}
+
 }

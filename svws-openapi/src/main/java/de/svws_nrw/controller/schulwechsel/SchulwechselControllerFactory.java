@@ -10,7 +10,7 @@ import de.svws_nrw.service.schulwechsel.SchulwechselServiceFactory;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Factory für {@link SchulwechselAbgangControllerImpl}- und {@link SchulwechselDokumentControllerImpl}-Instanzen.
+ * Factory für die Controller im Bereich Schulwechsel.
  */
 public final class SchulwechselControllerFactory {
 
@@ -25,8 +25,8 @@ public final class SchulwechselControllerFactory {
 		this.serviceFactory = serviceFactory;
 	}
 
-	private static SchulwechselControllerFactory getNewInstance(final HttpServletRequest request) {
-		DBBenutzerUtils.getDBConnection(request, ServerMode.DEV, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE);
+	private static SchulwechselControllerFactory getNewInstance(final HttpServletRequest request, final BenutzerKompetenz benutzerKompetenz) {
+		DBBenutzerUtils.getDBConnection(request, ServerMode.DEV, benutzerKompetenz);
 		return new SchulwechselControllerFactory(SchulwechselServiceFactory.getNewInstance());
 	}
 
@@ -37,7 +37,7 @@ public final class SchulwechselControllerFactory {
 	 * @return eine neue Factory-Instanz
 	 */
 	public static SchulwechselControllerFactory withReadAccess(final HttpServletRequest request) {
-		return getNewInstance(request);
+		return getNewInstance(request, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE);
 	}
 
 	/**
@@ -47,7 +47,7 @@ public final class SchulwechselControllerFactory {
 	 * @return eine neue Factory-Instanz
 	 */
 	public static SchulwechselControllerFactory withWriteAccess(final HttpServletRequest request) {
-		return getNewInstance(request);
+		return getNewInstance(request, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE);
 	}
 
 	/**
@@ -57,7 +57,18 @@ public final class SchulwechselControllerFactory {
 	 * @return eine neue Factory-Instanz
 	 */
 	public static SchulwechselControllerFactory withDeleteAccess(final HttpServletRequest request) {
-		return getNewInstance(request);
+		return getNewInstance(request, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE);
+	}
+
+	/**
+	 * Erstellt eine Factory-Instanz mit Schreibberechtigung für Schülerdaten. Verlangt wird die Kompetenz
+	 * {@link BenutzerKompetenz#SCHUELER_INDIVIDUALDATEN_AENDERN}.
+	 *
+	 * @param request die HTTP-Anfrage
+	 * @return eine neue Factory-Instanz
+	 */
+	public static SchulwechselControllerFactory withWriteAccessSchueler(final HttpServletRequest request) {
+		return getNewInstance(request, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN);
 	}
 
 	/**

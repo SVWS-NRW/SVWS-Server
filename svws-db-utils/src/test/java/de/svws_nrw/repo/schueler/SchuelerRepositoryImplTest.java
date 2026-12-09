@@ -222,4 +222,57 @@ class SchuelerRepositoryImplTest {
 		assertThat(repository.existsById(1L)).isFalse();
 	}
 
+	private static final String QUERY_DUPLICATE = "SELECT e FROM DTOSchueler e WHERE LOWER(TRIM(e.Nachname)) = ?1 "
+			+ "AND (LOWER(TRIM(e.AlleVornamen)) = ?2 OR ((e.AlleVornamen IS NULL OR TRIM(e.AlleVornamen) = '') AND LOWER(TRIM(e.Vorname)) = ?2)) "
+			+ "AND e.Geburtsdatum = ?3";
+
+	@Test
+	@DisplayName("Test: findByNachnameAndVornamenAndGeburtsdatum liefert die Treffer und übergibt normalisierte Parameter.")
+	void findByNachnameAndVornamenAndGeburtsdatum_hit_returnsSchuelerWithNormalizedParameters() {
+		when(conn.queryList(QUERY_DUPLICATE, DTOSchueler.class, "müller", "anna maria", "2019-11-17"))
+				.thenReturn(List.of(testSchueler1, testSchueler2));
+
+		final List<DTOSchueler> result = repository.findByNachnameAndVornamenAndGeburtsdatum("  MÜLLER ", " ANNA Maria ", "2019-11-17");
+
+		assertThat(result).containsExactly(testSchueler1, testSchueler2);
+		verify(conn).queryList(QUERY_DUPLICATE, DTOSchueler.class, "müller", "anna maria", "2019-11-17");
+	}
+
+	@Test
+	@DisplayName("Test: findByNachnameAndVornamenAndGeburtsdatum liefert eine leere Liste, wenn kein Schüler passt.")
+	void findByNachnameAndVornamenAndGeburtsdatum_noHit_returnsEmptyList() {
+		when(conn.queryList(QUERY_DUPLICATE, DTOSchueler.class, "meier", "anna", "2019-11-17")).thenReturn(List.of());
+
+		final List<DTOSchueler> result = repository.findByNachnameAndVornamenAndGeburtsdatum("Meier", "Anna", "2019-11-17");
+
+		assertThat(result).isEmpty();
+		verify(conn).queryList(QUERY_DUPLICATE, DTOSchueler.class, "meier", "anna", "2019-11-17");
+	}
+
+	@Test
+	@DisplayName("Test: findByNachnameAndVornamenAndGeburtsdatum liefert ohne Abfrage eine leere Liste, wenn die Vornamen fehlen.")
+	void findByNachnameAndVornamenAndGeburtsdatum_blankVornamen_returnsEmptyListWithoutQuery() {
+		assertThat(repository.findByNachnameAndVornamenAndGeburtsdatum("Müller", null, "2019-11-17")).isEmpty();
+		assertThat(repository.findByNachnameAndVornamenAndGeburtsdatum("Müller", "  ", "2019-11-17")).isEmpty();
+
+		verifyNoInteractions(conn);
+	}
+
+	@Test
+	@DisplayName("Test: findByNachnameAndVornamenAndGeburtsdatum liefert ohne Abfrage eine leere Liste, wenn der Nachname fehlt.")
+	void findByNachnameAndVornamenAndGeburtsdatum_blankNachname_returnsEmptyListWithoutQuery() {
+		assertThat(repository.findByNachnameAndVornamenAndGeburtsdatum(null, "Anna", "2019-11-17")).isEmpty();
+		assertThat(repository.findByNachnameAndVornamenAndGeburtsdatum("  ", "Anna", "2019-11-17")).isEmpty();
+
+		verifyNoInteractions(conn);
+	}
+
+	@Test
+	@DisplayName("Test: findByNachnameAndVornamenAndGeburtsdatum liefert ohne Abfrage eine leere Liste, wenn das Geburtsdatum fehlt.")
+	void findByNachnameAndVornamenAndGeburtsdatum_missingGeburtsdatum_returnsEmptyListWithoutQuery() {
+		assertThat(repository.findByNachnameAndVornamenAndGeburtsdatum("Müller", "Anna", null)).isEmpty();
+
+		verifyNoInteractions(conn);
+	}
+
 }

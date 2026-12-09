@@ -1,6 +1,6 @@
 package de.svws_nrw.service.schulwechsel.client;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  */
 public record ErfolgreicheBewerbungResponse(
 		@JsonProperty("schulkindId") String schulkindId,
-		@JsonProperty("createdAt") OffsetDateTime createdAt,
+		@JsonProperty("createdAt") LocalDateTime createdAt,
 		@JsonProperty("bewerbungsstatus") String bewerbungsstatus
 ) {
 

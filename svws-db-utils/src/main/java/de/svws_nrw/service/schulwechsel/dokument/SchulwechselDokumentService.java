@@ -40,11 +40,11 @@ public class SchulwechselDokumentService {
 	}
 
 	/**
-	 * Gibt ein Dokument anhand seiner ID zurück.
+	 * Gibt ein Dokument anhand seiner ID zurück. Existiert kein Dokument mit der ID, wird eine
+	 * {@link ApiOperationException} geworfen.
 	 *
 	 * @param id die ID des Dokuments
 	 * @return das Dokument als API-Modell
-	 * @throws ApiOperationException wenn kein Dokument mit der ID existiert
 	 */
 	public SchulwechselDokument getById(final long id) {
 		return this.mapper.toApi(this.repository.getById(id));

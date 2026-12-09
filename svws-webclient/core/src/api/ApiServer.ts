@@ -22005,6 +22005,37 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der POST-Methode createSchuelerFromBewerbung für den Zugriff auf die URL https://{hostname}/db/{schema}/schulwechsel/erfolgreiche-bewerbungen/{id : \d+}/schueler
+	 *
+	 * Legt genau einen Schüler aus dem gespeicherten XSchule-Dokument der erfolgreichen Bewerbung mit der angegebenen ID an und verknüpft die Bewerbung mit dem angelegten Schüler. Die Bewerbung erhält dabei den Status AUFGENOMMEN. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung SCHUELER_INDIVIDUALDATEN_AENDERN besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Der Schüler wurde angelegt. Die erfolgreiche Bewerbung ist nun mit dem Schüler verknüpft und hat den Status AUFGENOMMEN.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchulwechselErfolgreicheBewerbung
+	 *   Code 400: Das gespeicherte Dokument ist unlesbar oder unvollständig, oder die Daten sind nicht gültig (Validierungsfehler).
+	 *   Code 403: Der SVWS-Benutzer hat nicht die erforderlichen Rechte, um Schüler zu ändern oder anzulegen (SCHUELER_INDIVIDUALDATEN_AENDERN), oder er besitzt nur die funktionsbezogene Kompetenz zum Ändern von Leistungsdaten. Schüler aus Bewerbungen werden ohne Klasse angelegt, dafür ist die Kompetenz zum Ändern der Leistungsdaten aller Schüler (SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN) nötig.
+	 *   Code 404: Keine erfolgreiche Bewerbung mit der angegebenen ID gefunden.
+	 *   Code 409: Der Schüler kann nicht angelegt werden, weil die Bewerbung nicht den Status NEU hat, bereits mit einem Schüler verknüpft ist, das Dokument fehlt, ein gleicher Schüler bereits existiert, der Schuljahresabschnitt fehlt oder die Bewerbung gleichzeitig verarbeitet wird.
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *   Code 503: Der Dienst ist nur verfügbar, wenn der Server im Modus DEV läuft.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der Schüler wurde angelegt. Die erfolgreiche Bewerbung ist nun mit dem Schüler verknüpft und hat den Status AUFGENOMMEN.
+	 */
+	public async createSchuelerFromBewerbung(schema: string, id: number): Promise<SchulwechselErfolgreicheBewerbung> {
+		const path = "/db/{schema}/schulwechsel/erfolgreiche-bewerbungen/{id : \\d+}/schueler"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const result: string = await super.postJSON(path, null);
+		const text = result;
+		return SchulwechselErfolgreicheBewerbung.transpilerFromJSON(text);
+	}
+
+
+	/**
 	 * Implementierung der POST-Methode syncSchulwechselErfolgreicheBewerbungen für den Zugriff auf die URL https://{hostname}/db/{schema}/schulwechsel/erfolgreiche-bewerbungen/sync
 	 *
 	 * Holt die Liste der erfolgreichen Bewerbungen vom Remote-Server und legt neue Einträge in der Datenbank an. Bereits vorhandene Einträge werden übersprungen.
