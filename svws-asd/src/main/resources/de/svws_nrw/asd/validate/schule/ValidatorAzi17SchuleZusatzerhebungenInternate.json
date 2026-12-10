@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAzi17SchuleZusatzerhebungenInternate",
+    "historie" : [ {
+      "praefix" : "AZI17",
+	  "altes_kuerzel" : "M63",
+      "zweig" : "Schule-Zusatzerhebungen-Internate",
+      "dtos" : "ZusatzerhebungenStatistikGesamt",
+      "ausfuehrungsbereich_ui" : "Statistik, Reiter 'Zusatzerhebungen'",
+      "anzeigebereich_ui" : "Geschlechtsneutral: Feld 'Mögliche Plätze', Feld 'Belegte Plätze'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["AZI02"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Zusatzerhebung Internate: Bei Internaten 'für Jungen und Mädchen' darf die Zahl der belegten Plätze für Mädchen, Jungen und geschlechtsneutrale Plätze jeweils die Zahl der möglichen Plätze nicht überschreiten.",
+      "erlaeuterung" : "",
+      "bedingung" : "ZusatzerhebungenStatistikGesamt.idInternatArt ≙ Bezeichner 'INTERNAT_NEUTRAL' ∧ [(ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeMaedchenMoeglich < ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeMaedchenBelegt), (ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeJungenMoeglich < ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeJungenBelegt), (ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeNeutralMoeglich < ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeNeutralBelegt)]",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }

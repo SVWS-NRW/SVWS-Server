@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAzi12SchuleZusatzerhebungenInternate",
+    "historie" : [ {
+      "praefix" : "AZI12",
+	  "altes_kuerzel" : "M21",
+      "zweig" : "Schule-Zusatzerhebungen-Internate",
+      "dtos" : "ZusatzerhebungenStatistikGesamt",
+      "ausfuehrungsbereich_ui" : "Statistik, Reiter 'Zusatzerhebungen'",
+      "anzeigebereich_ui" : "Jungen: Feld 'Mögliche Plätze', Feld 'Belegte Plätze'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["AZI02"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Zusatzerhebung Internate: Bei der von Ihnen angegebenen Art des Internats handelt es sich um ein reines Jungeninternat. Daher sind Angaben zu Plätzen für Mädchen und geschlechtsneutralen Plätzen hier unzulässig.",
+      "erlaeuterung" : "",
+      "bedingung" : "ZusatzerhebungenStatistikGesamt.idInternatArt ≙ Bezeichner 'INTERNAT_JUNGEN' in InternatArt.json ∧ (ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeMaedchenMoeglich, ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeMaedchenBelegt, ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeNeutralMoeglich, ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeNeutralBelegt) ≠ 0, @",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }

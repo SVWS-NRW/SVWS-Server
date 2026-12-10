@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAzi14SchuleZusatzerhebungenInternate",
+    "historie" : [ {
+      "praefix" : "AZI14",
+	  "altes_kuerzel" : "M62",
+      "zweig" : "Schule-Zusatzerhebungen-Internate",
+      "dtos" : "ZusatzerhebungenStatistikGesamt",
+      "ausfuehrungsbereich_ui" : "Statistik, Reiter 'Zusatzerhebungen'",
+      "anzeigebereich_ui" : "Mädchen: Feld 'Mögliche Plätze', Feld 'Belegte Plätze'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["AZI02"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Zusatzerhebung Internate: Bei dieser Art des Internats sind mehr belegte Plätze eingetragen als mögliche Plätze. Bitte korrigieren Sie Ihre Eingabe.",
+      "erlaeuterung" : "",
+      "bedingung" : "ZusatzerhebungenStatistikGesamt.idInternatArt ≙ Bezeichner 'INTERNAT_MAEDCHEN' in InternatArt.json ∧ (ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeMaedchenMoeglich < ZusatzerhebungenStatistikGesamt.anzahlInternatplaetzeMaedchenBelegt)",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }

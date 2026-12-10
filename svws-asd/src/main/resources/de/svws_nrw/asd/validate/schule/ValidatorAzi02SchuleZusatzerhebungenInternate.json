@@ -1,0 +1,23 @@
+{
+    "version" : 1,
+    "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAzi02SchuleZusatzerhebungenInternate",
+    "historie" : [ {
+      "praefix" : "AZI02",
+	  "altes_kuerzel" : "M7",
+      "zweig" : "Schule-Zusatzerhebungen-Internate",
+      "dtos" : "ZusatzerhebungenStatistikGesamt",
+      "ausfuehrungsbereich_ui" : "Statistik, Reiter 'Zusatzerhebungen'",
+      "anzeigebereich_ui" : "Feld 'Art des Internats'",
+      "svws" : true,
+      "zebras" : true,
+      "vorbedingung" : ["AZI01"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
+      "kann" : [ ],
+      "hinweis" : [ ],
+      "text" : "Zusatzerhebung Internate: Der eingetragene Wert für das Feld 'Art des Internats' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "erlaeuterung" : "",
+      "bedingung" : "ZusatzerhebungenStatistikGesamt.idInternatArt ≠ einem zeitlich gültigen Historieneintrag in InternatArt.json",
+      "gueltigVon" : null,
+      "gueltigBis" : null
+    } ]
+    }
