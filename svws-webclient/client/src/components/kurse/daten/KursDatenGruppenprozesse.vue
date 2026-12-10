@@ -83,6 +83,7 @@
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { KursFortschreibungsart } from "@core/core/types/KursFortschreibungsart";
+	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
@@ -91,10 +92,11 @@
 	import GruppenprozesseListe from "~/components/gruppenprozesse/GruppenprozesseListe.vue";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 	import { KurseDatenBereich } from "~/states/kurse/KurseDatenBereich";
-	import { getKursarten } from "~/utils/helfer";
+	import { getKursartenSchulform } from "~/utils/helfer";
 
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
+	const abschnittState = useAbschnittState();
 	const kurseAuswahlState = useKurseAuswahlState();
 
 	/** Die Schienen, die ergänzt werden können (wie in der Einzelansicht) */
@@ -115,7 +117,8 @@
 	});
 
 	const kursartManager = new SelectManager<string>({
-		options: computed(() => [...getKursarten(schuleState.schuljahr).keys()]),
+		// Der Server prüft die Kursart mit dem Schuljahr der Kurse, also des ausgewählten Abschnitts
+		options: computed(() => [...getKursartenSchulform(abschnittState.auswahl.schuljahr, schuleState.schulform).keys()]),
 		optionDisplayText: k => model.displayText("kursartAllg", k),
 		selectionDisplayText: k => model.displayText("kursartAllg", k),
 	});

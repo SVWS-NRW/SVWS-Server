@@ -155,6 +155,16 @@ public final class SchuelerLeistungsdatenRepositoryImpl extends RepositoryImpl<D
 	}
 
 	@Override
+	public List<DTOSchuelerLeistungsdaten> findListBySchuljahresabschnittAndLehrer(final long idSchuljahresabschnitt, final Collection<Long> idsLehrer) {
+		if (idsLehrer.isEmpty()) {
+			return new ArrayList<>();
+		}
+		return conn.queryList("SELECT e FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a WHERE e.Abschnitt_ID = a.ID"
+				+ " AND a.Schuljahresabschnitts_ID = ?1 AND a.WechselNr = 0 AND (e.Fachlehrer_ID IN ?2 OR e.Zusatzkraft_ID IN ?2)",
+				DTOSchuelerLeistungsdaten.class, idSchuljahresabschnitt, idsLehrer);
+	}
+
+	@Override
 	public Map<Long, List<DTOSchuelerLeistungsdaten>> getMapListByLernabschnittsIds(final Collection<Long> idsAbschnitte) {
 		final Map<Long, List<DTOSchuelerLeistungsdaten>> map = new HashMap<>();
 		if (idsAbschnitte.isEmpty()) {

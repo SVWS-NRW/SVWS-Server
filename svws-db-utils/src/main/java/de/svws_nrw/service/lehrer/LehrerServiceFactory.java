@@ -15,10 +15,17 @@ import de.svws_nrw.mapper.lehrer.minderleistung.LehrerMinderleistungMapper;
 import de.svws_nrw.mapper.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenMapper;
 import de.svws_nrw.mapper.lehrer.personaldaten.LehrerPersonaldatenMapper;
 import de.svws_nrw.mapper.lehrer.stammdaten.LehrerStammdatenMapper;
+import de.svws_nrw.mapper.schueler.leistungsdaten.SchuelerLeistungsdatenMapper;
+import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittListeEintragMapper;
 import de.svws_nrw.mapper.schule.schulleitung.SchulleitungMapper;
+import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
+import de.svws_nrw.repo.klassen.KlassenRepositoryFactory;
+import de.svws_nrw.repo.kurse.KurseRepositoryFactory;
 import de.svws_nrw.repo.lehrer.LehrerRepositoryFactory;
+import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
+import de.svws_nrw.service.benutzer.BenutzerServiceFactory;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundeService;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerAnrechnungsstundeServiceKontext;
 import de.svws_nrw.service.lehrer.anrechnung.LehrerPersonalabschnittsdatenAnrechnungsstundeService;
@@ -39,8 +46,14 @@ import de.svws_nrw.service.lehrer.personalabschnittsdaten.LehrerPersonalabschnit
 import de.svws_nrw.service.lehrer.personaldaten.LehrerPersonaldatenService;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenRepositories;
 import de.svws_nrw.service.lehrer.stammdaten.LehrerStammdatenService;
+import de.svws_nrw.service.klassen.KlassenServiceFactory;
+import de.svws_nrw.service.kurse.KursServiceFactory;
+import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtCreateService;
+import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenService;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachService;
+import de.svws_nrw.service.schueler.SchuelerServiceFactory;
 import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
+import de.svws_nrw.service.schule.schulleitung.SchulleitungServiceFactory;
 
 /**
  * Eine Factory zum Erstellen der Lehrer-spezifischen Services
@@ -328,6 +341,58 @@ public final class LehrerServiceFactory {
 				lehrerRepositoryFactory.getLehrerRepository(),
 				EigeneSchuleServiceFactory.getNewInstance(eigeneSchuleRepositoryFactory).getSchuljahresabschnittService(),
 				LehrerListeEintragMapper.INSTANCE
+		);
+	}
+
+	/**
+	 * Erstellt einen neuen {@link LehrerUnterrichtsdatenService}.
+	 *
+	 * @return ein neuer {@code LehrerUnterrichtsdatenService}
+	 */
+	public LehrerUnterrichtsdatenService getLehrerUnterrichtsdatenService() {
+		final var klassenRepositoryFactory = KlassenRepositoryFactory.getNewInstance();
+		final var kurseRepositoryFactory = KurseRepositoryFactory.getNewInstance();
+		final var schuelerRepositoryFactory = SchuelerRepositoryFactory.getNewInstance();
+		final var klassenService = KlassenServiceFactory.getNewInstance(klassenRepositoryFactory, schuelerRepositoryFactory, lehrerRepositoryFactory,
+				katalogRepositoryFactory, eigeneSchuleRepositoryFactory, EigeneSchuleServiceFactory.getNewInstance(eigeneSchuleRepositoryFactory))
+				.getKlassenService();
+		final var kursService = KursServiceFactory.getNewInstance(kurseRepositoryFactory, schuelerRepositoryFactory, lehrerRepositoryFactory,
+				eigeneSchuleRepositoryFactory, katalogRepositoryFactory).getKursService();
+		final var schulleitungService = SchulleitungServiceFactory.getNewInstance(eigeneSchuleRepositoryFactory, lehrerRepositoryFactory,
+				SchulleitungMapper.INSTANCE).getSchulleitungService();
+		return new LehrerUnterrichtsdatenService(
+				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
+				lehrerRepositoryFactory.getLehrerRepository(),
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				klassenRepositoryFactory.getKlassenRepository(),
+				klassenRepositoryFactory.getKlassenleitungenRepository(),
+				kurseRepositoryFactory.getKurseRepository(),
+				kurseRepositoryFactory.getKurslehrerRepository(),
+				eigeneSchuleRepositoryFactory.getAbteilungenRepository(),
+				klassenService,
+				kursService,
+				schulleitungService,
+				SchuelerLeistungsdatenMapper.INSTANCE,
+				SchuelerLernabschnittListeEintragMapper.INSTANCE,
+				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()).getBenutzerKompetenzService()
+		);
+	}
+
+	/**
+	 * Erstellt einen neuen {@link LehrerUnterrichtCreateService}.
+	 *
+	 * @return ein neuer {@code LehrerUnterrichtCreateService}
+	 */
+	public LehrerUnterrichtCreateService getLehrerUnterrichtCreateService() {
+		final var schuelerRepositoryFactory = SchuelerRepositoryFactory.getNewInstance();
+		return new LehrerUnterrichtCreateService(
+				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
+				lehrerRepositoryFactory.getLehrerRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
+				KurseRepositoryFactory.getNewInstance().getKurseRepository(),
+				SchuelerServiceFactory.getNewInstance().getSchuelerLeistungsdatenService()
 		);
 	}
 

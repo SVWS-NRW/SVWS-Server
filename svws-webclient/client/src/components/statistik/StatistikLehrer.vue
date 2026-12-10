@@ -41,6 +41,7 @@
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
 				<lehrer-individualdaten v-if="tabManager.tab.name === 'LS'" :zeige-alles="false" />
 				<lehrer-personaldaten v-if="(tabManager.tab.name === 'LP') && lehrerAuswahlState.personaldaten.hasDaten" />
+				<lehrer-unterrichtsdaten v-if="(tabManager.tab.name === 'LU') && lehrerAuswahlState.personaldaten.hasDaten && lehrerAuswahlState.unterrichtsdaten.hasDaten" />
 			</svws-ui-tab-bar>
 		</div>
 	</div>
@@ -112,16 +113,31 @@
 	const tabs = [
 		{ name: "LS", text: "Stammdaten" },
 		{ name: "LP", text: "Personaldaten" },
+		{ name: "LU", text: "Unterricht" },
 	];
 
-	// Die Personaldaten werden nur geladen, solange der Reiter Personaldaten ausgewählt ist (siehe auch RouteStatistikLehrer.leaveBefore)
+	/** Die Reiter, welche die Personaldaten benötigen. Der Reiter Unterricht benötigt sie für die Bilanz und die Anrechnungen. */
+	const tabsMitPersonaldaten = ["LP", "LU"];
+
+	// Die Personal- und Unterrichtsdaten werden nur geladen, solange ein Reiter ausgewählt ist, der sie benötigt
+	// (siehe auch RouteStatistikLehrer.leaveBefore)
 	const tabManager = new TabManager(tabs, tabs[0], async (tab) => {
-		if (tab.name === tabManager.tab.name) {
+		const tabBisher = tabManager.tab.name;
+		if (tab.name === tabBisher) {
 			return;
 		}
-		if (tab.name === "LP") {
-			await lehrerAuswahlState.loadPersonaldaten();
-		} else if (tabManager.tab.name === "LP") {
+		const loads: Promise<void>[] = [];
+		if (tabsMitPersonaldaten.includes(tab.name) && !tabsMitPersonaldaten.includes(tabBisher)) {
+			loads.push(lehrerAuswahlState.loadPersonaldaten());
+		}
+		if (tab.name === "LU") {
+			loads.push(lehrerAuswahlState.loadUnterrichtsdaten());
+		}
+		await Promise.all(loads);
+		if (tabBisher === "LU") {
+			await lehrerAuswahlState.unloadUnterrichtsdaten();
+		}
+		if (!tabsMitPersonaldaten.includes(tab.name) && tabsMitPersonaldaten.includes(tabBisher)) {
 			await lehrerAuswahlState.unloadPersonaldaten();
 		}
 	});

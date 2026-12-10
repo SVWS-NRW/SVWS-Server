@@ -92,6 +92,26 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 	}
 
 	@Test
+	@DisplayName("Test: findListBySchuljahresabschnittAndLehrer(abschnitt, lehrerIds) bestimmt die Leistungsdaten mit Lehrkraft als Fachlehrer oder Zusatzkraft.")
+	void testFindListBySchuljahresabschnittAndLehrer() {
+		// Fall: Keine Lehrer-IDs übergeben
+		assertThat(repository.findListBySchuljahresabschnittAndLehrer(3L, Collections.emptyList())).isEmpty();
+		verifyNoInteractions(conn);
+
+		// Fall: Lehrer-IDs übergeben, gesucht wird über die Lernabschnitte mit Wechselnummer 0 des Schuljahresabschnitts
+		final Collection<Long> idsLehrer = List.of(5L, 6L);
+		final DTOSchuelerLeistungsdaten d1 = new DTOSchuelerLeistungsdaten(100L, 1L, 42L);
+		d1.Fachlehrer_ID = 5L;
+		final DTOSchuelerLeistungsdaten d2 = new DTOSchuelerLeistungsdaten(101L, 1L, 43L);
+		d2.Zusatzkraft_ID = 6L;
+		final String expectedQuery = "SELECT e FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a WHERE e.Abschnitt_ID = a.ID"
+				+ " AND a.Schuljahresabschnitts_ID = ?1 AND a.WechselNr = 0 AND (e.Fachlehrer_ID IN ?2 OR e.Zusatzkraft_ID IN ?2)";
+		when(conn.queryList(expectedQuery, DTOSchuelerLeistungsdaten.class, 3L, idsLehrer)).thenReturn(List.of(d1, d2));
+
+		assertThat(repository.findListBySchuljahresabschnittAndLehrer(3L, idsLehrer)).containsExactly(d1, d2);
+	}
+
+	@Test
 	@DisplayName("Test: findListByLernabschnittAndFachlehrer(ids, lehrerIds) bestimmt die Liste der Leistungsdaten für Lernabschnitte.")
 	void testFindListByLernabschnittAndFachlehrer() {
 		// Fälle: Liste der Lernabschnitt-IDs oder der Fachlehrer-IDs leer

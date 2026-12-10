@@ -6,6 +6,7 @@ import de.svws_nrw.repo.kurse.KurslehrerRepository;
 import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
+import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
@@ -24,6 +25,7 @@ import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
  * @param schuleRepository                   das Repository für den Zugriff auf den Schulkatalog
  * @param schuljahresabschnitteRepository    das Repository für den Zugriff auf die Schuljahresabschnitte
  * @param schuelerLeistungsdatenRepository   das Repository für den Zugriff auf die Leistungsdaten der Schüler
+ * @param eigeneSchuleRepository             das Repository für den Zugriff auf die eigene Schule (liefert die Schulform)
  */
 public record KursRepositories(
 		KurseRepository kurseRepository,
@@ -35,5 +37,6 @@ public record KursRepositories(
 		LehrerRepository lehrerRepository,
 		SchuleRepository schuleRepository,
 		SchuljahresabschnitteRepository schuljahresabschnitteRepository,
-		SchuelerLeistungsdatenRepository schuelerLeistungsdatenRepository
+		SchuelerLeistungsdatenRepository schuelerLeistungsdatenRepository,
+		EigeneSchuleRepository eigeneSchuleRepository
 ) { }

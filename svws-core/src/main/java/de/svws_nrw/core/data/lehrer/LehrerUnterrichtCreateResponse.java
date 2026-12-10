@@ -1,0 +1,42 @@
+package de.svws_nrw.core.data.lehrer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
+import de.svws_nrw.transpiler.TranspilerDTO;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.annotation.XmlRootElement;
+
+/**
+ * Diese Klasse wird bei der Kommunikation über die Open-API-Schnittstelle verwendet.
+ * Sie enthält das Ergebnis des Anlegens (oder der Prüfung) eines Unterrichts für mehrere Schüler.
+ */
+@XmlRootElement
+@Schema(description = "Das Ergebnis des Anlegens eines Unterrichts für mehrere Schüler.")
+@TranspilerDTO
+public class LehrerUnterrichtCreateResponse {
+
+	/** Die IDs der Schüler, für die Leistungsdaten angelegt werden bzw. bei einer Prüfung angelegt würden. */
+	@ArraySchema(schema = @Schema(implementation = Long.class))
+	public @NotNull List<Long> idsSchuelerAnzulegen = new ArrayList<>();
+
+	/** Die IDs der Schüler, die bereits Leistungsdaten zu diesem Unterricht haben und daher übersprungen werden. */
+	@ArraySchema(schema = @Schema(implementation = Long.class))
+	public @NotNull List<Long> idsSchuelerVorhanden = new ArrayList<>();
+
+	/** Die IDs der Schüler, die das Fach bereits ohne Kurs oder in einem anderen Kurs belegt haben und daher übersprungen werden. */
+	@ArraySchema(schema = @Schema(implementation = Long.class))
+	public @NotNull List<Long> idsSchuelerFachBelegt = new ArrayList<>();
+
+	/** Die IDs der Schüler ohne Lernabschnitt (Wechselnummer 0) im Schuljahresabschnitt, die daher übersprungen werden. */
+	@ArraySchema(schema = @Schema(implementation = Long.class))
+	public @NotNull List<Long> idsSchuelerOhneLernabschnitt = new ArrayList<>();
+
+	/** Die angelegten Leistungsdaten (bei einer Prüfung leer). */
+	@ArraySchema(schema = @Schema(implementation = SchuelerLeistungsdaten.class))
+	public @NotNull List<SchuelerLeistungsdaten> leistungsdaten = new ArrayList<>();
+
+}

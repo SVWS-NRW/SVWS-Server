@@ -130,6 +130,17 @@ public interface SchuelerLeistungsdatenRepository extends Repository<DTOSchueler
 	List<DTOSchuelerLeistungsdaten> findListByLernabschnittAndFach(Collection<Long> idsLernabschnitte, Collection<Long> idsFaecher);
 
 	/**
+	 * Ermittelt eine Liste aller Leistungsdaten der Lernabschnitte mit der Wechselnummer 0 im angegebenen Schuljahresabschnitt,
+	 * bei denen einer der übergebenen Lehrer der Fachlehrer oder die Zusatzkraft ist.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 * @param idsLehrer                die IDs der Lehrer
+	 *
+	 * @return die Liste mit den Leistungsdaten, ggf. leer
+	 */
+	List<DTOSchuelerLeistungsdaten> findListBySchuljahresabschnittAndLehrer(long idSchuljahresabschnitt, Collection<Long> idsLehrer);
+
+	/**
 	 * Zu der übergebenen Menge von SchuelerLernabschnittsdaten-IDs werden alle Schülerleistungsdaten dieser Abschnitte als Liste
 	 * zugeordnet zu der ID des Lernabschnittes zurückgegeben.
 	 *

@@ -100,6 +100,34 @@ class SchuelerLeistungsdatenControllerImplTest {
 	}
 
 	@Test
+	@DisplayName("createMultiple | Erfolg - CREATED mit den angelegten Leistungsdaten")
+	void createMultiple_erfolg() {
+		final var dtos = List.of(createRequest(), createRequest());
+		final var daten = List.of(mock(SchuelerLeistungsdaten.class), mock(SchuelerLeistungsdaten.class));
+		when(service.createMultiple(dtos)).thenReturn(daten);
+
+		assertThat(controller.createMultiple(dtos))
+				.hasFieldOrPropertyWithValue("status", Response.Status.CREATED.getStatusCode())
+				.extracting(Response::getEntity)
+				.isEqualTo(daten);
+	}
+
+	@Test
+	@DisplayName("createMultiple | Pflichtfeld fehlt in einem Eintrag - BAD_REQUEST, der Service wird nicht aufgerufen")
+	void createMultiple_validierungFehlgeschlagen() {
+		final var fehlerhaft = createRequest();
+		fehlerhaft.fachID = null;
+		final var dtos = List.of(createRequest(), fehlerhaft);
+
+		assertThatThrownBy(() -> controller.createMultiple(dtos))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+				.hasMessageContaining("fachID");
+
+		verifyNoInteractions(service);
+	}
+
+	@Test
 	@DisplayName("patch | Erfolg - OK mit den aktualisierten Leistungsdaten")
 	void patch_erfolg() {
 		final var dto = new SchuelerLeistungsdatenPatchRequest();

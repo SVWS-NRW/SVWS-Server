@@ -1024,6 +1024,38 @@ public class APISchueler {
 
 
 	/**
+	 * Die OpenAPI-Methode für das Hinzufügen mehrerer Leistungsdaten in einer Transaktion.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param dtos      die Daten der neuen Leistungsdaten
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den neuen Leistungsdaten
+	 */
+	@POST
+	@Path("/leistungsdaten/create/multiple")
+	@Operation(summary = "Erstellt mehrere neue Leistungsdaten und gibt die zugehörigen Objekte zurück.",
+			description = "Erstellt mehrere neue Leistungsdaten in einer Transaktion und gibt die zugehörigen Objekte in der Reihenfolge der "
+					+ "Anfrage zurück. Schlägt das Anlegen eines Eintrags fehl, so werden keine Leistungsdaten angelegt. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Hinzufügen von Leistungsdaten besitzt.")
+	@ApiResponse(responseCode = "201", description = "Die Leistungsdaten wurden erfolgreich hinzugefügt.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = SchuelerLeistungsdaten.class))))
+	@ApiResponse(responseCode = "400", description = "Die Eingabedaten sind fehlerhaft.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten hinzuzufügen.")
+	@ApiResponse(responseCode = "409", description = "Daten für die Leistungsdaten (z.B. Fächer) wurden nicht gefunden und konnten nicht zugeordnet werden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response addSchuelerLeistungsdatenMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Daten der zu erstellenden Leistungsdaten ohne ID, welche automatisch generiert wird", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = SchuelerLeistungsdaten.class)))) final List<SchuelerLeistungsdatenCreateRequest> dtos,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory.withLeistungsdatenWriteAccess(request)
+				.getSchuelerLeistungsdatenController()
+				.createMultiple(dtos);
+	}
+
+
+	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer Leistungsdaten.
 	 *
 	 * @param schema    das Datenbankschema

@@ -120,7 +120,7 @@
 	import KursFolgeaenderungenModal from "~/components/kurse/KursFolgeaenderungenModal.vue";
 	import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
-	import { getKursarten } from "~/utils/helfer";
+	import { getKursarten, getKursartenSchulform } from "~/utils/helfer";
 
 	import type { KursDatenProps } from "./KursDatenProps";
 
@@ -144,12 +144,16 @@
 	// Mit der Ansicht wird auch das Modal geschlossen
 	onBeforeUnmount(() => kurseAuswahlState.stammdaten.query.reply(false));
 
-	const kursarten = computed<Map<string, string>>(() => getKursarten(schuljahr.value));
+	// Angezeigt werden alle Kursarten des Schuljahres, damit auch eine gespeicherte, unzulässige Kursart erkennbar bleibt. Wie beim Server
+	// gilt das Schuljahr des Kurses, das vom Schuljahr der Schule abweichen kann.
+	const schuljahrKurs = computed<number>(() => kurseAuswahlState.schuljahresabschnitt.schuljahr);
+	const kursarten = computed<Map<string, string>>(() => getKursarten(schuljahrKurs.value));
+	const kursartenZulaessig = computed<Map<string, string>>(() => getKursartenSchulform(schuljahrKurs.value, schuleState.schulform));
 
 	// --- manager ---
 
 	const kursartSelectManager = new SelectManager({
-		options: computed(() => [...kursarten.value.keys()]),
+		options: computed(() => [...kursartenZulaessig.value.keys()]),
 		optionDisplayText: k => `${k} (${kursarten.value.get(k) ?? '???'})`,
 		selectionDisplayText: k => `${k} (${kursarten.value.get(k) ?? '???'})`,
 	});

@@ -94,7 +94,7 @@
 	import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
 	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
-	import { getKursarten } from "~/utils/helfer";
+	import { getKursartenSchulform } from "~/utils/helfer";
 
 	const abschnittState = useAbschnittState();
 	const benutzerState = useBenutzerState();
@@ -110,7 +110,8 @@
 	const isLoading = ref<boolean>(false);
 	const isValid = computed<boolean>(() => !model.hatBlockierendeFehler());
 
-	const kursarten = computed<Map<string, string>>(() => getKursarten(schuleState.schuljahr));
+	// Der Server prüft die Kursart mit dem Schuljahr des Kurses, also des ausgewählten Abschnitts
+	const kursarten = computed<Map<string, string>>(() => getKursartenSchulform(abschnittState.auswahl.schuljahr, schuleState.schulform));
 
 	// --- manager ---
 

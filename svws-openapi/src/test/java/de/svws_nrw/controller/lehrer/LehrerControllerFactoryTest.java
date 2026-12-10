@@ -14,13 +14,17 @@ import de.svws_nrw.controller.lehrer.minderleistung.LehrerMinderleistungControll
 import de.svws_nrw.controller.lehrer.personalabschnittsdaten.LehrerPersonalabschnittsdatenController;
 import de.svws_nrw.controller.lehrer.personaldaten.LehrerPersonaldatenController;
 import de.svws_nrw.controller.lehrer.stammdaten.LehrerStammdatenController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenController;
 import de.svws_nrw.controller.lehrer.unterrichtsfach.LehrerUnterrichtsfachController;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
 import de.svws_nrw.db.DBEntityManager;
+import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.repo.DbConnectionProvider;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.core.Response.Status;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,10 +35,13 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
@@ -107,6 +114,40 @@ class LehrerControllerFactoryTest {
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
 				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.LEHRERDATEN_AENDERN)), times(1));
+		assertNotNull(factory);
+	}
+
+	@Test
+	@DisplayName("withUnterrichtsdatenReadAccessDev | DBBenutzerUtils prüft im DEV-Modus UNTERRICHTSVERTEILUNG_ANSEHEN und LEHRER_PERSONALDATEN_ANSEHEN")
+	void withUnterrichtsdatenReadAccessDev() {
+		final var factory = LehrerControllerFactory.withUnterrichtsdatenReadAccessDev(request);
+
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getSVWSUser(
+				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN)), times(1));
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
+				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.LEHRER_PERSONALDATEN_ANSEHEN)), times(1));
+		assertNotNull(factory);
+	}
+
+	@Test
+	@DisplayName("withUnterrichtsdatenReadAccessDev | ohne UNTERRICHTSVERTEILUNG_ANSEHEN 403, ohne Aufbau der Verbindung")
+	void withUnterrichtsdatenReadAccessDevOhneUnterrichtsverteilung() {
+		dbBenutzerUtilsMock.when(() -> DBBenutzerUtils.getSVWSUser(any(), any(), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN)))
+				.thenThrow(new ApiOperationException(Status.FORBIDDEN));
+
+		assertThatThrownBy(() -> LehrerControllerFactory.withUnterrichtsdatenReadAccessDev(request))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.FORBIDDEN);
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(any(), any(), any(BenutzerKompetenz[].class)), never());
+	}
+
+	@Test
+	@DisplayName("withUnterrichtCreateAccessDev | DBBenutzerUtils prüft im DEV-Modus die Kompetenzen zum Ändern von Leistungsdaten")
+	void withUnterrichtCreateAccessDev() {
+		final var factory = LehrerControllerFactory.withUnterrichtCreateAccessDev(request);
+
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.DEV),
+				eq(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN), eq(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN)), times(1));
 		assertNotNull(factory);
 	}
 
@@ -270,6 +311,26 @@ class LehrerControllerFactoryTest {
 		final LehrerListeController controller = LehrerControllerFactory
 				.withNoAccessStable(request)
 				.getLehrerListeController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("getLehrerUnterrichtsdatenController | gibt einen Controller zurück")
+	void getLehrerUnterrichtsdatenController() {
+		final LehrerUnterrichtsdatenController controller = LehrerControllerFactory
+				.withUnterrichtsdatenReadAccessDev(request)
+				.getLehrerUnterrichtsdatenController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("getLehrerUnterrichtCreateController | gibt einen Controller zurück")
+	void getLehrerUnterrichtCreateController() {
+		final LehrerUnterrichtCreateController controller = LehrerControllerFactory
+				.withUnterrichtCreateAccessDev(request)
+				.getLehrerUnterrichtCreateController();
 
 		assertNotNull(controller);
 	}

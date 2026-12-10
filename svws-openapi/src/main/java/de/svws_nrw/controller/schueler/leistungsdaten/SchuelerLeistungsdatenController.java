@@ -30,6 +30,15 @@ public interface SchuelerLeistungsdatenController {
 	Response create(SchuelerLeistungsdatenCreateRequest dto);
 
 	/**
+	 * Legt mehrere neue Schülerleistungsdaten in einer Transaktion an.
+	 *
+	 * @param dtos   die Daten der neuen Leistungsdaten
+	 *
+	 * @return die Response (201 Created) mit den angelegten Leistungsdaten
+	 */
+	Response createMultiple(List<SchuelerLeistungsdatenCreateRequest> dtos);
+
+	/**
 	 * Passt die Schülerleistungsdaten mit der angegebenen ID an.
 	 *
 	 * @param id    die ID der Leistungsdaten

@@ -12,6 +12,7 @@ import type { GenericAuswahlState } from "../GenericAuswahlState";
 import type { LehrerAuswahlFilter } from "./LehrerAuswahlFilter";
 import type { LehrerPersonaldatenState } from "./LehrerPersonaldatenState";
 import type { LehrerStammdatenState } from "./LehrerStammdatenState";
+import type { LehrerUnterrichtsdatenState } from "./LehrerUnterrichtsdatenState";
 
 /**
  * Das Interface für den State für die Auswahlliste der Lehrer
@@ -63,6 +64,27 @@ export interface LehrerAuswahlState extends GenericAuswahlState<LehrerListeEintr
 	loadPersonaldaten(): Promise<void>;
 
 	unloadPersonaldaten(): Promise<void>;
+
+	/**
+	 * Gibt den State für die Unterrichtsdaten des ausgewählten Lehrers im aktuellen Schuljahresabschnitt zurück.
+	 *
+	 * @returns der State für die Unterrichtsdaten
+	 */
+	get unterrichtsdaten(): LehrerUnterrichtsdatenState;
+
+	/**
+	 * Lädt die Unterrichtsdaten des ausgewählten Lehrers im aktuellen Schuljahresabschnitt.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadUnterrichtsdaten(): Promise<void>;
+
+	/**
+	 * Verwirft die Unterrichtsdaten, der State folgt der Auswahl dann nicht mehr.
+	 *
+	 * @returns eine leere Promise
+	 */
+	unloadUnterrichtsdaten(): Promise<void>;
 
 	/**
 	 * Triggert das Routing zu den Daten des übergebenen Lehrers

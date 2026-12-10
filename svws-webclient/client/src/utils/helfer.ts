@@ -1,6 +1,7 @@
 import type { CoreTypeData } from "@core/asd/data/CoreTypeData";
 import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 import type { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
+import type { Schulform } from "@core/asd/types/schule/Schulform";
 import type { Verkehrssprache } from "@core/asd/types/schule/Verkehrssprache";
 import type { Erzieherart } from "@core/core/data/erzieher/Erzieherart";
 import type { OrtKatalogEintrag } from "@core/core/data/kataloge/OrtKatalogEintrag";
@@ -207,4 +208,30 @@ export function getKursarten(schuljahr: number): Map<string, string> {
 		}
 	}
 	return new Map([...arten.entries()].sort());
+}
+
+/**
+ * Liefert die Kursarten (Kürzel -> Bezeichnung) wie {@link getKursarten}, aber nur die, die im Schuljahr an der Schulform
+ * zulässig sind. Ein allgemeines Kürzel ist zulässig, wenn es zu mindestens einer zulässigen Kursart gehört. Ohne Schulform
+ * ist keine Kursart zulässig.
+ *
+ * @param schuljahr das Schuljahr
+ * @param schulform die Schulform oder null
+ *
+ * @returns die nach Kürzel sortierte Map der zulässigen Kursarten
+ */
+export function getKursartenSchulform(schuljahr: number, schulform: Schulform | null): Map<string, string> {
+	const zulaessig = new Set<string>();
+	if (schulform !== null) {
+		for (const kursart of ZulaessigeKursart.getListBySchuljahrAndSchulform(schuljahr, schulform)) {
+			const daten = kursart.daten(schuljahr);
+			if (daten !== null) {
+				zulaessig.add(daten.kuerzel);
+				if (daten.kuerzelAllg !== null) {
+					zulaessig.add(daten.kuerzelAllg);
+				}
+			}
+		}
+	}
+	return new Map([...getKursarten(schuljahr).entries()].filter(([kuerzel]) => zulaessig.has(kuerzel)));
 }

@@ -14,7 +14,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.kurse.KursDaten;
+import de.svws_nrw.asd.data.kurse.ZulaessigeKursartKatalogEintrag;
 import de.svws_nrw.asd.data.schueler.Schueler;
+import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
+import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
@@ -23,6 +26,7 @@ import de.svws_nrw.db.dto.current.schild.kurse.DTOKursLehrer;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKursSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.kurse.KursMapper;
 import de.svws_nrw.mapper.schueler.SchuelerMapper;
@@ -32,6 +36,7 @@ import de.svws_nrw.repo.kurse.KurslehrerRepository;
 import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
+import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
@@ -48,6 +53,7 @@ public final class KursService {
 	private static final String KEIN_KURS_GEFUNDEN = "Kein Kurs mit der ID %d gefunden.";
 	private static final String KURSE_NICHT_GEFUNDEN = "Kein Kurs zu folgenden IDs gefunden: %s";
 	private static final String KEIN_ABSCHNITT_GEFUNDEN = "Es konnte kein Schuljahresabschnitt mit der ID %d gefunden werden.";
+	private static final String KURSART_NICHT_ZULAESSIG = "Die Kursart %s ist im Schuljahr %d/%02d an der Schulform %s nicht zulässig.";
 	private static final String FACH_FEHLT = "Die ID des Faches darf nicht null sein.";
 	private static final String KEIN_FACH_GEFUNDEN = "Es konnte kein Fach mit der ID %d gefunden werden.";
 	private static final String KEIN_LEHRER_GEFUNDEN = "Es konnte kein Lehrer mit der angegebenen ID %d gefunden werden.";
@@ -65,6 +71,7 @@ public final class KursService {
 	private final SchuleRepository schuleRepository;
 	private final SchuljahresabschnitteRepository schuljahresabschnitteRepository;
 	private final SchuelerLeistungsdatenRepository schuelerLeistungsdatenRepository;
+	private final EigeneSchuleRepository eigeneSchuleRepository;
 	private final KursLeistungsdatenUpdater leistungsdatenUpdater;
 	private final KursMapper kursMapper;
 
@@ -93,6 +100,7 @@ public final class KursService {
 		this.schuleRepository = repositories.schuleRepository();
 		this.schuljahresabschnitteRepository = repositories.schuljahresabschnitteRepository();
 		this.schuelerLeistungsdatenRepository = repositories.schuelerLeistungsdatenRepository();
+		this.eigeneSchuleRepository = repositories.eigeneSchuleRepository();
 		this.leistungsdatenUpdater = new KursLeistungsdatenUpdater(schuelerLeistungsdatenRepository, schuljahresabschnitteRepository);
 		this.kursMapper = kursMapper;
 	}
@@ -238,15 +246,64 @@ public final class KursService {
 	}
 
 	private void validateCreate(final KursCreateRequest request) {
-		validateSchuljahresabschnitt(request.idSchuljahresabschnitt);
+		final var abschnitt = loadSchuljahresabschnitt(request.idSchuljahresabschnitt);
+		validateKursart(request.kursartAllg, abschnitt.Jahr, eigeneSchuleRepository.getSchulform());
 		validateFach(request.idFach);
 		validateLehrer(request.idLehrer);
 		validateSchulnummer(request.schulnummer);
 	}
 
-	private void validateSchuljahresabschnitt(final Long idSchuljahresabschnitt) {
-		if (!schuljahresabschnitteRepository.existsById(idSchuljahresabschnitt)) {
-			throw new ApiOperationException(Status.NOT_FOUND, KEIN_ABSCHNITT_GEFUNDEN.formatted(idSchuljahresabschnitt));
+	private DTOSchuljahresabschnitte loadSchuljahresabschnitt(final Long idSchuljahresabschnitt) {
+		return schuljahresabschnitteRepository.findById(idSchuljahresabschnitt)
+				.orElseThrow(() -> new ApiOperationException(Status.NOT_FOUND, KEIN_ABSCHNITT_GEFUNDEN.formatted(idSchuljahresabschnitt)));
+	}
+
+	/**
+	 * Prüft, ob die allgemeine Kursart eines Kurses im Schuljahr gültig und an der Schulform zulässig ist. Zulässig ist
+	 * das allgemeine Kürzel oder das Kürzel einer Kursart, die im Schuljahr existiert und für die Schulform erlaubt ist.
+	 *
+	 * @param kursartAllg   die allgemeine Kursart des Kurses
+	 * @param schuljahr     das Schuljahr des Kurses
+	 * @param schulform     die Schulform der Schule
+	 */
+	private static void validateKursart(final String kursartAllg, final int schuljahr, final Schulform schulform) {
+		final boolean zulaessig = (kursartAllg != null) && (schulform != null) && ZulaessigeKursart.data().getWerteBySchuljahr(schuljahr).stream()
+				.anyMatch(kursart -> isKursart(kursart.daten(schuljahr), kursartAllg) && kursart.hatSchulform(schuljahr, schulform));
+		if (!zulaessig) {
+			throw new ApiOperationException(Status.BAD_REQUEST, KURSART_NICHT_ZULAESSIG.formatted(kursartAllg, schuljahr, (schuljahr + 1) % 100,
+					(schulform == null) ? "-" : schulform.name()));
+		}
+	}
+
+	private static boolean isKursart(final ZulaessigeKursartKatalogEintrag daten, final String kursartAllg) {
+		return (daten != null) && (kursartAllg.equals(daten.kuerzelAllg) || kursartAllg.equals(daten.kuerzel));
+	}
+
+	/**
+	 * Prüft die Kursarten der Änderungen. Unveränderte Kursarten werden nicht geprüft, damit Kurse mit einer bereits
+	 * gespeicherten, unzulässigen Kursart weiterhin bearbeitet werden können.
+	 *
+	 * @param patches   die Kurse mit ihren Änderungen
+	 */
+	private void validateKursarten(final List<KursPatch> patches) {
+		final var geaendert = patches.stream()
+				.filter(patch -> patch.request().kursartAllg.isPresent()
+						&& !Objects.equals(patch.request().kursartAllg.get(), patch.kurs().KursartAllg))
+				.toList();
+		if (geaendert.isEmpty()) {
+			return;
+		}
+		final var abschnitte = schuljahresabschnitteRepository.findMapByIds(geaendert.stream()
+				.map(patch -> patch.kurs().Schuljahresabschnitts_ID)
+				.distinct()
+				.toList());
+		final var schulform = eigeneSchuleRepository.getSchulform();
+		for (final var patch : geaendert) {
+			final var abschnitt = abschnitte.get(patch.kurs().Schuljahresabschnitts_ID);
+			if (abschnitt == null) {
+				throw new ApiOperationException(Status.NOT_FOUND, KEIN_ABSCHNITT_GEFUNDEN.formatted(patch.kurs().Schuljahresabschnitts_ID));
+			}
+			validateKursart(patch.request().kursartAllg.get(), abschnitt.Jahr, schulform);
 		}
 	}
 
@@ -305,6 +362,7 @@ public final class KursService {
 		validateLehrer(getValues(patches, request -> request.idLehrer));
 		validateSchulnummern(getValues(patches, request -> request.schulnummer));
 		final var jahrgaenge = loadAndValidateJahrgaenge(getValues(patches, request -> request.idJahrgaenge));
+		validateKursarten(patches);
 
 		final var kurse = patches.stream()
 				.map(KursPatch::kurs)

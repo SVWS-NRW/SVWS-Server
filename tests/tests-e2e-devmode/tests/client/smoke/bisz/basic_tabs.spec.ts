@@ -122,10 +122,8 @@ test('Nicht privilegierte Nutzer können nur entsprechende Lehrern Tabs im DEV M
 	await expect(page.getByText('Stundenplan 2. Halbjahr')).toBeVisible();
 
 
-	await expect(page.getByRole('button', { name: 'Unterricht' })).toBeVisible();
-	await page.getByRole('button', { name: 'Unterricht' }).click();
-	await expect(page.getByText('Unterrichtsdaten', { exact: true })).toBeVisible();
-
+	// Der Reiter Unterricht setzt wie die Personaldaten deren Kompetenz voraus
+	await expect(page.getByRole('button', { name: 'Unterricht', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Personaldaten' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Einwilligungen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Einwilligungen' }).click();

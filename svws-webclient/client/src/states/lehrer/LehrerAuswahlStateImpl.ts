@@ -26,6 +26,7 @@ import type { LehrerAuswahlState } from "./LehrerAuswahlState";
 import { lehrerAuswahlStateRoutingAdapter } from "./LehrerAuswahlStateRoutingAdapter";
 import { LehrerPersonaldatenState } from "./LehrerPersonaldatenState";
 import { LehrerStammdatenState } from "./LehrerStammdatenState";
+import { LehrerUnterrichtsdatenState } from "./LehrerUnterrichtsdatenState";
 
 interface LehrerAuswahlReactiveState extends GenericAuswahlReactiveState<LehrerListeEintrag> {
 }
@@ -44,6 +45,9 @@ export class LehrerAuswahlStateImpl extends GenericAuswahlStateImpl<LehrerListeE
 
 	/** Der State für die Personaldaten */
 	private readonly _personaldaten = new LehrerPersonaldatenState(this, () => this.idSchuljahresabschnitt);
+
+	/** Der State für die Unterrichtsdaten */
+	private readonly _unterrichtsdaten = new LehrerUnterrichtsdatenState(this, () => this.idSchuljahresabschnitt);
 
 	/** Der Filter der Auswahlliste */
 	private readonly _filter = new LehrerAuswahlFilter(
@@ -87,6 +91,10 @@ export class LehrerAuswahlStateImpl extends GenericAuswahlStateImpl<LehrerListeE
 		return this._personaldaten;
 	}
 
+	public get unterrichtsdaten(): LehrerUnterrichtsdatenState {
+		return this._unterrichtsdaten;
+	}
+
 	public commit(): void {
 		super.commit();
 		this._filter.refresh();
@@ -104,6 +112,7 @@ export class LehrerAuswahlStateImpl extends GenericAuswahlStateImpl<LehrerListeE
 		this._stundenplaene.reset();
 		this._stammdaten.reset();
 		this._personaldaten.reset();
+		this._unterrichtsdaten.reset();
 		this._filter.reset();
 	}
 
@@ -250,6 +259,18 @@ export class LehrerAuswahlStateImpl extends GenericAuswahlStateImpl<LehrerListeE
 
 	public async unloadPersonaldaten(): Promise<void> {
 		this._personaldaten.deactivate();
+		this.commit();
+	}
+
+	public async loadUnterrichtsdaten(): Promise<void> {
+		if (!this.stammdaten.hasDaten) {
+			return;
+		}
+		await this._unterrichtsdaten.activate(this.selected.id);
+	}
+
+	public async unloadUnterrichtsdaten(): Promise<void> {
+		this._unterrichtsdaten.deactivate();
 		this.commit();
 	}
 

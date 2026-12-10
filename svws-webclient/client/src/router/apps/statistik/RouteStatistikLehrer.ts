@@ -20,9 +20,12 @@ export class RouteStatistikLehrer extends RouteNode<any, RouteStatistik> {
 	}
 
 	protected async leaveBefore(from: RouteNode<any, any>, from_params: RouteParams, to: RouteNode<any, any>, to_params: RouteParams): Promise<void | Error | RouteLocationRaw> {
-		// Die Personaldaten werden in der Statistik nur für den Reiter Personaldaten geladen. Sie werden verworfen, bevor die
-		// Zielroute aktualisiert wird, damit diese sie bei Bedarf selbst lädt und sie nicht beim Wechsel der Auswahl mitgeladen werden.
-		await useLehrerAuswahlState().unloadPersonaldaten();
+		// Die Personal- und Unterrichtsdaten werden in der Statistik nur für die Reiter Personaldaten und Unterricht geladen. Sie werden
+		// verworfen, bevor die Zielroute aktualisiert wird, damit diese sie bei Bedarf selbst lädt und sie nicht beim Wechsel der Auswahl
+		// mitgeladen werden.
+		const lehrerAuswahlState = useLehrerAuswahlState();
+		await lehrerAuswahlState.unloadUnterrichtsdaten();
+		await lehrerAuswahlState.unloadPersonaldaten();
 	}
 
 }

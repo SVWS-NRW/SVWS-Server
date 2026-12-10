@@ -35,6 +35,7 @@ import de.svws_nrw.api.server.APIKataloge;
 import de.svws_nrw.api.server.APIKlassen;
 import de.svws_nrw.api.server.APIKurse;
 import de.svws_nrw.api.server.APILehrer;
+import de.svws_nrw.api.server.APILehrerUnterrichte;
 import de.svws_nrw.api.server.APIOAuth;
 import de.svws_nrw.api.server.APIReporting;
 import de.svws_nrw.api.server.APISchema;
@@ -84,6 +85,7 @@ public final class RestAppServer extends Application {
 			APIGostKursplanung.class,
 			APIBKGym.class,
 			APILehrer.class,
+			APILehrerUnterrichte.class,
 			APIErzieher.class,
 			APIKataloge.class,
 			APISchema.class,

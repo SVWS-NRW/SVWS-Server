@@ -26,6 +26,10 @@ import de.svws_nrw.controller.lehrer.personaldaten.LehrerPersonaldatenController
 import de.svws_nrw.controller.lehrer.personaldaten.LehrerPersonaldatenControllerImpl;
 import de.svws_nrw.controller.lehrer.stammdaten.LehrerStammdatenController;
 import de.svws_nrw.controller.lehrer.stammdaten.LehrerStammdatenControllerImpl;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateControllerImpl;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsfach.LehrerUnterrichtsfachController;
 import de.svws_nrw.controller.lehrer.unterrichtsfach.LehrerUnterrichtsfachControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
@@ -61,6 +65,40 @@ public final class LehrerControllerFactory {
 		// Die Datenbank-Verbindung muss aufgebaut werden, bevor auf Respositories zugegriffen wird
 		DBBenutzerUtils.getDBConnection(request, serverMode, kompetenzen);
 		return new LehrerControllerFactory();
+	}
+
+	/**
+	 * Diese statische Methode dient dem lesenden Zugriff auf die Unterrichtsdaten der Lehrer in der API-Schicht
+	 * im Dev-Modus. Da die Unterrichtsdaten sowohl die Personaldaten der Lehrer als auch die Unterrichtsverteilung
+	 * betreffen, erfordert sie beide Kompetenzen {@link BenutzerKompetenz#LEHRER_PERSONALDATEN_ANSEHEN} und
+	 * {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ANSEHEN}.
+	 *
+	 * @param request  der HTTP-Request mit welchem der spezielle Controller erzeugt wird
+	 *
+	 * @return der spezielle Servlet-Controller
+	 *
+	 * @throws ApiOperationException   falls die Berechtigung nicht gegeben ist
+	 */
+	public static LehrerControllerFactory withUnterrichtsdatenReadAccessDev(final HttpServletRequest request) {
+		// Bei mehreren Kompetenzen reicht bei der Prüfung eine davon aus, daher wird die zweite Kompetenz einzeln geprüft
+		DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
+		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.LEHRER_PERSONALDATEN_ANSEHEN);
+	}
+
+	/**
+	 * Diese statische Methode dient dem Anlegen von Unterricht einer Lehrkraft für mehrere Schüler in der API-Schicht
+	 * im Dev-Modus. Da dabei Leistungsdaten angelegt werden, ist eine der Kompetenzen zum Ändern von Leistungsdaten
+	 * erforderlich. Bei funktionsbezogener Kompetenz wird beim Anlegen zusätzlich die Zuständigkeit für die Klassen geprüft.
+	 *
+	 * @param request  der HTTP-Request mit welchem der spezielle Controller erzeugt wird
+	 *
+	 * @return der spezielle Servlet-Controller
+	 *
+	 * @throws ApiOperationException   falls die Berechtigung nicht gegeben ist
+	 */
+	public static LehrerControllerFactory withUnterrichtCreateAccessDev(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
+				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
 	}
 
 	/**
@@ -264,6 +302,24 @@ public final class LehrerControllerFactory {
 	 */
 	public LehrerListeController getLehrerListeController() {
 		return new LehrerListeControllerImpl(serviceFactory.getLehrerListeService());
+	}
+
+	/**
+	 * Gibt einen neuen Controller für die Unterrichtsdaten von Lehrern zurück.
+	 *
+	 * @return der Controller
+	 */
+	public LehrerUnterrichtsdatenController getLehrerUnterrichtsdatenController() {
+		return new LehrerUnterrichtsdatenControllerImpl(serviceFactory.getLehrerUnterrichtsdatenService());
+	}
+
+	/**
+	 * Gibt einen neuen Controller für das Anlegen von Unterricht einer Lehrkraft für mehrere Schüler zurück.
+	 *
+	 * @return der Controller
+	 */
+	public LehrerUnterrichtCreateController getLehrerUnterrichtCreateController() {
+		return new LehrerUnterrichtCreateControllerImpl(serviceFactory.getLehrerUnterrichtCreateService());
 	}
 
 }

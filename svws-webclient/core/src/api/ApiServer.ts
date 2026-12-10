@@ -155,6 +155,9 @@ import { LehrerPersonalabschnittsdatenAnrechnungsstunden } from '../asd/data/leh
 import { LehrerPersonaldaten } from '../asd/data/lehrer/LehrerPersonaldaten';
 import { LehrerRechtsverhaeltnisKatalogEintrag } from '../asd/data/lehrer/LehrerRechtsverhaeltnisKatalogEintrag';
 import { LehrerStammdaten } from '../asd/data/lehrer/LehrerStammdaten';
+import { LehrerUnterrichtCreateRequest } from '../core/data/lehrer/LehrerUnterrichtCreateRequest';
+import { LehrerUnterrichtCreateResponse } from '../core/data/lehrer/LehrerUnterrichtCreateResponse';
+import { LehrerUnterrichtsdaten } from '../core/data/lehrer/LehrerUnterrichtsdaten';
 import { LehrerUnterrichtsfach } from '../core/data/lehrer/LehrerUnterrichtsfach';
 import { LehrerZugangsgrundKatalogEintrag } from '../asd/data/lehrer/LehrerZugangsgrundKatalogEintrag';
 import { Lernplattform } from '../core/data/schule/Lernplattform';
@@ -13441,6 +13444,152 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der GET-Methode getLehrerUnterrichtsdatenAlle für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}
+	 *
+	 * Liefert die Klassen, Kurse, Lernabschnitte und Leistungsdaten zum Unterricht aller Lehrer in dem Schuljahresabschnitt sowie ihre Abteilungs- und Schulleitungsfunktionen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendigen Berechtigungen zum Ansehen von Lehrerpersonaldaten und der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Unterrichtsdaten aller Lehrer
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtsdaten
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Unterrichtsdaten von Lehrern anzusehen.
+	 *   Code 404: Kein Schuljahresabschnitt mit der angegebenen ID gefunden
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Unterrichtsdaten aller Lehrer
+	 */
+	public async getLehrerUnterrichtsdatenAlle(schema: string, abschnitt: number): Promise<LehrerUnterrichtsdaten> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return LehrerUnterrichtsdaten.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getLehrerUnterrichtsdaten für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/{id : \d+}
+	 *
+	 * Liefert die Klassen, Kurse, Lernabschnitte und Leistungsdaten zum Unterricht des Lehrers in dem Schuljahresabschnitt sowie seine Abteilungs- und Schulleitungsfunktionen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendigen Berechtigungen zum Ansehen von Lehrerpersonaldaten und der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Unterrichtsdaten des Lehrers
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtsdaten
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Unterrichtsdaten von Lehrern anzusehen.
+	 *   Code 404: Kein Lehrer oder kein Schuljahresabschnitt mit der angegebenen ID gefunden
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Unterrichtsdaten des Lehrers
+	 */
+	public async getLehrerUnterrichtsdaten(schema: string, id: number, abschnitt: number): Promise<LehrerUnterrichtsdaten> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return LehrerUnterrichtsdaten.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode getLehrerUnterrichtsdatenMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/multiple
+	 *
+	 * Liefert die Klassen, Kurse, Lernabschnitte und Leistungsdaten zum Unterricht der Lehrer in dem Schuljahresabschnitt sowie ihre Abteilungs- und Schulleitungsfunktionen. Daten, die mehrere Lehrer betreffen, sind nur einmal enthalten. Dabei wird geprüft, ob der SVWS-Benutzer die notwendigen Berechtigungen zum Ansehen von Lehrerpersonaldaten und der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Unterrichtsdaten der Lehrer
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtsdaten
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Unterrichtsdaten von Lehrern anzusehen.
+	 *   Code 404: Ein Lehrer oder der Schuljahresabschnitt wurde nicht gefunden
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Unterrichtsdaten der Lehrer
+	 */
+	public async getLehrerUnterrichtsdatenMultiple(data: List<number>, schema: string, abschnitt: number): Promise<LehrerUnterrichtsdaten> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return LehrerUnterrichtsdaten.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode checkLehrerUnterricht für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/check
+	 *
+	 * Prüft, für welche Schüler der Unterricht angelegt würde, ohne Daten anzulegen. Für jeden Schüler werden Leistungsdaten in seinem Lernabschnitt mit der Wechselnummer 0 im Schuljahresabschnitt angelegt. Schüler ohne einen solchen Lernabschnitt und Schüler, die bereits Leistungsdaten zu dem Unterricht haben (Klassenunterricht: im Fach ohne Kurs, Kursunterricht: zu dem Kurs), werden übersprungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Das Ergebnis der Prüfung
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtCreateResponse
+	 *   Code 400: Die Daten des Unterrichts sind ungültig.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden.
+	 *
+	 * @param {LehrerUnterrichtCreateRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Das Ergebnis der Prüfung
+	 */
+	public async checkLehrerUnterricht(data: LehrerUnterrichtCreateRequest, schema: string, abschnitt: number): Promise<LehrerUnterrichtCreateResponse> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/check"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtCreateRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return LehrerUnterrichtCreateResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode addLehrerUnterricht für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/create
+	 *
+	 * Legt den Unterricht für die Schüler in einer Transaktion an. Für jeden Schüler werden Leistungsdaten in seinem Lernabschnitt mit der Wechselnummer 0 im Schuljahresabschnitt angelegt. Schüler ohne einen solchen Lernabschnitt und Schüler, die bereits Leistungsdaten zu dem Unterricht haben (Klassenunterricht: im Fach ohne Kurs, Kursunterricht: zu dem Kurs), werden übersprungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Der Unterricht wurde angelegt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtCreateResponse
+	 *   Code 400: Die Daten des Unterrichts sind ungültig.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden.
+	 *   Code 409: Daten für die Leistungsdaten (z.B. Fächer) wurden nicht gefunden.
+	 *
+	 * @param {Partial<LehrerUnterrichtCreateRequest>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Der Unterricht wurde angelegt.
+	 */
+	public async addLehrerUnterricht(data: Partial<LehrerUnterrichtCreateRequest>, schema: string, abschnitt: number): Promise<LehrerUnterrichtCreateResponse> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/create"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtCreateRequest.transpilerToJSONPatch(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return LehrerUnterrichtCreateResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
 	 * Implementierung der GET-Methode getMerkmale für den Zugriff auf die URL https://{hostname}/db/{schema}/merkmale
 	 *
 	 * Gibt die Merkmale zurück, insofern der SVWS-Benutzer die erforderliche Berechtigung besitzt.
@@ -16012,6 +16161,40 @@ export class ApiServer extends BaseApi {
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return SchuelerLeistungsdaten.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode addSchuelerLeistungsdatenMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/leistungsdaten/create/multiple
+	 *
+	 * Erstellt mehrere neue Leistungsdaten in einer Transaktion und gibt die zugehörigen Objekte in der Reihenfolge der Anfrage zurück. Schlägt das Anlegen eines Eintrags fehl, so werden keine Leistungsdaten angelegt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Hinzufügen von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die Leistungsdaten wurden erfolgreich hinzugefügt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerLeistungsdaten>
+	 *   Code 400: Die Eingabedaten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten hinzuzufügen.
+	 *   Code 409: Daten für die Leistungsdaten (z.B. Fächer) wurden nicht gefunden und konnten nicht zugeordnet werden
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<Partial<SchuelerLeistungsdaten>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Leistungsdaten wurden erfolgreich hinzugefügt.
+	 */
+	public async addSchuelerLeistungsdatenMultiple(data: List<Partial<SchuelerLeistungsdaten>>, schema: string): Promise<List<SchuelerLeistungsdaten>> {
+		const path = "/db/{schema}/schueler/leistungsdaten/create/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<SchuelerLeistungsdaten>).map(d => SchuelerLeistungsdaten.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerLeistungsdaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerLeistungsdaten.transpilerFromJSON(text));
+		});
+		return ret;
 	}
 
 

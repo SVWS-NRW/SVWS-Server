@@ -1,6 +1,7 @@
 package de.svws_nrw.service.schueler.leistungsdaten;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -9,6 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
@@ -54,6 +56,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
@@ -136,6 +139,7 @@ class SchuelerLeistungsdatenServiceTest {
 		lenient().when(schuljahresabschnitteRepository.findById(ID_SCHULJAHRESABSCHNITT))
 				.thenReturn(Optional.of(new DTOSchuljahresabschnitte(ID_SCHULJAHRESABSCHNITT, SCHULJAHR, 1)));
 		lenient().when(eigeneSchuleService.getIdSchuljahresabschnitt()).thenReturn(ID_SCHULJAHRESABSCHNITT);
+		lenient().when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.GY);
 		lenient().when(fachRepository.findById(ID_FACH)).thenReturn(Optional.of(createFach(ID_FACH)));
 		lenient().when(kurseRepository.findById(ID_KURS)).thenReturn(Optional.of(createKurs("LK")));
 		lenient().when(lehrerRepository.existsByIds(List.of(ID_KURSLEHRER))).thenReturn(Set.of(ID_KURSLEHRER));
@@ -534,6 +538,29 @@ class SchuelerLeistungsdatenServiceTest {
 		}
 
 		@Test
+		@DisplayName("An der Schulform unzulässige Kursart - BAD_REQUEST")
+		void kursartAnSchulformUnzulaessig() {
+			when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.WB);
+			final var request = createCreateRequest();
+			request.kursart = "PUK";
+
+			assertThatThrownBy(() -> service.create(request))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage("Die Kursart PUK ist im Schuljahr 2024/25 an der Schulform WB nicht zulässig.");
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+		}
+
+		@Test
+		@DisplayName("Im Schuljahr nicht gültige Kursart - BAD_REQUEST")
+		void kursartImSchuljahrUngueltig() {
+			final var request = createCreateRequest();
+			request.kursart = "AB5";
+
+			assertValidierungSchlaegtFehl(request, Response.Status.BAD_REQUEST);
+		}
+
+		@Test
 		@DisplayName("Ungültige Werte werden vor den Abfragen auf Fach, Kurs und Lehrer abgelehnt")
 		void ungueltigeWerteVorDatenbankabfragen() {
 			final var request = createCreateRequest();
@@ -620,6 +647,75 @@ class SchuelerLeistungsdatenServiceTest {
 
 			assertThatCode(() -> service.create(request)).doesNotThrowAnyException();
 		}
+	}
+
+	// -------------------------------------------------------------------------
+	// createMultiple
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("createMultiple")
+	class CreateMultiple {
+
+		@Test
+		@DisplayName("Keine Liste - BAD_REQUEST, es wird nichts angelegt")
+		void keineListe() {
+			assertApiException(() -> service.createMultiple(null), Response.Status.BAD_REQUEST);
+
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+		}
+
+		@Test
+		@DisplayName("Ein Eintrag null - BAD_REQUEST, es wird nichts angelegt")
+		void eintragNull() {
+			final var requests = new ArrayList<SchuelerLeistungsdatenCreateRequest>();
+			requests.add(createCreateRequest());
+			requests.add(null);
+
+			assertApiException(() -> service.createMultiple(requests), Response.Status.BAD_REQUEST);
+
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+		}
+
+		@Test
+		@DisplayName("Leere Liste - leeres Ergebnis ohne Datenbankzugriff")
+		void leereListe() {
+			assertThat(service.createMultiple(List.of())).isEmpty();
+
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+		}
+
+		@Test
+		@DisplayName("Mehrere Requests - gemeinsam angelegt, damit die IDs fortlaufend vergeben werden, und in der Reihenfolge zurückgegeben")
+		void mehrere() {
+			when(repository.create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any())).thenAnswer(invocation -> invocation.getArgument(0));
+			final var zweiter = createCreateRequest();
+			zweiter.wochenstunden = 3;
+
+			final var result = service.createMultiple(List.of(createCreateRequest(), zweiter));
+
+			verify(repository).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>argThat(list -> list.size() == 2));
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+			assertThat(result).hasSize(2);
+			assertThat(result.get(1)).hasFieldOrPropertyWithValue("wochenstunden", 3);
+		}
+
+		@Test
+		@DisplayName("Ein fehlerhafter Request bricht die gesamte Anfrage in einer Transaktion ab")
+		void fehlerBrichtAb() {
+			final var fehlerhaft = createCreateRequest();
+			fehlerhaft.fachID = 99L;
+			when(fachRepository.findById(99L)).thenReturn(Optional.empty());
+
+			assertApiException(() -> service.createMultiple(List.of(createCreateRequest(), fehlerhaft)), Response.Status.CONFLICT);
+
+			verify(repository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+
+			// Die äußere Transaktion umfasst alle Einträge, der Rollback erfolgt über TransactionSupport
+			transactionSupport.verify(() -> TransactionSupport.transactional(ArgumentMatchers.<Supplier<Object>>any()), atLeastOnce());
+		}
+
 	}
 
 	// -------------------------------------------------------------------------
@@ -825,6 +921,27 @@ class SchuelerLeistungsdatenServiceTest {
 			}
 
 			@Test
+			@DisplayName("Eine Kursart null ergibt PUK und wird an einer Schulform ohne PUK abgelehnt - BAD_REQUEST")
+			void kursartNullAnSchulformOhnePuk() {
+				when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.WB);
+				entity.Kursart = "GKM";
+				final var request = createRequestMitGueltigerNote();
+				request.kursart = JsonNullable.of(null);
+
+				assertValidierungSchlaegtFehl(request, Response.Status.BAD_REQUEST);
+				assertThat(entity.Kursart).isEqualTo("GKM");
+			}
+
+			@Test
+			@DisplayName("Im Schuljahr nicht gültige Kursart - BAD_REQUEST")
+			void kursartImSchuljahrUngueltig() {
+				final var request = createRequestMitGueltigerNote();
+				request.kursart = JsonNullable.of("AB5");
+
+				assertValidierungSchlaegtFehl(request, Response.Status.BAD_REQUEST);
+			}
+
+			@Test
 			@DisplayName("Ungültiges Abiturfach - BAD_REQUEST")
 			void ungueltigesAbifach() {
 				final var request = createRequestMitGueltigerNote();
@@ -987,6 +1104,38 @@ class SchuelerLeistungsdatenServiceTest {
 				assertThat(entity)
 						.hasFieldOrPropertyWithValue("Kursart", "PUK")
 						.hasFieldOrPropertyWithValue("KursartAllg", "PUK");
+			}
+
+			@Test
+			@DisplayName("Eine gespeicherte, an der Schulform unzulässige Kursart verhindert das Ändern anderer Felder nicht")
+			void unzulaessigeKursartBleibtBearbeitbar() {
+				lenient().when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.WB);
+				entity.Kursart = "PUK";
+				entity.KursartAllg = "PUK";
+				final var request = new SchuelerLeistungsdatenPatchRequest();
+				request.note = JsonNullable.of("2");
+				request.kursart = JsonNullable.of("PUK");
+
+				service.patch(ID_LEISTUNG, request);
+
+				assertThat(entity)
+						.hasFieldOrPropertyWithValue("NotenKrz", "2")
+						.hasFieldOrPropertyWithValue("Kursart", "PUK");
+			}
+
+			@Test
+			@DisplayName("Eine gespeicherte, im Schuljahr nicht gültige Kursart bleibt bei unveränderter Kursart erhalten")
+			void ungueltigeKursartBleibtErhalten() {
+				entity.Kursart = "AB5";
+				entity.KursartAllg = "AB";
+				final var request = new SchuelerLeistungsdatenPatchRequest();
+				request.kursart = JsonNullable.of("AB5");
+
+				service.patch(ID_LEISTUNG, request);
+
+				assertThat(entity)
+						.hasFieldOrPropertyWithValue("Kursart", "AB5")
+						.hasFieldOrPropertyWithValue("KursartAllg", "AB");
 			}
 
 			@Test

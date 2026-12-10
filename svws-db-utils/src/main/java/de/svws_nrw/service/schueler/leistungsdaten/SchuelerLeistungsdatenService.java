@@ -43,6 +43,7 @@ public final class SchuelerLeistungsdatenService {
 	private static final String NICHT_VORHANDEN = "Es existiert kein %s mit der ID %d.";
 	private static final String KEIN_SCHULJAHRESABSCHNITT = "Zum Lernabschnitt mit der ID %d wurde kein Schuljahresabschnitt gefunden.";
 	private static final String IDS_ZUM_LOESCHEN_UNGUELTIG = "Die Liste der zu löschenden IDs darf nicht null sein und keine null-Werte enthalten.";
+	private static final String KURSART_NICHT_ZULAESSIG = "Die Kursart %s ist im Schuljahr %d/%02d an der Schulform %s nicht zulässig.";
 	private static final String ATTRIBUT_NICHT_LESBAR = "Das Attribut %s des Requests konnte nicht gelesen werden.";
 	private static final Set<String> FACHLEHRER_ATTRIBUTE = Set.of("note", "noteQuartal", "fehlstundenGesamt", "fehlstundenUnentschuldigt");
 	private static final String BEZEICHNUNG_LERNABSCHNITT = "Lernabschnitt";
@@ -123,17 +124,67 @@ public final class SchuelerLeistungsdatenService {
 	 */
 	public SchuelerLeistungsdaten create(final SchuelerLeistungsdatenCreateRequest dto) {
 		return TransactionSupport.transactional(() -> {
-			final var lernabschnitt = findLernabschnitt(dto.lernabschnittID);
-			benutzerKompetenzService.pruefeKompetenzLeistungsdatenAendernKlassen(lernabschnitt.Klassen_ID);
-			validate(dto);
-			final var fach = findFach(dto.fachID);
-			final var kurs = loadKurs(dto.kursID);
-			final var schuljahr = getSchuljahr(lernabschnitt);
-			final var entity = mapper.toDomain(dto);
-			applyFach(entity, fach);
-			applyAbgeleiteteFelder(dto, entity, kurs, schuljahr);
+			final var neu = prepareCreate(dto);
+			return mapper.toApi(repository.create(neu.entity()), neu.schuljahr());
+		});
+	}
 
-			return mapper.toApi(repository.create(entity), schuljahr);
+	/**
+	 * Die geprüfte, noch nicht persistierte Entität neuer Leistungsdaten mit dem Schuljahr ihres Lernabschnitts.
+	 *
+	 * @param entity      die Entität
+	 * @param schuljahr   das Schuljahr des Lernabschnitts
+	 */
+	private record NeueLeistungsdaten(DTOSchuelerLeistungsdaten entity, int schuljahr) {
+		// nur Datenhaltung
+	}
+
+	/**
+	 * Prüft den Request und erzeugt daraus die noch nicht persistierte Entität.
+	 *
+	 * @param dto   der Request mit den Daten der neuen Leistungsdaten
+	 *
+	 * @return die Entität mit dem Schuljahr ihres Lernabschnitts
+	 */
+	private NeueLeistungsdaten prepareCreate(final SchuelerLeistungsdatenCreateRequest dto) {
+		final var lernabschnitt = findLernabschnitt(dto.lernabschnittID);
+		benutzerKompetenzService.pruefeKompetenzLeistungsdatenAendernKlassen(lernabschnitt.Klassen_ID);
+		validate(dto);
+		final var fach = findFach(dto.fachID);
+		final var kurs = loadKurs(dto.kursID);
+		final var schuljahr = getSchuljahr(lernabschnitt);
+		if (dto.kursart != null) {
+			validateKursartZulaessig(dto.kursart, null, schuljahr);
+		}
+		final var entity = mapper.toDomain(dto);
+		applyFach(entity, fach);
+		applyAbgeleiteteFelder(dto, entity, kurs, schuljahr);
+		return new NeueLeistungsdaten(entity, schuljahr);
+	}
+
+	/**
+	 * Legt mehrere neue Leistungsdaten in einer Transaktion an, wie bei {@link #create(SchuelerLeistungsdatenCreateRequest)}.
+	 * Schlägt das Anlegen eines Eintrags fehl, so wird nichts angelegt.
+	 *
+	 * @param dtos   die Requests mit den Daten der neuen Leistungsdaten
+	 *
+	 * @return die neu angelegten {@link SchuelerLeistungsdaten} in der Reihenfolge der Requests
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) falls keine Liste übergeben wird oder sie einen Eintrag null enthält
+	 */
+	public List<SchuelerLeistungsdaten> createMultiple(final List<SchuelerLeistungsdatenCreateRequest> dtos) {
+		if ((dtos == null) || dtos.stream().anyMatch(Objects::isNull)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Die Liste der zu erstellenden Leistungsdaten ist ungültig.");
+		}
+		if (dtos.isEmpty()) {
+			return List.of();
+		}
+		return TransactionSupport.transactional(() -> {
+			// Erst werden alle Requests geprüft, dann werden die Entitäten gemeinsam angelegt. Nur so werden die IDs
+			// fortlaufend vergeben, da die nächste freie ID erst beim Commit der Transaktion fortgeschrieben wird.
+			final List<NeueLeistungsdaten> neue = dtos.stream().map(this::prepareCreate).toList();
+			repository.create(neue.stream().map(NeueLeistungsdaten::entity).collect(Collectors.toList()));
+			return neue.stream().map(neu -> mapper.toApi(neu.entity(), neu.schuljahr())).toList();
 		});
 	}
 
@@ -157,6 +208,7 @@ public final class SchuelerLeistungsdatenService {
 			final var fach = loadFach(dto);
 			final var kurs = loadKurs(dto);
 			final var schuljahr = getSchuljahr(neuerLernabschnitt.orElse(lernabschnitt));
+			dto.kursart.ifPresent(kuerzel -> validateKursartZulaessig(kuerzel, entity.Kursart, schuljahr));
 			patchEntity(dto, entity, fach, kurs, schuljahr);
 
 			return mapper.toApi(entity, schuljahr);
@@ -435,8 +487,39 @@ public final class SchuelerLeistungsdatenService {
 	}
 
 	private void applyKursart(final DTOSchuelerLeistungsdaten entity, final String kuerzel, final int schuljahr) {
-		final var kursart = (kuerzel == null) ? ZulaessigeKursart.PUK : ZulaessigeKursart.data().getWertByKuerzel(kuerzel);
-		SchuelerLeistungsdatenKursartResolver.assignKursart(entity, kursart, schuljahr);
+		final var kursart = getKursart(kuerzel);
+		// Eine im Schuljahr ungültige Kursart kann nur unverändert gesendet worden sein und bleibt dann erhalten
+		if (kursart.daten(schuljahr) != null) {
+			SchuelerLeistungsdatenKursartResolver.assignKursart(entity, kursart, schuljahr);
+		}
+	}
+
+	private static ZulaessigeKursart getKursart(final String kuerzel) {
+		return (kuerzel == null) ? ZulaessigeKursart.PUK : ZulaessigeKursart.data().getWertByKuerzel(kuerzel);
+	}
+
+	/**
+	 * Prüft, ob eine gesendete Kursart im Schuljahr gültig und an der Schulform der Schule zulässig ist. Eine Kursart
+	 * {@code null} steht dabei für PUK. Eine unveränderte Kursart wird nicht geprüft, damit Leistungsdaten mit einer
+	 * bereits gespeicherten, unzulässigen Kursart weiterhin bearbeitet werden können. Unbekannte Kürzel wurden bereits
+	 * zuvor abgelehnt.
+	 *
+	 * @param kuerzel          das gesendete Kürzel der Kursart oder {@code null}
+	 * @param kuerzelBisher    das bisher gespeicherte Kürzel der Kursart oder {@code null}
+	 * @param schuljahr        das Schuljahr der Leistungsdaten
+	 */
+	private void validateKursartZulaessig(final String kuerzel, final String kuerzelBisher, final int schuljahr) {
+		final var kursart = getKursart(kuerzel);
+		final var daten = kursart.daten(schuljahr);
+		final var kuerzelNeu = (daten == null) ? kuerzel : daten.kuerzel;
+		if (Objects.equals(kuerzelNeu, kuerzelBisher)) {
+			return;
+		}
+		final var schulform = eigeneSchuleService.getSchulform();
+		if ((daten == null) || (schulform == null) || !kursart.hatSchulform(schuljahr, schulform)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, KURSART_NICHT_ZULAESSIG.formatted(kuerzelNeu, schuljahr, (schuljahr + 1) % 100,
+					(schulform == null) ? "-" : schulform.name()));
+		}
 	}
 
 	private int getSchuljahr(final DTOSchuelerLernabschnittsdaten lernabschnitt) {

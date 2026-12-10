@@ -100,7 +100,8 @@ public final class KursServiceFactory {
 				lehrerRepositoryFactory.getLehrerRepository(),
 				katalogRepositoryFactory.getSchuleRepository(),
 				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
-				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository()
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
+				eigeneSchuleRepositoryFactory.getSchuleRepository()
 		);
 		return new KursService(repositories, KursMapper.INSTANCE);
 	}

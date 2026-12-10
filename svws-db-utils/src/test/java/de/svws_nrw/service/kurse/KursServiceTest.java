@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
@@ -38,6 +41,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 import de.svws_nrw.asd.types.Geschlecht;
+import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
@@ -55,6 +59,7 @@ import de.svws_nrw.repo.kurse.KurslehrerRepository;
 import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
+import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
@@ -98,6 +103,9 @@ class KursServiceTest {
 	@Mock
 	private SchuelerLeistungsdatenRepository schuelerLeistungsdatenRepository;
 
+	@Mock
+	private EigeneSchuleRepository eigeneSchuleRepository;
+
 	private KursService service;
 
 	private MockedStatic<TransactionSupport> transactionSupportMock;
@@ -111,8 +119,9 @@ class KursServiceTest {
 	void setUp() {
 		final var repositories = new KursRepositories(kurseRepository, kursSchuelerRepository, kurslehrerRepository, schuelerRepository,
 				jahrgangRepository, fachRepository, lehrerRepository, schuleRepository, schuljahresabschnitteRepository,
-				schuelerLeistungsdatenRepository);
+				schuelerLeistungsdatenRepository, eigeneSchuleRepository);
 		service = new KursService(repositories, KursMapper.INSTANCE);
+		lenient().when(eigeneSchuleRepository.getSchulform()).thenReturn(Schulform.GY);
 		transactionSupportMock = mockStatic(TransactionSupport.class);
 	}
 
@@ -176,7 +185,7 @@ class KursServiceTest {
 
 	private void mockCreateVoraussetzungen() {
 		mockTransaction();
-		when(schuljahresabschnitteRepository.existsById(10L)).thenReturn(true);
+		when(schuljahresabschnitteRepository.findById(10L)).thenReturn(Optional.of(new DTOSchuljahresabschnitte(10L, 2024, 1)));
 		when(fachRepository.findById(3L)).thenReturn(Optional.of(new DTOFach(3L, false)));
 	}
 
@@ -229,7 +238,7 @@ class KursServiceTest {
 	@DisplayName("create: Ein unbekannter Schuljahresabschnitt führt zu 404")
 	void create_abschnittUnbekannt() {
 		mockTransaction();
-		when(schuljahresabschnitteRepository.existsById(10L)).thenReturn(false);
+		when(schuljahresabschnitteRepository.findById(10L)).thenReturn(Optional.empty());
 		final var request = createRequest();
 
 		assertThatThrownBy(() -> service.create(request)).isInstanceOf(ApiOperationException.class)
@@ -238,13 +247,38 @@ class KursServiceTest {
 		verify(kurseRepository, never()).create(any(DTOKurs.class));
 	}
 
+	@ParameterizedTest(name = "create: Kursart {0} führt zu 400")
+	@ValueSource(strings = { "XYZ", "", "E", "AB5" })
+	@DisplayName("create: Eine unbekannte, an der Schulform unzulässige oder im Schuljahr ungültige Kursart führt zu 400")
+	void create_kursartUnzulaessig(final String kursartAllg) {
+		mockTransaction();
+		when(schuljahresabschnitteRepository.findById(10L)).thenReturn(Optional.of(new DTOSchuljahresabschnitte(10L, 2024, 1)));
+		final var request = createRequest();
+		request.kursartAllg = kursartAllg;
+
+		assertThatThrownBy(() -> service.create(request)).isInstanceOf(ApiOperationException.class)
+				.hasMessage("Die Kursart %s ist im Schuljahr 2024/25 an der Schulform GY nicht zulässig.".formatted(kursartAllg))
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verify(kurseRepository, never()).create(any(DTOKurs.class));
+	}
+
+	@ParameterizedTest(name = "create: Kursart {0} ist zulässig")
+	@ValueSource(strings = { "GK", "LK", "PUK", "ZK" })
+	@DisplayName("create: Allgemeine und konkrete Kursarten der Schulform sind zulässig")
+	void create_kursartZulaessig(final String kursartAllg) {
+		final var request = createRequest();
+		request.kursartAllg = kursartAllg;
+
+		assertThat(createKursUndLiefereGespeicherten(request)).hasFieldOrPropertyWithValue("KursartAllg", kursartAllg);
+	}
+
 	@Test
 	@DisplayName("create: Ein fehlendes Fach führt zu 400")
 	void create_fachNull() {
 		final var request = createRequest();
 		request.idFach = null;
 		mockTransaction();
-		when(schuljahresabschnitteRepository.existsById(10L)).thenReturn(true);
+		when(schuljahresabschnitteRepository.findById(10L)).thenReturn(Optional.of(new DTOSchuljahresabschnitte(10L, 2024, 1)));
 
 		assertThatThrownBy(() -> service.create(request)).isInstanceOf(ApiOperationException.class)
 				.hasMessage("Die ID des Faches darf nicht null sein.")
@@ -255,7 +289,7 @@ class KursServiceTest {
 	@DisplayName("create: Ein unbekanntes Fach führt zu 404")
 	void create_fachUnbekannt() {
 		mockTransaction();
-		when(schuljahresabschnitteRepository.existsById(10L)).thenReturn(true);
+		when(schuljahresabschnitteRepository.findById(10L)).thenReturn(Optional.of(new DTOSchuljahresabschnitte(10L, 2024, 1)));
 		when(fachRepository.findById(3L)).thenReturn(Optional.empty());
 		final var request = createRequest();
 
@@ -582,6 +616,38 @@ class KursServiceTest {
 		service.patch(1L, request);
 
 		verifyNoInteractions(schuelerLeistungsdatenRepository, schuljahresabschnitteRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Eine geänderte, an der Schulform unzulässige Kursart führt zu 400, der Kurs wird nicht geändert")
+	void patch_kursartUnzulaessig() {
+		final var kurs = mockKursFuerPatch();
+		kurs.KursartAllg = "GK";
+		mockAbschnitt();
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("E");
+
+		assertThatThrownBy(() -> service.patch(1L, request)).isInstanceOf(ApiOperationException.class)
+				.hasMessage("Die Kursart E ist im Schuljahr 2024/25 an der Schulform GY nicht zulässig.")
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		assertThat(kurs.KursartAllg).isEqualTo("GK");
+		verify(kurseRepository, never()).update(ArgumentMatchers.<List<DTOKurs>>any());
+	}
+
+	@Test
+	@DisplayName("patch: Eine gespeicherte, unzulässige Kursart verhindert das Ändern anderer Attribute nicht")
+	void patch_unzulaessigeKursartUnveraendert() {
+		final var kurs = mockKursFuerPatch();
+		kurs.KursartAllg = "E";
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("E");
+		request.sortierung = JsonNullable.of(9);
+
+		service.patch(1L, request);
+
+		assertThat(kurs)
+				.hasFieldOrPropertyWithValue("KursartAllg", "E")
+				.hasFieldOrPropertyWithValue("Sortierung", 9);
 	}
 
 	@Test

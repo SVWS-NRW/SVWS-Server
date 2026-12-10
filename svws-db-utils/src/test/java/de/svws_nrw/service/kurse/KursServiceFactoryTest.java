@@ -55,6 +55,7 @@ class KursServiceFactoryTest {
 		verify(lehrerRepositoryFactory).getLehrerRepository();
 		verify(eigeneSchuleRepositoryFactory).getSchuljahresabschnitteRepository();
 		verify(schuelerRepositoryFactory).getSchuelerLeistungsdatenRepository();
+		verify(eigeneSchuleRepositoryFactory).getSchuleRepository();
 	}
 
 	@Test

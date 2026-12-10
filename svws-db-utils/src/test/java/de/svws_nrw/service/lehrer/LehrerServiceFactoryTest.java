@@ -2,6 +2,8 @@ package de.svws_nrw.service.lehrer;
 
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.asd.utils.CoreTypeDataManager;
+import de.svws_nrw.db.DBEntityManager;
+import de.svws_nrw.repo.DbConnectionProvider;
 import de.svws_nrw.repo.lehrer.LehrerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
@@ -201,5 +203,33 @@ class LehrerServiceFactoryTest {
 		verify(repoLehrerFactory).getLehrerRepository();
 		verify(repoSchuleFactory).getSchuljahresabschnitteRepository();
 		verify(repoSchuleFactory).getSchuleRepository();
+	}
+
+	@Test
+	@DisplayName("Test: Prüfe, ob getLehrerUnterrichtsdatenService den Service korrekt erstellt")
+	void getLehrerUnterrichtsdatenService() {
+		try (MockedStatic<DbConnectionProvider> provider = Mockito.mockStatic(DbConnectionProvider.class)) {
+			provider.when(DbConnectionProvider::getConnection).thenReturn(Mockito.mock(DBEntityManager.class));
+			final var service = serviceFactory.getLehrerUnterrichtsdatenService();
+			assertNotNull(service);
+		}
+
+		verify(repoLehrerFactory, Mockito.atLeastOnce()).getLehrerRepository();
+		verify(repoSchuleFactory, Mockito.atLeastOnce()).getSchuljahresabschnitteRepository();
+		verify(repoSchuleFactory).getAbteilungenRepository();
+		verify(repoSchuleFactory, Mockito.atLeastOnce()).getSchulleitungRepository();
+	}
+
+	@Test
+	@DisplayName("Test: Prüfe, ob getLehrerUnterrichtCreateService den Service korrekt erstellt")
+	void getLehrerUnterrichtCreateService() {
+		try (MockedStatic<DbConnectionProvider> provider = Mockito.mockStatic(DbConnectionProvider.class)) {
+			provider.when(DbConnectionProvider::getConnection).thenReturn(Mockito.mock(DBEntityManager.class));
+			final var service = serviceFactory.getLehrerUnterrichtCreateService();
+			assertNotNull(service);
+		}
+
+		verify(repoLehrerFactory).getLehrerRepository();
+		verify(repoSchuleFactory).getSchuljahresabschnitteRepository();
 	}
 }

@@ -147,7 +147,7 @@ test('Admins können entsprechende Lehrer Tabs im DEV Mode sehen', async ({ page
 
 	await expect(page.getByRole('button', { name: 'Unterricht' })).toBeVisible();
 	await page.getByRole('button', { name: 'Unterricht' }).click();
-	await expect(page.getByText('Unterrichtsdaten', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Klassenunterricht', exact: true })).toBeVisible();
 
 
 	await expect(page.getByRole('button', { name: 'Einwilligungen' })).toBeVisible();
