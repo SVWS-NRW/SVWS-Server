@@ -26,11 +26,12 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLplf10LehrerPersonaldatenLehramtFachrichtung {
 
 	private static final String TESTDATEN_FACHRICHTUNG = """
-			91  , null , true
-			86  , null , true
-			91  , 25   , true
-			86  , 25   , false
-			null, 25   , true
+			91 , 25   , false
+			86 , 25   , true
+			91 , null , true
+			86 , null , true
+			null,null , true
+			null, 25  , true
 		""";
 
 	/** Stammdaten der Schule */

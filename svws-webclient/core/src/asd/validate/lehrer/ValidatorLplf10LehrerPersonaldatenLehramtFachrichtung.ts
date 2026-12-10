@@ -46,7 +46,7 @@ export class ValidatorLplf10LehrerPersonaldatenLehramtFachrichtung extends Valid
 	protected pruefe(): boolean {
 		const fachrichtungen: List<LehrerFachrichtungEintrag> = this._idFachrichtungen.get();
 		const lehrerLehramt: LehrerLehramt | null = LehrerLehramt.data().getWertByIDOrNull(this._idLehramt.get());
-		if (lehrerLehramt !== null && ValidatorLplf10LehrerPersonaldatenLehramtFachrichtung.listeLehraemter.contains(lehrerLehramt) && !fachrichtungen.isEmpty()) {
+		if (lehrerLehramt !== null && !ValidatorLplf10LehrerPersonaldatenLehramtFachrichtung.listeLehraemter.contains(lehrerLehramt) && !fachrichtungen.isEmpty()) {
 			this.addFehler(0, "Fachrichtung des Lehrers: Bei Lehrkräften, die über das angegebene Lehramt verfügen, darf das Feld 'Fachrichtung' nicht besetzt sein.");
 			return false;
 		}

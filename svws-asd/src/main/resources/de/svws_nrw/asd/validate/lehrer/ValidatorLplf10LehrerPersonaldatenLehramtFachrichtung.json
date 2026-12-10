@@ -16,7 +16,7 @@
     "hinweis" : [ ],
     "text" : "Fachrichtung des Lehrers: Bei Lehrkräften, die über das angegebene Lehramt verfügen, darf das Feld 'Fachrichtung' nicht besetzt sein.",
     "erlaeuterung" : "",
-    "bedingung" : "LehrerPersonaldaten.lehraemter ≙ (Bezeichner 'ID_08', 'ID_09', 'ID_10', 'ID_11', 'ID_12', 'ID_14', 'ID_27', 'ID_31', 'ID_35', 'ID_90', 'ID_96', 'ID_98' in LehrerLehramt.json) ∧ LehrerFachrichtungEintrag.idFachrichtung ≠ @",
+    "bedingung" : "LehrerPersonaldaten.lehraemter ≠ (Bezeichner 'ID_08', 'ID_09', 'ID_10', 'ID_11', 'ID_12', 'ID_14', 'ID_27', 'ID_31', 'ID_35', 'ID_90', 'ID_96', 'ID_98' in LehrerLehramt.json) ∧ LehrerFachrichtungEintrag.idFachrichtung ≠ @",
     "gueltigVon" : null,
     "gueltigBis" : null
     } ]

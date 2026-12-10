@@ -57,7 +57,7 @@ public final class ValidatorLplf10LehrerPersonaldatenLehramtFachrichtung extends
 		final LehrerLehramt lehrerLehramt = LehrerLehramt.data().getWertByIDOrNull(_idLehramt.get());
 
 			if (lehrerLehramt != null
-					&& listeLehraemter.contains(lehrerLehramt)
+					&& !listeLehraemter.contains(lehrerLehramt)
 					&& !fachrichtungen.isEmpty()) {
 				addFehler(0, "Fachrichtung des Lehrers: Bei Lehrkräften, die über das angegebene Lehramt verfügen, darf das Feld 'Fachrichtung' nicht besetzt sein.");
 				return false;
