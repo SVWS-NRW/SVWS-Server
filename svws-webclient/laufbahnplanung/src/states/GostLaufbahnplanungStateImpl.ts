@@ -35,7 +35,6 @@ import { Config, ConfigElement } from "@ui/utils/Config";
 interface GostLaufbahnplanungReactiveState {
 	dataHandler: GostLaufbahnplanungDataHandler | null;
 	dirty: boolean;
-	config: Config;
 	abiturdatenManager: AbiturdatenManager | undefined;
 	gostBelegpruefungsArt: GostBelegpruefungsModus;
 	gostBelegpruefungErgebnis: GostBelegpruefungErgebnis;
@@ -48,18 +47,30 @@ interface GostLaufbahnplanungReactiveState {
  */
 export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanungReactiveState> implements GostLaufbahnplanungState {
 
+	/** Die Konfiguration bleibt beim Zurücksetzen des States und beim Laden einer Datei erhalten */
+	private readonly _config: Config = GostLaufbahnplanungStateImpl.createConfig();
+
 	public constructor() {
 		super(() => ({
 			dataHandler: null,
 			dirty: false,
-			config: new Config(async (key, value) => { }, async (key, value) => { }),
 			abiturdatenManager: undefined,
 			gostBelegpruefungsArt: 'gesamt',
 			gostBelegpruefungErgebnis: new GostBelegpruefungErgebnis(),
 			zwischenspeicher: undefined,
 		}));
-		this._state.value.config.addElements([new ConfigElement("app.schueler.laufbahnplanung.modus", "user", "normal")]);
-		this._state.value.config.addElements([new ConfigElement("app.schueler.laufbahnplanung.faecher.anzeigen", "user", "alle")]);
+	}
+
+	/**
+	 * Erstellt die Konfiguration mit den Einstellungen der Laufbahnplanung.
+	 *
+	 * @returns die Konfiguration
+	 */
+	private static createConfig(): Config {
+		const config = new Config(async (key, value) => { }, async (key, value) => { });
+		config.addElements([new ConfigElement("app.schueler.laufbahnplanung.modus", "user", "normal")]);
+		config.addElements([new ConfigElement("app.schueler.laufbahnplanung.faecher.anzeigen", "user", "alle")]);
+		return config;
 	}
 
 	get valid(): boolean {
@@ -501,7 +512,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 	}
 
 	public get config(): Config {
-		return this._state.value.config;
+		return this._config;
 	}
 
 }
