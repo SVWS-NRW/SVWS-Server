@@ -3,8 +3,7 @@ import { ref } from "vue";
 
 import { BasicValidator } from "@core/asd/validate/BasicValidator";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
-
-import { ModelProxyValidation } from "./ModelProxyValidation";
+import { ModelProxyValidation } from "@ui/model/ModelProxyValidation";
 
 describe("ModelProxyValidation Testsuite", () => {
 	describe("ModelProxyValidation Initialisierung", () => {
@@ -138,7 +137,7 @@ describe("ModelProxyValidation Testsuite", () => {
 
 	describe("ModelProxyValidation Blockierende Validatoren", () => {
 		test("Ein blockierender Validator markiert die Fehler als blockierend und füllt die blockierenden Listen", () => {
-			const initialModel = ref<TestModel>({ id: 1, firstName: 'Max', lastName: 'Mustermann' });
+			const initialModel = ref<TestModel>({ id: 1, firstName: '', lastName: 'Mustermann' });
 			const modelValidation = new ModelProxyValidation<TestModel>(false, []);
 			const validatorFirstName = new FirstNameValidatorMock(() => initialModel.value.firstName);
 
@@ -157,7 +156,7 @@ describe("ModelProxyValidation Testsuite", () => {
 		});
 
 		test("Ein nicht-blockierender Validator lässt das blockierende Ergebnis leer", () => {
-			const initialModel = ref<TestModel>({ id: 1, firstName: 'Max', lastName: 'Mustermann' });
+			const initialModel = ref<TestModel>({ id: 1, firstName: '', lastName: 'Mustermann' });
 			const modelValidation = new ModelProxyValidation<TestModel>(false, []);
 			const validatorFirstName = new FirstNameValidatorMock(() => initialModel.value.firstName);
 

@@ -3,9 +3,8 @@ import { nextTick, ref } from "vue";
 
 import { BasicValidator } from "@core/asd/validate/BasicValidator";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
-
-import type { ModelProxyConfiguration } from "./ModelProxy";
-import { ModelProxy } from "./ModelProxy";
+import type { ModelProxyConfiguration } from "@ui/model/ModelProxy";
+import { ModelProxy } from "@ui/model/ModelProxy";
 
 describe("ModelProxy Testsuite", () => {
 	describe("ModelProxy Initialisierung", () => {
@@ -364,7 +363,7 @@ describe("ModelProxy Testsuite", () => {
 
 			// Der Patch darf nicht ausgeführt werden
 			expect(success).toBe(false);
-			expect(valueAfterPatch).toBe('none@home.com');
+			expect(valueAfterPatch).toBeUndefined();
 			expect(modelProxy.hatBlockierendeFehler()).toBe(true);
 			expect(modelProxy.isValidForPatch('email')).toBe(false);
 			expect(modelProxy.pending.email).toBe('');
