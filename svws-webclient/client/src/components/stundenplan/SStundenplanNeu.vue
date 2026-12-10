@@ -31,7 +31,7 @@
 				</svws-ui-button>
 			</div>
 		</div>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 		<svws-ui-modal v-model:show="warningModalIsShown"
 			:auto-close="false" :close-in-title="false"
 			size="medium" type="default">
@@ -61,9 +61,11 @@
 	import { StundenplanListeManager } from "@ui/ui/manager/stundenplan/StundenplanListeManager";
 
 	import type { StundenplanNeuProps } from "~/components/stundenplan/SStundenplanNeuProps";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	const abschnittState = useAbschnittState();
 	const props = defineProps<StundenplanNeuProps>();
+	const guard = useNavigationGuard();
 
 	const isLoading = ref<boolean>(false);
 	const warningModalIsShown = ref<boolean>(false);
@@ -131,7 +133,7 @@
 			return 0;
 		});
 
-		watch(() => data.value, () => props.checkpoint.active = true, { immediate: false, deep: true });
+		watch(() => data.value, () => guard.isDirty.value = true, { immediate: false, deep: true });
 	});
 
 	const validateAll = computed(() => {
@@ -150,8 +152,7 @@
 	});
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	async function addStundenplan() {
@@ -164,7 +165,7 @@
 		}
 
 		isLoading.value = true;
-		props.checkpoint.active = false;
+		guard.isDirty.value = false;
 		try {
 
 			if (copyOf.value.id === props.manager().getStundenplanVorlage().id) {
@@ -185,6 +186,9 @@
 					await props.loadAfterAdd(res.id);
 				}
 			}
+		} catch (e) {
+			guard.isDirty.value = true;
+			throw e;
 		} finally {
 			isLoading.value = false;
 		}

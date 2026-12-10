@@ -108,7 +108,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -130,10 +130,12 @@
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { SchuleModelProxy } from "~/components/schule/kataloge/schulen/modelproxy/SchuleModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	import type { SchulenNeuProps } from "./SchulenNeuProps";
 
 	const props = defineProps<SchulenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
@@ -225,15 +227,16 @@
 		}
 
 		isLoading.value = true;
-		props.checkpoint.active = false;
-		const { id, referenziertInAnderenTabellen, schulnummerIntern, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, schulnummerIntern, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	// ---util---
@@ -248,11 +251,10 @@
 	}
 
 	async function navigateToSelectedSchule() {
-		props.checkpoint.active = false;
 		const schuleintrag = findSchuleByPredicate((schuleintrag: SchulEintrag) =>
 			JavaObject.equalsTranspiler(schuleintrag.schulnummerStatistik, selectedSchule.value?.SchulNr));
 		if (schuleintrag) {
-			await props.gotoDefaultView(schuleintrag.id);
+			await guard.withoutGuard(async () => await props.gotoDefaultView(schuleintrag.id));
 		}
 	}
 
@@ -269,7 +271,7 @@
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 	watch(() => isInternal.value, () => {

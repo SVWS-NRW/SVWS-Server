@@ -51,10 +51,13 @@ export class AbschnittStateImpl extends StateManager<AbschnittReactiveState> imp
 		});
 	}
 
-	public async setAuswahl(id: number): Promise<void> {
+	public async gotoAbschnitt(id: number): Promise<void> {
+		await RouteManager.instance.setAbschnitt(id);
+	}
+
+	public setAuswahlFromRoute(id: number): void {
 		const auswahl = this.get(id);
 		this.setPatchedState({ auswahl });
-		await RouteManager.instance.setAbschnitt(id);
 	}
 
 	public getOrNull(id: number): Schuljahresabschnitt | null {

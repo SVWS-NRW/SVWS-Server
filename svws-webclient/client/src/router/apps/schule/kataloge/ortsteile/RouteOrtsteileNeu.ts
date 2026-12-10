@@ -22,7 +22,6 @@ export class RouteOrtsteileNeu extends RouteNode<any, RouteOrtsteile> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Ortsteil Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getRoute(): RouteLocationRaw {
@@ -34,8 +33,6 @@ export class RouteOrtsteileNeu extends RouteNode<any, RouteOrtsteile> {
 			manager: () => routeOrtsteile.data.manager,
 			add: routeOrtsteile.data.add,
 			goToDefaultView: routeOrtsteile.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

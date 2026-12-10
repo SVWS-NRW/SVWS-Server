@@ -1,12 +1,10 @@
-import type { RouteLocationNormalized, RouteParamsRawGeneric } from "vue-router";
+import type { RouteParamsRawGeneric } from "vue-router";
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 import { ViewType } from "@ui/ui/nav/ViewType";
 
-import type { KurseNeuProps } from "~/components/kurse/KurseNeuProps";
-import { RouteManager } from "~/router/RouteManager";
 import { RouteNode } from "~/router/RouteNode";
 
 import { type RouteKurse } from "./RouteKurse";
@@ -19,20 +17,11 @@ export class RouteKurseNeu extends RouteNode<any, RouteKurse> {
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN], "kurse.neu", "neu", KurseNeu);
 		super.types = new Set([ViewType.HINZUFUEGEN]);
 		super.mode = ServerMode.DEV;
-		super.propHandler = (route) => this.getProps(route);
 		super.text = "Kurs Neu";
-		super.setCheckpoint = true;
 	}
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {
 		return { id: "" };
-	}
-
-	public getProps(to: RouteLocationNormalized): KurseNeuProps {
-		return {
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
-		};
 	}
 }
 

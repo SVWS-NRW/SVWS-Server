@@ -36,7 +36,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -50,8 +50,10 @@
 
 	import type { HaltestellenNeuProps } from "~/components/schule/kataloge/haltestellen/HaltestellenNeuProps";
 	import { HaltestellenModelProxy } from "~/components/schule/kataloge/haltestellen/modelproxy/HaltestellenModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	const props = defineProps<HaltestellenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 
 	const isLoading = ref<boolean>(false);
@@ -68,16 +70,17 @@
 			return;
 		}
 
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	function cancel() {
-		props.checkpoint.active = false;
-		void props.goToDefaultView(null);
+		void guard.withoutGuard(async () => await props.goToDefaultView(null));
 	}
 
 	watch(() => model.proxy, async () => {
@@ -85,7 +88,7 @@
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

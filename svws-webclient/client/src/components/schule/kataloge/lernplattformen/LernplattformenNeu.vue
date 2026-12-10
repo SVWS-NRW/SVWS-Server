@@ -17,7 +17,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -28,8 +28,10 @@
 
 	import type { LernplattformenNeuProps } from "~/components/schule/kataloge/lernplattformen/LernplattformenNeuProps";
 	import { LernplattformenModelProxy } from "~/components/schule/kataloge/lernplattformen/modelproxy/LernplattformenModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	const props = defineProps<LernplattformenNeuProps>();
+	const guard = useNavigationGuard();
 	const model = new LernplattformenModelProxy(() => new Lernplattform(), props.manager);
 	const isLoading = ref<boolean>(false);
 	const formIsValid = computed(() => model.getAlleFehler().isEmpty());
@@ -40,15 +42,16 @@
 		}
 
 		isLoading.value = true;
-		props.checkpoint.active = false;
-		const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	watch(() => model.proxy, async () => {
@@ -56,7 +59,7 @@
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

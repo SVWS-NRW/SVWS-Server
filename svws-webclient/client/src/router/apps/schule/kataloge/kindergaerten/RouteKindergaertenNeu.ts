@@ -21,7 +21,6 @@ export class RouteKindergaertenNeu extends RouteNode<any, RouteKindergaerten> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Kindergaerten";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): KindergaertenNeuProps {
@@ -29,8 +28,6 @@ export class RouteKindergaertenNeu extends RouteNode<any, RouteKindergaerten> {
 			manager: () => routeKindergaerten.data.manager,
 			add: routeKindergaerten.data.add,
 			goToDefaultView: routeKindergaerten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

@@ -21,7 +21,6 @@ export class RouteSchuelerNeu extends RouteNode<RouteDataSchuelerNeu, RouteSchue
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Schüler Neu";
-		super.setCheckpoint = true;
 	}
 
 	protected async update(to: RouteNode<any, any>, to_params: RouteParams, from: RouteNode<any, any> | undefined, from_params: RouteParams, isEntering: boolean): Promise<void | Error | RouteLocationRaw> {
@@ -31,8 +30,6 @@ export class RouteSchuelerNeu extends RouteNode<RouteDataSchuelerNeu, RouteSchue
 	public getProps(to: RouteLocationNormalized): SchuelerNeuProps {
 		return {
 			manager: () => this.data.manager,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 

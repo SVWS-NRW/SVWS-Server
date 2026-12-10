@@ -11,13 +11,21 @@ import { AppContext } from "@ui/AppContext";
 export interface AbschnittState {
 
 	/**
-	 * Die Methode zum Setzen des aktuellen Schuljahresabschnittes
+	 * Wechselt über das Routing in den angegebenen Schuljahresabschnitt. Die Auswahl ändert sich erst,
+	 * wenn das Routing erfolgreich war, und bleibt z. B. bei einem abgebrochenen Wechsel unverändert.
 	 *
-	 * @param id   die ID des zu setzenden Schuljahresabschnittes
-	 *
-	 * @returns true, wenn erfolgreich gesetzt
+	 * @param id   die ID des Schuljahresabschnittes
 	 */
-	setAuswahl(id: number): Promise<void>;
+	gotoAbschnitt(id: number): Promise<void>;
+
+	/**
+	 * Übernimmt den Schuljahresabschnitt der Route als Auswahl. Wird nur beim Routing aufgerufen, damit die Auswahl
+	 * immer dem Abschnitt der zuletzt erfolgreich betretenen Route entspricht. Für einen Wechsel aus der Oberfläche
+	 * ist {@link gotoAbschnitt} zu verwenden.
+	 *
+	 * @param id   die ID des Schuljahresabschnittes aus der Route
+	 */
+	setAuswahlFromRoute(id: number): void;
 
 	/**
 	 * Die Methode zum Holen eines Schuljahresabschnittes

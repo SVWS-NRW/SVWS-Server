@@ -21,7 +21,6 @@ export class RouteFoerderschwerpunkteNeu extends RouteNode<any, RouteFoerderschw
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Förderschwerpunkte";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): FoerderschwerpunkteNeuProps {
@@ -29,8 +28,6 @@ export class RouteFoerderschwerpunkteNeu extends RouteNode<any, RouteFoerderschw
 			manager: () => routeFoerderschwerpunkte.data.manager,
 			add: routeFoerderschwerpunkte.data.addFoerderschwerpunkt,
 			goToDefaultView: routeFoerderschwerpunkte.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

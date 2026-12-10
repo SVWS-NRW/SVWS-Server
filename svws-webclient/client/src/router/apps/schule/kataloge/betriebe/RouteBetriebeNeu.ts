@@ -22,7 +22,6 @@ export class RouteBetriebeNeu extends RouteNode<any, RouteBetriebe> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Betrieb Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getRoute(): RouteLocationRaw {
@@ -34,8 +33,6 @@ export class RouteBetriebeNeu extends RouteNode<any, RouteBetriebe> {
 			manager: () => routeBetriebe.data.manager,
 			add: routeBetriebe.data.add,
 			goToDefaultView: routeBetriebe.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

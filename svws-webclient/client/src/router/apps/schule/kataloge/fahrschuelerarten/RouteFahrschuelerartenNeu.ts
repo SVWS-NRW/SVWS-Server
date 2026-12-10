@@ -21,7 +21,6 @@ export class RouteFahrschuelerartenNeu extends RouteNode<any, RouteFahrschuelera
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Fahrschülerarten Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): FahrschuelerartenNeuProps {
@@ -29,8 +28,6 @@ export class RouteFahrschuelerartenNeu extends RouteNode<any, RouteFahrschuelera
 			manager: () => routeFahrschuelerarten.data.manager,
 			add: routeFahrschuelerarten.data.add,
 			goToDefaultView: routeFahrschuelerarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

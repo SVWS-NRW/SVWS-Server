@@ -21,7 +21,6 @@ export class RouteBeschaeftigungsartenNeu extends RouteNode<any, RouteBeschaefti
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Beschäftigungsarten";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): BeschaeftigungsartenNeuProps {
@@ -29,8 +28,6 @@ export class RouteBeschaeftigungsartenNeu extends RouteNode<any, RouteBeschaefti
 			manager: () => routeBeschaeftigungsarten.data.manager,
 			add: routeBeschaeftigungsarten.data.add,
 			goToDefaultView: routeBeschaeftigungsarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

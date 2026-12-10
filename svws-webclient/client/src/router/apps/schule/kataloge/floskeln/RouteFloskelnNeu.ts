@@ -21,7 +21,6 @@ export class RouteFloskelnNeu extends RouteNode<any, RouteFloskeln> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Floskeln";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): FloskelnNeuProps {
@@ -29,8 +28,6 @@ export class RouteFloskelnNeu extends RouteNode<any, RouteFloskeln> {
 			manager: () => routeFloskeln.data.manager,
 			add: routeFloskeln.data.add,
 			goToDefaultView: routeFloskeln.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

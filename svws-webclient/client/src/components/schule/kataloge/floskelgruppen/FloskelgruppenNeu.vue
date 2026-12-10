@@ -25,7 +25,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -41,10 +41,12 @@
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 
 	import { FloskelgruppeModelProxy } from "~/components/schule/kataloge/floskelgruppen/modelproxy/FloskelgruppeModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	import type { FloskelgruppenNeuProps } from "./FloskelgruppenNeuProps";
 
 	const props = defineProps<FloskelgruppenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
@@ -74,23 +76,24 @@
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.goToDefaultView(null);
+		await guard.withoutGuard(async () => await props.goToDefaultView(null));
 	}
 
 	watch(() => model.proxy, async () => {
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

@@ -66,7 +66,7 @@
 				v-model="jahrgaengeToBeAdded"
 				:selectable="hatKompetenzAdd" count scroll />
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -88,8 +88,10 @@
 
 	import type { AnkreuzkompetenzenNeuProps } from "~/components/schule/kataloge/ankreuzkompetenzen/AnkreuzkompetenzenNeuProps";
 	import { AnkreuzkompetenzenModelProxy } from "~/components/schule/kataloge/ankreuzkompetenzen/modelproxy/AnkreuzkompetenzenModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	const props = defineProps<AnkreuzkompetenzenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
@@ -132,19 +134,19 @@
 			return;
 		}
 
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		const { id, jahrgaengezuordnung, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		const ankreuzkompetenz = await props.addAnkreuzkompetenz(partialData, jahrgaengeIdsToBeAdded.value);
+		try {
+			const { id, jahrgaengezuordnung, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			const ankreuzkompetenz = await guard.withoutGuard(async () => await props.addAnkreuzkompetenz(partialData, jahrgaengeIdsToBeAdded.value));
 
-		await props.gotoDefaultView(ankreuzkompetenz.id);
-
-		isLoading.value = false;
+			await props.gotoDefaultView(ankreuzkompetenz.id);
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	watch(() => model.proxy, async () => {
@@ -152,7 +154,7 @@
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

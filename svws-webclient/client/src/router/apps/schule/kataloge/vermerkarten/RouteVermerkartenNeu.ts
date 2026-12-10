@@ -22,7 +22,6 @@ export class RouteVermerkartenNeu extends RouteNode<any, RouteVermerkarten> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Vermerkart Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): VermerkartenNeuProps {
@@ -30,8 +29,6 @@ export class RouteVermerkartenNeu extends RouteNode<any, RouteVermerkarten> {
 			manager: () => routeVermerkarten.data.manager,
 			add: routeVermerkarten.data.add,
 			goToDefaultView: routeVermerkarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

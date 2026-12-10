@@ -61,7 +61,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -74,10 +74,12 @@
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 
 	import type { KindergaertenNeuProps } from "~/components/schule/kataloge/kindergaerten/KindergaertenNeuProps";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	import { KindergaertenModelProxy } from "./modelproxy/KindergaertenModelProxy";
 
 	const props = defineProps<KindergaertenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 
 	const data = ref<Kindergarten>(Object.assign(new Kindergarten(), { istSichtbar: true, sortierung: 32000 }));
@@ -92,24 +94,25 @@
 			return;
 		}
 
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	function cancel() {
-		props.checkpoint.active = false;
-		void props.goToDefaultView(null);
+		void guard.withoutGuard(async () => await props.goToDefaultView(null));
 	}
 
-	watch(() => data.value, async () => {
+	watch(() => model.proxy, async () => {
 		if (isLoading.value) {
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

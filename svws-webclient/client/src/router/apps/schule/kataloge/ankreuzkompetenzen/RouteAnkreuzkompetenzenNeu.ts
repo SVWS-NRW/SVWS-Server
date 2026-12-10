@@ -21,7 +21,6 @@ export class RouteAnkreuzkompetenzenNeu extends RouteNode<any, RouteAnkreuzkompe
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Ankreuzkompetenzen Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): AnkreuzkompetenzenNeuProps {
@@ -30,8 +29,6 @@ export class RouteAnkreuzkompetenzenNeu extends RouteNode<any, RouteAnkreuzkompe
 			addAnkreuzkompetenz: routeAnkreuzkompetenzen.data.addAnkreuzkompetenz,
 			addJahrgaengezuordnungen: routeAnkreuzkompetenzen.data.addJahrgaengezuordnungen,
 			gotoDefaultView: routeAnkreuzkompetenzen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

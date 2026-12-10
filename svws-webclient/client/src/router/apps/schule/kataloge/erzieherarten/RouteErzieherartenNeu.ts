@@ -21,7 +21,6 @@ export class RouteErzieherartenNeu extends RouteNode<any, RouteErzieherarten> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Erzieherarten Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): ErzieherartenNeuProps {
@@ -29,8 +28,6 @@ export class RouteErzieherartenNeu extends RouteNode<any, RouteErzieherarten> {
 			manager: () => routeErzieherarten.data.manager,
 			add: routeErzieherarten.data.add,
 			gotoDefaultView: routeErzieherarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

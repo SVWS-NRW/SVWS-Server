@@ -22,7 +22,6 @@ export class RouteKonfessionenNeu extends RouteNode<any, RouteKonfessionen> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Konfessionen Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getRoute(): RouteLocationRaw {
@@ -34,8 +33,6 @@ export class RouteKonfessionenNeu extends RouteNode<any, RouteKonfessionen> {
 			manager: () => routeKonfessionen.data.manager,
 			add: routeKonfessionen.data.add,
 			gotoDefaultView: routeKonfessionen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

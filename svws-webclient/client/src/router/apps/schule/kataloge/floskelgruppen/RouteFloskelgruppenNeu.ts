@@ -21,7 +21,6 @@ export class RouteFloskelgruppenNeu extends RouteNode<any, RouteFloskelgruppen> 
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Floskelgruppen";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): FloskelgruppenNeuProps {
@@ -29,8 +28,6 @@ export class RouteFloskelgruppenNeu extends RouteNode<any, RouteFloskelgruppen> 
 			manager: () => routeFloskelgruppen.data.manager,
 			add: routeFloskelgruppen.data.add,
 			goToDefaultView: routeFloskelgruppen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

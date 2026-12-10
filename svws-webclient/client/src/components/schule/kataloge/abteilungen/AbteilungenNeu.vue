@@ -69,7 +69,7 @@
 					:selectable="hatKompetenzAdd" count scroll />
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -91,8 +91,10 @@
 
 	import type { AbteilungenNeuProps } from "~/components/schule/kataloge/abteilungen/AbteilungenNeuProps";
 	import { AbteilungenModelProxy } from "~/components/schule/kataloge/abteilungen/modelproxy/AbteilungenModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	const props = defineProps<AbteilungenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const abschnittState = useAbschnittState();
 
@@ -118,8 +120,7 @@
 	});
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.goToDefaultView(null);
+		await guard.withoutGuard(async () => await props.goToDefaultView(null));
 	}
 
 	async function addAbteilungAndZuordnungen() {
@@ -127,14 +128,15 @@
 			return;
 		}
 
-		props.checkpoint.active = false;
 		isLoading.value = true;
+		try {
+			const { id, idSchuljahresabschnitt, klassenzuordnungen, ...partialData } = modelProxy.proxy;
+			const idAbteilungNeu = await guard.withoutGuard(async () => await props.add(partialData, klassenIdsToAdd.value, addAbteilungInFolgeAbschnitt.value));
 
-		const { id, idSchuljahresabschnitt, klassenzuordnungen, ...partialData } = modelProxy.proxy;
-		const idAbteilungNeu = await props.add(partialData, klassenIdsToAdd.value, addAbteilungInFolgeAbschnitt.value);
-
-		isLoading.value = false;
-		await props.goToDefaultView(idAbteilungNeu);
+			await props.goToDefaultView(idAbteilungNeu);
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	function getTextFolgeAbschnitt() {
@@ -145,12 +147,21 @@
 		return `${folgeAbschnitt.schuljahr}/${(folgeAbschnitt.schuljahr + 1) % 100}.${folgeAbschnitt.abschnitt}`;
 	}
 
-	watch(() => data.value, async () => {
+	watch(() => modelProxy.proxy, async () => {
 		if (isLoading.value) {
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
+	}, { immediate: false, deep: true });
+
+	// Folgeabschnitt und Klassenzuordnung liegen außerhalb des Proxys
+	watch([addAbteilungInFolgeAbschnitt, klassenToAdd], () => {
+		if (isLoading.value) {
+			return;
+		}
+
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

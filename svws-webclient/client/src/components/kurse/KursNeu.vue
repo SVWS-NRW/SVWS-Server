@@ -70,7 +70,7 @@
 				</div>
 			</svws-ui-content-card>
 		</div>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -91,8 +91,8 @@
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import type { KurseNeuProps } from "~/components/kurse/KurseNeuProps";
 	import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 	import { getKursarten } from "~/utils/helfer";
 
@@ -101,7 +101,7 @@
 	const schuleState = useSchuleState();
 	const kurseAuswahlState = useKurseAuswahlState();
 
-	const props = defineProps<KurseNeuProps>();
+	const guard = useNavigationGuard();
 	const initialData = ref<KursDaten>(Object.assign(new KursDaten(), { wochenstunden: 0, wochenstundenLehrer: 0, istSichtbar: true }));
 	const model = new KursModelProxy(() => initialData.value);
 
@@ -180,26 +180,27 @@
 			return;
 		}
 
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		model.proxy.idSchuljahresabschnitt = abschnittState.auswahl.id;
-		// Die Wochenstunden der Lehrkraft werden nur übertragen, wenn eine Lehrkraft gesetzt ist
-		const { id, weitereLehrer, wochenstundenLehrer, schueler, ...rest } = model.proxy;
-		const partialData = (rest.idLehrer === null) ? rest : { ...rest, wochenstundenLehrer };
-		await kurseAuswahlState.add(partialData);
-		isLoading.value = false;
+		try {
+			model.proxy.idSchuljahresabschnitt = abschnittState.auswahl.id;
+			// Die Wochenstunden der Lehrkraft werden nur übertragen, wenn eine Lehrkraft gesetzt ist
+			const { id, weitereLehrer, wochenstundenLehrer, schueler, ...rest } = model.proxy;
+			const partialData = (rest.idLehrer === null) ? rest : { ...rest, wochenstundenLehrer };
+			await guard.withoutGuard(async () => await kurseAuswahlState.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	function cancel() {
-		props.checkpoint.active = false;
-		void kurseAuswahlState.navigator.select(null);
+		void guard.withoutGuard(async () => await kurseAuswahlState.navigator.select(null));
 	}
 
 	watch(() => model.proxy, async () => {
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

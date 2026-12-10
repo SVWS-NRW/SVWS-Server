@@ -46,7 +46,7 @@
 				</div>
 			</svws-ui-content-card>
 		</div>
-		<svws-ui-checkpoint-modal :checkpoint="checkpoint()" :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -70,12 +70,12 @@
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import type { KlassenNeuProps } from "~/components/klassen/KlassenNeuProps";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 
 	import { KlassenDatenModelProxy } from "./KlassenDatenModelProxy";
 
-	const props = defineProps<KlassenNeuProps>();
+	const guard = useNavigationGuard();
 
 	const klassenState = useKlassenAuswahlState();
 	const schuleState = useSchuleState();
@@ -93,7 +93,7 @@
 		initWithDefaults(proxy);
 		modelProxy.validate();
 
-		watch(() => modelProxy.pending, () => props.checkpoint().active = true);
+		watch(() => modelProxy.pending, () => guard.isDirty.value = true);
 	});
 
 	function getSelectTextFachklasse(fk: FachklasseEintrag): string {
@@ -188,8 +188,7 @@
 	const isLoading = ref<boolean>(false);
 
 	async function cancel() {
-		props.checkpoint().active = false;
-		await klassenState.navigator.select(null);
+		await guard.withoutGuard(async () => await klassenState.navigator.select(null));
 	}
 
 	async function addKlasse() {
@@ -198,16 +197,18 @@
 		}
 
 		isLoading.value = true;
-		props.checkpoint().active = false;
-		// Erstelle einen create-patch, der die erforderten Attribute zusätzlich zum Pending-State beinhaltet
-		const result: Partial<KlassenDaten> = {
-			idSchuljahresabschnitt: modelProxy.proxy.idSchuljahresabschnitt,
-			kuerzel: modelProxy.proxy.kuerzel,
-			idJahrgang: modelProxy.proxy.idJahrgang,
-			...modelProxy.pending,
-		};
-		await klassenState.add(result);
-		isLoading.value = false;
+		try {
+			// Erstelle einen create-patch, der die erforderten Attribute zusätzlich zum Pending-State beinhaltet
+			const result: Partial<KlassenDaten> = {
+				idSchuljahresabschnitt: modelProxy.proxy.idSchuljahresabschnitt,
+				kuerzel: modelProxy.proxy.kuerzel,
+				idJahrgang: modelProxy.proxy.idJahrgang,
+				...modelProxy.pending,
+			};
+			await guard.withoutGuard(async () => await klassenState.add(result));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 </script>

@@ -22,7 +22,6 @@ export class RouteLernplattformenNeu extends RouteNode<any, RouteLernplattformen
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Lernplattformen Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): LernplattformenNeuProps {
@@ -30,8 +29,6 @@ export class RouteLernplattformenNeu extends RouteNode<any, RouteLernplattformen
 			manager: () => routeLernplattformen.data.manager,
 			add: routeLernplattformen.data.add,
 			gotoDefaultView: routeLernplattformen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

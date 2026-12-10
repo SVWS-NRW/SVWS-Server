@@ -21,7 +21,6 @@ export class RouteHaltestellenNeu extends RouteNode<any, RouteHaltestellen> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Haltestellen";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): HaltestellenNeuProps {
@@ -29,8 +28,6 @@ export class RouteHaltestellenNeu extends RouteNode<any, RouteHaltestellen> {
 			manager: () => routeHaltestellen.data.manager,
 			add: routeHaltestellen.data.add,
 			goToDefaultView: routeHaltestellen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

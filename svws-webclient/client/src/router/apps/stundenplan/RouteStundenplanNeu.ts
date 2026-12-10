@@ -20,7 +20,6 @@ export class RouteStundenplanNeu extends RouteNode<any, RouteStundenplan> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Stundenplan Neu";
-		super.setCheckpoint = true;
 	}
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {
@@ -34,8 +33,6 @@ export class RouteStundenplanNeu extends RouteNode<any, RouteStundenplan> {
 			addAsCopy: routeStundenplan.data.addAsCopy,
 			loadAfterAdd: routeStundenplan.data.loadAfterAdd,
 			gotoDefaultView: routeStundenplan.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 			getStundenplanListeEintragVorgaengerabschnitt: routeStundenplan.data.getStundenplanListeEintragVorgaengerabschnitt,
 		};
 	}

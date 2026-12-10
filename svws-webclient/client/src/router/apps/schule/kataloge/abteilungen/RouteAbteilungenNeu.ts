@@ -21,7 +21,6 @@ export class RouteAbteilungenNeu extends RouteNode<any, RouteAbteilungen> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "abteilungen";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): AbteilungenNeuProps {
@@ -29,8 +28,6 @@ export class RouteAbteilungenNeu extends RouteNode<any, RouteAbteilungen> {
 			manager: () => routeAbteilungen.data.manager,
 			add: routeAbteilungen.data.add,
 			goToDefaultView: routeAbteilungen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

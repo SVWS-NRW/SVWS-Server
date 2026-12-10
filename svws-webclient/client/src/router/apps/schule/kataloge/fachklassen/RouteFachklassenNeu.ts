@@ -23,7 +23,6 @@ export class RouteFachklassenNeu extends RouteNode<any, RouteFachklassen> {
 		super.mode = ServerMode.DEV;
 		super.propHandler = () => this.getProps();
 		super.text = "Fachklasse Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(): FachklassenNeuProps {
@@ -31,8 +30,6 @@ export class RouteFachklassenNeu extends RouteNode<any, RouteFachklassen> {
 			manager: () => routeFachklassen.data.manager,
 			add: routeFachklassen.data.add,
 			gotoDefaultView: routeFachklassen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

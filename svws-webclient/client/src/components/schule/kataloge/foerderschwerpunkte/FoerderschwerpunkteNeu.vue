@@ -43,7 +43,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -60,8 +60,10 @@
 
 	import type { FoerderschwerpunkteNeuProps } from "~/components/schule/kataloge/foerderschwerpunkte/FoerderschwerpunkteNeuProps";
 	import { FoerderschwerpunkteModelProxy } from "~/components/schule/kataloge/foerderschwerpunkte/modelproxy/FoerderschwerpunkteModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	const props = defineProps<FoerderschwerpunkteNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
@@ -92,16 +94,17 @@
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel(): Promise<void> {
-		props.checkpoint.active = false;
-		await props.goToDefaultView(null);
+		await guard.withoutGuard(async () => await props.goToDefaultView(null));
 	}
 
 	watch(() => model.proxy, async () => {
@@ -109,7 +112,7 @@
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

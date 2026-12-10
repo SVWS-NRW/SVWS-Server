@@ -74,7 +74,7 @@
 			</div>
 		</svws-ui-content-card>
 	</div>
-	<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+	<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 </template>
 
 <script setup lang="ts">
@@ -97,9 +97,11 @@
 
 	import { SchuelerNeuModelProxy } from "~/components/schueler/neuanlage/modelproxy/SchuelerNeuModelProxy";
 	import type { SchuelerNeuProps } from "~/components/schueler/neuanlage/SchuelerNeuProps";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 	const props = defineProps<SchuelerNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 	const schuelerAuswahlState = useSchuelerAuswahlState();
@@ -176,22 +178,23 @@
 			return;
 		}
 		isLoading.value = true;
-		props.checkpoint.active = false;
-		const result = await schuelerAuswahlState.add(model.proxy);
-		isLoading.value = false;
-		await schuelerAuswahlState.navigator.gotoSchnelleingabe(true, result.id);
+		try {
+			const result = await guard.withoutGuard(async () => await schuelerAuswahlState.add(model.proxy));
+			await schuelerAuswahlState.navigator.gotoSchnelleingabe(true, result.id);
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	function cancel() {
-		props.checkpoint.active = false;
-		void schuelerAuswahlState.navigator.select();
+		void guard.withoutGuard(async () => await schuelerAuswahlState.navigator.select());
 	}
 
 	watch(() => model.proxy, async () => {
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

@@ -21,7 +21,6 @@ export class RouteEntlassgruendeNeu extends RouteNode<any, RouteEntlassgruende> 
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Entlassgründe";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): EntlassgruendeNeuProps {
@@ -29,8 +28,6 @@ export class RouteEntlassgruendeNeu extends RouteNode<any, RouteEntlassgruende> 
 			manager: () => routeEntlassgruende.data.manager,
 			add: routeEntlassgruende.data.addEntlassgrund,
 			goToDefaultView: routeEntlassgruende.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 

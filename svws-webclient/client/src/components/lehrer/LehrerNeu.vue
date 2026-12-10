@@ -113,7 +113,7 @@
 					:disabled />
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -135,11 +135,11 @@
 	import { SelectManager } from '@ui/ui/controls/select/manager/SelectManager';
 
 	import { LehrerIndividualdatenModelProxy } from "~/components/lehrer/individualdaten/modelproxy/LehrerIndividualdatenModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 	import { useLehrerAuswahlState } from "~/states/lehrer/LehrerAuswahlState";
 
-	import type { LehrerNeuProps } from './LehrerNeuProps';
 
-	const props = defineProps<LehrerNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 	const lehrerAuswahlState = useLehrerAuswahlState();
@@ -224,15 +224,16 @@
 		}
 
 		isLoading.value = true;
-		props.checkpoint.active = false;
-		const { id, ...partialData } = model.proxy;
-		await lehrerAuswahlState.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await lehrerAuswahlState.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await lehrerAuswahlState.navigator.select(null);
+		await guard.withoutGuard(async () => await lehrerAuswahlState.navigator.select(null));
 	}
 
 	watch(() => model.pending, () => {
@@ -241,7 +242,7 @@
 		}
 
 		if (Object.keys(model.pending).length > 0) {
-			props.checkpoint.active = true;
+			guard.isDirty.value = true;
 		}
 
 	}, { immediate: false, deep: true });

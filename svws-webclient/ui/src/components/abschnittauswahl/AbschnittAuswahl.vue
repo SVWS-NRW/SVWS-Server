@@ -13,7 +13,7 @@
 				</span>
 			</template>
 		</svws-ui-tooltip>
-		<svws-ui-select headless :model-value="abschnittState.auswahl" @update:model-value="abschnitt => abschnittState.setAuswahl(abschnitt!.id)"
+		<svws-ui-select headless :key="renderKey" :model-value="abschnittState.auswahl" @update:model-value="abschnitt => gotoAbschnitt(abschnitt!)"
 			:items="abschnittState.alle" :item-sort="item_sort" :item-text="item_text" :danger="schuleState.abschnitt.id !== abschnittState.auswahl.id"
 			:class="{'opacity-50 hover:opacity-100 focus-within:opacity-100': schuleState.abschnitt.id === abschnittState.auswahl.id}" :highlight-item="schuleState.abschnitt" />
 	</div>
@@ -22,6 +22,8 @@
 
 
 <script setup lang="ts">
+
+	import { ref } from 'vue';
 
 	import type { Schuljahresabschnitt } from '@core/asd/data/schule/Schuljahresabschnitt';
 	import { useAbschnittState } from '@ui/states/AbschnittState';
@@ -38,5 +40,14 @@
 
 	const item_sort = (a: Schuljahresabschnitt, b: Schuljahresabschnitt) => b.schuljahr + (b.abschnitt * 0.1) - (a.schuljahr + (a.abschnitt * 0.1));
 	const item_text = (item: Schuljahresabschnitt) => item.schuljahr > 0 ? `${item.schuljahr}/${(item.schuljahr + 1) % 100}.${item.abschnitt}` : "Abschnitt";
+
+	// Wird der Wechsel abgebrochen (z. B. durch einen Navigation-Guard), ändert sich die Auswahl nicht. Das Select
+	// würde dann weiter den angeklickten Abschnitt zeigen und wird daher nach jedem Wechselversuch neu aufgebaut.
+	const renderKey = ref<number>(0);
+
+	async function gotoAbschnitt(abschnitt: Schuljahresabschnitt) {
+		await abschnittState.gotoAbschnitt(abschnitt.id);
+		renderKey.value++;
+	}
 
 </script>

@@ -42,7 +42,7 @@
 				</svws-ui-button>
 			</div>
 		</div>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -54,18 +54,16 @@
 	import type { UvPlanungsabschnitt } from "@core/core/data/uv/UvPlanungsabschnitt";
 	import { DateUtils } from "@core/core/utils/DateUtils";
 	import { UvPlanungsabschnitteListeManager, type UvPlanungsabschnittEntwurf } from "@ui/ui/manager/unterrichtsverteilung/UvPlanungsabschnitteListeManager";
-	import type { Checkpoint } from "@ui/ui/modal/Checkpoint";
 
-	import type { RoutingStatus } from "~/router/RoutingStatus";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 
 	const props = defineProps<{
 		gotoDefaultView: (eintragId?: number | null) => Promise<void>;
 		manager: () => UvPlanungsabschnitteListeManager;
 		addAsCopy: (partial: Partial<UvPlanungsabschnitt>, idFromUvPlanungsabschnitt?: number) => Promise<UvPlanungsabschnitt>;
-		checkpoint: Checkpoint;
-		continueRoutingAfterCheckpoint: () => Promise<RoutingStatus>;
 	}>();
+	const guard = useNavigationGuard();
 	const manager = () => props.manager();
 
 	const isLoading = ref<boolean>(false);
@@ -84,7 +82,7 @@
 				return;
 			}
 
-			props.checkpoint.active = true;
+			guard.isDirty.value = true;
 		}, { immediate: false, deep: true });
 
 		data.value = manager().neuerPlanungsabschnittEntwurf();
@@ -94,8 +92,7 @@
 	const validateAll = computed(() => manager().planungsabschnittEntwurfGueltig(data.value));
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	async function add(): Promise<void> {
@@ -106,10 +103,10 @@
 		fehler.value = '';
 		try {
 			const neu = await props.addAsCopy(data.value, copyOf.value.id === -1 ? undefined : copyOf.value.id);
-			props.checkpoint.active = false;
+			guard.isDirty.value = false;
 			await props.gotoDefaultView(neu.id);
 		} catch {
-			props.checkpoint.active = true;
+			guard.isDirty.value = true;
 			fehler.value = 'Der Vorgang konnte nicht abgeschlossen werden. Bitte den Bestand der Planungsabschnitte prüfen.';
 		} finally {
 			isLoading.value = false;

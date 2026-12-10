@@ -34,7 +34,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -46,10 +46,12 @@
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 
 	import { BetriebsartenModelProxy } from "~/components/schule/kataloge/betriebsarten/modelproxy/BetriebsartenModelProxy";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	import type { BetriebsartenNeuProps } from './BetriebsartenNeuProps';
 
 	const props = defineProps<BetriebsartenNeuProps>();
+	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 
 	const initialData = ref<Betriebsart>(Object.assign(new Betriebsart(), { istSichtbar: true, sortierung: 32000 }));
@@ -67,23 +69,24 @@
 			return;
 		}
 
-		props.checkpoint.active = false;
 		isLoading.value = true;
-		const { id, referenziertInAnderenTabellen, ...partialData } = data.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = data.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	watch(() => data.proxy, async () => {
 		if (isLoading.value) {
 			return;
 		}
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

@@ -33,7 +33,7 @@ interface RouteStateError {
  * - Registrierung der globalen Navigation-Guards (`beforeEach`, `afterEach`)
  * - Registrierung der Top-Level-Routen (`routeLogin`, `routeInit`, `routeError`, `routeApp`)
  * - Schutz vor parallelen Navigationen über ein internes `active`-Flag
- * - Prüfung und Ausführung von Checkpoints vor einer Navigation
+ * - Rückfrage bei den angemeldeten {@link NavigationGuard}s vor einer Navigation
  * - Bereitstellung des aktuell aktiven {@link RouteNode} und seiner Parameter
  * - Zurücksetzen des gesamten Routing-States beim Logout
  *
@@ -129,38 +129,9 @@ export class RouteManager {
 			return RoutingStatus.STOPPED_ROUTING_IS_ACTIVE;
 		}
 
-		// Prüfen, ob ein Checkpoint betreten wurde, an dem gestoppt werden muss, um die doCheckpoint() Hook auszuführen
-		const currentNode = manager._node;
-		if (currentNode?.isCheckpointActive() === true) {
-			await currentNode.doCheckpoint(to);
-			return RoutingStatus.STOPPED_CHECKPOINT_ACTIVATED;
-		}
-
 		// Führe das Routing durch...
 		const routingResult = await manager.router.push(to);
 		return (routingResult === undefined) ? RoutingStatus.SUCCESS : RoutingStatus.ERROR;
-	}
-
-	/**
-	 * Das ursprüngliche Routing, dass durch den aktiven Checkpoint gestoppt wurde, wird fortgeführt.
-	 * Hinweis: Der Aufruf funktioniert nur erstmalig, nach dem ein Checkpoint im aktiven Zustand betreten wurde.
-	 */
-	public static async continueRoutingAfterCheckpoint(): Promise<RoutingStatus> {
-		const currentRoute = this.getInstanceOrException()._node;
-		if (currentRoute === undefined) {
-			throw new DeveloperNotificationException("Es kann kein Routing nach einem Checkpoint fortgeführt werden, da die aktuelle RouteNode undefined ist.");
-		}
-
-		const currentCheckpoint = currentRoute.checkpoint;
-
-		const destinationRoute = currentCheckpoint.originallyDestinationRoute;
-		if (destinationRoute === undefined) {
-			return RoutingStatus.STOPPED_CHECKPOINT_DESTINATION_ROUTE_MISSING;
-		}
-
-		// clean/remove checkpoint destination route for next checkpoint activation to prevent problems
-		currentCheckpoint.originallyDestinationRoute = undefined;
-		return RouteManager.doRoute(destinationRoute);
 	}
 
 	/**

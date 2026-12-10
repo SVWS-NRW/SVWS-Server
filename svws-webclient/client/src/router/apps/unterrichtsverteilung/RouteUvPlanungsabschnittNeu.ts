@@ -21,7 +21,6 @@ export class RouteUvPlanungsabschnittNeu extends RouteNode<any, RouteUv> {
 		super.mode = ServerMode.DEV;
 		super.propHandler = () => this.getProps();
 		super.text = "Planungsabschnitt Neu";
-		super.setCheckpoint = true;
 	}
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {
@@ -37,8 +36,6 @@ export class RouteUvPlanungsabschnittNeu extends RouteNode<any, RouteUv> {
 			gotoDefaultView: routeUv.data.gotoDefaultView,
 			manager: () => parent.data.manager,
 			addAsCopy: parent.data.addAsCopy,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 

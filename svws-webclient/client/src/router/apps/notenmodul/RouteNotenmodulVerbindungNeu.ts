@@ -24,7 +24,6 @@ export class RouteNotenmodulVerbindungNeu extends RouteNode<any, RouteNotenmodul
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Verbindung Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getRoute(): RouteLocationRaw {
@@ -36,8 +35,6 @@ export class RouteNotenmodulVerbindungNeu extends RouteNode<any, RouteNotenmodul
 			manager: () => routeNotenmodulAdministration.data.manager,
 			addCredentials: routeNotenmodulAdministration.data.wenomAddCredentials,
 			gotoDefaultView: routeNotenmodulAdministration.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

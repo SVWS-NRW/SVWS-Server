@@ -21,7 +21,6 @@ export class RouteTelefonartenNeu extends RouteNode<any, RouteTelefonarten> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Telefonarten Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): TelefonartenNeuProps {
@@ -29,8 +28,6 @@ export class RouteTelefonartenNeu extends RouteNode<any, RouteTelefonarten> {
 			manager: () => routeTelefonarten.data.manager,
 			add: routeTelefonarten.data.add,
 			gotoDefaultView: routeTelefonarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

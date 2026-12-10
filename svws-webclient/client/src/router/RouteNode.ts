@@ -6,7 +6,6 @@ import type { Schulform } from "@core/asd/types/schule/Schulform";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
-import { Checkpoint } from "@ui/ui/modal/Checkpoint";
 import type { TabData } from "@ui/ui/nav/TabManager";
 import { TabManager } from "@ui/ui/nav/TabManager";
 import { ViewType } from "@ui/ui/nav/ViewType";
@@ -83,9 +82,6 @@ export abstract class RouteNode<TRouteData extends RouteData<any>, TRouteParent 
 
 	/** Der Modus, in welchem die Route zulässig ist oder nicht. */
 	private _mode: ServerMode = ServerMode.DEV;
-
-	/** Checkpoint der beim Verlassen dieser Route, für eine Checkpoint Aktion genutzt werden kann. */
-	private _checkpoint: Checkpoint | undefined = undefined;
 
 	/**
 	 * Erstellt einen neuen Knoten für das Routing mithilfe einer
@@ -307,30 +303,6 @@ export abstract class RouteNode<TRouteData extends RouteData<any>, TRouteParent 
 	 */
 	protected set mode(mode: ServerMode) {
 		this._mode = mode;
-	}
-
-	/**
-	 * Gibt an, ob ein Checkpoint hinterlegt ist und dieser gerade aktiv ist.
-	 */
-	public isCheckpointActive(): boolean {
-		return this._checkpoint?.active ?? false;
-	}
-
-	/**
-	 * Gibt den hinterlegten Checkpoint zurück.
-	 */
-	public get checkpoint(): Checkpoint {
-		if (this._checkpoint === undefined) {
-			throw new DeveloperNotificationException("Es wurde kein Checkpoint gesetzt.");
-		}
-		return this._checkpoint;
-	}
-
-	/**
-	 * Wenn <code>true</code> übergeben wird, wird ein Checkpoint für diese RouteNode erzeugt, ansonsten wird der Checkpoint entfernt.
-	 */
-	public set setCheckpoint(checkpoint: boolean) {
-		this._checkpoint = checkpoint ? new Checkpoint() : undefined;
 	}
 
 	/**
@@ -718,15 +690,6 @@ export abstract class RouteNode<TRouteData extends RouteData<any>, TRouteParent 
 	 */
 	protected getNoProps(to: RouteLocationNormalized): Record<string, any> {
 		return {};
-	}
-
-	/**
-	 * Hook die ausgeführt wird, nach dem ein aktiver Checkpoint betreten wurde.
-	 *
-	 * @param destination Zielroute zu der ursprünglich navigiert werden sollte.
-	 */
-	public async doCheckpoint(destination: RouteLocationRaw): Promise<void> {
-		return this._checkpoint?.doCheckpoint(destination);
 	}
 
 	/**

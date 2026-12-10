@@ -21,7 +21,6 @@ export class RouteSchwerpunkteNeu extends RouteNode<any, RouteSchwerpunkte> {
 		super.mode = ServerMode.DEV;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Schwerpunkte Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): SchwerpunkteNeuProps {
@@ -29,8 +28,6 @@ export class RouteSchwerpunkteNeu extends RouteNode<any, RouteSchwerpunkte> {
 			manager: () => routeSchwerpunkte.data.manager,
 			add: routeSchwerpunkte.data.add,
 			gotoDefaultView: routeSchwerpunkte.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

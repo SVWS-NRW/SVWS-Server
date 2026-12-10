@@ -22,7 +22,6 @@ export class RouteSchulinterneFunktionenNeu extends RouteNode<any, RouteSchulint
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Schulinterne Funktionen";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): SchulinterneFunktionenNeuProps {
@@ -30,8 +29,6 @@ export class RouteSchulinterneFunktionenNeu extends RouteNode<any, RouteSchulint
 			manager: () => routeSchulinterneFunktionen.data.manager,
 			add: routeSchulinterneFunktionen.data.add,
 			goToDefaultView: routeSchulinterneFunktionen.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

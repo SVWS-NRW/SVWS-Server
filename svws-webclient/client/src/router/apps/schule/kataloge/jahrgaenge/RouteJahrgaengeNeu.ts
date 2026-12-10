@@ -23,7 +23,6 @@ export class RouteJahrgaengeNeu extends RouteNode<any, RouteJahrgaenge> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Jahrgang Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getRoute(): RouteLocationRaw {
@@ -35,8 +34,6 @@ export class RouteJahrgaengeNeu extends RouteNode<any, RouteJahrgaenge> {
 			manager: () => routeJahrgaenge.data.manager,
 			add: routeJahrgaenge.data.add,
 			goToDefaultView: routeJahrgaenge.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

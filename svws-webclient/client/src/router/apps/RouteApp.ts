@@ -4,6 +4,7 @@ import { Schulform } from "@core/asd/types/schule/Schulform";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
+import { useAbschnittState } from "@ui/states/AbschnittState";
 import { AppMenuManager } from "@ui/ui/nav/AppMenuManager";
 import type { TabData } from "@ui/ui/nav/TabManager";
 import type { TabManager } from "@ui/ui/nav/TabManager";
@@ -266,10 +267,10 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 			const { idSchuljahresabschnitt } = RouteNode.getIntParams(to_params, ["idSchuljahresabschnitt"]);
 			// Prüfe, ob der Schuljahresabschnitt gültig gesetzt ist
 			if (idSchuljahresabschnitt === undefined) {
-				return this.getRouteDefaultChild({ idSchuljahresabschnitt: abschnittStateImpl.auswahl.id });
+				return this.getRouteDefaultChild({ idSchuljahresabschnitt: useAbschnittState().auswahl.id });
 			}
-			// Prüfe, ob der Schuljahresabschnitt gesetzt werden soll
-			await abschnittStateImpl.setAuswahl(idSchuljahresabschnitt);
+			// Übernimm den Schuljahresabschnitt der Route als Auswahl
+			useAbschnittState().setAuswahlFromRoute(idSchuljahresabschnitt);
 			// Prüfe, ob die View aktualisiert werden muss
 			let cur: RouteNode<any, any> = to;
 			while (cur.parent !== this) {

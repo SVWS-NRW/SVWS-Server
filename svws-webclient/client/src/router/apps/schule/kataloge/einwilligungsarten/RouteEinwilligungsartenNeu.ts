@@ -21,7 +21,6 @@ export class RouteEinwilligungsartenNeu extends RouteNode<any, RouteEinwilligung
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Einwilligungsart Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): EinwilligungsartenNeuProps {
@@ -29,8 +28,6 @@ export class RouteEinwilligungsartenNeu extends RouteNode<any, RouteEinwilligung
 			manager: () => routeEinwilligungsarten.data.manager,
 			add: routeEinwilligungsarten.data.add,
 			gotoDefaultView: routeEinwilligungsarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

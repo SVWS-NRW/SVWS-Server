@@ -80,7 +80,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-content-card>
-		<svws-ui-checkpoint-modal :checkpoint :continue-routing="props.continueRoutingAfterCheckpoint" />
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -103,10 +103,12 @@
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import type { FachklassenNeuProps } from "~/components/schule/kataloge/fachklassen/FachklassenNeuProps";
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 
 	import { FachklassenModelProxy } from "./modelproxy/FachklassenModelProxy";
 
 	const props = defineProps<FachklassenNeuProps>();
+	const guard = useNavigationGuard();
 	const schuleState = useSchuleState();
 	const benutzerState = useBenutzerState();
 
@@ -161,15 +163,16 @@
 		}
 
 		isLoading.value = true;
-		props.checkpoint.active = false;
-		const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-		await props.add(partialData);
-		isLoading.value = false;
+		try {
+			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
+			await guard.withoutGuard(async () => await props.add(partialData));
+		} finally {
+			isLoading.value = false;
+		}
 	}
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	watch(() => model.proxy, async () => {
@@ -177,7 +180,7 @@
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 	}, { immediate: false, deep: true });
 
 </script>

@@ -22,7 +22,6 @@ export class RouteTeilleistungsartenNeu extends RouteNode<any, RouteTeilleistung
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Teilleistungsarten Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): TeilleistungsartenNeuProps {
@@ -30,8 +29,6 @@ export class RouteTeilleistungsartenNeu extends RouteNode<any, RouteTeilleistung
 			manager: () => routeTeilleistungsarten.data.manager,
 			add: routeTeilleistungsarten.data.add,
 			gotoDefaultView: routeTeilleistungsarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }

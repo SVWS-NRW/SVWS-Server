@@ -11,6 +11,7 @@
 				</svws-ui-button>
 			</div>
 		</svws-ui-input-wrapper>
+		<svws-ui-navigation-guard-modal :query="guard.query" :speichern="false" />
 	</div>
 </template>
 
@@ -20,9 +21,12 @@
 
 	import { ENMServerConnection } from "@core/core/data/enm/ENMServerConnection";
 
+	import { useNavigationGuard } from "~/composables/useNavigationGuard";
+
 	import type { NotenmodulVerbindungNeuProps } from "./NotenmodulVerbindungNeuProps";
 
 	const props = defineProps<NotenmodulVerbindungNeuProps>();
+	const guard = useNavigationGuard();
 
 	const data = ref<ENMServerConnection>(new ENMServerConnection());
 	const isLoading = ref<boolean>(false);
@@ -33,15 +37,14 @@
 			return;
 		}
 
-		props.checkpoint.active = true;
+		guard.isDirty.value = true;
 		validateAll();
 	}, { immediate: false, deep: true });
 
 	const validateAll = () => isValid.value = (data.value.url !== "") && (data.value.bezeichnung !== "");
 
 	async function cancel() {
-		props.checkpoint.active = false;
-		await props.gotoDefaultView(null);
+		await guard.withoutGuard(async () => await props.gotoDefaultView(null));
 	}
 
 	async function updateCredentials() {
@@ -49,7 +52,6 @@
 			return;
 		}
 		try {
-			props.checkpoint.active = false;
 			isLoading.value = true;
 			const { url, bezeichnung } = data.value;
 			let address: URL;
@@ -61,7 +63,7 @@
 			} else {
 				address = new URL(`https://${url}`);
 			}
-			await props.addCredentials({ url: address.href, bezeichnung: bezeichnung === "" ? null : bezeichnung, clientID: "1", clientSecret: "" });
+			await guard.withoutGuard(async () => await props.addCredentials({ url: address.href, bezeichnung: bezeichnung === "" ? null : bezeichnung, clientID: "1", clientSecret: "" }));
 		} catch {
 			isValid.value = false;
 		} finally {

@@ -21,7 +21,6 @@ export class RouteBetriebsartenNeu extends RouteNode<any, RouteBetriebsarten> {
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Betriebsarten Neu";
-		super.setCheckpoint = true;
 	}
 
 	public getProps(to: RouteLocationNormalized): BetriebsartenNeuProps {
@@ -29,8 +28,6 @@ export class RouteBetriebsartenNeu extends RouteNode<any, RouteBetriebsarten> {
 			manager: () => routeBetriebsarten.data.manager,
 			add: routeBetriebsarten.data.add,
 			gotoDefaultView: routeBetriebsarten.data.gotoDefaultView,
-			checkpoint: this.checkpoint,
-			continueRoutingAfterCheckpoint: () => RouteManager.continueRoutingAfterCheckpoint(),
 		};
 	}
 }
