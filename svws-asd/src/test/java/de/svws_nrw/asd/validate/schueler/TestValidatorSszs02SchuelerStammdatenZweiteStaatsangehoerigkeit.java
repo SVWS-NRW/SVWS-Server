@@ -34,6 +34,7 @@ class TestValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit {
 		68069085, 1940, false
 		89085071, 1970, true
 		89085071, 2021, false
+		null,     2025, true
 		""";
 
 	/** Stammdaten der Schule */
@@ -61,8 +62,8 @@ class TestValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit {
 	 */
 	@DisplayName("Tests für ValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN_KLASSENART)
-	void testValidatorSlk02SchuelerLernabschnittsdatenKlassenart(final Long idStaatsangehoerigkeit, final Integer schuljahr,
+	@CsvSource(textBlock = TESTDATEN_KLASSENART, nullValues = { "null" })
+	void testValidatorSszs02SchuelerStammdatenZweiteStaatsangehoerigkeit(final Long idStaatsangehoerigkeit, final Integer schuljahr,
 			final boolean result) {
 
 		// Erzeuge den Kontext für die Validierung

@@ -13,7 +13,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [ ],
       "hinweis" : [ ],
-      "text" : "2. Staatsangehörigkeit des Schülers: Kein Wert vorhanden.",
+      "text" : "2. Staatsangehörigkeit des Schülers: Der eingetragene Wert für das Feld '2. Staatsangehörigkeit' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog",
       "bedingung" : "SchuelerStammdaten.staatsangehoerigkeit2ID ≠ einem zeitlich gültigen Historieneintrag in Nationalitaeten.json",
       "gueltigVon" : null,
