@@ -69,7 +69,7 @@ public final class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsj
 			final DateManager finalGeburtsdatum = geburtsdatum; //wegen Lambda hier nochmal als final.
 			@NotNull Supplier<Integer> zuzugsjahrNeu = getNotNullSupplierInteger(_zuzugsjahr);
 			@NotNull Supplier<Integer> schuljahrNeu = getNotNullSupplierInteger(_schuljahr);
-			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get()) {
+			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get() + 2) {
 				this.addFehler(0, FEHLERTEXT + errorMsg);
 				return false;
 			}

@@ -46,7 +46,6 @@ export class ValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrssprac
 		this._validatoren.clear();
 		if (hatMigrationshintergrund) {
 			if (verkehrsspracheFamilie === null) {
-				this.addFehler(0, ValidatorSsms00SchuelerStammdatenMigrationshintergrundVerkehrsspracheFamilie.FEHLERTEXT);
 				return false;
 			}
 			this._validatoren.add(new ValidatorSsms01SchuelerStammdatenMigrationshintergrundVerkehrsspracheFamilie(this._schuljahr, this.getNotNullSupplierLong(this._idVerkehrsspracheFamilie), { get: () => hatMigrationshintergrund }, this.kontext()));

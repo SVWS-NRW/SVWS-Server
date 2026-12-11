@@ -50,7 +50,9 @@ public final class ValidatorSsmm00SchuelerStammdatenMigrationshintergrundGeburts
 		_validatoren.clear();
 		if (hatMigrationshintergrund) {
 			if (idGeburtslandMutter == null) {
-				addFehler(0, FEHLERTEXT);
+//TODO  nach Anweisung von Buket und Corbin wurde die Anschreibung des Fehlers auskommentiert, um die folgenden Validatoren weiterhin laufen zu lassen
+//		Es folgt eine neue Vorgabe
+				//				addFehler(0, FEHLERTEXT);
 				return false;
 			}
 			_validatoren.add(

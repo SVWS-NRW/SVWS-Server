@@ -28,12 +28,15 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr {
 
 	private static final String TESTDATEN_ZUZUGSJAHR = """
-			2026, 2013, 2010-08-01, true , true
-			2026, 2013, 2010-13-35, true , true
-			2026, null, 2010-08-01, true , true
-			2026, 2099, 2010-08-01, false, true
-			2026, 2099, 2010-08-01, true , false
-			2026, 2013, 2027-08-01, true , false
+			schuljahr	, zuzugsjahr, gebdat	, migrhintergr	, result
+			2026		, 2013		, 2010-08-01, true 			, true
+			2026		, 2013		, 2010-13-35, true 			, true
+			2026		, null		, 2010-08-01, true 			, true
+			2026		, 2099		, 2010-08-01, false			, true
+			2026		, 2028		, 2010-08-01, true 			, true
+			2026		, 2029		, 2010-08-01, true 			, false
+			2026		, 2099		, 2010-08-01, true 			, false
+			2026		, 2013		, 2027-08-01, true 			, false
 		""";
 
 	/** Stammdaten der Schule */
@@ -61,7 +64,7 @@ class TestValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr {
 	 */
 	@DisplayName("Tests für ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN_ZUZUGSJAHR, nullValues = { "null" })
+	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN_ZUZUGSJAHR, nullValues = { "null" })
 	void testValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr(final Integer schuljahr, final Integer zuzugsjahr, final String geburtsdatum, final boolean hatMigrationshintergrund,
 			final boolean result) {
 		// Erzeuge den Kontext für die Validierung

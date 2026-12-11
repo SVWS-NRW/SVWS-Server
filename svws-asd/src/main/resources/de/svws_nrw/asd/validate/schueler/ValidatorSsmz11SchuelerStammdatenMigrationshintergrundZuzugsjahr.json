@@ -15,7 +15,7 @@
       "hinweis" : [ ],
       "text" : "Das eingetragene 'Zuzugsjahr' darf nicht vor dem Geburtsdatum des Schülers und nicht in der Zukunft liegen.",
       "erlaeuterung" : "",
-      "bedingung" : "SchuelerStammdaten.zuzugsjahr < SchuelerStammdaten.geburtsdatum ∨ SchuelerStammdaten.zuzugsjahr > aktuellesSchuljahr",
+      "bedingung" : "SchuelerStammdaten.zuzugsjahr < SchuelerStammdaten.geburtsdatum ∨ SchuelerStammdaten.zuzugsjahr > aktuellesSchuljahr + 2",
       "gueltigVon" : null,
       "gueltigBis" : null
     } ]

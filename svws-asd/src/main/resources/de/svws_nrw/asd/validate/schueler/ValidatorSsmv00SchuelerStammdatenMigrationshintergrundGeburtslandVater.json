@@ -8,7 +8,7 @@
       "dtos" : "SchuelerStammdaten",
       "ausfuehrungsbereich_ui" : "Schüler, Reiter 'Individualdaten'",
       "anzeigebereich_ui" : "Feld 'Geburtsland Vater'",
-      "svws" : true,
+      "svws" : false,
       "zebras" : true,
       "vorbedingung" : [ ],
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],

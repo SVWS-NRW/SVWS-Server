@@ -40,7 +40,6 @@ export class ValidatorSsml00SchuelerStammdatenMigrationshintergrundGeburtsland e
 		this._validatoren.clear();
 		if (hatMigrationshintergrund) {
 			if (idGeburtsland === null) {
-				this.addFehler(0, ValidatorSsml00SchuelerStammdatenMigrationshintergrundGeburtsland.FEHLERTEXT);
 				return false;
 			}
 			this._validatoren.add(new ValidatorSsml01SchuelerStammdatenMigrationshintergrundGeburtsland(this.getNotNullSupplierLong(this._idGeburtsland), this.kontext()));

@@ -59,7 +59,7 @@ export class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr ex
 			const finalGeburtsdatum: DateManager | null = geburtsdatum;
 			let zuzugsjahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._zuzugsjahr);
 			let schuljahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._schuljahr);
-			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get()) {
+			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get() + 2) {
 				this.addFehler(0, ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT + errorMsg);
 				return false;
 			}
