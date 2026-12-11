@@ -115,19 +115,28 @@ export class KurseStammdatenState extends GenericDatenStateImpl<KursDaten, KursD
 	}
 
 	/**
-	 * Entfernt weitere Lehrer vom Kurs.
+	 * Entfernt weitere Lehrer vom Kurs. Lokal entfernt werden nur die Lehrer, die laut Antwort des Servers
+	 * erfolgreich gelöscht wurden. Die Zuordnung erfolgt über die ID in der Antwort, nicht über die Reihenfolge.
 	 *
 	 * @param lehrerIds   die IDs der Lehrer
 	 * @param idKurs      die ID des Kurses
 	 */
 	public async removeLehrer(lehrerIds: List<number>, idKurs: number): Promise<void> {
-		await api.server.deleteKursLehrer(lehrerIds, api.schema, idKurs);
-		const weitereLehrer = this.datenOrException().weitereLehrer;
-		for (let i = weitereLehrer.size() - 1; i >= 0; i--) {
-			if (lehrerIds.contains(weitereLehrer.get(i).idLehrer)) {
-				weitereLehrer.removeElementAt(i);
+		await useApiStatusState().call(async () => {
+			const responses = await api.server.deleteKursLehrer(lehrerIds, api.schema, idKurs);
+			const idsGeloescht = new Set<number>();
+			for (const response of responses) {
+				if (response.success && (response.id !== null)) {
+					idsGeloescht.add(response.id);
+				}
 			}
-		}
-		this.commit();
+			const weitereLehrer = this.datenOrException().weitereLehrer;
+			for (let i = weitereLehrer.size() - 1; i >= 0; i--) {
+				if (idsGeloescht.has(weitereLehrer.get(i).idLehrer)) {
+					weitereLehrer.removeElementAt(i);
+				}
+			}
+			this.commit();
+		});
 	}
 }

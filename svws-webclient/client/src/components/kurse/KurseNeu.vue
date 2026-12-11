@@ -91,7 +91,7 @@
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
+	import { KursDatenModelProxy } from "~/components/kurse/modelproxy/KursDatenModelProxy";
 	import { useNavigationGuard } from "~/composables/useNavigationGuard";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 	import { getKursartenSchulform } from "~/utils/helfer";
@@ -103,7 +103,7 @@
 
 	const guard = useNavigationGuard();
 	const initialData = ref<KursDaten>(Object.assign(new KursDaten(), { wochenstunden: 0, wochenstundenLehrer: 0, istSichtbar: true }));
-	const model = new KursModelProxy(() => initialData.value);
+	const model = new KursDatenModelProxy(() => initialData.value);
 
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN));
 	const readonly = computed<boolean>(() => !hatKompetenzAdd.value);

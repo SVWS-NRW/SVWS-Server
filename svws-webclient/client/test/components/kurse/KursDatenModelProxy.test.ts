@@ -4,7 +4,7 @@ import { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
 
-import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
+import { KursDatenModelProxy } from "~/components/kurse/modelproxy/KursDatenModelProxy";
 
 /** Die Kurse der Auswahlliste */
 const kurse: KursDaten[] = [];
@@ -13,16 +13,16 @@ vi.mock("~/states/kurse/KurseAuswahlState", () => ({
 	useKurseAuswahlState: () => ({ liste: { list: () => kurse }, schulen: { get: (schulnummer: number) => ({ schulnummerIntern: `${schulnummer}` }) } }),
 }));
 
-describe("KursModelProxy", () => {
+describe("KursDatenModelProxy", () => {
 
 	const patch = vi.fn();
-	let model: KursModelProxy;
+	let model: KursDatenModelProxy;
 
 	beforeEach(() => {
 		vi.resetAllMocks();
 		kurse.length = 0;
 		const kurs = Object.assign(new KursDaten(), { id: 1, kuerzel: "D-GK1", kursartAllg: "GK", idFach: 10, idLehrer: 5, wochenstunden: 3, wochenstundenLehrer: 3 });
-		model = new KursModelProxy(() => kurs, patch);
+		model = new KursDatenModelProxy(() => kurs, patch);
 	});
 
 	test("eine abgelehnte Änderung an Fach, Kursart oder Schulnummer wird zurückgenommen, andere ausstehende Änderungen bleiben", async () => {

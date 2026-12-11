@@ -25,27 +25,44 @@ public final class KurslehrerControllerFactory {
 	}
 
 	/**
-	 * Erstellt eine Factory-Instanz ohne erforderliche Benutzerkompetenz.
+	 * Erstellt eine Factory-Instanz mit Leseberechtigung. Das Lesen ist im Server-Modus STABLE erlaubt.
+	 * <p>
+	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ANSEHEN}.
+	 * </p>
 	 *
 	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
 	 *
-	 * @return eine KurslehrerControllerFactory-Instanz ohne zusätzliche Berechtigungsanforderung
+	 * @return eine KurslehrerControllerFactory-Instanz mit Leseberechtigung im Modus STABLE
 	 */
-	public static KurslehrerControllerFactory withNoAccess(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+	public static KurslehrerControllerFactory withReadAccessStable(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
 	}
 
 	/**
-	 * Erstellt eine Factory-Instanz mit Schreibberechtigung zum Anlegen, Ändern und Entfernen.
+	 * Erstellt eine Factory-Instanz mit Schreibberechtigung. Das Anlegen und Ändern ist im Server-Modus STABLE erlaubt.
 	 * <p>
 	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN}.
 	 * </p>
 	 *
 	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
 	 *
-	 * @return eine KurslehrerControllerFactory-Instanz mit Schreibberechtigung
+	 * @return eine KurslehrerControllerFactory-Instanz mit Schreibberechtigung im Modus STABLE
 	 */
-	public static KurslehrerControllerFactory withWriteAccess(final HttpServletRequest request) {
+	public static KurslehrerControllerFactory withWriteAccessStable(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+	}
+
+	/**
+	 * Erstellt eine Factory-Instanz mit Löschberechtigung. Das Löschen ist im Server-Modus STABLE erlaubt.
+	 * <p>
+	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN}.
+	 * </p>
+	 *
+	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
+	 *
+	 * @return eine KurslehrerControllerFactory-Instanz mit Löschberechtigung im Modus STABLE
+	 */
+	public static KurslehrerControllerFactory withDeleteAccessStable(final HttpServletRequest request) {
 		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
 	}
 

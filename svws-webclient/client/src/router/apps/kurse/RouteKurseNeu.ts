@@ -9,7 +9,7 @@ import { RouteNode } from "~/router/RouteNode";
 
 import { type RouteKurse } from "./RouteKurse";
 
-const KurseNeu = () => import("~/components/kurse/KursNeu.vue");
+const KurseNeu = () => import("~/components/kurse/KurseNeu.vue");
 
 export class RouteKurseNeu extends RouteNode<any, RouteKurse> {
 

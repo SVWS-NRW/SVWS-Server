@@ -21,7 +21,7 @@ import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 /**
  *ModelProxy für Kurse
  */
-export class KursModelProxy extends ModelProxy<KursDaten> {
+export class KursDatenModelProxy extends ModelProxy<KursDaten> {
 
 	private readonly _kurseAuswahlState = useKurseAuswahlState();
 

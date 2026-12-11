@@ -71,7 +71,7 @@
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
 			<svws-ui-content-card title="Zusätzliche Lehrkräfte">
-				<kurs-daten-weitere-lehrer :hat-update-kompetenz="hatKompetenzUpdate" />
+				<kurse-daten-weitere-lehrer :hat-update-kompetenz="hatKompetenzUpdate" />
 			</svws-ui-content-card>
 		</div>
 		<svws-ui-content-card title="Kursliste">
@@ -118,13 +118,13 @@
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import KursFolgeaenderungenModal from "~/components/kurse/KursFolgeaenderungenModal.vue";
-	import { KursModelProxy } from "~/components/kurse/modelproxy/KursModelProxy";
+	import { KursDatenModelProxy } from "~/components/kurse/modelproxy/KursDatenModelProxy";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 	import { getKursarten, getKursartenSchulform } from "~/utils/helfer";
 
-	import type { KursDatenProps } from "./KursDatenProps";
+	import type { KurseDatenProps } from "./KurseDatenProps";
 
-	const props = defineProps<KursDatenProps>();
+	const props = defineProps<KurseDatenProps>();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 	const kurseAuswahlState = useKurseAuswahlState();
@@ -136,7 +136,7 @@
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN));
 
 
-	const model = new KursModelProxy(
+	const model = new KursDatenModelProxy(
 		() => kurseAuswahlState.stammdaten.datenOrException(),
 		(data) => kurseAuswahlState.stammdaten.patch(data)
 	);

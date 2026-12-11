@@ -68,23 +68,19 @@
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 
+	// Kürzel der Lehrkraft des Kurses, gefolgt von den Kürzeln der Zusatzkräfte, jeweils kommasepariert. Ohne Lehrkräfte bleibt ein Leerzeichen, damit die Subline ihre Höhe behält.
 	const lehrerkuerzel = computed<string>(() => {
-		let s = '';
-		if (kurseAuswahlState.stammdaten.hasDaten) {
-			const idLehrer = kurseAuswahlState.stammdaten.datenOrException().idLehrer;
-			const lehrer = idLehrer === null ? null : kurseAuswahlState.lehrer.get(idLehrer);
-			s = (lehrer === null) ? " " : lehrer.kuerzel;
-			// TODO Zusatzkräfte
-			// for (const idZusatzkraft of kurseAuswahlState.stammdaten.datenOrException().zusatzkraefte) {
-			// 	const zusatzkraft = kurseAuswahlState.lehrer.get(idZusatzkraft);
-			// 	if (zusatzkraft !== null) {
-			// 		if (s.length)
-			// 			s += `, ${lehrer.kuerzel}`;
-			// 		else s = lehrer.kuerzel;
-			// 	}
-			// }
+		if (!kurseAuswahlState.stammdaten.hasDaten) {
+			return '';
 		}
-		return s;
+		const daten = kurseAuswahlState.stammdaten.datenOrException();
+		const idsLehrer = [daten.idLehrer, ...[...daten.weitereLehrer].map(kl => kl.idLehrer)];
+		const kuerzel = idsLehrer
+			.filter(id => id !== null)
+			.map(id => kurseAuswahlState.lehrer.get(id)?.kuerzel ?? null)
+			.filter(k => k !== null)
+			.join(', ');
+		return (kuerzel.length > 0) ? kuerzel : ' ';
 	});
 
 	const kurseSubline = computed(() => {

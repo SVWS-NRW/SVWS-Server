@@ -108,6 +108,15 @@ export interface KurseAuswahlState extends GenericAuswahlState<KursDaten, KursDa
 	gotoSchueler(eintrag: Schueler): Promise<void>;
 
 	/**
+	 * Triggert das Routing zu den Daten des übergebenen Lehrers
+	 *
+	 * @param eintrag   der Lehrer, zu dem geroutet werden soll
+	 *
+	 * @returns eine leere Promise
+	 */
+	gotoLehrer(eintrag: LehrerListeEintrag): Promise<void>;
+
+	/**
 	 * Triggert das Routing zu den Daten des übergebenen Kurses
 	 *
 	 * @param eintrag   der Kurs, zu dem geroutet werden soll

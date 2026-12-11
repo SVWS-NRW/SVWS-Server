@@ -335,7 +335,7 @@ public class APIKurse {
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Kursdaten anzusehen.")
 	public Response getKursLehrer(@PathParam("schema") final String schema, @PathParam("idKurs") final long idKurs, @Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withNoAccess(request)
+				.withReadAccessStable(request)
 				.getKurslehrerController()
 				.getListByIdKurs(idKurs);
 	}
@@ -368,7 +368,7 @@ public class APIKurse {
 							schema = @Schema(implementation = KursLehrer.class))) final KurslehrerPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccess(request)
+				.withWriteAccessStable(request)
 				.getKurslehrerController()
 				.patch(idKurs, idLehrer, patch);
 	}
@@ -398,7 +398,7 @@ public class APIKurse {
 							schema = @Schema(implementation = KursLehrer.class))) final KurslehrerCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccess(request)
+				.withWriteAccessStable(request)
 				.getKurslehrerController()
 				.create(idKurs, input);
 	}
@@ -426,7 +426,7 @@ public class APIKurse {
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsLehrer,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccess(request)
+				.withDeleteAccessStable(request)
 				.getKurslehrerController()
 				.delete(idKurs, idsLehrer);
 	}
@@ -455,7 +455,7 @@ public class APIKurse {
 							array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class)))) final List<KurslehrerBatchCreateRequest> requests,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccess(request)
+				.withWriteAccessStable(request)
 				.getKurslehrerController()
 				.createMultiple(requests);
 	}
@@ -484,7 +484,7 @@ public class APIKurse {
 							array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class)))) final List<KurslehrerBatchPatchRequest> requests,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccess(request)
+				.withWriteAccessStable(request)
 				.getKurslehrerController()
 				.patchMultiple(requests);
 	}
@@ -512,7 +512,7 @@ public class APIKurse {
 							array = @ArraySchema(schema = @Schema(implementation = KursLehrer.class)))) final List<KurslehrerIdRequest> requests,
 			@Context final HttpServletRequest request) {
 		return KurslehrerControllerFactory
-				.withWriteAccess(request)
+				.withDeleteAccessStable(request)
 				.getKurslehrerController()
 				.deleteMultiple(requests);
 	}

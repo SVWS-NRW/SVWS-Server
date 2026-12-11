@@ -1,7 +1,6 @@
 package de.svws_nrw.controller.kurse;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -52,19 +51,29 @@ class KurslehrerControllerFactoryTest {
 	}
 
 	@Test
-	@DisplayName("withNoAccess | Die DB-Verbindung wird mit KEINE aufgebaut")
-	void withNoAccess() {
-		final var factory = KurslehrerControllerFactory.withNoAccess(request);
+	@DisplayName("withReadAccessStable | Die DB-Verbindung wird im Modus STABLE mit UNTERRICHTSVERTEILUNG_ANSEHEN aufgebaut")
+	void withReadAccessStable_called_opensConnectionWithUnterrichtsverteilungAnsehen() {
+		final var factory = KurslehrerControllerFactory.withReadAccessStable(request);
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), any(ServerMode.class), eq(BenutzerKompetenz.KEINE)), times(1));
+				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN)), times(1));
 		assertThat(factory).isNotNull();
 	}
 
 	@Test
-	@DisplayName("withWriteAccess | Die DB-Verbindung wird im Modus STABLE mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
-	void withWriteAccess() {
-		final var factory = KurslehrerControllerFactory.withWriteAccess(request);
+	@DisplayName("withWriteAccessStable | Die DB-Verbindung wird im Modus STABLE mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
+	void withWriteAccessStable_called_opensConnectionWithUnterrichtsverteilungAllgemeinAendern() {
+		final var factory = KurslehrerControllerFactory.withWriteAccessStable(request);
+
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
+				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
+		assertThat(factory).isNotNull();
+	}
+
+	@Test
+	@DisplayName("withDeleteAccessStable | Die DB-Verbindung wird im Modus STABLE mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
+	void withDeleteAccessStable_called_opensConnectionWithUnterrichtsverteilungAllgemeinAendern() {
+		final var factory = KurslehrerControllerFactory.withDeleteAccessStable(request);
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
 				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
@@ -73,8 +82,10 @@ class KurslehrerControllerFactoryTest {
 
 	@Test
 	@DisplayName("getKurslehrerController | Es wird ein KurslehrerControllerImpl erstellt")
-	void getKurslehrerController() {
-		assertThat(KurslehrerControllerFactory.withNoAccess(request).getKurslehrerController()).isInstanceOf(KurslehrerControllerImpl.class);
+	void getKurslehrerController_called_returnsKurslehrerControllerImpl() {
+		final var factory = KurslehrerControllerFactory.withReadAccessStable(request);
+
+		assertThat(factory.getKurslehrerController()).isInstanceOf(KurslehrerControllerImpl.class);
 	}
 
 }

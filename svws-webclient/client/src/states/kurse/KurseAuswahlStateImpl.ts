@@ -32,6 +32,7 @@ import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import { SchuelerStatusFilter } from "../SchuelerStatusFilter";
 import { api } from "~/router/Api";
 import { routeKurse } from "~/router/apps/kurse/RouteKurse";
+import { routeLehrer } from "~/router/apps/lehrer/RouteLehrer";
 import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { RouteManager } from "~/router/RouteManager";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
@@ -271,8 +272,12 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 		await this.navigator.select(neuerKurs.id);
 	};
 
-	public async gotoSchueler(eintrag: Schueler): Promise<void> {
+	gotoSchueler = async (eintrag: Schueler) => {
 		await RouteManager.doRoute(routeSchueler.getRoute({ id: eintrag.id }));
+	};
+
+	gotoLehrer = async (eintrag: LehrerListeEintrag) => {
+		await RouteManager.doRoute(routeLehrer.getRoute({ id: eintrag.id }));
 	};
 
 	gotoKurs = async (eintrag: KursStatistikGesamt) => {
