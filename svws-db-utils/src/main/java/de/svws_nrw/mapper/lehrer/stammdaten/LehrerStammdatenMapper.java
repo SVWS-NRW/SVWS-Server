@@ -81,6 +81,7 @@ public interface LehrerStammdatenMapper {
 	@BeanMapping(ignoreByDefault = true)
 	@Mapping(target = "GU_ID", source = "guId")
 	@Mapping(target = "Kuerzel", source = "request.kuerzel")
+	@Mapping(target = "kuerzelLID", source = "request.kuerzelStatistik")
 	@Mapping(target = "Nachname", source = "request.nachname")
 	@Mapping(target = "Vorname", source = "request.vorname")
 	@Mapping(target = "PersonTyp", source = "request.personalTyp", qualifiedByName = "mapPersonalTyp")
@@ -111,6 +112,7 @@ public interface LehrerStammdatenMapper {
 	 */
 	@Mapping(target = "ID", ignore = true)
 	@Mapping(target = "Kuerzel", source = "kuerzel")
+	@Mapping(target = "kuerzelLID", source = "kuerzelStatistik")
 	@Mapping(target = "Nachname", source = "nachname")
 	@Mapping(target = "Vorname", source = "vorname")
 	@Mapping(target = "PersonTyp", source = "personalTyp", qualifiedByName = "mapPersonalTyp")

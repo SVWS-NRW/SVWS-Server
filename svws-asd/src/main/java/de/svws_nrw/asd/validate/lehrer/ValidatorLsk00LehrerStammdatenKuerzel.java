@@ -8,36 +8,35 @@ import de.svws_nrw.transpiler.annotations.AllowNull;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Dieser Validator führt eine Statistikprüfung auf das Geburtsdatum bei den Stammdaten
- * eines Lehrers einer Schule aus.
+ * Dieser Validator prüft, ob das Feld 'Kürzel Statistik' in den Stammdaten
+ * eines Lehrers besetzt ist.
  */
 public final class ValidatorLsk00LehrerStammdatenKuerzel extends Validator {
 
-	/** Das Geburtsdatum des Lehrers */
-	private final @NotNull Supplier<@AllowNull String> daten;
+	/** Das Kürzel Statistik des Lehrers */
+	private final @NotNull Supplier<@AllowNull String> _kuerzelStatistik;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     das Geburtsdatum des Lehrers
-	 * @param kontext   der Kontext des Validators
+	 * @param kuerzelStatistik   das Kürzel Statistik des Lehrers
+	 * @param kontext            der Kontext des Validators
 	 */
-	public ValidatorLsk00LehrerStammdatenKuerzel(final @NotNull Supplier<@AllowNull String> daten,
+	public ValidatorLsk00LehrerStammdatenKuerzel(
+			final @NotNull Supplier<@AllowNull String> kuerzelStatistik,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		this.daten = daten;
-		_validatoren.add(new ValidatorLsk10LehrerStammdatenKuerzel(getNotNullSupplier(daten), kontext));
+		_kuerzelStatistik = kuerzelStatistik;
+		_validatoren.add(new ValidatorLsk10LehrerStammdatenKuerzel(getNotNullSupplier(kuerzelStatistik), kontext));
 	}
 
 	@Override
 	protected boolean pruefe() {
-		final String kuerzel = daten.get();
-
-		if ((kuerzel == null) || (kuerzel.isEmpty())) {
-			addFehler(0, "Das Feld 'Kürzel' muss besetzt sein.");
+		final @AllowNull String kuerzelStatistik = _kuerzelStatistik.get();
+		if ((kuerzelStatistik == null) || kuerzelStatistik.isBlank()) {
+			addFehler(0, "Das Feld 'Kürzel Statistik' muss besetzt sein.");
 			return false;
 		}
-
 		return true;
 	}
 

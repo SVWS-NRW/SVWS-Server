@@ -30,10 +30,13 @@
 					@change="modelProxy.patch"
 					:validation="() => modelProxy.getFehler('kuerzel')"
 					:max-len="10"
-					:readonly statistics required focus />
+					:readonly required focus />
 				<svws-ui-text-input placeholder="Kürzel Statistik"
 					v-model="modelProxy.proxy.kuerzelStatistik"
-					readonly statistics />
+					@change="modelProxy.patch"
+					:validation="() => modelProxy.getFehler('kuerzelStatistik')"
+					:max-len="4"
+					:readonly statistics />
 				<svws-ui-text-input placeholder="Nachname"
 					v-model="modelProxy.proxy.nachname"
 					@change="modelProxy.patch"

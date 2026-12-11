@@ -11,15 +11,19 @@ import org.openapitools.jackson.nullable.JsonNullable;
 /**
  * Enthält die Attribute der Lehrer-Stammdaten, die über den {@link LehrerStammdatenService} geändert werden können.
  * Alle Felder sind als {@link JsonNullable} deklariert, um zwischen "nicht gesetzt" (undefined) und "explizit null"
- * zu unterscheiden. Die reinen Lesefelder {@code id}, {@code leitungsfunktionen} und {@code kuerzelStatistik} werden
- * ignoriert. Alle anderen unbekannten Attribute führen zu einem Fehler (HTTP 400).
+ * zu unterscheiden. Die reinen Lesefelder {@code id} und {@code leitungsfunktionen} werden ignoriert. Alle anderen
+ * unbekannten Attribute führen zu einem Fehler (HTTP 400).
  */
-@JsonIgnoreProperties({ "id", "leitungsfunktionen", "kuerzelStatistik" })
+@JsonIgnoreProperties({ "id", "leitungsfunktionen" })
 public class LehrerStammdatenPatchRequest {
 
 	/** Das Kürzel des Lehrers. */
 	@Schema(description = "Das Kürzel des Lehrers.", example = "MUS")
 	public JsonNullable<@NotBlank @Size(max = 10) String> kuerzel = JsonNullable.undefined();
+
+	/** Das Statistik-Kürzel des Lehrers. */
+	@Schema(description = "Das Statistik-Kürzel des Lehrers.", example = "ALBE")
+	public JsonNullable<@Size(max = 4) String> kuerzelStatistik = JsonNullable.undefined();
 
 	/** Das Kürzel des Personal-Typs des Lehrers. */
 	@Schema(description = "Das Kürzel des Personal-Typs des Lehrers.", example = "LEHRKRAFT")

@@ -117,7 +117,7 @@ public final class ValidatorGesamt extends Validator {
 					() -> lehrer.vorname,
 					() -> lehrer.geburtsdatum,
 					() -> lehrer.geschlecht,
-					() -> lehrer.kuerzel,
+					() -> lehrer.kuerzelStatistik,
 					() -> lehrer.idStaatsangehoerigkeit,
 					this.kontext()));
 			list.add(new ValidatorLpLehrerPersonaldaten(

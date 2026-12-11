@@ -10,10 +10,10 @@ import jakarta.validation.constraints.Size;
 /**
  * Enthält die Attribute, die beim Anlegen der Stammdaten eines Lehrers über den {@link LehrerStammdatenService}
  * angegeben werden können. Die Feldnamen stimmen mit denen des Core-DTOs {@code LehrerStammdaten} überein.
- * Die reinen Lesefelder {@code id}, {@code leitungsfunktionen} und {@code kuerzelStatistik} sowie {@code foto} werden
- * ignoriert. Alle anderen unbekannten Attribute führen zu einem Fehler (HTTP 400).
+ * Die reinen Lesefelder {@code id} und {@code leitungsfunktionen} sowie {@code foto} werden ignoriert. Alle anderen
+ * unbekannten Attribute führen zu einem Fehler (HTTP 400).
  */
-@JsonIgnoreProperties({ "id", "leitungsfunktionen", "kuerzelStatistik", "foto" })
+@JsonIgnoreProperties({ "id", "leitungsfunktionen", "foto" })
 public class LehrerStammdatenCreateRequest {
 
 	/** Das Kürzel des Lehrers. */
@@ -21,6 +21,11 @@ public class LehrerStammdatenCreateRequest {
 	@NotBlank
 	@Size(max = 10)
 	public String kuerzel;
+
+	/** Das Statistik-Kürzel des Lehrers. */
+	@Schema(description = "Das Statistik-Kürzel des Lehrers.", example = "ALBE")
+	@Size(max = 4)
+	public String kuerzelStatistik;
 
 	/** Die Bezeichnung des Personal-Typs des Lehrers. */
 	@Schema(description = "Das Kürzel des Personal-Typs des Lehrers.", example = "LEHRKRAFT")

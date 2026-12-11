@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 /**
  * Der Request zum partiellen Aktualisieren der Stammdaten einer Lehrkraft, wenn mehrere Lehrkräfte gemeinsam aktualisiert
  * werden. Anders als beim {@link LehrerStammdatenPatchRequest} wird die ID daher aus dem Request gelesen und nicht ignoriert.
+ * Das Kürzel Statistik identifiziert eine einzelne Lehrkraft und wird daher beim gemeinsamen Aktualisieren ignoriert.
  */
 @JsonIgnoreProperties({ "leitungsfunktionen", "kuerzelStatistik" })
 public class LehrerStammdatenBatchPatchRequest extends LehrerStammdatenPatchRequest {

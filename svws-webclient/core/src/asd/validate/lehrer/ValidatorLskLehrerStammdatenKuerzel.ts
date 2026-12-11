@@ -6,22 +6,16 @@ import { Validator } from '../../../asd/validate/Validator';
 
 export class ValidatorLskLehrerStammdatenKuerzel extends Validator {
 
-	/**
-	 * Die Lehrer-Stammdaten
-	 */
-	private readonly daten: Supplier<string | null>;
-
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     die Daten des Validators
-	 * @param kontext   der Kontext des Validators
+	 * @param kuerzelStatistik   das Kürzel Statistik des Lehrers
+	 * @param kontext            der Kontext des Validators
 	 */
-	public constructor(daten: Supplier<string | null>, kontext: ValidatorKontext) {
+	public constructor(kuerzelStatistik: Supplier<string | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this.daten = daten;
-		this._validatoren.add(new ValidatorLsk00LehrerStammdatenKuerzel(daten, kontext));
+		this._validatoren.add(new ValidatorLsk00LehrerStammdatenKuerzel(kuerzelStatistik, kontext));
 	}
 
 	protected pruefe(): boolean {

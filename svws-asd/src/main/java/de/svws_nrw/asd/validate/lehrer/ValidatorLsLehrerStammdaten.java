@@ -21,7 +21,7 @@ public final class ValidatorLsLehrerStammdaten extends Validator {
 	 * @param vorname                  der Vorname
 	 * @param geburtsdatum             das Geburtsdatum
 	 * @param geschlecht               das Geschlecht
-	 * @param kuerzel                  das Lehrerkürzel
+	 * @param kuerzelStatistik         das Lehrerkürzel
 	 * @param idStaatsangehoerigkeit   die Staatsangehoerigkeit
 	 * @param kontext                  der Kontext des Validators
 	 */
@@ -31,7 +31,7 @@ public final class ValidatorLsLehrerStammdaten extends Validator {
 			final @NotNull Supplier<@AllowNull String> vorname,
 			final @NotNull Supplier<@AllowNull String> geburtsdatum,
 			final @NotNull Supplier<@AllowNull Integer> geschlecht,
-			final @NotNull Supplier<@AllowNull String> kuerzel,
+			final @NotNull Supplier<@AllowNull String> kuerzelStatistik,
 			final @NotNull Supplier<@AllowNull Long> idStaatsangehoerigkeit,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
@@ -39,7 +39,7 @@ public final class ValidatorLsLehrerStammdaten extends Validator {
 		_validatoren.add(new ValidatorLsvLehrerStammdatenVorname(vorname, kontext));
 		_validatoren.add(new ValidatorLsdLehrerStammdatenGeburtsdatum(geburtsdatum, kontext));
 		_validatoren.add(new ValidatorLsgLehrerStammdatenGeschlecht(geschlecht, kontext));
-		_validatoren.add(new ValidatorLskLehrerStammdatenKuerzel(kuerzel, kontext));
+		_validatoren.add(new ValidatorLskLehrerStammdatenKuerzel(kuerzelStatistik, kontext));
 		// ValidatorLsrLehrerStammdatenRelevantFuerStatistik nur für INIT-Truppe interessant
 		_validatoren.add(new ValidatorLssLehrerStammdatenStaatsangehoerigkeitID(idStaatsangehoerigkeit, idSchuljahresabschnitt, kontext));
 	}

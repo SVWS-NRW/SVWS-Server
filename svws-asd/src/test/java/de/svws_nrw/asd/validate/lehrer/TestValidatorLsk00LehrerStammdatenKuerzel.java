@@ -14,21 +14,17 @@ import de.svws_nrw.asd.utils.json.JsonReader;
 import de.svws_nrw.asd.validate.ValidatorKontext;
 
 /**
- * <p> Testklasse für den Validator Kürzel
+ * <p> Testklasse für den Validator Kürzel Statistik
  * <ul>
- *   <li> {@link ValidatorLsk00LehrerStammdatenKuerzel},
+ *   <li> {@link ValidatorLsk00LehrerStammdatenKuerzel}
  * </ul>
  * </p>
  *
  * <p> Testdaten:
  *   <ul>
- *     <li> de/svws_nrw/asd/validate/lehrer/Testdaten_001_StatistikGesamt.json
+ *     <li> de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json
  *   </ul>
  * </p>
- *
- * Die Testdaten sind fehlerfrei und werden mit Jackson in die entsprechende statische Datenstruktur eingelesen.
- *
- * Für jeden Testfall ist eine Methode vorgesehen, in der mittels setzeTestdaten(...) die zugehörigen Testfälle erzeugt werden.
  *
  * CoreType: LehrerStammdaten
  */
@@ -36,13 +32,13 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLsk00LehrerStammdatenKuerzel {
 
 	private static final String TESTDATEN_KUERZEL = """
-	        null             , false
-	        ''               , false
-	        'VH'             , true
-	        'MUE'            , true
-	        'klein'          , true
-	        '12345678'       , true
-	        """;
+			null             , false
+			''               , false
+			'VH'             , true
+			'MUE'            , true
+			'klein'          , true
+			'12345678'       , true
+			""";
 
 	/** Stammdaten der Schule */
 	static final StatistikGesamt testdaten_001 =
@@ -63,23 +59,20 @@ class TestValidatorLsk00LehrerStammdatenKuerzel {
 	 *
 	 * CoreType: LehrerStammdaten
 	 *
-	 * @param kuerzel       der Wert für das Lehrerkürzel
-	 * @param result        gibt an, welches Ergebnis bei den Testdaten erwartet wird
+	 * @param kuerzelStatistik   der Wert für das Kürzel Statistik
+	 * @param result             gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorLsk00LehrerStammdatenKuerzel")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN_KUERZEL, nullValues = { "null" })
-	void testValidatorLsk00LehrerStammdatenKuerzel(final String kuerzel, final boolean result) {
-
-		// Erzeuge den Kontext für die Validierung
+	void testValidatorLsk00LehrerStammdatenKuerzel(final String kuerzelStatistik, final boolean result) {
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 		final ValidatorLsk00LehrerStammdatenKuerzel validator =
-				new ValidatorLsk00LehrerStammdatenKuerzel(() -> kuerzel, kontext);
+				new ValidatorLsk00LehrerStammdatenKuerzel(() -> kuerzelStatistik, kontext);
 
 		assertEquals(result, validator.pruefe());
-
 	}
 
 }

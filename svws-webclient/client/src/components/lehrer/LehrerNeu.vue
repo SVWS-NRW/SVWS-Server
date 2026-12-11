@@ -14,12 +14,12 @@
 					v-model="model.proxy.kuerzel"
 					:validation="() => model.getFehler('kuerzel')"
 					:max-len="10" required
-					statistics focus :disabled />
-				<ui-select label="Personal-Typ"
-					v-model="model.personalTyp.value"
-					:manager="personaltypManger"
-					:validation="() => model.getFehler('personalTyp')"
-					required :removable="false" :disabled />
+					focus :disabled />
+				<svws-ui-text-input placeholder="Kürzel Statistik"
+					v-model="model.proxy.kuerzelStatistik"
+					:validation="() => model.getFehler('kuerzelStatistik')"
+					:max-len="4"
+					statistics :disabled />
 				<svws-ui-text-input placeholder="Nachname"
 					v-model="model.proxy.nachname"
 					:validation="() => model.getFehler('nachname')"
@@ -30,13 +30,17 @@
 					:validation="() => model.getFehler('vorname')"
 					:max-len="80" required
 					statistics :disabled />
-				<svws-ui-spacing />
 				<ui-select label="Geschlecht"
 					v-model="model.geschlecht.value"
 					:manager="geschlechtManager"
 					:validation="() => model.getFehler('geschlecht')"
 					required
 					:removable="false" :disabled />
+				<ui-select label="Personal-Typ"
+					v-model="model.personalTyp.value"
+					:manager="personaltypManger"
+					:validation="() => model.getFehler('personalTyp')"
+					required :removable="false" :disabled />
 				<svws-ui-text-input placeholder="Geburtsdatum"
 					type="date"
 					v-model="model.proxy.geburtsdatum"

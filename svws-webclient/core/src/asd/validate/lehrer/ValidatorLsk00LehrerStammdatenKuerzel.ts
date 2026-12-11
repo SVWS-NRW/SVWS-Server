@@ -8,27 +8,27 @@ import { Validator } from '../../../asd/validate/Validator';
 export class ValidatorLsk00LehrerStammdatenKuerzel extends Validator {
 
 	/**
-	 * Das Geburtsdatum des Lehrers
+	 * Das Kürzel Statistik des Lehrers
 	 */
-	private readonly daten: Supplier<string | null>;
+	private readonly _kuerzelStatistik: Supplier<string | null>;
 
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     das Geburtsdatum des Lehrers
-	 * @param kontext   der Kontext des Validators
+	 * @param kuerzelStatistik   das Kürzel Statistik des Lehrers
+	 * @param kontext            der Kontext des Validators
 	 */
-	public constructor(daten: Supplier<string | null>, kontext: ValidatorKontext) {
+	public constructor(kuerzelStatistik: Supplier<string | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this.daten = daten;
-		this._validatoren.add(new ValidatorLsk10LehrerStammdatenKuerzel(this.getNotNullSupplier(daten), kontext));
+		this._kuerzelStatistik = kuerzelStatistik;
+		this._validatoren.add(new ValidatorLsk10LehrerStammdatenKuerzel(this.getNotNullSupplier(kuerzelStatistik), kontext));
 	}
 
 	protected pruefe(): boolean {
-		const kuerzel: string | null = this.daten.get();
-		if ((kuerzel === null) || (JavaString.isEmpty(kuerzel))) {
-			this.addFehler(0, "Das Feld 'Kürzel' muss besetzt sein.");
+		const kuerzelStatistik: string | null = this._kuerzelStatistik.get();
+		if ((kuerzelStatistik === null) || JavaString.isBlank(kuerzelStatistik)) {
+			this.addFehler(0, "Das Feld 'Kürzel Statistik' muss besetzt sein.");
 			return false;
 		}
 		return true;

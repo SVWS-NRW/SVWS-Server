@@ -61,7 +61,10 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 
 		// Kürzel
 		this.addBlockingValidator(new ValidatorLehrerIndividualdatenKuerzel(() => this.proxy, () => this.liste()), "kuerzel");
-		this.addValidator(new ValidatorLskLehrerStammdatenKuerzel({ get: () => this.proxy.kuerzel }, validatorKontext()), "kuerzel");
+
+		// Kürzel Statistik
+		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.kuerzelStatistik, null, 4), "kuerzelStatistik");
+		this.addValidator(new ValidatorLskLehrerStammdatenKuerzel({ get: () => this.proxy.kuerzelStatistik }, validatorKontext()), "kuerzelStatistik");
 
 		// Personal-Typ
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.personalTyp), "personalTyp");
