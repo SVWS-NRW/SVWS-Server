@@ -3,39 +3,42 @@
 		<svws-ui-modal-hilfe> <hilfe-statistik-schueler /> </svws-ui-modal-hilfe>
 	</Teleport>
 	<div class="page flex gap-8">
-		<ui-table-grid :manager="() => gridManager" class="w-fit">
-			<template #default="{ row: [eintrag, fehler, anzahl] }">
-				<template v-if="(fehler === null) && (eintrag === null)">
-					<td class="text-left bg-ui-50">
-						—
-					</td>
-					<td class="flex flex-row justify-between text-left bg-ui-50">
-						<div>Allgemein</div>
-						<div>{{ anzahl }} Fehler</div>
-					</td>
+		<div class="flex flex-col gap-4 w-fit">
+			<ui-select label="Schüler" class="w-64" v-model="schuelerFilter" :manager="schuelerFilterManager" :removable="false" />
+			<ui-table-grid :manager="() => gridManager">
+				<template #default="{ row: [eintrag, fehler, anzahl] }">
+					<template v-if="(fehler === null) && (eintrag === null)">
+						<td class="text-left bg-ui-50">
+							—
+						</td>
+						<td class="flex flex-row justify-between text-left bg-ui-50">
+							<div>Allgemein</div>
+							<div>{{ anzahl }} Fehler</div>
+						</td>
+					</template>
+					<template v-else-if="(fehler === null) && (eintrag !== null)">
+						<td class="text-left bg-ui-50">
+							{{ SchuelerStatus.data().getWertByID(getEintrag(eintrag.id).status).name() }}
+						</td>
+						<td class="flex flex-row justify-between text-left bg-ui-50">
+							<div>{{ getEintrag(eintrag.id).nachname }}, {{ getEintrag(eintrag.id).vorname }}</div>
+							<div>{{ anzahl }} Fehler</div>
+						</td>
+					</template>
+					<template v-else-if="fehler !== null">
+						<td class="text-left p-1">
+							<div class="flex flex-row gap-2 justify-between items-center">
+								<span class="max-w-fit px-1 bg-ui-selected border-ui-selected text-ui-onselected border font-mono text-xs rounded-sm">{{ fehler.getFehlercode() }}</span>
+								<span class="icon" :class="getIconClass(fehler.getFehlerart())" />
+							</div>
+						</td>
+						<td class="text-left">
+							{{ fehler.getFehlermeldung() }}
+						</td>
+					</template>
 				</template>
-				<template v-else-if="(fehler === null) && (eintrag !== null)">
-					<td class="text-left bg-ui-50">
-						{{ SchuelerStatus.data().getWertByID(getEintrag(eintrag.id).status).name() }}
-					</td>
-					<td class="flex flex-row justify-between text-left bg-ui-50">
-						<div>{{ getEintrag(eintrag.id).nachname }}, {{ getEintrag(eintrag.id).vorname }}</div>
-						<div>{{ anzahl }} Fehler</div>
-					</td>
-				</template>
-				<template v-else-if="fehler !== null">
-					<td class="text-left p-1">
-						<div class="flex flex-row gap-2 justify-between items-center">
-							<span class="max-w-fit px-1 bg-ui-selected border-ui-selected text-ui-onselected border font-mono text-xs rounded-sm">{{ fehler.getFehlercode() }}</span>
-							<span class="icon" :class="getIconClass(fehler.getFehlerart())" />
-						</div>
-					</td>
-					<td class="text-left">
-						{{ fehler.getFehlermeldung() }}
-					</td>
-				</template>
-			</template>
-		</ui-table-grid>
+			</ui-table-grid>
+		</div>
 		<div v-if="hasAuswahl && (schuelerAuswahlState.idSelected !== null)" class="flex min-w-0 flex-1 flex-col">
 			<div class="font-bold ml-8 mb-4 flex flex-row items-center" @click="schuelerAuswahlState.gotoSchueler(schuelerAuswahlState.selected)"><span class="mr-2 icon cursor-pointer i-ri-link" /> {{ schuelerAuswahlState.selected.nachname }}, {{ schuelerAuswahlState.selected.vorname }}</div>
 			<svws-ui-tab-bar :tab-manager="() => tabManager">
@@ -61,8 +64,9 @@
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { useSchuleState } from "@ui/states/SchuleState";
-	import { useStatistikState } from "@ui/states/statistik/StatistikState";
+	import { StatistikSchuelerFilter, useStatistikState } from "@ui/states/statistik/StatistikState";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
+	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import { TabManager } from "@ui/ui/nav/TabManager";
 
@@ -103,7 +107,7 @@
 					liste.add([null, allgFehler.get(i), i]);
 				}
 			}
-			for (const eintrag of statistikState.statistikGesamt.schueler) {
+			for (const eintrag of statistikState.schuelerGefiltert) {
 				const fehlerListe = statistikState.validatorGesamt.getFehlerBySchuelerID(eintrag.id);
 				if (!fehlerListe.isEmpty()) {
 					liste.add([eintrag, null, fehlerListe.size()]);
@@ -122,6 +126,40 @@
 			// { kuerzel: "Validator", name: "Validator", width: '1fr' },
 			{ kuerzel: "Fehlermeldung", name: "Fehlermeldung", width: '32rem' },
 		],
+	});
+
+	const schuelerFilterManager = new SelectManager({
+		options: Object.values(StatistikSchuelerFilter),
+		optionDisplayText: filter => filter,
+		selectionDisplayText: filter => filter,
+		sort: "unsorted",
+	});
+
+	/** Der Schlüssel einer Zeile der Fehlerliste aus Zeilenschlüssel und Fehlercode */
+	function getKeyZeile(index: number): string {
+		const zeile = gridManager.daten.get(index);
+		return `${gridManager.getRowKey(zeile)}_${zeile[1]?.getFehlercode() ?? ''}`;
+	}
+
+	// Beim Wechsel der Schülermenge behält die Zeile mit dem Fokus diesen, sofern sie noch enthalten ist, sonst erhält ihn die erste Zeile
+	const schuelerFilter = computed<StatistikSchuelerFilter>({
+		get: () => statistikState.schuelerFilter,
+		set: (value) => {
+			const focusRow = gridManager.focusRow;
+			const key = ((focusRow === null) || (focusRow >= gridManager.daten.size())) ? null : getKeyZeile(focusRow);
+			statistikState.schuelerFilter = value;
+			if (gridManager.daten.isEmpty()) {
+				return;
+			}
+			let index = 0;
+			for (let i = 0; i < gridManager.daten.size(); i++) {
+				if (getKeyZeile(i) === key) {
+					index = i;
+					break;
+				}
+			}
+			gridManager.doFocusRowIfNotFocussed(index);
+		},
 	});
 
 	const tabs = [

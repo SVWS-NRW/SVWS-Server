@@ -5,11 +5,13 @@ import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/Schuel
 import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerStatistikGesamt";
 import { StatistikGesamt } from "@core/asd/data/statistik/StatistikGesamt";
 import type { ZusatzerhebungenStatistikGesamt } from "@core/asd/data/statistik/ZusatzerhebungenStatistikGesamt";
+import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import { ValidatorGesamt } from "@core/asd/validate/ValidatorGesamt";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { StatistikState } from "@ui/states/statistik/StatistikState";
+import { StatistikSchuelerFilter } from "@ui/states/statistik/StatistikState";
 import { StateManager } from "@ui/ui/StateManager";
 
 import { klassenAuswahlStateImpl } from "../klassen/KlassenAuswahlStateImpl";
@@ -29,6 +31,7 @@ interface StatistikReactiveState {
 	mapStatistikSchueler: Map<number, SchuelerStatistikGesamt>
 	schuelerLernabschnitteGeladen: boolean;
 	schuelerLernabschnittVorher: SchuelerLernabschnittsdaten | null;
+	schuelerFilter: StatistikSchuelerFilter;
 }
 
 /**
@@ -39,6 +42,29 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 	/** Der Name des Vorgangs beim Aktualisieren der Statistikdaten im ApiStatusState */
 	private static readonly PENDING_RELOAD = "statistik:Reload";
 
+	/**
+	 * Gibt die IDs der Schüler-Status zur Auswahl der Schülermenge zurück, bei „Alle“ wird nicht gefiltert. Beurlaubte zählen zu
+	 * den Aktiven. Die IDs werden erst beim Aufruf bestimmt, da die Core-Types beim Laden des Moduls noch nicht eingelesen sind.
+	 *
+	 * @param filter   die Auswahl der Schülermenge
+	 *
+	 * @returns die IDs der Status oder null, wenn nicht gefiltert wird
+	 */
+	private static getStatusIDs(filter: StatistikSchuelerFilter): Set<number> | null {
+		let status: SchuelerStatus[];
+		switch (filter) {
+			case StatistikSchuelerFilter.AKTIVE:
+				status = [SchuelerStatus.AKTIV, SchuelerStatus.EXTERN, SchuelerStatus.BEURLAUBT];
+				break;
+			case StatistikSchuelerFilter.ABGAENGER:
+				status = [SchuelerStatus.ABSCHLUSS, SchuelerStatus.ABGANG];
+				break;
+			default:
+				return null;
+		}
+		return new Set(status.map(s => s.historie().getLast().id));
+	}
+
 	public constructor() {
 		super(() => ({
 			statistikGesamt: new StatistikGesamt(),
@@ -47,10 +73,22 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 			mapStatistikSchueler: new Map<number, SchuelerStatistikGesamt>(),
 			schuelerLernabschnitteGeladen: false,
 			schuelerLernabschnittVorher: null,
+			schuelerFilter: StatistikSchuelerFilter.ALLE,
 		}));
 	}
 
+	/**
+	 * Initialisiert den State beim Betreten der Statistik. Die Auswahl der Schülermenge wird dabei auf „Alle“ zurückgesetzt.
+	 */
 	public async init(): Promise<void> {
+		this.setPatchedState({ schuelerFilter: StatistikSchuelerFilter.ALLE });
+		await this.laden();
+	}
+
+	/**
+	 * Lädt die Statistikdaten und initialisiert die Auswahl-States.
+	 */
+	private async laden(): Promise<void> {
 		const statistikGesamt = await api.server.getStatistikGesamt(api.schema);
 		const listeSchueler = await api.server.getSchuelerAuswahllisteFuerAbschnitt(api.schema, schuleStateImpl.abschnitt.id);
 		const listeLehrer = await api.server.getLehrerFuerAbschnitt(api.schema, schuleStateImpl.abschnitt.id);
@@ -92,7 +130,7 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 		if (this.hasPendingReload) {
 			return;
 		}
-		await useApiStatusState().call(async () => await this.init(), StatistikStateImpl.PENDING_RELOAD);
+		await useApiStatusState().call(async () => await this.laden(), StatistikStateImpl.PENDING_RELOAD);
 	}
 
 	public get statistikGesamt(): StatistikGesamt {
@@ -109,6 +147,24 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 
 	public get mapSchuelerStatistik(): Map<number, SchuelerStatistikGesamt> {
 		return this.state.mapStatistikSchueler;
+	}
+
+	public get schuelerFilter(): StatistikSchuelerFilter {
+		return this.state.schuelerFilter;
+	}
+
+	public set schuelerFilter(value: StatistikSchuelerFilter) {
+		this.setPatchedState({ schuelerFilter: value });
+	}
+
+	private readonly _schuelerGefiltert = computed<SchuelerStatistikGesamt[]>(() => {
+		const status = StatistikStateImpl.getStatusIDs(this.schuelerFilter);
+		const schueler = [...this.statistikGesamt.schueler];
+		return (status === null) ? schueler : schueler.filter(s => status.has(s.status));
+	});
+
+	public get schuelerGefiltert(): SchuelerStatistikGesamt[] {
+		return this._schuelerGefiltert.value;
 	}
 
 	private readonly _validatorGesamt = computed<ValidatorGesamt>(() => {

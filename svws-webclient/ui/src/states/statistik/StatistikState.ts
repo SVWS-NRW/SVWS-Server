@@ -12,6 +12,13 @@ import { AppContext } from "@ui/AppContext";
 /**
  * Die Schnittstelle für den Zustand der Statistikprüfung
  */
+/** Die Auswahl der Schülermenge, deren Fehler in der Statistik angezeigt werden */
+export enum StatistikSchuelerFilter {
+	ALLE = "Alle",
+	AKTIVE = "Aktiv (mit Extern, Beurlaubt)",
+	ABGAENGER = "Abgänger (mit Abschluss)"
+}
+
 export interface StatistikState {
 
 	/**
@@ -80,6 +87,27 @@ export interface StatistikState {
 
 	get mapSchueler(): Map<number, SchuelerListeEintrag>;
 	get mapSchuelerStatistik(): Map<number, SchuelerStatistikGesamt>;
+
+	/**
+	 * Gibt die Auswahl der Schülermenge zurück, deren Fehler angezeigt werden. Beim Betreten der Statistik ist dies „Alle“.
+	 *
+	 * @returns die Auswahl der Schülermenge
+	 */
+	get schuelerFilter(): StatistikSchuelerFilter;
+
+	/**
+	 * Setzt die Auswahl der Schülermenge, deren Fehler angezeigt werden.
+	 *
+	 * @param value   die Auswahl der Schülermenge
+	 */
+	set schuelerFilter(value: StatistikSchuelerFilter);
+
+	/**
+	 * Gibt die Schüler der Statistik in deren Reihenfolge zurück, die zur Auswahl der Schülermenge passen.
+	 *
+	 * @returns die gefilterten Schüler
+	 */
+	get schuelerGefiltert(): SchuelerStatistikGesamt[];
 
 	gotoTab: (name: string) => Promise<void>;
 
