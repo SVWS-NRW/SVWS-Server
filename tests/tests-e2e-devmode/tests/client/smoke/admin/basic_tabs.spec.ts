@@ -38,13 +38,13 @@ test('Admins können entsprechende Schüler Tabs im DEV Mode einsehen', async ({
 
 	await expect(page.getByRole('button', { name: 'Erziehungsberechtigte' })).toBeVisible();
 	await page.getByRole('button', { name: 'Erziehungsberechtigte' }).click();
-	await expect(page.getByText('Erziehungsberechtigte')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Erziehungsberechtigte', exact: true })).toBeVisible();
 	await expect(page.getByText('Daten zu Caroline Triebel')).toBeVisible();
 
 
 	await expect(page.getByRole('button', { name: 'Betriebe' })).toBeVisible();
 	await page.getByRole('button', { name: 'Betriebe' }).click();
-	await expect(page.getByText('Betriebe')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Betriebe', exact: true })).toBeVisible();
 	await page.waitForTimeout(300);
 
 
