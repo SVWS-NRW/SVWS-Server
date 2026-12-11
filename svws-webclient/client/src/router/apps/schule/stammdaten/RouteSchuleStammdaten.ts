@@ -13,6 +13,8 @@ import { RouteDataSchuleStammdaten } from "~/router/apps/schule/stammdaten/Route
 import { routeSchuleSchuljahreswechsel } from "~/router/apps/schule/stammdaten/schuljahreswechsel/RouteSchuleSchuljahreswechsel";
 import { RouteTabNode } from "~/router/RouteTabNode";
 
+import { routeSchuleSchuldatei } from "./schuldatei/RouteSchuleSchuldatei";
+
 const SchuleStammdaten = () => import("~/components/schule/stammdaten/SchuleStammdaten.vue");
 
 export class RouteSchuleStammdaten extends RouteTabNode<RouteDataSchuleStammdaten, RouteSchule> {
@@ -36,6 +38,7 @@ export class RouteSchuleStammdaten extends RouteTabNode<RouteDataSchuleStammdate
 			routeSchuleMerkmale,
 			routeSchuleLogoverwaltung,
 			routeSchuleSchuljahreswechsel,
+			routeSchuleSchuldatei,
 		];
 		super.defaultChild = routeSchuleAdressdaten;
 		super.menugroup = RouteSchuleMenuGroup.ALLGEMEIN;

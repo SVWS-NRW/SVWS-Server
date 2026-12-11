@@ -4,6 +4,10 @@ import type { SchuldateiInfo } from "@core/core/data/schule/SchuldateiInfo";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import type { List } from "@core/java/util/List";
 import type { SchuldateiIssue } from "@core/schulen/v1/data/SchuldateiIssue";
+import type { SchuldateiKatalogManager } from "@core/schulen/v1/utils/SchuldateiKatalogManager";
+import type { SchuldateiManager } from "@core/schulen/v1/utils/SchuldateiManager";
+import type { SchuldateiOrganisationseinheitAdressManager } from "@core/schulen/v1/utils/SchuldateiOrganisationseinheitAdressManager";
+import type { SchuldateiOrganisationseinheitManager } from "@core/schulen/v1/utils/SchuldateiOrganisationseinheitManager";
 import { AppContext } from "@ui/AppContext";
 
 /**
@@ -27,6 +31,52 @@ export interface SchuldateiState {
 
 	/** Gibt an, ob gerade die Schuldatei geprüft wird */
 	get isChecking(): boolean;
+
+	/**
+	 * Gibt den SchuldateiManager mit der Organisationseinheit der eigenen Schule und den Katalogen zurück.
+	 * Dieser ist nur geladen, solange der Reiter Schuldatei unter den Stammdaten der Schule angezeigt wird.
+	 *
+	 * @returns der SchuldateiManager
+	 */
+	get schuldateiManager(): SchuldateiManager;
+
+	/**
+	 * Gibt den Manager für die Organisationseinheit der eigenen Schule aus dem geladenen SchuldateiManager zurück.
+	 *
+	 * @returns der Manager für die Organisationseinheit der eigenen Schule
+	 */
+	get organisationseinheitManager(): SchuldateiOrganisationseinheitManager;
+
+	/**
+	 * Lädt die Organisationseinheit der eigenen Schule anhand ihrer Schulnummer sowie die Kataloge und erstellt daraus den SchuldateiManager.
+	 */
+	loadSchuldateiManager(): Promise<void>;
+
+	/**
+	 * Verwirft den geladenen SchuldateiManager.
+	 */
+	unloadSchuldateiManager(): void;
+
+	/**
+	 * Gibt die Bezeichnung des Katalog-Eintrags mit dem angegebenen Wert im angegebenen Schuljahr zurück.
+	 *
+	 * @param katalog      der Katalog
+	 * @param schuljahr    das Schuljahr
+	 * @param wert         der Wert des Eintrags
+	 * @param optional     gibt an, ob der Wert fehlen darf: Ist er im Katalog unbekannt, wird dann ein Strich statt eines Hinweises zurückgegeben
+	 *
+	 * @returns die Bezeichnung oder ein Hinweis auf einen fehlerhaften Eintrag
+	 */
+	getKatalogBezeichnung(katalog: SchuldateiKatalogManager, schuljahr: number, wert: string, optional?: boolean): string;
+
+	/**
+	 * Gibt die Manager für die im angegebenen Schuljahr gültigen Adressen der eigenen Schule zurück.
+	 *
+	 * @param schuljahr    das Schuljahr
+	 *
+	 * @returns die Manager der Adressen, eine leere Liste, wenn es im Schuljahr keine Adresse gibt
+	 */
+	getAdressen(schuljahr: number): List<SchuldateiOrganisationseinheitAdressManager>;
 
 	/** Lädt den Datenstand der Schuldatei vom Server. Fehler werden nicht abgefangen, sodass sie in der globalen Fehleranzeige erscheinen. Hat sich der Stand geändert, werden die Befunde verworfen. */
 	updateInfo(): Promise<void>;

@@ -17300,13 +17300,12 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der GET-Methode getSchuldateiKataloge für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/kataloge
 	 *
-	 * Gibt die Kataloge der Schuldatei zurück, welche für die Schule gelten. Der Hashwert des Textes ist der Wert hashSchuldateiKataloge des Datenstandes. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.
+	 * Gibt die Kataloge der Schuldatei zurück, welche für die Schule gelten. Der Hashwert des Textes ist der Wert hashSchuldateiKataloge des Datenstandes.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Kataloge der Schuldatei
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuldateiKataloge
-	 *   Code 403: Der SVWS-Benutzer hat keine Admin-Rechte.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *

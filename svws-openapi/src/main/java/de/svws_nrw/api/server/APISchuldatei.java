@@ -268,12 +268,11 @@ public class APISchuldatei {
 	@Path("/kataloge")
 	@Operation(summary = "Gibt die Kataloge der Schuldatei zurück, welche für die Schule gelten.",
 			description = "Gibt die Kataloge der Schuldatei zurück, welche für die Schule gelten. Der Hashwert des Textes ist der "
-					+ "Wert hashSchuldateiKataloge des Datenstandes. Dabei wird geprüft, ob der SVWS-Benutzer Admin-Rechte besitzt.")
+					+ "Wert hashSchuldateiKataloge des Datenstandes.")
 	@ApiResponse(responseCode = "200", description = "Die Kataloge der Schuldatei",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuldateiKataloge.class)))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Admin-Rechte.")
 	public Response getSchuldateiKataloge(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return SchuldateiControllerFactory.withAdminAccess(request)
+		return SchuldateiControllerFactory.withReadAccess(request)
 				.getController()
 				.getKatalog();
 	}

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 	getSchuldateiInfo: vi.fn(),
 	getSchuldateiKonten: vi.fn(),
 	getSchuldateiKataloge: vi.fn(),
+	getSchuldateiSchule: vi.fn(),
 	fetchSchuldatei: vi.fn(),
 	uploadSchuldatei: vi.fn(),
 	resetSchuldatei: vi.fn(),
@@ -28,12 +29,17 @@ vi.mock("~/router/Api", () => ({
 			getSchuldateiInfo: mocks.getSchuldateiInfo,
 			getSchuldateiKonten: mocks.getSchuldateiKonten,
 			getSchuldateiKataloge: mocks.getSchuldateiKataloge,
+			getSchuldateiSchule: mocks.getSchuldateiSchule,
 			fetchSchuldatei: mocks.fetchSchuldatei,
 			uploadSchuldatei: mocks.uploadSchuldatei,
 			resetSchuldatei: mocks.resetSchuldatei,
 		},
 		schema: "test",
 	},
+}));
+
+vi.mock("@ui/states/SchuleState", () => ({
+	useSchuleState: () => ({ stammdaten: { schulNr: 123456 } }),
 }));
 
 vi.mock("~/states/NotificationsStateImpl", () => ({
@@ -44,6 +50,15 @@ vi.mock("~/states/NotificationsStateImpl", () => ({
 function resourceKataloge(): SchuldateiKataloge {
 	const file = resolve(import.meta.dirname, "../../../../svws-schulen/src/main/resources/de/svws_nrw/schulen/v1/data/SchuldateiKataloge.json");
 	return SchuldateiKataloge.transpilerFromJSON(readFileSync(file, "utf-8"));
+}
+
+/** Erzeugt eine Organisationseinheit mit der Schulnummer 123456, dem Rechtsstatus "1" und ohne Adressen */
+function anOrganisationseinheit(): SchuldateiOrganisationseinheit {
+	const oe = new SchuldateiOrganisationseinheit();
+	oe.schulnummer = "123456";
+	oe.grunddaten.schulnummer = "123456";
+	oe.grunddaten.rechtsstatus = "1";
+	return oe;
 }
 
 function anInfo(timestamp: string, istSchulspezifisch = false): SchuldateiInfo {
@@ -403,6 +418,52 @@ describe("Tests für den SchuldateiStateImpl", () => {
 		mocks.uploadSchuldatei.mockRejectedValueOnce(anError(400, "{ kein json", "application/json"));
 		await state.upload("2026-11-28 10:00:00.000", new Blob(["{}"]), new Blob(["{}"]));
 		expect(mocks.error).toHaveBeenLastCalledWith("Upload fehlgeschlagen", "Der Upload der Schuldatei ist fehlgeschlagen (Status-Code: 400).");
+	});
+
+	test("loadSchuldateiManager | lädt die Organisationseinheit der eigenen Schule und die Kataloge und erstellt daraus den Manager", async () => {
+		mocks.getSchuldateiSchule.mockResolvedValue(anOrganisationseinheit());
+		mocks.getSchuldateiKataloge.mockResolvedValue(resourceKataloge());
+
+		await state.loadSchuldateiManager();
+
+		expect(mocks.getSchuldateiSchule).toHaveBeenCalledWith("test", "123456");
+		expect(mocks.getSchuldateiKataloge).toHaveBeenCalledWith("test");
+		expect(mocks.getSchuldateiKonten).not.toHaveBeenCalled();
+		expect(state.organisationseinheitManager.getGrunddaten().schulnummer).toBe("123456");
+	});
+
+	test("organisationseinheitManager | wirft, solange der Manager nicht geladen ist", () => {
+		expect(() => state.organisationseinheitManager).toThrow();
+	});
+
+	test("unloadSchuldateiManager | verwirft den Manager wieder", async () => {
+		mocks.getSchuldateiSchule.mockResolvedValue(anOrganisationseinheit());
+		mocks.getSchuldateiKataloge.mockResolvedValue(resourceKataloge());
+		await state.loadSchuldateiManager();
+
+		state.unloadSchuldateiManager();
+
+		expect(() => state.schuldateiManager).toThrow();
+	});
+
+	test("getKatalogBezeichnung | liefert die Bezeichnung oder einen Hinweis auf einen fehlerhaften Eintrag, bei optionalen Werten einen Strich", async () => {
+		mocks.getSchuldateiSchule.mockResolvedValue(anOrganisationseinheit());
+		mocks.getSchuldateiKataloge.mockResolvedValue(resourceKataloge());
+		await state.loadSchuldateiManager();
+		const katalog = state.schuldateiManager.katalogRechtsstatus;
+
+		expect(state.getKatalogBezeichnung(katalog, 2026, "1")).toBe("öffentlich");
+		expect(state.getKatalogBezeichnung(katalog, 2026, "9")).toBe("Fehlerhafter Eintrag: 9 für das Schuljahr 2026");
+		expect(state.getKatalogBezeichnung(katalog, 2026, "9", true)).toBe("–");
+		expect(state.getKatalogBezeichnung(katalog, 2026, "1", true)).toBe("öffentlich");
+	});
+
+	test("getAdressen | liefert eine leere Liste, wenn die Schule im Schuljahr keine Adresse hat", async () => {
+		mocks.getSchuldateiSchule.mockResolvedValue(anOrganisationseinheit());
+		mocks.getSchuldateiKataloge.mockResolvedValue(resourceKataloge());
+		await state.loadSchuldateiManager();
+
+		expect(state.getAdressen(2026).isEmpty()).toBe(true);
 	});
 
 });

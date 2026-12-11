@@ -1,10 +1,17 @@
 import { OpenApiError } from "@core/api/OpenApiError";
 import { SchuldateiInfo } from "@core/core/data/schule/SchuldateiInfo";
 import { SchuldateiUploadMetadata } from "@core/core/data/schule/SchuldateiUploadMetadata";
+import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { IllegalArgumentException } from "@core/java/lang/IllegalArgumentException";
+import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { Schuldatei } from "@core/schulen/v1/data/Schuldatei";
 import type { SchuldateiIssue } from "@core/schulen/v1/data/SchuldateiIssue";
+import type { SchuldateiKatalogManager } from "@core/schulen/v1/utils/SchuldateiKatalogManager";
 import { SchuldateiManager } from "@core/schulen/v1/utils/SchuldateiManager";
+import type { SchuldateiOrganisationseinheitAdressManager } from "@core/schulen/v1/utils/SchuldateiOrganisationseinheitAdressManager";
+import type { SchuldateiOrganisationseinheitManager } from "@core/schulen/v1/utils/SchuldateiOrganisationseinheitManager";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { StateManager } from "@ui/ui/StateManager";
 
 import { api } from "~/router/Api";
@@ -17,6 +24,7 @@ interface SchuldateiReactiveState {
 	isBusy: boolean;
 	issues: List<SchuldateiIssue> | null;
 	isChecking: boolean;
+	schuldateiManager: SchuldateiManager | null;
 }
 
 /**
@@ -33,6 +41,7 @@ export class SchuldateiStateImpl extends StateManager<SchuldateiReactiveState> i
 			isBusy: false,
 			issues: null,
 			isChecking: false,
+			schuldateiManager: null,
 		}));
 	}
 
@@ -50,6 +59,54 @@ export class SchuldateiStateImpl extends StateManager<SchuldateiReactiveState> i
 
 	public get isChecking(): boolean {
 		return this.state.isChecking;
+	}
+
+	public get schuldateiManager(): SchuldateiManager {
+		if (this.state.schuldateiManager === null) {
+			throw new DeveloperNotificationException("Der SchuldateiManager für die Schule muss erfolgreich geladen sein.");
+		}
+		return this.state.schuldateiManager;
+	}
+
+	public get organisationseinheitManager(): SchuldateiOrganisationseinheitManager {
+		const manager = this.schuldateiManager.getOrganisationsheinheitManager(useSchuleState().stammdaten.schulNr.toString());
+		if (manager === null) {
+			throw new DeveloperNotificationException("Der Manager für die Organisationseinheit der Schule konnte nicht geladen werden.");
+		}
+		return manager;
+	}
+
+	public async loadSchuldateiManager(): Promise<void> {
+		const [organisationseinheit, kataloge] = await Promise.all([
+			api.server.getSchuldateiSchule(api.schema, useSchuleState().stammdaten.schulNr.toString()),
+			api.server.getSchuldateiKataloge(api.schema),
+		]);
+		const schuldatei = new Schuldatei();
+		schuldatei.organisationseinheit.add(organisationseinheit);
+		this.setPatchedState({ schuldateiManager: new SchuldateiManager(schuldatei, kataloge) });
+	}
+
+	public unloadSchuldateiManager(): void {
+		this.setPatchedState({ schuldateiManager: null });
+	}
+
+	public getKatalogBezeichnung(katalog: SchuldateiKatalogManager, schuljahr: number, wert: string, optional = false): string {
+		if (optional && !katalog.hasEintrag(wert)) {
+			return "–";
+		}
+		return katalog.getEintragBySchuljahrAndWert(schuljahr, wert)?.bezeichnung ?? `Fehlerhafter Eintrag: ${wert} für das Schuljahr ${schuljahr}`;
+	}
+
+	public getAdressen(schuljahr: number): List<SchuldateiOrganisationseinheitAdressManager> {
+		try {
+			return this.organisationseinheitManager.getAdressManager(schuljahr);
+		} catch (e) {
+			// Der Manager wirft, wenn es im Schuljahr keine gültige Adresse gibt
+			if (e instanceof IllegalArgumentException) {
+				return new ArrayList();
+			}
+			throw e;
+		}
 	}
 
 	public async updateInfo(): Promise<void> {
