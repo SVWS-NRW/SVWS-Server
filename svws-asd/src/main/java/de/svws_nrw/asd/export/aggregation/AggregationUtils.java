@@ -332,4 +332,17 @@ public final class AggregationUtils {
 		return ((Schulform.BK == schulform) || (Schulform.SB == schulform));
 	}
 
+
+	/**
+	 * Wandelt einen Double-Wert in einen primitiven double-Wert um.
+	 * Ist der übergebene Wert null, wird stattdessen 0.0 zurückgegeben,
+	 * um eine NullPointerException beim Unboxing zu vermeiden.
+	 *
+	 * @param wert der umzuwandelnde Double-Wert, welcher auch null sein kann
+	 * @return der übergebene Wert als double oder 0.0, falls dieser null ist
+	 */
+	public static double getDoubleOrZero(final Double wert) {
+		return wert == null ? 0.0 : wert;
+	}
+
 }

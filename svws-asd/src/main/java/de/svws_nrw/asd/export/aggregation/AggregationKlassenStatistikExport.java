@@ -555,7 +555,8 @@ public class AggregationKlassenStatistikExport {
 			// **K85 - Ausbildungsort**
 			//TODO KlassenAusbildungsortsartStatistikExport - BK-Thema
 			// **K87 - Betreuung**
-			rstellenKlassenBetreuungStatistikExport(e.getValue(), klassenStatistikExport);
+			erstellenKlassenBetreuungStatistikExport(e.getValue(), klassenStatistikExport);
+
 
 			// **X94 - Regionale Herkunft der Schüler (Wohnort)
 			erstellenKlassenWohnorteStatistikExport(e.getValue(), klassenStatistikExport);
@@ -576,7 +577,8 @@ public class AggregationKlassenStatistikExport {
 
 	}
 
-	private void rstellenKlassenBetreuungStatistikExport(final List<SchuelerStatistikGesamt> schuelerStatistikGesamt,
+
+	private void erstellenKlassenBetreuungStatistikExport(final List<SchuelerStatistikGesamt> schuelerStatistikGesamt,
 			final KlassenStatistikExport klassenStatistikExport) {
 		final String[] schulformen = { "G", "H", "V", "S", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "SR", "SG", "KS" };
 		final String[] jahrgaenge = { "JAHRGANG_00", "JAHRGANG_01", "JAHRGANG_02", "JAHRGANG_03", "JAHRGANG_04", "JAHRGANG_05", "JAHRGANG_06", "JAHRGANG_07",

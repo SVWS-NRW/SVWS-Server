@@ -256,6 +256,11 @@ public class AggregationStatistikExport {
 						foerderschwerpunktIdMap);
 		erfolg &= aggregationScd012StatistikExport.run();
 
+		//Klinikschulen
+		final AggregationKlinikschuleStatistikExport aggregationKlinikschuleStatistikExport =
+				new AggregationKlinikschuleStatistikExport(statistikGesamt, statistikExport);
+		erfolg &= aggregationKlinikschuleStatistikExport.run();
+
 		return erfolg;
 	}
 
