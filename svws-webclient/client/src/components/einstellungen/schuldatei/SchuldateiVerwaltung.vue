@@ -8,6 +8,9 @@
 					</h2>
 				</div>
 			</div>
+			<div class="svws-ui-header--actions">
+				<svws-ui-modal-hilfe> <hilfe-einstellungen-schuldatei /> </svws-ui-modal-hilfe>
+			</div>
 		</header>
 		<div class="page page-grid-cards">
 			<svws-ui-content-card title="Aktueller Stand">
