@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
 
+import de.svws_nrw.core.data.gost.GostLaufbahnplanungEmailAuftrag;
 import de.svws_nrw.core.data.gost.GostSchuelerGKLWahl;
 import de.svws_nrw.core.data.gost.GostZulassungSimulation;
 import de.svws_nrw.core.data.gost.laufbahnplanung.v1.GostLaufbahnplanungExportV1;
@@ -199,6 +200,16 @@ public interface GostLaufbahnplanungController {
 	 * @return die Response mit der ZIP-Datei mit den GZip-Komprimierten Laufbahnplanungs-Dateien
 	 */
 	Response exportGZip(Collection<Long> idsSchueler);
+
+	/**
+	 * Versendet die Export-Dateien der angegebenen Schüler per E-Mail an deren schulische Adresse. Jeder Schüler erhält eine eigene E-Mail mit
+	 * genau seiner Datei.
+	 *
+	 * @param auftrag   der Auftrag mit den IDs der Schüler, dem Betreff und dem Text
+	 *
+	 * @return die Response mit der Job-ID oder, wenn niemand eine E-Mail erhalten kann, mit den Gründen ohne Job
+	 */
+	Response sendEmail(GostLaufbahnplanungEmailAuftrag auftrag);
 
 	/**
 	 * Importiert die Daten eines Schülers aus der übergebenen Laufbahnplanungsdatei.

@@ -1,7 +1,9 @@
 import type { ApiFile } from "@core/api/BaseApi";
 import { GostBelegpruefungsArt } from "@core/core/abschluss/gost/GostBelegpruefungsArt";
 import type { GostBelegpruefungsErgebnisse } from "@core/core/data/gost/GostBelegpruefungsErgebnisse";
+import type { GostLaufbahnplanungEmailAuftrag } from "@core/core/data/gost/GostLaufbahnplanungEmailAuftrag";
 import type { GostSchuelerWiederholung } from "@core/core/data/gost/GostSchuelerWiederholung";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -136,6 +138,10 @@ export class RouteDataGostLaufbahnfehler extends RouteData<RouteStateDataGostLau
 			const res = await api.server.exportGostSchuelerLaufbahnplanungen(schueler, api.schema);
 			return res;
 		});
+	};
+
+	sendLaufbahnplanungPerEmail = async (auftrag: GostLaufbahnplanungEmailAuftrag): Promise<LongIdOperationResponse> => {
+		return await useApiStatusState().call(async () => await api.server.sendGostSchuelerLaufbahnplanungenPerEmail(auftrag, api.schema));
 	};
 
 	resetFachwahlenAlle = async (ergebnisse: Iterable<GostBelegpruefungsErgebnisse>) => {

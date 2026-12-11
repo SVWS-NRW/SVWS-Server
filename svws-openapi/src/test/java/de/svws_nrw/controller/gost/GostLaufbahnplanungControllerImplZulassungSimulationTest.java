@@ -79,7 +79,7 @@ class GostLaufbahnplanungControllerImplZulassungSimulationTest {
 	void setUp() {
 		controller = new GostLaufbahnplanungControllerImpl(benutzerKompetenzService, gostAbiturdatenService, gostFachwahlService, gostSchuelerService,
 				gostSchuelerGKLWahlService, gostZulassungSimulationService, gostJahrgangFachwahlService, gostLaufbahnplanungImportV1Service,
-				gostLaufbahnplanungExportV2Service, gostLaufbahnplanungImportV2Service);
+				gostLaufbahnplanungExportV2Service, gostLaufbahnplanungImportV2Service, null);
 		when(gostSchuelerService.getAbiturjahrgaenge(ID_SCHUELER)).thenReturn(JAHRGAENGE);
 	}
 

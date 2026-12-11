@@ -1,6 +1,8 @@
 package de.svws_nrw.service.gost;
 
+import de.svws_nrw.data.email.DataEmailSend;
 import de.svws_nrw.mapper.gost.GostJahrgangMapper;
+import de.svws_nrw.repo.DbConnectionProvider;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.gost.GostRepositoryFactory;
 import de.svws_nrw.repo.gost.GostSchuelerFachbelegungenRepository;
@@ -355,6 +357,20 @@ public final class GostServiceFactory {
 				this.getGostFaecherService(),
 				this.getGostBeratungslehrerService(),
 				this.getGostSchuelerService());
+	}
+
+
+	/**
+	 * Erstellt einen neuen Service für den Versand der Laufbahnplanungs-Dateien per E-Mail an die Schüler
+	 *
+	 * @return der Service
+	 */
+	public GostLaufbahnplanungEmailService getGostLaufbahnplanungEmailService() {
+		return new GostLaufbahnplanungEmailService(schuelerRepositoryFactory.getSchuelerRepository(),
+				benutzerServiceFactory.getBenutzerKompetenzService(),
+				this.getGostSchuelerService(),
+				this.getGostLaufbahnplanungExportV2Service(),
+				new DataEmailSend(DbConnectionProvider.getConnection()));
 	}
 
 

@@ -218,7 +218,8 @@ public final class GostLaufbahnplanungControllerFactory {
 				factory.getGostJahrgangFachwahlService(),
 				factory.getGostLaufbahnplanungImportV1Service(),
 				factory.getGostLaufbahnplanungExportV2Service(),
-				factory.getGostLaufbahnplanungImportV2Service());
+				factory.getGostLaufbahnplanungImportV2Service(),
+				factory.getGostLaufbahnplanungEmailService());
 	}
 
 }

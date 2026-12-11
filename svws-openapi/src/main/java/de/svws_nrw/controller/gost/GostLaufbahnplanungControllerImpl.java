@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import de.svws_nrw.base.compression.CompressionException;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.gost.Abiturdaten;
+import de.svws_nrw.core.data.gost.GostLaufbahnplanungEmailAuftrag;
 import de.svws_nrw.core.data.gost.GostJahrgangFachwahlen;
 import de.svws_nrw.core.data.gost.GostJahrgangFachwahlenHalbjahr;
 import de.svws_nrw.core.data.gost.GostSchuelerFachwahl;
@@ -24,6 +25,7 @@ import de.svws_nrw.core.data.gost.laufbahnplanung.v2.GostLaufbahnplanungExportV2
 import de.svws_nrw.core.data.gost.laufbahnplanung.v2.GostLaufbahnplanungExportV2Schueler;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.Logger;
+import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.types.gost.GostHalbjahr;
 import de.svws_nrw.data.JSONMapper;
 import de.svws_nrw.data.Responses;
@@ -32,6 +34,7 @@ import de.svws_nrw.service.benutzer.BenutzerKompetenzService;
 import de.svws_nrw.service.gost.GostAbiturdatenService;
 import de.svws_nrw.service.gost.GostFachwahlService;
 import de.svws_nrw.service.gost.GostJahrgangFachwahlService;
+import de.svws_nrw.service.gost.GostLaufbahnplanungEmailService;
 import de.svws_nrw.service.gost.GostLaufbahnplanungExportV2Service;
 import de.svws_nrw.service.gost.GostLaufbahnplanungImportV1Service;
 import de.svws_nrw.service.gost.GostLaufbahnplanungImportV2Service;
@@ -80,6 +83,9 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 	/** Der Service für den Import mit dem Export-Format in Version 2 für die Laufbahnplanung. */
 	private final GostLaufbahnplanungImportV2Service gostLaufbahnplanungImportV2Service;
 
+	/** Der Service für den Versand der Laufbahnplanungs-Dateien per E-Mail */
+	private final GostLaufbahnplanungEmailService gostLaufbahnplanungEmailService;
+
 
 	/**
 	 * Erstellt für  die Datenbank-Verbindung eine neue Controller-Instanz.
@@ -94,6 +100,7 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 	 * @param gostLaufbahnplanungImportV1Service   der Service für den Import mit dem Export-Format in Version 1 für die Laufbahnplanung
 	 * @param gostLaufbahnplanungExportV2Service   der Service für den Export mit dem Export-Format in Version 2 für die Laufbahnplanung
 	 * @param gostLaufbahnplanungImportV2Service   der Service für den Import mit dem Export-Format in Version 2 für die Laufbahnplanung
+	 * @param gostLaufbahnplanungEmailService      der Service für den Versand der Laufbahnplanungs-Dateien per E-Mail
 	 */
 	public GostLaufbahnplanungControllerImpl(final BenutzerKompetenzService benutzerKompetenzService,
 			final GostAbiturdatenService gostAbiturdatenService,
@@ -104,7 +111,8 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 			final GostJahrgangFachwahlService gostJahrgangFachwahlService,
 			final GostLaufbahnplanungImportV1Service gostLaufbahnplanungImportV1Service,
 			final GostLaufbahnplanungExportV2Service gostLaufbahnplanungExportV2Service,
-			final GostLaufbahnplanungImportV2Service gostLaufbahnplanungImportV2Service) {
+			final GostLaufbahnplanungImportV2Service gostLaufbahnplanungImportV2Service,
+			final GostLaufbahnplanungEmailService gostLaufbahnplanungEmailService) {
 		this.benutzerKompetenzService = benutzerKompetenzService;
 		this.gostAbiturdatenService = gostAbiturdatenService;
 		this.gostFachwahlService = gostFachwahlService;
@@ -115,6 +123,7 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 		this.gostLaufbahnplanungImportV1Service = gostLaufbahnplanungImportV1Service;
 		this.gostLaufbahnplanungExportV2Service = gostLaufbahnplanungExportV2Service;
 		this.gostLaufbahnplanungImportV2Service = gostLaufbahnplanungImportV2Service;
+		this.gostLaufbahnplanungEmailService = gostLaufbahnplanungEmailService;
 	}
 
 
@@ -352,6 +361,23 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 				.header("Content-Disposition", "attachment; filename=\"Laufbahnplanungen.zip\"")
 				.header("Content-Length", zipBytes.length)
 				.build();
+	}
+
+
+	/**
+	 * Versendet die Laufbahnplanungs-Dateien der Schüler aus dem Auftrag per E-Mail an deren schulische Adresse.
+	 *
+	 * @param auftrag   der Auftrag mit den IDs der Schüler, dem Betreff und dem Text
+	 *
+	 * @return die Response mit der Job-ID (HTTP 202) oder, wenn niemand eine E-Mail erhalten kann, mit den Gründen ohne Job (HTTP 200)
+	 */
+	@Override
+	public Response sendEmail(final GostLaufbahnplanungEmailAuftrag auftrag) {
+		if (!benutzerKompetenzService.hatBenutzerKompetenz(BenutzerKompetenz.EMAIL_VERSAND_REPORTING)) {
+			throw new ApiOperationException(Status.FORBIDDEN, "Für den Versand per E-Mail fehlt die Berechtigung '%s'."
+					.formatted(BenutzerKompetenz.EMAIL_VERSAND_REPORTING.daten.bezeichnung));
+		}
+		return gostLaufbahnplanungEmailService.send(auftrag);
 	}
 
 

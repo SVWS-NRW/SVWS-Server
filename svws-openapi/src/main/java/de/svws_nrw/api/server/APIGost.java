@@ -11,6 +11,7 @@ import de.svws_nrw.controller.gost.GostLaufbahnplanungControllerFactory;
 import de.svws_nrw.core.abschluss.gost.AbiturdatenManager;
 import de.svws_nrw.core.abschluss.gost.GostBelegpruefungErgebnis;
 import de.svws_nrw.core.abschluss.gost.GostBelegpruefungsArt;
+import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.gost.Abiturdaten;
 import de.svws_nrw.core.data.gost.GostBelegpruefungsErgebnisse;
@@ -22,6 +23,7 @@ import de.svws_nrw.core.data.gost.GostJahrgangFachwahlen;
 import de.svws_nrw.core.data.gost.GostJahrgangFachwahlenHalbjahr;
 import de.svws_nrw.core.data.gost.GostJahrgangsdaten;
 import de.svws_nrw.core.data.gost.GostLaufbahnplanungBeratungsdaten;
+import de.svws_nrw.core.data.gost.GostLaufbahnplanungEmailAuftrag;
 import de.svws_nrw.core.data.gost.GostLeistungen;
 import de.svws_nrw.core.data.gost.GostSchuelerFachwahl;
 import de.svws_nrw.core.data.gost.GostSchuelerWiederholung;
@@ -2230,6 +2232,39 @@ public class APIGost {
 			@Context final HttpServletRequest request) {
 		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request)
 				.getGostLaufbahnplanungController().exportGZip(ids);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für den Versand der Laufbahnplanungs-Dateien der angegebenen Schüler per E-Mail an deren schulische Adresse.
+	 *
+	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
+	 * @param auftrag   der Auftrag mit den IDs der Schüler, dem Betreff und dem Text
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Antwort mit der Job-ID oder mit den Gründen, warum kein Job gestartet wurde
+	 */
+	@POST
+	@Path("/laufbahnplanung/v2/email")
+	@Operation(summary = "Versendet die Laufbahnplanungs-Dateien der angegebenen Schüler per E-Mail an deren schulische Adresse.",
+			description = "Erstellt für jeden angegebenen Schüler seine Laufbahnplanungs-Datei (GZip-komprimiert) und versendet sie als Anhang einer "
+					+ "eigenen E-Mail an seine schulische E-Mail-Adresse. Die private Adresse wird nicht verwendet. Schüler ohne gültige schulische Adresse "
+					+ "und Schüler, deren Adresse auch bei einem anderen ausgewählten Schüler hinterlegt ist, erhalten keine E-Mail und werden im Log genannt. "
+					+ "Neben der Berechtigung für die Laufbahnplanung braucht der SVWS-Benutzer die Berechtigung zum Versand von E-Mails im Rahmen des Druckens.")
+	@ApiResponse(responseCode = "200", description = "Keiner der Schüler kann eine E-Mail erhalten. Es wurde kein Versand-Job gestartet. Das Log nennt die Gründe.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LongIdOperationResponse.class)))
+	@ApiResponse(responseCode = "202", description = "Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LongIdOperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Der Auftrag ist fehlerhaft oder dem Benutzer fehlt eine Absenderadresse.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte für die Laufbahnplanung der Schüler oder für den Versand von E-Mails.")
+	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für das Erstellen der Laufbahn-Daten gefunden.")
+	@ApiResponse(responseCode = "429", description = "Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.")
+	public Response sendGostSchuelerLaufbahnplanungenPerEmail(@PathParam("schema") final String schema,
+			@RequestBody(description = "Der Auftrag für den Versand", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					schema = @Schema(implementation = GostLaufbahnplanungEmailAuftrag.class))) final GostLaufbahnplanungEmailAuftrag auftrag,
+			@Context final HttpServletRequest request) {
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+				.getGostLaufbahnplanungController().sendEmail(auftrag);
 	}
 
 }

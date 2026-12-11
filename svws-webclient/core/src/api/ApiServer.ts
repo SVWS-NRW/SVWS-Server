@@ -98,6 +98,7 @@ import { GostKlausurterminblockungDaten } from '../core/data/gost/klausuren/Gost
 import { GostKlausurvorgabe } from '../core/data/gost/klausuren/GostKlausurvorgabe';
 import { GostKursklausur } from '../core/data/gost/klausuren/GostKursklausur';
 import { GostLaufbahnplanungBeratungsdaten } from '../core/data/gost/GostLaufbahnplanungBeratungsdaten';
+import { GostLaufbahnplanungEmailAuftrag } from '../core/data/gost/GostLaufbahnplanungEmailAuftrag';
 import { GostLaufbahnplanungExportV1 } from '../core/data/gost/laufbahnplanung/v1/GostLaufbahnplanungExportV1';
 import { GostLaufbahnplanungExportV2 } from '../core/data/gost/laufbahnplanung/v2/GostLaufbahnplanungExportV2';
 import { GostLeistungen } from '../core/data/gost/GostLeistungen';
@@ -8142,6 +8143,38 @@ export class ApiServer extends BaseApi {
 			ret.add(GostKlausurvorgabe.transpilerFromJSON(text));
 		});
 		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode sendGostSchuelerLaufbahnplanungenPerEmail für den Zugriff auf die URL https://{hostname}/db/{schema}/gost/laufbahnplanung/v2/email
+	 *
+	 * Erstellt für jeden angegebenen Schüler seine Laufbahnplanungs-Datei (GZip-komprimiert) und versendet sie als Anhang einer eigenen E-Mail an seine schulische E-Mail-Adresse. Die private Adresse wird nicht verwendet. Schüler ohne gültige schulische Adresse und Schüler, deren Adresse auch bei einem anderen ausgewählten Schüler hinterlegt ist, erhalten keine E-Mail und werden im Log genannt. Neben der Berechtigung für die Laufbahnplanung braucht der SVWS-Benutzer die Berechtigung zum Versand von E-Mails im Rahmen des Druckens.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Keiner der Schüler kann eine E-Mail erhalten. Es wurde kein Versand-Job gestartet. Das Log nennt die Gründe.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LongIdOperationResponse
+	 *   Code 202: Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LongIdOperationResponse
+	 *   Code 400: Der Auftrag ist fehlerhaft oder dem Benutzer fehlt eine Absenderadresse.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte für die Laufbahnplanung der Schüler oder für den Versand von E-Mails.
+	 *   Code 404: Es wurden nicht alle benötigten Daten für das Erstellen der Laufbahn-Daten gefunden.
+	 *   Code 429: Es warten oder laufen bereits drei E-Mail-Versand-Jobs des Benutzers.
+	 *
+	 * @param {GostLaufbahnplanungEmailAuftrag} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Der Versand wurde als Job gestartet. Die Antwort enthält die Job-ID.
+	 */
+	public async sendGostSchuelerLaufbahnplanungenPerEmail(data: GostLaufbahnplanungEmailAuftrag, schema: string): Promise<LongIdOperationResponse> {
+		const path = "/db/{schema}/gost/laufbahnplanung/v2/email"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = GostLaufbahnplanungEmailAuftrag.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return LongIdOperationResponse.transpilerFromJSON(text);
 	}
 
 

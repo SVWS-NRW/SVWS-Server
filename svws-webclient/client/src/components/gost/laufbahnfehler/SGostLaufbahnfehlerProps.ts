@@ -2,7 +2,9 @@ import type { ApiFile } from "@core/api/BaseApi";
 import type { GostBelegpruefungsArt } from "@core/core/abschluss/gost/GostBelegpruefungsArt";
 import type { GostBelegpruefungsErgebnisse } from "@core/core/data/gost/GostBelegpruefungsErgebnisse";
 import type { GostJahrgangsdaten } from "@core/core/data/gost/GostJahrgangsdaten";
+import type { GostLaufbahnplanungEmailAuftrag } from "@core/core/data/gost/GostLaufbahnplanungEmailAuftrag";
 import type { GostSchuelerWiederholung } from "@core/core/data/gost/GostSchuelerWiederholung";
+import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { List } from "@core/java/util/List";
 
 import type { RoutingStatus } from "~/router/RoutingStatus";
@@ -16,6 +18,7 @@ export interface GostLaufbahnfehlerProps {
 	gotoSprachenfolge: (d: number) => Promise<RoutingStatus>;
 	importLaufbahnplanung: (data: FormData) => Promise<void>;
 	exportLaufbahnplanung: (schueler: List<number>) => Promise<ApiFile>;
+	sendLaufbahnplanungPerEmail: (auftrag: GostLaufbahnplanungEmailAuftrag) => Promise<LongIdOperationResponse>;
 	resetFachwahlenAlle: (ergebnisse: Iterable<GostBelegpruefungsErgebnisse>) => Promise<void>;
 	jahrgangsdaten: () => GostJahrgangsdaten;
 	filterFehler: () => boolean;

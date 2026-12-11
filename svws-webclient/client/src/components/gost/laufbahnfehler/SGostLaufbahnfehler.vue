@@ -1,12 +1,20 @@
 <template>
 	<div class="page page-flex-row max-w-440">
-		<Teleport to=".svws-sub-nav-target" v-if="hatUpdateKompetenz" defer>
+		<Teleport to=".svws-sub-nav-target" v-if="hatUpdateKompetenz || darfPerEmailVersenden" defer>
 			<svws-ui-sub-nav :focus-switching-enabled :focus-help-visible>
-				<svws-ui-button :disabled="apiStatus.pending" type="transparent" title="Planung importieren" @click="showModalImport = true"><span class="icon i-ri-download-2-line" /> Importieren…</svws-ui-button>
-				<s-laufbahnplanung-import-modal v-model:show="showModalImport" multiple :import-laufbahnplanung />
-				<svws-ui-button :disabled="apiStatus.pending" type="transparent" title="Planung exportieren" @click="export_laufbahnplanung"><span class="icon i-ri-upload-2-line" />Exportiere {{ auswahl.length > 0 ? 'Auswahl':'alle' }}</svws-ui-button>
-				<s-modal-laufbahnplanung-alle-fachwahlen-zuruecksetzen :gost-jahrgangsdaten="jahrgangsdaten" :reset-fachwahlen="resetFachwahlenAlle" :selected="auswahl" />
-				<s-modal-laufbahnplanung-alle-fachwahlen-loeschen :reset-auswahl :loeschen-fachwahlen-selected :selected="auswahl" />
+				<template v-if="hatUpdateKompetenz">
+					<svws-ui-button :disabled="apiStatus.pending" type="transparent" title="Planung importieren" @click="showModalImport = true"><span class="icon i-ri-download-2-line" /> Importieren…</svws-ui-button>
+					<s-laufbahnplanung-import-modal v-model:show="showModalImport" multiple :import-laufbahnplanung />
+					<svws-ui-button :disabled="apiStatus.pending" type="transparent" title="Planung exportieren" @click="export_laufbahnplanung"><span class="icon i-ri-upload-2-line" />Exportiere {{ auswahl.length > 0 ? 'Auswahl':'alle' }}</svws-ui-button>
+				</template>
+				<svws-ui-button v-if="darfPerEmailVersenden" :disabled="apiStatus.pending || (anzahlFuerAktion === 0)" type="transparent"
+					title="Laufbahnplanungs-Dateien per E-Mail an die Schüler versenden" @click="openModalEmail('lp', false)">
+					<span class="icon i-ri-mail-send-line" /> Per E-Mail versenden…
+				</svws-ui-button>
+				<template v-if="hatUpdateKompetenz">
+					<s-modal-laufbahnplanung-alle-fachwahlen-zuruecksetzen :gost-jahrgangsdaten="jahrgangsdaten" :reset-fachwahlen="resetFachwahlenAlle" :selected="auswahl" />
+					<s-modal-laufbahnplanung-alle-fachwahlen-loeschen :reset-auswahl :loeschen-fachwahlen-selected :selected="auswahl" />
+				</template>
 			</svws-ui-sub-nav>
 		</Teleport>
 		<Teleport to=".svws-ui-header--actions" defer>
@@ -107,6 +115,28 @@
 				</div>
 			</div>
 		</div>
+		<svws-ui-modal v-model:show="showModalEmail" size="medium">
+			<template #modalTitle>{{ emailTitel }}</template>
+			<template #modalContent>
+				<div class="flex flex-col gap-3 text-left">
+					<p class="font-bold">{{ emailPersonenText }}</p>
+					<p v-if="emailArt === 'lp'">
+						Jede Person erhält eine eigene E-Mail mit ihrer lp-Datei an ihre schulische E-Mail-Adresse.
+						Wer keine schulische Adresse hat oder sie mit einer anderen ausgewählten Person teilt, erhält keine E-Mail und steht im Protokoll.
+					</p>
+					<p v-else>
+						Jede Person erhält ihren Laufbahnwahlbogen als PDF an ihre schulische E-Mail-Adresse.
+						Wer keine gültige schulische Adresse hat, erhält keine E-Mail und steht im Protokoll.
+					</p>
+					<svws-ui-text-input v-model="emailBetreff" placeholder="Betreff" />
+					<svws-ui-textarea-input autoresize v-model="emailText" placeholder="E-Mail-Text" />
+				</div>
+			</template>
+			<template #modalActions>
+				<svws-ui-button type="secondary" @click="showModalEmail = false">Abbrechen</svws-ui-button>
+				<svws-ui-button :disabled="!emailIstVollstaendig" @click="sendEmail">Versenden</svws-ui-button>
+			</template>
+		</svws-ui-modal>
 	</div>
 </template>
 
@@ -119,6 +149,7 @@
 	import { GostBelegpruefungsArt } from '@core/core/abschluss/gost/GostBelegpruefungsArt';
 	import { GostBelegungsfehlerArt } from '@core/core/abschluss/gost/GostBelegungsfehlerArt';
 	import { GostBelegpruefungsErgebnisse } from '@core/core/data/gost/GostBelegpruefungsErgebnisse';
+	import { GostLaufbahnplanungEmailAuftrag } from '@core/core/data/gost/GostLaufbahnplanungEmailAuftrag';
 	import { BenutzerKompetenz } from '@core/core/types/benutzer/BenutzerKompetenz';
 	import { ReportingReportvorlage } from '@core/core/types/reporting/ReportingReportvorlage';
 	import { ArrayList } from '@core/java/util/ArrayList';
@@ -127,6 +158,7 @@
 	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 	import { useReportingState } from '@ui/states/ReportingState';
+	import { useServerState } from '@ui/states/ServerState';
 	import type { DataTableColumn, SortByAndOrder } from '@ui/types';
 	import { useRegionSwitch } from '@ui/ui/composables/useRegionSwitch';
 
@@ -136,6 +168,7 @@
 	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 	const reportingState = useReportingState();
+	const serverState = useServerState();
 
 	const abschnittState = useAbschnittState();
 	const logs = ref<List<string | null> | undefined>();
@@ -148,6 +181,13 @@
 			|| (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_KURSPLANUNG_FUNKTIONSBEZOGEN)
 				&& benutzerState.kompetenzenAbiturjahrgaenge.has(props.jahrgangsdaten().abiturjahr));
 	});
+
+	// Dieselben Bedingungen wie am Endpunkt, sonst fehlt der Button oder der Klick endet mit 403.
+	const darfPerEmailVersenden = computed<boolean>(() => serverState.hasDev
+		&& (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_LAUFBAHNPLANUNG_ALLGEMEIN)
+			|| (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_LAUFBAHNPLANUNG_FUNKTIONSBEZOGEN)
+				&& benutzerState.kompetenzenAbiturjahrgaenge.has(props.jahrgangsdaten().abiturjahr)))
+		&& reportingState.istEmailVersandErlaubt());
 
 	const columns: DataTableColumn[] = [
 		{ key: "linkToSchueler", label: " ", fixedWidth: 1.75, align: "center" },
@@ -180,7 +220,16 @@
 		return temp.order === true ? arr : arr.reverse();
 	});
 
+	const emailBetreffLp = "Laufbahnplanung für die gymnasiale Oberstufe";
+	const emailTextLp = "Im Anhang dieser automatisch generierten E-Mail befindet sich die Datei mit deiner Laufbahnplanung für die gymnasiale Oberstufe.";
+
 	const showModalImport = ref<boolean>(false);
+	const showModalEmail = ref<boolean>(false);
+	// Das Modal versendet entweder die lp-Dateien oder den Laufbahnwahlbogen über das Reporting.
+	const emailArt = ref<'lp' | 'wahlbogen'>('lp');
+	const emailNurBelegung = ref<boolean>(false);
+	const emailBetreff = ref<string | null>(emailBetreffLp);
+	const emailText = ref<string | null>(emailTextLp);
 
 	const filtered = computed<List<GostBelegpruefungsErgebnisse>>(() => {
 		if (!props.filterFehler() && !props.filterExterne() && !props.filterNurMitFachwahlen() && !props.filterNeuaufnahmen()) {
@@ -226,6 +275,27 @@
 			}
 		},
 	});
+
+	const anzahlFuerAktion = computed<number>(() => (auswahl.value.length > 0) ? auswahl.value.length : filtered.value.size());
+
+	const emailTitel = computed<string>(() => (emailArt.value === 'lp')
+		? "Laufbahnplanungs-Dateien per E-Mail versenden"
+		: `Laufbahnwahlbogen${emailNurBelegung.value ? " (nur Belegung)" : ""} per E-Mail versenden`);
+
+	// Vor der Adressprüfung am Server steht nur die Zahl der Personen fest, nicht die der E-Mails.
+	// Ohne Auswahl gehen die lp-Dateien an die gefilterte Liste, der Wahlbogen wie beim Drucken an die angezeigte Person.
+	const emailPersonenText = computed<string>(() => {
+		if (auswahl.value.length > 0) {
+			return `Ausgewählte Personen: ${auswahl.value.length}`;
+		}
+		if (emailArt.value === 'lp') {
+			return `Alle Personen der gefilterten Liste: ${filtered.value.size()}`;
+		}
+		return `Person: ${schueler.value.schueler.nachname}, ${schueler.value.schueler.vorname}`;
+	});
+
+	// Die Eingabefelder liefern beim vollständigen Leeren null statt eines leeren Textes.
+	const emailIstVollstaendig = computed<boolean>(() => ((emailBetreff.value ?? "").trim().length > 0) && ((emailText.value ?? "").trim().length > 0));
 
 	function resetAuswahl() {
 		auswahl.value = [];
@@ -286,8 +356,8 @@
 			{ text: `Laufbahnwahlbogen (einzeln, nur Belegung)`, action: () => downloadPDF("Laufbahnwahlbogen", true, false, false, true, 'pdf') },
 		];
 		if (reportingState.istEmailVersandErlaubt()) {
-			actions.push({ text: `E-Mail mit Laufbahnwahlbogen`, action: () => downloadPDF("Laufbahnwahlbogen", false, false, false, false, 'email') },
-				{ text: `E-Mail mit Laufbahnwahlbogen (nur Belegung)`, action: () => downloadPDF("Laufbahnwahlbogen", true, false, false, false, 'email') });
+			actions.push({ text: `E-Mail mit Laufbahnwahlbogen…`, action: async () => openModalEmail('wahlbogen', false) },
+				{ text: `E-Mail mit Laufbahnwahlbogen (nur Belegung)…`, action: async () => openModalEmail('wahlbogen', true) });
 		}
 		actions.push({ text: `Ergebnisliste (nur Summen)`, action: () => downloadPDF("Ergebnisliste", false, false, false, false, 'pdf') },
 			{ text: `Ergebnisliste (nur Summen und Fehler)`, action: () => downloadPDF("Ergebnisliste", false, true, false, false, 'pdf') },
@@ -327,6 +397,10 @@
 
 		reportingParameter.idsHauptdaten = list;
 		reportingParameter.idSchuljahresabschnitt = abschnittState.auswahl.id;
+		if ((type === 'email') && (reportingParameter.eMailDaten !== null)) {
+			reportingParameter.eMailDaten.betreff = emailBetreff.value ?? "";
+			reportingParameter.eMailDaten.text = emailText.value ?? "";
+		}
 		if (type === 'pdf') {
 			await reportingState.createPDFReport(reportingParameter);
 		} else {
@@ -336,19 +410,63 @@
 		}
 	}
 
-	async function export_laufbahnplanung() {
+	function getIdsAuswahlOderAlle(): List<number> {
 		const list = new ArrayList<number>();
 		const arr = auswahl.value.length > 0 ? auswahl.value : filtered.value;
 		for (const s of arr) {
 			list.add(s.schueler.id);
 		}
-		const { data, name } = await props.exportLaufbahnplanung(list);
+		return list;
+	}
+
+	async function export_laufbahnplanung() {
+		const { data, name } = await props.exportLaufbahnplanung(getIdsAuswahlOderAlle());
 		const link = document.createElement("a");
 		link.href = URL.createObjectURL(data);
 		link.download = name;
 		link.target = "_blank";
 		link.click();
 		URL.revokeObjectURL(link.href);
+	}
+
+	/** Liefert den Mailtext aus den Einstellungen des Abiturjahrgangs oder null, wenn dort keiner hinterlegt ist. */
+	function getTextMailversand(): string | null {
+		const text = props.jahrgangsdaten().textMailversand;
+		return ((text !== null) && (text.trim().length > 0)) ? text : null;
+	}
+
+	/** Belegt Betreff und Text vor. Der Mailtext des Abiturjahrgangs gilt nur für die lp-Dateien, weil er sich auf die Rückgabe der Beratungsdatei bezieht. */
+	function openModalEmail(art: 'lp' | 'wahlbogen', nurBelegung: boolean) {
+		emailArt.value = art;
+		emailNurBelegung.value = nurBelegung;
+		if (art === 'lp') {
+			emailBetreff.value = emailBetreffLp;
+			emailText.value = getTextMailversand() ?? emailTextLp;
+		} else {
+			const eMailDaten = ReportingReportvorlage.SCHUELER_V_GOST_LAUFBAHNPLANUNG_WAHLBOGEN.getReportingParameter().eMailDaten;
+			emailBetreff.value = eMailDaten?.betreff ?? "";
+			emailText.value = eMailDaten?.text ?? "";
+		}
+		showModalEmail.value = true;
+	}
+
+	async function sendEmail() {
+		showModalEmail.value = false;
+		if (emailArt.value === 'lp') {
+			await sendLaufbahnplanungen();
+		} else {
+			await downloadPDF("Laufbahnwahlbogen", emailNurBelegung.value, false, false, false, 'email');
+		}
+	}
+
+	async function sendLaufbahnplanungen() {
+		const auftrag = new GostLaufbahnplanungEmailAuftrag();
+		auftrag.idsSchueler = getIdsAuswahlOderAlle();
+		auftrag.betreff = emailBetreff.value ?? "";
+		auftrag.text = emailText.value ?? "";
+		const result = await props.sendLaufbahnplanungPerEmail(auftrag);
+		statusAction.value = result.success;
+		logs.value = result.log;
 	}
 
 	function clearLog() {
