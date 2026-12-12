@@ -112,7 +112,7 @@ public final class ValidatorManager {
 	 *
 	 * @return der Validator-Manager
 	 */
-	public static @NotNull ValidatorManager getManager(@NotNull final Schulform schulform, final boolean isZebras) {
+	public static synchronized @NotNull ValidatorManager getManager(@NotNull final Schulform schulform, final boolean isZebras) {
 		if (isZebras) {
 			ValidatorManager vm = _managerZebras.get(schulform);
 			if (vm == null) {

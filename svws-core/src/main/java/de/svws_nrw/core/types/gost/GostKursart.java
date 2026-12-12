@@ -140,7 +140,7 @@ public enum GostKursart {
 	 *
 	 * @return die Map von den Kürzeln auf die Gost-Kursarten
 	 */
-	private static @NotNull HashMap<String, GostKursart> getMapByKuerzel() {
+	private static synchronized @NotNull HashMap<String, GostKursart> getMapByKuerzel() {
 		if (_mapKuerzel.size() == 0) {
 			for (final @NotNull GostKursart k : GostKursart.values()) {
 				_mapKuerzel.put(k.kuerzel, k);
@@ -156,7 +156,7 @@ public enum GostKursart {
 	 *
 	 * @return die Map von den zulässigen Kursarten auf die Gost-Kursarten
 	 */
-	private static @NotNull Map<ZulaessigeKursart, GostKursart> getMapByZulKursart() {
+	private static synchronized @NotNull Map<ZulaessigeKursart, GostKursart> getMapByZulKursart() {
 		if (_mapZulKursart.size() == 0) {
 			for (final @NotNull GostKursart k : GostKursart.values()) {
 				for (final @NotNull ZulaessigeKursart zulKursart : k.kursarten) {

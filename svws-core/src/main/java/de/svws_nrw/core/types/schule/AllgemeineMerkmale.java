@@ -289,7 +289,7 @@ public enum AllgemeineMerkmale {
 	 *
 	 * @return die Map von den Kürzeln auf die zugehörigen allgemeinen Merkmale
 	 */
-	private static @NotNull HashMap<String, AllgemeineMerkmale> getMapByKuerzel() {
+	private static synchronized @NotNull HashMap<String, AllgemeineMerkmale> getMapByKuerzel() {
 		if (_mapByKuerzel.size() == 0) {
 			for (final AllgemeineMerkmale s : AllgemeineMerkmale.values()) {
 				if (s.daten != null) {

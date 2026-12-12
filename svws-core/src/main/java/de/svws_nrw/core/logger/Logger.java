@@ -37,7 +37,7 @@ public class Logger {
 	 *
 	 * @return die globale Logger-Instanz
 	 */
-	public static @NotNull Logger global() {
+	public static synchronized @NotNull Logger global() {
 		if (_instance == null) {
 			_instance = new Logger();
 			_instance.addConsumer(new LogConsumerConsole(true, true));

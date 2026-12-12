@@ -77,7 +77,7 @@ public enum BKGymAufgabenfeld {
 	/**
 	 * Initialisiert die Map von den Fächern auf das zugehörige Aufgabenfeld, wenn es noch nicht geschehen ist.
 	 */
-	private static void initMapAufgabenfeldByFach() {
+	private static synchronized void initMapAufgabenfeldByFach() {
 		if (_mapAufgabenfeldByFach.size() == 0) {
 			for (final @NotNull BKGymAufgabenfeld feld : BKGymAufgabenfeld.values()) {
 				for (final String fachbezeichnung : feld.fachbezeichnungen) {
@@ -91,7 +91,7 @@ public enum BKGymAufgabenfeld {
 	/**
 	 * Initialisiert die Map von den Kürzeln auf das zugehörige Aufgabenfeld, wenn es noch nicht geschehen ist.
 	 */
-	private static void initMapAufgabenfeldByKuerzel() {
+	private static synchronized void initMapAufgabenfeldByKuerzel() {
 		if (_mapAufgabenfeldByKuerzel.size() == 0) {
 			for (final @NotNull BKGymAufgabenfeld feld : BKGymAufgabenfeld.values()) {
 				_mapAufgabenfeldByKuerzel.put(feld.kuerzel, feld);

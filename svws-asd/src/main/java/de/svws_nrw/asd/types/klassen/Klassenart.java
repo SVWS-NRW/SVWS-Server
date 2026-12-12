@@ -134,7 +134,7 @@ public enum Klassenart implements CoreType<KlassenartKatalogEintrag, Klassenart>
 	 *
 	 * @return die bei der Schulform in dem angegebenen Schuljahr zulässigen Klassenarten
 	 */
-	public static @NotNull List<Klassenart> getBySchuljahrAndSchulform(final int schuljahr, final @NotNull Schulform schulform) {
+	public static synchronized @NotNull List<Klassenart> getBySchuljahrAndSchulform(final int schuljahr, final @NotNull Schulform schulform) {
 		final Map<Schulform, List<Klassenart>> mapBySchulform =
 				_mapBySchuljahrAndSchulform.computeIfAbsent(schuljahr, k -> new HashMap<Schulform, List<Klassenart>>());
 		if (mapBySchulform == null) {

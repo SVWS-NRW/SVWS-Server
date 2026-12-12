@@ -56,7 +56,7 @@ public enum KlausurterminblockungModusKursarten {
 	 *
 	 * @return die Map mit der Zuordnung zu der ID
 	 */
-	private static @NotNull HashMap<Integer, KlausurterminblockungModusKursarten> getMapByID() {
+	private static synchronized @NotNull HashMap<Integer, KlausurterminblockungModusKursarten> getMapByID() {
 		if (_mapID.size() == 0) {
 			for (final @NotNull KlausurterminblockungModusKursarten e : KlausurterminblockungModusKursarten.values()) {
 				_mapID.put(e.id, e);

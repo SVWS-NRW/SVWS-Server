@@ -82,7 +82,7 @@ public enum Sprachpruefungniveau {
 	 *
 	 * @return die Map von den IDs der Sprachprüfungsniveaus auf die zugehörigen Sprachprüfungsniveaus
 	 */
-	private static @NotNull HashMap<Integer, Sprachpruefungniveau> getMapByID() {
+	private static synchronized @NotNull HashMap<Integer, Sprachpruefungniveau> getMapByID() {
 		if (_mapID.size() == 0) {
 			for (final Sprachpruefungniveau l : Sprachpruefungniveau.values()) {
 				_mapID.put(l.daten.id, l);
@@ -98,7 +98,7 @@ public enum Sprachpruefungniveau {
 	 *
 	 * @return die Map von den Bezeichnungen der Sprachprüfungsniveaus auf die zugehörigen Sprachprüfungsniveaus
 	 */
-	private static @NotNull HashMap<String, Sprachpruefungniveau> getMapByKuerzel() {
+	private static synchronized @NotNull HashMap<String, Sprachpruefungniveau> getMapByKuerzel() {
 		if (_mapKuerzel.size() == 0) {
 			for (final Sprachpruefungniveau l : Sprachpruefungniveau.values()) {
 				_mapKuerzel.put(l.daten.kuerzel, l);

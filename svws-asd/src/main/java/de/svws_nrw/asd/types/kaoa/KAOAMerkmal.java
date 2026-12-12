@@ -157,7 +157,7 @@ public enum KAOAMerkmal implements CoreType<KAOAMerkmalKatalogEintrag, KAOAMerkm
 	 *
 	 * @return alle zulässigen KAoA-Merkmal-Historien-Einträge für die angegebene Kategorie in dem angegebenen Schuljahr.
 	 */
-	public static @NotNull List<KAOAMerkmalKatalogEintrag> getEintraegeBySchuljahrAndIdKategorie(final int schuljahr, final long idKategorie) {
+	public static synchronized @NotNull List<KAOAMerkmalKatalogEintrag> getEintraegeBySchuljahrAndIdKategorie(final int schuljahr, final long idKategorie) {
 		// Bestimme die Schuljahres-spezifische Map aus dem Cache. Ist diese nicht vorhanden, so muss der Cache später neu aufgebaut werden.
 		Map<Long, List<KAOAMerkmalKatalogEintrag>> mapEintraegeByKategorie = _mapEintraegeBySchuljahrAndKategorie.get(schuljahr);
 		// Die Map ist vorhanden, weshalb der Zugriff aus dem Cache möglich ist.

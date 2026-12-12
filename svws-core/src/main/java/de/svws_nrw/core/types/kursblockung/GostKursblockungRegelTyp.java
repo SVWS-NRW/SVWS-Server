@@ -306,7 +306,7 @@ public enum GostKursblockungRegelTyp {
 
 
 
-	private static @NotNull HashMap<Integer, GostKursblockungRegelTyp> getMap() {
+	private static synchronized @NotNull HashMap<Integer, GostKursblockungRegelTyp> getMap() {
 		if (_map_id_regel.isEmpty()) {
 			for (final @NotNull GostKursblockungRegelTyp gostTyp : GostKursblockungRegelTyp.values()) {
 				_map_id_regel.put(gostTyp.typ, gostTyp);
@@ -316,7 +316,7 @@ public enum GostKursblockungRegelTyp {
 	}
 
 
-	private static @NotNull HashMap<Integer, GostKursblockungRegelTyp> getMapKursRegeln() {
+	private static synchronized @NotNull HashMap<Integer, GostKursblockungRegelTyp> getMapKursRegeln() {
 		if (_map_id_regel_kursid.isEmpty()) {
 			for (final @NotNull GostKursblockungRegelTyp gostTyp : GostKursblockungRegelTyp.values()) {
 				if (gostTyp.hasParamType(GostKursblockungRegelParameterTyp.KURS_ID)) {

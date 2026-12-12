@@ -84,7 +84,7 @@ public enum StundenplanblockungRegelTyp {
 	 *
 	 * @return Liefert die Map. Falls diese leer ist, wird sie vorher gefüllt.
 	 */
-	private static @NotNull HashMap<Integer, StundenplanblockungRegelTyp> getMap() {
+	private static synchronized @NotNull HashMap<Integer, StundenplanblockungRegelTyp> getMap() {
 		if (_map_id_regel.isEmpty()) {
 			for (final @NotNull StundenplanblockungRegelTyp typ : StundenplanblockungRegelTyp.values()) {
 				if (_map_id_regel.put(typ.id, typ) != null) {

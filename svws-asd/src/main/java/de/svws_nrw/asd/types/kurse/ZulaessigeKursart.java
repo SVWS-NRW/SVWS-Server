@@ -342,7 +342,7 @@ public enum ZulaessigeKursart implements CoreType<ZulaessigeKursartKatalogEintra
 	 *
 	 * @return die bei der Schulform in dem angegebenen Schuljahr zulässigen Kursarten
 	 */
-	public static @NotNull List<ZulaessigeKursart> getListBySchuljahrAndSchulform(final int schuljahr, final @NotNull Schulform schulform) {
+	public static synchronized @NotNull List<ZulaessigeKursart> getListBySchuljahrAndSchulform(final int schuljahr, final @NotNull Schulform schulform) {
 		final Map<Schulform, List<ZulaessigeKursart>> mapBySchulform =
 				_mapBySchuljahrAndSchulform.computeIfAbsent(schuljahr, k -> new HashMap<Schulform, List<ZulaessigeKursart>>());
 		if (mapBySchulform == null) {
@@ -371,7 +371,7 @@ public enum ZulaessigeKursart implements CoreType<ZulaessigeKursartKatalogEintra
 	 *
 	 * @return die Liste der möglichen speziellen Kursarten
 	 */
-	public static @NotNull List<ZulaessigeKursart> getByAllgemeinerKursart(final int schuljahr, final String allgKursart) {
+	public static synchronized @NotNull List<ZulaessigeKursart> getByAllgemeinerKursart(final int schuljahr, final String allgKursart) {
 		final @NotNull String tmpAllgKursart = (allgKursart == null) ? "PUK" : allgKursart;
 		// TODO Aktueller Fix für E- und G-Kurse an Gesamtschulen
 		if ("E".equals(tmpAllgKursart) || "G".equals(tmpAllgKursart)) {

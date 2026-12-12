@@ -97,7 +97,7 @@ public enum GostHalbjahr {
 	 *
 	 * @return die Map von den IDs auf das Gost-Halbjahr
 	 */
-	private static @NotNull HashMap<Integer, GostHalbjahr> getMapByID() {
+	private static synchronized @NotNull HashMap<Integer, GostHalbjahr> getMapByID() {
 		if (_mapID.size() == 0) {
 			for (final @NotNull GostHalbjahr h : GostHalbjahr.values()) {
 				_mapID.put(h.id, h);
@@ -113,7 +113,7 @@ public enum GostHalbjahr {
 	 *
 	 * @return die Map von den Kürzeln auf das Gost-Halbjahr
 	 */
-	private static @NotNull HashMap<String, GostHalbjahr> getMapByKuerzel() {
+	private static synchronized @NotNull HashMap<String, GostHalbjahr> getMapByKuerzel() {
 		if (_mapKuerzel.size() == 0) {
 			for (final @NotNull GostHalbjahr h : GostHalbjahr.values()) {
 				_mapKuerzel.put(h.kuerzel, h);
@@ -129,7 +129,7 @@ public enum GostHalbjahr {
 	 *
 	 * @return die Map von den alten Kürzeln auf das Gost-Halbjahr
 	 */
-	private static @NotNull HashMap<String, GostHalbjahr> getMapByKuerzelAlt() {
+	private static synchronized @NotNull HashMap<String, GostHalbjahr> getMapByKuerzelAlt() {
 		if (_mapKuerzelAlt.size() == 0) {
 			for (final @NotNull GostHalbjahr h : GostHalbjahr.values()) {
 				_mapKuerzelAlt.put(h.kuerzelAlt, h);

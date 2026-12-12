@@ -65,7 +65,7 @@ public enum Termin implements @NotNull CoreType<TerminKatalogEintrag, Termin> {
 	 *
 	 * @return das Datum des letzten Unterrichtstages des ersten Halbjahres
 	 */
-	public static DateManager getLetzterUnterrichtstagImErstenHalbjahr(final int schuljahr) {
+	public static synchronized DateManager getLetzterUnterrichtstagImErstenHalbjahr(final int schuljahr) {
 		DateManager result = _mapSchuljahrToLetzterUnterrichtstag.get(schuljahr);
 		if (result != null) {
 			return result;

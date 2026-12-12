@@ -405,7 +405,7 @@ public enum KAOAZusatzmerkmal implements CoreType<KAOAZusatzmerkmalKatalogEintra
 	 *
 	 * @return alle zulässigen KAoA-Zusatzmerkmal-Historien-Einträge für das angegebene Merkmal in dem angegebenen Schuljahr.
 	 */
-	public static @NotNull List<KAOAZusatzmerkmalKatalogEintrag> getEintraegeBySchuljahrAndIdMerkmal(final int schuljahr, final long idMerkmal) {
+	public static synchronized @NotNull List<KAOAZusatzmerkmalKatalogEintrag> getEintraegeBySchuljahrAndIdMerkmal(final int schuljahr, final long idMerkmal) {
 		// Bestimme die Schuljahres-spezifische Map aus dem Cache. Ist diese nicht vorhanden, so muss der Cache später neu aufgebaut werden.
 		Map<Long, List<KAOAZusatzmerkmalKatalogEintrag>> mapEintraegeByMerkmal = _mapEintraegeBySchuljahrAndMerkmal.get(schuljahr);
 		// Die Map ist vorhanden, weshalb der Zugriff aus dem Cache möglich ist.

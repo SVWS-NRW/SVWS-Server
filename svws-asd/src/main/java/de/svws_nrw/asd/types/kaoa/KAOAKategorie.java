@@ -96,7 +96,7 @@ public enum KAOAKategorie implements CoreType<KAOAKategorieKatalogEintrag, KAOAK
 	 *
 	 * @return die bei der Kategorie in dem angegebenen Schuljahr zulässigen Jahrgänge
 	 */
-	public static @NotNull List<Jahrgaenge> getListJahrgaengeBySchuljahrAndKategorie(final int schuljahr, final @NotNull KAOAKategorie kategorie) {
+	public static synchronized @NotNull List<Jahrgaenge> getListJahrgaengeBySchuljahrAndKategorie(final int schuljahr, final @NotNull KAOAKategorie kategorie) {
 		// Überprüfen, ob der Cache für das Schuljahr existiert; falls nicht, Cache für alle Kategorien aufbauen
 		Map<KAOAKategorie, List<Jahrgaenge>> mapByKategorie = _mapBySchuljahrAndKategorie.get(schuljahr);
 		if (mapByKategorie == null) {
@@ -141,7 +141,7 @@ public enum KAOAKategorie implements CoreType<KAOAKategorieKatalogEintrag, KAOAK
 	 *
 	 * @return alle zulässigen KAoA-Kategorie-Historien-Einträge für den angegebenen Jahrgang in dem angegebenen Schuljahr.
 	 */
-	public static @NotNull List<KAOAKategorieKatalogEintrag> getEintraegeBySchuljahrAndIdJahrgang(final int schuljahr, final long idJahrgang) {
+	public static synchronized @NotNull List<KAOAKategorieKatalogEintrag> getEintraegeBySchuljahrAndIdJahrgang(final int schuljahr, final long idJahrgang) {
 		// Bestimme die Schuljahres-spezifische Map aus dem Cache. Ist diese nicht vorhanden, so muss der Cache später neu aufgebaut werden.
 		Map<Long, List<KAOAKategorieKatalogEintrag>> mapEintraegeByJahrgaenge = _mapEintraegeBySchuljahrAndJahrgang.get(schuljahr);
 		// Die Map ist vorhanden, weshalb der Zugriff aus dem Cache möglich ist.

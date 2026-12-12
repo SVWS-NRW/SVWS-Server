@@ -92,7 +92,7 @@ public class Nationalitaeten extends CoreTypeSimple<NationalitaetenKatalogEintra
 	 *
 	 * @return die Map von den Kürzeln der Nationalitäten auf die zugehörigen Nationalitäten
 	 */
-	private static @NotNull HashMap<String, Nationalitaeten> getMapISO3() {
+	private static synchronized @NotNull HashMap<String, Nationalitaeten> getMapISO3() {
 		if (_mapISO3.isEmpty()) {
 			for (final Nationalitaeten s : Nationalitaeten.values()) {
 				for (final NationalitaetenKatalogEintrag kat : s.historie()) {
@@ -111,7 +111,7 @@ public class Nationalitaeten extends CoreTypeSimple<NationalitaetenKatalogEintra
 	 *
 	 * @return die Map von den Kürzeln der Nationalitäten auf die zugehörigen Nationalitäten
 	 */
-	private static @NotNull HashMap<String, Nationalitaeten> getMapISO2() {
+	private static synchronized @NotNull HashMap<String, Nationalitaeten> getMapISO2() {
 		if (_mapISO2.isEmpty()) {
 			for (final Nationalitaeten s : Nationalitaeten.values()) {
 				for (final NationalitaetenKatalogEintrag kat : s.historie()) {
@@ -131,7 +131,7 @@ public class Nationalitaeten extends CoreTypeSimple<NationalitaetenKatalogEintra
 	 *
 	 * @return die Map von den Kürzeln der Nationalitäten auf die zugehörigen Nationalitäten
 	 */
-	private static @NotNull HashMap<String, Nationalitaeten> getMapDESTATIS() {
+	private static synchronized @NotNull HashMap<String, Nationalitaeten> getMapDESTATIS() {
 		if (_mapDESTATIS.isEmpty()) {
 			for (final Nationalitaeten s : Nationalitaeten.values()) {
 				for (final NationalitaetenKatalogEintrag kat : s.historie()) {

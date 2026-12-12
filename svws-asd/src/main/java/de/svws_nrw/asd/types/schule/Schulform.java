@@ -115,7 +115,7 @@ public enum Schulform implements @NotNull CoreType<SchulformKatalogEintrag, Schu
 	 *
 	 * @return eine {@link List} mit allen Schulformen, welche eine gymnasiale Oberstufe haben.
 	 */
-	public static @NotNull List<Schulform> getListMitGymOb(final int schuljahr) {
+	public static synchronized @NotNull List<Schulform> getListMitGymOb(final int schuljahr) {
 		List<Schulform> result = _mapSchuljahrToSchulformenMitGymOb.get(schuljahr);
 		if (result == null) {
 			result = new ArrayList<>(data().getWerteBySchuljahr(schuljahr));
@@ -137,7 +137,7 @@ public enum Schulform implements @NotNull CoreType<SchulformKatalogEintrag, Schu
 	 *
 	 * @return eine {@link List} mit allen Schulformen, welche eine gymnasiale Oberstufe haben.
 	 */
-	public static @NotNull List<Schulform> getListAllMitGymOb() {
+	public static synchronized @NotNull List<Schulform> getListAllMitGymOb() {
 		List<Schulform> result = _listSchulformenMitGymOb;
 		if (result == null) {
 			result = new ArrayList<>(data().getWerte());

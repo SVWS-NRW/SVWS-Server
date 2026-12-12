@@ -123,7 +123,7 @@ public enum KAOAEbene4 implements CoreType<KAOAEbene4KatalogEintrag, KAOAEbene4>
 	 *
 	 * @return alle zulässigen KAoA-Ebene4-Historien-Einträge für das angegebene Zusatzmerkmal in dem angegebenen Schuljahr.
 	 */
-	public static @NotNull List<KAOAEbene4KatalogEintrag> getEintraegeBySchuljahrAndIdZusatzmerkmal(final int schuljahr, final long idZusatzmerkmal) {
+	public static synchronized @NotNull List<KAOAEbene4KatalogEintrag> getEintraegeBySchuljahrAndIdZusatzmerkmal(final int schuljahr, final long idZusatzmerkmal) {
 		// Bestimme die Schuljahres-spezifische Map aus dem Cache. Ist diese nicht vorhanden, so muss der Cache später neu aufgebaut werden.
 		Map<Long, List<KAOAEbene4KatalogEintrag>> mapEintraegeByZusatzmerkmal = _mapEintraegeBySchuljahrAndZusatzmerkmal.get(schuljahr);
 		// Die Map ist vorhanden, weshalb der Zugriff aus dem Cache möglich ist.

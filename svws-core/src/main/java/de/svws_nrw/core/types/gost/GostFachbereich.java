@@ -146,7 +146,7 @@ public enum GostFachbereich {
 	 *
 	 * @return die Map von den Fächern auf die zugehörigen Fachbereiche
 	 */
-	private static @NotNull Map<Fach, List<GostFachbereich>> getMapFachbereichByFach() {
+	private static synchronized @NotNull Map<Fach, List<GostFachbereich>> getMapFachbereichByFach() {
 		if (_mapFachbereichByFach.size() == 0) {
 			for (final @NotNull GostFachbereich fb : GostFachbereich.values()) {
 				for (final Fach fach : fb.faecher) {
@@ -229,7 +229,7 @@ public enum GostFachbereich {
 	 *
 	 * @return die Menge der Fächer
 	 */
-	public static @NotNull Map<Fach, Integer> getAlleFaecher() {
+	public static synchronized @NotNull Map<Fach, Integer> getAlleFaecher() {
 		if (_mapAlleFaecher.isEmpty()) {
 			final @NotNull List<Fach> alleFaecher = getAlleFaecherSortiert();
 			for (int i = 0; i < alleFaecher.size(); i++) {
@@ -332,7 +332,7 @@ public enum GostFachbereich {
 	 *
 	 * @return die Liste der Fächer
 	 */
-	public static @NotNull List<Fach> getAlleFaecherSortiert() {
+	public static synchronized @NotNull List<Fach> getAlleFaecherSortiert() {
 		if (_listAlleFaecher.isEmpty()) {
 			_listAlleFaecher.addAll(GostFachbereich.SPRACHLICH_LITERARISCH_KUENSTLERISCH.getFaecher());
 			_listAlleFaecher.addAll(GostFachbereich.GESCHICHTE.getFaecher());

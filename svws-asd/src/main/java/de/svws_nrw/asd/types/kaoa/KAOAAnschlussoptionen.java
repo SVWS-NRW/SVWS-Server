@@ -232,7 +232,7 @@ public enum KAOAAnschlussoptionen implements CoreType<KAOAAnschlussoptionenKatal
 	 *
 	 * @return alle zulässigen KAoA-Anschlussoption-Historien-Einträge für das angegebene Zusatzmerkmal in dem angegebenen Schuljahr.
 	 */
-	public static @NotNull List<KAOAAnschlussoptionenKatalogEintrag> getEintraegeBySchuljahrAndIdZusatzmerkmal(final int schuljahr,
+	public static synchronized @NotNull List<KAOAAnschlussoptionenKatalogEintrag> getEintraegeBySchuljahrAndIdZusatzmerkmal(final int schuljahr,
 			final long idZusatzmerkmal) {
 		// Bestimme die Schuljahres-spezifische Map aus dem Cache. Ist diese nicht vorhanden, so muss der Cache später neu aufgebaut werden.
 		Map<Long, List<KAOAAnschlussoptionenKatalogEintrag>> mapEintraegeByZusatzmerkmal = _mapEintraegeBySchuljahrAndZusatzmerkmal.get(schuljahr);

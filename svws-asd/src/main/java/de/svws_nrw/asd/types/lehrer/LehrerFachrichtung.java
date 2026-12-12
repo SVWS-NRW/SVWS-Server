@@ -409,7 +409,7 @@ public enum LehrerFachrichtung implements @NotNull CoreType<LehrerFachrichtungKa
 	 *
 	 * @return die Liste der zulässigen Lehrämter für die übergebene Fachrichtung in dem angegebenen Schuljahr
 	 */
-	public static @NotNull List<LehrerLehramt> getLehraemterBySchuljahrAndFachrichtung(final int schuljahr, final @NotNull LehrerFachrichtung fachrichtung) {
+	public static synchronized @NotNull List<LehrerLehramt> getLehraemterBySchuljahrAndFachrichtung(final int schuljahr, final @NotNull LehrerFachrichtung fachrichtung) {
 		// Überprüfen, ob der Cache für das Schuljahr existiert; falls nicht, Cache für alle Kategorien aufbauen
 		Map<LehrerFachrichtung, List<LehrerLehramt>> mapByFachrichtung = _mapLehraemterBySchuljahrAndFachrichtung.get(schuljahr);
 		if (mapByFachrichtung == null) {

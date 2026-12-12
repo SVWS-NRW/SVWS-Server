@@ -966,7 +966,7 @@ public enum Fach implements CoreType<FachKatalogEintrag, Fach> {
 	 * @param schuljahr		das Schuljahr, für das die Liste benötigt wird.
 	 * @return die Liste aller atomaren Kürzeln von Fremdsprachen-Fächern
 	 */
-	public static @NotNull List<String> getListFremdsprachenKuerzelAtomar(final int schuljahr) {
+	public static synchronized @NotNull List<String> getListFremdsprachenKuerzelAtomar(final int schuljahr) {
 		List<String> listFremdsprachen = _mapFremdsprachenKuerzelListe.get(schuljahr);
 		if (listFremdsprachen == null) {
 			listFremdsprachen = new ArrayList<>();
@@ -992,7 +992,7 @@ public enum Fach implements CoreType<FachKatalogEintrag, Fach> {
 	 * @param schuljahr		das Schuljahr, für das die Liste benötigt wird.
 	 * @return die Map von den atomaren Kürzeln der Fremdsprachen auf eine Liste der zugehörigen Sprach-Fächer
 	 */
-	public static @NotNull Map<String, Fach> getMapFremdsprachenKuerzelAtomar(final @NotNull Integer schuljahr) {
+	public static synchronized @NotNull Map<String, Fach> getMapFremdsprachenKuerzelAtomar(final @NotNull Integer schuljahr) {
 		Map<String, Fach> mapFremdsprachen = _mapFremdsprachenKuerzelAtomar.get(schuljahr);
 		if (mapFremdsprachen == null) {
 			mapFremdsprachen = new HashMap<>();

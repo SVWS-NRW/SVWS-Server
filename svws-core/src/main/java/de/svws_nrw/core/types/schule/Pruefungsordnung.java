@@ -126,7 +126,7 @@ public enum Pruefungsordnung {
 	 *
 	 * @return die Map von den Kürzeln der Prüfungsordnungen auf die zugehörigen Prüfungsordnungen
 	 */
-	private static @NotNull HashMap<String, Pruefungsordnung> getMapPruefungsordnungByKuerzel() {
+	private static synchronized @NotNull HashMap<String, Pruefungsordnung> getMapPruefungsordnungByKuerzel() {
 		if (_verordnungen.size() == 0) {
 			for (final Pruefungsordnung s : Pruefungsordnung.values()) {
 				if (s.daten != null) {
