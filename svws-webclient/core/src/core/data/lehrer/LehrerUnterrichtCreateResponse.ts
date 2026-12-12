@@ -12,14 +12,23 @@ export class LehrerUnterrichtCreateResponse extends JavaObject {
 	public idsSchuelerAnzulegen: List<number> = new ArrayList<number>();
 
 	/**
-	 * Die IDs der Schüler, die bereits Leistungsdaten zu diesem Unterricht haben und daher übersprungen werden.
+	 *  Die IDs der Schüler, die bereits Leistungsdaten zu diesem Unterricht haben und daher übersprungen werden: bei Kursunterricht
+	 *  zu dem Kurs, bei Klassenunterricht in dem Fach ohne Kurs mit der gleichen allgemeinen Kursart.
 	 */
 	public idsSchuelerVorhanden: List<number> = new ArrayList<number>();
 
 	/**
-	 * Die IDs der Schüler, die das Fach bereits ohne Kurs oder in einem anderen Kurs belegt haben und daher übersprungen werden.
+	 *  Die IDs der Schüler, die das Fach bereits so belegt haben, dass der Unterricht nicht zusätzlich angelegt werden kann, und
+	 *  daher übersprungen werden: mit der gleichen allgemeinen Kursart (z.B. GK oder DK) oder in der gymnasialen Oberstufe mit
+	 *  einer Kursart der Laufbahn, wenn auch der Unterricht eine solche Kursart hat.
 	 */
 	public idsSchuelerFachBelegt: List<number> = new ArrayList<number>();
+
+	/**
+	 *  Die IDs der Schüler aus {@link #idsSchuelerAnzulegen}, die das Fach bereits belegt haben, bei denen der Unterricht aber
+	 *  zusätzlich angelegt werden kann, z.B. mit einer anderen Kursart oder einer Kursart ohne allgemeine Kursart wie AG (Hinweis).
+	 */
+	public idsSchuelerFachBelegtHinweis: List<number> = new ArrayList<number>();
 
 	/**
 	 * Die IDs der Schüler ohne Lernabschnitt (Wechselnummer 0) im Schuljahresabschnitt, die daher übersprungen werden.
@@ -64,6 +73,11 @@ export class LehrerUnterrichtCreateResponse extends JavaObject {
 				result.idsSchuelerFachBelegt.add(elem);
 			}
 		}
+		if (obj.idsSchuelerFachBelegtHinweis !== undefined) {
+			for (const elem of obj.idsSchuelerFachBelegtHinweis) {
+				result.idsSchuelerFachBelegtHinweis.add(elem);
+			}
+		}
 		if (obj.idsSchuelerOhneLernabschnitt !== undefined) {
 			for (const elem of obj.idsSchuelerOhneLernabschnitt) {
 				result.idsSchuelerOhneLernabschnitt.add(elem);
@@ -100,6 +114,14 @@ export class LehrerUnterrichtCreateResponse extends JavaObject {
 			const elem = obj.idsSchuelerFachBelegt.get(i);
 			result += elem.toString();
 			if (i < obj.idsSchuelerFachBelegt.size() - 1)
+				result += ',';
+		}
+		result += ' ]' + ',';
+		result += '"idsSchuelerFachBelegtHinweis" : [ ';
+		for (let i = 0; i < obj.idsSchuelerFachBelegtHinweis.size(); i++) {
+			const elem = obj.idsSchuelerFachBelegtHinweis.get(i);
+			result += elem.toString();
+			if (i < obj.idsSchuelerFachBelegtHinweis.size() - 1)
 				result += ',';
 		}
 		result += ' ]' + ',';
@@ -152,6 +174,16 @@ export class LehrerUnterrichtCreateResponse extends JavaObject {
 				const elem = obj.idsSchuelerFachBelegt.get(i);
 				result += elem.toString();
 				if (i < obj.idsSchuelerFachBelegt.size() - 1)
+					result += ',';
+			}
+			result += ' ]' + ',';
+		}
+		if (obj.idsSchuelerFachBelegtHinweis !== undefined) {
+			result += '"idsSchuelerFachBelegtHinweis" : [ ';
+			for (let i = 0; i < obj.idsSchuelerFachBelegtHinweis.size(); i++) {
+				const elem = obj.idsSchuelerFachBelegtHinweis.get(i);
+				result += elem.toString();
+				if (i < obj.idsSchuelerFachBelegtHinweis.size() - 1)
 					result += ',';
 			}
 			result += ' ]' + ',';

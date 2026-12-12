@@ -23,13 +23,27 @@ public class LehrerUnterrichtCreateResponse {
 	@ArraySchema(schema = @Schema(implementation = Long.class))
 	public @NotNull List<Long> idsSchuelerAnzulegen = new ArrayList<>();
 
-	/** Die IDs der Schüler, die bereits Leistungsdaten zu diesem Unterricht haben und daher übersprungen werden. */
+	/**
+	 * Die IDs der Schüler, die bereits Leistungsdaten zu diesem Unterricht haben und daher übersprungen werden: bei Kursunterricht
+	 * zu dem Kurs, bei Klassenunterricht in dem Fach ohne Kurs mit der gleichen allgemeinen Kursart.
+	 */
 	@ArraySchema(schema = @Schema(implementation = Long.class))
 	public @NotNull List<Long> idsSchuelerVorhanden = new ArrayList<>();
 
-	/** Die IDs der Schüler, die das Fach bereits ohne Kurs oder in einem anderen Kurs belegt haben und daher übersprungen werden. */
+	/**
+	 * Die IDs der Schüler, die das Fach bereits so belegt haben, dass der Unterricht nicht zusätzlich angelegt werden kann, und
+	 * daher übersprungen werden: mit der gleichen allgemeinen Kursart (z.B. GK oder DK) oder in der gymnasialen Oberstufe mit
+	 * einer Kursart der Laufbahn, wenn auch der Unterricht eine solche Kursart hat.
+	 */
 	@ArraySchema(schema = @Schema(implementation = Long.class))
 	public @NotNull List<Long> idsSchuelerFachBelegt = new ArrayList<>();
+
+	/**
+	 * Die IDs der Schüler aus {@link #idsSchuelerAnzulegen}, die das Fach bereits belegt haben, bei denen der Unterricht aber
+	 * zusätzlich angelegt werden kann, z.B. mit einer anderen Kursart oder einer Kursart ohne allgemeine Kursart wie AG (Hinweis).
+	 */
+	@ArraySchema(schema = @Schema(implementation = Long.class))
+	public @NotNull List<Long> idsSchuelerFachBelegtHinweis = new ArrayList<>();
 
 	/** Die IDs der Schüler ohne Lernabschnitt (Wechselnummer 0) im Schuljahresabschnitt, die daher übersprungen werden. */
 	@ArraySchema(schema = @Schema(implementation = Long.class))

@@ -11,19 +11,30 @@
 				<span v-if="row.istZusatzkraft" class="text-ui-secondary ml-1" title="Die Lehrkraft ist in diesem Unterricht Zusatzkraft">(Zusatzkraft)</span>
 			</td>
 			<td :class="getSeparatorClass(index)">
-				<button type="button" class="underline decoration-dotted" :title="`Zur Klasse ${row.klasse.kuerzel ?? ''}`"
+				<button type="button" class="inline-flex items-center gap-1" :title="`Zur Klasse ${row.klasse.kuerzel ?? ''}`"
 					@click="unterrichtsdaten.gotoKlasse(row.klasse.id)">
+					<span class="icon-sm i-ri-link" />
 					{{ row.klasse.kuerzel }}
 				</button>
 			</td>
 			<td :class="getSeparatorClass(index)">{{ unterrichtsdaten.getJahrgangKlasse(row) }}</td>
 			<td :class="getSeparatorClass(index)">{{ row.kursart }}</td>
 			<td class="text-right font-bold" :class="getSeparatorClass(index)">{{ formatStunden(row.wochenstunden) }}</td>
-			<td class="flex justify-end gap-1 items-center" :class="getSeparatorClass(index)">
-				<ui-validation-tooltip v-if="row.validation.hasFehler" :validation-result="row.validation" />
-				<button type="button" class="underline decoration-dotted" title="Schüler der Klasse anzeigen" @click="openModal(row)">
-					{{ row.schuelerMitLeistungsdaten.length }}
-				</button>
+			<td :class="getSeparatorClass(index)">
+				<!-- Die Zellen der Tabelle sind Block-Elemente, daher steht der Hinweis in einem eigenen Flex-Container hinter der Anzahl -->
+				<div class="flex justify-end items-center gap-1">
+					<button type="button" class="inline-flex items-center gap-1" title="Schüler der Klasse anzeigen" @click="openModal(row)">
+						{{ row.schuelerMitLeistungsdaten.length }}
+						<span class="icon-sm i-ri-eye-line" />
+					</button>
+					<!-- Der Platz für den Hinweis bleibt auch ohne Hinweis frei, damit die Anzahlen untereinander stehen -->
+					<div class="w-4 shrink-0 flex">
+						<ui-validation-tooltip v-if="row.validation.hasFehler" :validation-result="row.validation" />
+					</div>
+				</div>
+			</td>
+			<td :class="getSeparatorClass(index)">
+				<ui-table-actions v-if="unterrichtsdaten.hatKompetenzLehrerPatch(row)" :actions="getRowActions(row)" />
 			</td>
 		</template>
 		<template #footer>
@@ -32,17 +43,19 @@
 			<td class="bg-ui-neutral" />
 			<td class="bg-ui-neutral" />
 			<td class="text-right font-bold bg-ui-neutral">{{ formatStunden(summe) }}</td>
+			<td class="bg-ui-neutral" />
 			<td class="pr-1 py-1 bg-ui-neutral">
 				<ui-table-actions v-if="unterrichtsdaten.hatKompetenzUnterrichtCreate" :actions="footerActions" always-visible />
 			</td>
 		</template>
 	</ui-table-grid>
 	<lehrer-unterrichtsdaten-klassenunterricht-modal v-if="showModalAnlegen" v-model:show="showModalAnlegen" />
+	<lehrer-unterrichtsdaten-lehrer-modal v-if="rowLehrer !== null" :show="rowLehrer !== null" @update:show="closeModalLehrer" :row="rowLehrer" />
 	<lehrer-unterrichtsdaten-schueler-modal v-if="selectedRow !== null" :show="selectedRow !== null" @update:show="closeModal"
 		:titel="`Klasse ${selectedRow.klasse.kuerzel ?? ''}, ${unterrichtsdaten.getKuerzelFach(selectedRow.idFach)} (${selectedRow.kursart})`"
 		:gruppen="[
 			{ titel: 'Mit Leistungsdaten in diesem Unterricht', schueler: selectedRow.schuelerMitLeistungsdaten, istHinweis: false },
-			{ titel: 'Im Fach bei einer anderen Lehrkraft oder mit anderer Kursart', schueler: selectedRow.schuelerAndereLehrkraft, istHinweis: false },
+			{ titel: 'Im Fach bei einer anderen Lehrkraft oder mit anderer Kursart', schueler: selectedRow.schuelerAndereLehrkraft, istHinweis: true },
 			{ titel: 'Ohne Leistungsdaten im Fach', schueler: selectedRow.schuelerOhneLeistungsdaten, istHinweis: true },
 		]" />
 </template>
@@ -65,6 +78,9 @@
 	/** Die Zeile, deren Schüler im Modal angezeigt werden, oder null */
 	const selectedRow = shallowRef<LehrerUnterrichtKlasseRow | null>(null);
 
+	/** Die Zeile, in der die Lehrkraft ausgetragen oder ersetzt wird, oder null */
+	const rowLehrer = shallowRef<LehrerUnterrichtKlasseRow | null>(null);
+
 	/** Die Aktion zum Anlegen von Unterricht in der Summenzeile */
 	const footerActions: TableAction[] = [{ label: "Klassenunterricht anlegen", action: () => showModalAnlegen.value = true, iconClasses: "i-ri-add-line" }];
 
@@ -85,6 +101,7 @@
 			{ kuerzel: "Kursart", name: "Kursart", width: "5.5rem" },
 			{ kuerzel: "Std.", name: "Wochenstunden der Lehrkraft", width: "4.5rem" },
 			{ kuerzel: "Schüler", name: "Anzahl der Schüler mit Leistungsdaten in diesem Unterricht", width: "5.5rem" },
+			{ kuerzel: "", name: "Aktionen", width: "3rem" },
 		],
 	});
 
@@ -104,6 +121,16 @@
 
 	function openModal(row: LehrerUnterrichtKlasseRow): void {
 		selectedRow.value = row;
+	}
+
+	function closeModalLehrer(show: boolean): void {
+		if (!show) {
+			rowLehrer.value = null;
+		}
+	}
+
+	function getRowActions(row: LehrerUnterrichtKlasseRow): TableAction[] {
+		return [{ label: unterrichtsdaten.canDeleteUnterricht(row) ? "Lehrkraft austragen, ersetzen oder Unterricht entfernen" : "Lehrkraft austragen oder ersetzen", action: () => rowLehrer.value = row, iconClasses: "i-ri-user-shared-line" }];
 	}
 
 </script>

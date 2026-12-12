@@ -15,6 +15,8 @@ import de.svws_nrw.controller.lehrer.personalabschnittsdaten.LehrerPersonalabsch
 import de.svws_nrw.controller.lehrer.personaldaten.LehrerPersonaldatenController;
 import de.svws_nrw.controller.lehrer.stammdaten.LehrerStammdatenController;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtDeleteController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtLehrerController;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenController;
 import de.svws_nrw.controller.lehrer.unterrichtsfach.LehrerUnterrichtsfachController;
 import de.svws_nrw.core.types.ServerMode;
@@ -331,6 +333,26 @@ class LehrerControllerFactoryTest {
 		final LehrerUnterrichtCreateController controller = LehrerControllerFactory
 				.withUnterrichtCreateAccessDev(request)
 				.getLehrerUnterrichtCreateController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("getLehrerUnterrichtDeleteController | gibt einen Controller zurück")
+	void getLehrerUnterrichtDeleteController() {
+		final LehrerUnterrichtDeleteController controller = LehrerControllerFactory
+				.withUnterrichtCreateAccessDev(request)
+				.getLehrerUnterrichtDeleteController();
+
+		assertNotNull(controller);
+	}
+
+	@Test
+	@DisplayName("getLehrerUnterrichtLehrerController | gibt einen Controller zurück")
+	void getLehrerUnterrichtLehrerController() {
+		final LehrerUnterrichtLehrerController controller = LehrerControllerFactory
+				.withUnterrichtCreateAccessDev(request)
+				.getLehrerUnterrichtLehrerController();
 
 		assertNotNull(controller);
 	}

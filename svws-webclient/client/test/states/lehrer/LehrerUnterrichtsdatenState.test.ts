@@ -14,15 +14,21 @@ import { Schulform } from "@core/asd/types/schule/Schulform";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
 import { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { LehrerUnterrichtCreateRequest } from "@core/core/data/lehrer/LehrerUnterrichtCreateRequest";
 import { LehrerUnterrichtCreateResponse } from "@core/core/data/lehrer/LehrerUnterrichtCreateResponse";
+import { LehrerUnterrichtDeleteRequest } from "@core/core/data/lehrer/LehrerUnterrichtDeleteRequest";
+import { LehrerUnterrichtDeleteResponse } from "@core/core/data/lehrer/LehrerUnterrichtDeleteResponse";
+import { LehrerUnterrichtLehrerRequest } from "@core/core/data/lehrer/LehrerUnterrichtLehrerRequest";
 import { LehrerUnterrichtsdaten } from "@core/core/data/lehrer/LehrerUnterrichtsdaten";
+import { LehrerUnterrichtsfach } from "@core/core/data/lehrer/LehrerUnterrichtsfach";
 import { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { Abteilung } from "@core/core/data/schule/Abteilung";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
 
+import type { LehrerUnterrichtKursRow } from "~/states/lehrer/LehrerUnterrichtsdatenState";
 import { LehrerUnterrichtsdatenState } from "~/states/lehrer/LehrerUnterrichtsdatenState";
 
 const server = vi.hoisted(() => ({
@@ -33,6 +39,11 @@ const server = vi.hoisted(() => ({
 	checkLehrerUnterricht: vi.fn(),
 	addLehrerUnterricht: vi.fn(),
 	addKurs: vi.fn(),
+	getLehrer: vi.fn(),
+	getLehrerUnterrichtsfaecherMultiple: vi.fn(),
+	patchLehrerUnterrichtLehrer: vi.fn(),
+	checkDeleteLehrerUnterricht: vi.fn(),
+	deleteLehrerUnterricht: vi.fn(),
 }));
 const kontext = vi.hoisted(() => ({
 	schulform: null as unknown,
@@ -59,6 +70,9 @@ vi.mock("@ui/states/kataloge/FaecherState", () => ({
 vi.mock("~/router/RouteManager", () => ({ RouteManager: { doRoute } }));
 vi.mock("~/router/apps/klassen/RouteKlassen", () => ({ routeKlassen: { getRoute: (params: object) => ({ name: "klassen", params }) } }));
 vi.mock("~/router/apps/kurse/RouteKurse", () => ({ routeKurse: { getRoute: (params: object) => ({ name: "kurse", params }) } }));
+vi.mock("~/router/apps/schueler/lernabschnitte/RouteSchuelerLernabschnitte", () => ({
+	routeSchuelerLernabschnitte: { getRoute: (params: object) => ({ name: "lernabschnitte", params }) },
+}));
 vi.mock("~/router/apps/schueler/lernabschnitte/RouteSchuelerLernabschnittLeistungen", () => ({
 	routeSchuelerLernabschnittLeistungen: { getRoute: (params: object) => ({ name: "leistungen", params }) },
 }));
@@ -174,9 +188,11 @@ describe("LehrerUnterrichtsdatenState", () => {
 		expect(fach600.schuelerOhneLeistungsdaten.map(s => s.schueler.id)).toEqual([1, 2]);
 	});
 
-	test("Klassenunterricht: Hinweis nur, wenn Klassenschüler keine Leistungsdaten im Fach haben", () => {
+	test("Klassenunterricht: Hinweis, wenn Klassenschüler keine Leistungsdaten im Fach oder das Fach bei einer anderen Lehrkraft haben", () => {
 		const [fach100, fach600] = state.klassenunterricht;
-		expect(fach100.validation.hasFehler).toBe(false);
+		expect(fach100.validation.fehlerart).toBe(ValidatorFehlerart.HINWEIS);
+		expect([...fach100.validation.fehler].map(f => f.getFehlermeldung())).toEqual([
+			"Bei 1 Schüler(n) der Klasse ist das Fach bei einer anderen Lehrkraft oder mit einer anderen Kursart eingetragen."]);
 		expect(fach600.validation.hasFehler).toBe(true);
 		expect(fach600.validation.fehlerart).toBe(ValidatorFehlerart.HINWEIS);
 	});
@@ -304,6 +320,11 @@ describe("LehrerUnterrichtsdatenState", () => {
 		expect(lernabschnitt).not.toBeNull();
 		await state.gotoLeistungsdaten(lernabschnitt!);
 		expect(doRoute).toHaveBeenCalledExactlyOnceWith({ name: "leistungen", params: { id: 1, abschnitt: ID_ABSCHNITT, wechselNr: 0 } });
+	});
+
+	test("die Navigation zu den Lernabschnitten nutzt nur den Schüler, z.B. wenn er keinen Lernabschnitt im Schuljahresabschnitt hat", async () => {
+		await state.gotoLernabschnitte(3);
+		expect(doRoute).toHaveBeenCalledExactlyOnceWith({ name: "lernabschnitte", params: { id: 3 } });
 	});
 
 	test("die ID der Daten ist die ID der Lehrkraft", () => {
@@ -450,6 +471,23 @@ describe("LehrerUnterrichtsdatenState", () => {
 			expect([daten.idFach, daten.kursart, daten.wochenstunden, daten.idKurs]).toEqual([100, "PUK", 3, null]);
 		});
 
+		test("erstellt die Prüfanfrage für einen noch nicht angelegten Kurs als Kursunterricht mit dessen allgemeiner Kursart", () => {
+			const daten = state.createPruefungNeuerKurs([1, 2], 100, "AGGT");
+			expect(daten.idLehrer).toBe(ID_LEHRER);
+			expect([...daten.idsSchueler]).toEqual([1, 2]);
+			expect([daten.idFach, daten.kursart, daten.idKurs, daten.istKursunterricht]).toEqual([100, "AGGT", null, true]);
+			expect(state.createUnterricht([1], 100, "PUK", 3, null).istKursunterricht).toBe(false);
+		});
+
+		test("wählt beim Klassenunterricht nur Schüler vor, die das Fach noch nicht belegt haben", () => {
+			const ergebnis = new LehrerUnterrichtCreateResponse();
+			[1, 2, 3].forEach(id => ergebnis.idsSchuelerAnzulegen.add(id));
+			ergebnis.idsSchuelerFachBelegtHinweis.add(2);
+			ergebnis.idsSchuelerVorhanden.add(4);
+			ergebnis.idsSchuelerFachBelegt.add(5);
+			expect(state.getVorauswahlKlassenunterricht(ergebnis)).toEqual([1, 3]);
+		});
+
 		test("prüft ohne Neuladen und legt an mit anschließendem Neuladen der Unterrichtsdaten", async () => {
 			const daten = state.createUnterricht([1], 100, "PUK", 3, null);
 			const ergebnis = new LehrerUnterrichtCreateResponse();
@@ -478,6 +516,124 @@ describe("LehrerUnterrichtsdatenState", () => {
 				kuerzel: "D-GK1", idFach: 100, kursartAllg: "GK", wochenstunden: 3, idSchuljahresabschnitt: ID_ABSCHNITT, idLehrer: ID_LEHRER,
 				wochenstundenLehrer: 3, istSichtbar: true,
 			}), "test");
+		});
+
+	});
+
+	describe("Lehrkraft austragen oder ersetzen", () => {
+
+		function lehrerEintrag(id: number, sortierung: number, istSichtbar = true): LehrerListeEintrag {
+			return Object.assign(new LehrerListeEintrag(), { id, kuerzel: "L" + id, sortierung, istSichtbar });
+		}
+
+		function unterrichtsfach(idLehrer: number, idFach: number): LehrerUnterrichtsfach {
+			return Object.assign(new LehrerUnterrichtsfach(), { idLehrer, idFach });
+		}
+
+		function kursRow(idKurs: number): LehrerUnterrichtKursRow {
+			return state.kursunterricht.find(z => z.kurs.id === idKurs)!;
+		}
+
+		test("erstellt die Anfrage für Klassenunterricht als Fachlehrer bzw. Zusatzkraft mit Klasse, Fach und Kursart", () => {
+			const [fachlehrer, zusatzkraft] = state.klassenunterricht;
+			const daten = state.createLehrerPatchKlasse(fachlehrer, 9);
+			expect(daten).toBeInstanceOf(LehrerUnterrichtLehrerRequest);
+			expect([daten.idLehrer, daten.idLehrerNeu, daten.idKurs, daten.idKlasse, daten.idFach, daten.kursart, daten.istZusatzkraft])
+				.toEqual([ID_LEHRER, 9, null, 20, 100, "PUK", false]);
+			const austragen = state.createLehrerPatchKlasse(zusatzkraft, null);
+			expect([austragen.idLehrerNeu, austragen.idFach, austragen.istZusatzkraft]).toEqual([null, 600, true]);
+		});
+
+		test("erstellt die Anfrage für Kursunterricht als Kursleitung, weitere Lehrkraft bzw. nur in den Leistungsdaten", () => {
+			const werte = (d: LehrerUnterrichtLehrerRequest) => [d.idLehrer, d.idLehrerNeu, d.idKurs, d.idKlasse, d.istZusatzkraft];
+			expect(werte(state.createLehrerPatchKurs(kursRow(30), 9))).toEqual([ID_LEHRER, 9, 30, null, false]);
+			expect(werte(state.createLehrerPatchKurs(kursRow(31), null))).toEqual([ID_LEHRER, null, 31, null, true]);
+			expect(werte(state.createLehrerPatchKurs(kursRow(32), 9))).toEqual([ID_LEHRER, 9, 32, null, false]);
+		});
+
+		test("schließt die Lehrkraft selbst und bei Änderung des Kurses dessen Kursleitung und weitere Lehrkräfte aus", () => {
+			expect(state.getLehrerExcluded(state.klassenunterricht[0])).toEqual([ID_LEHRER]);
+			expect(state.getLehrerExcluded(kursRow(30))).toEqual([ID_LEHRER]);
+			expect(state.getLehrerExcluded(kursRow(31)).sort((a, b) => a - b)).toEqual([ID_LEHRER, ID_ANDERE_LEHRKRAFT]);
+			// Nur in den Leistungsdaten bleibt der Kurs unverändert, die Kursleitung kann daher Fachlehrer werden
+			expect(state.getLehrerExcluded(kursRow(32))).toEqual([ID_LEHRER]);
+		});
+
+		test("lädt die sichtbaren Lehrkräfte ohne die ausgeschlossenen, die mit dem Fach als Unterrichtsfach zuerst, sonst nach Sortierung", async () => {
+			const lehrer = new ArrayList<LehrerListeEintrag>();
+			[lehrerEintrag(ID_LEHRER, 1), lehrerEintrag(8, 4), lehrerEintrag(9, 3), lehrerEintrag(10, 2), lehrerEintrag(11, 1, false), lehrerEintrag(12, 5)]
+				.forEach(l => lehrer.add(l));
+			const faecher = new ArrayList<LehrerUnterrichtsfach>();
+			[unterrichtsfach(8, 100), unterrichtsfach(12, 100), unterrichtsfach(10, 600)].forEach(f => faecher.add(f));
+			server.getLehrer.mockResolvedValue(lehrer);
+			server.getLehrerUnterrichtsfaecherMultiple.mockResolvedValue(faecher);
+			const ersatz = await state.loadLehrerReplacements(100, [ID_LEHRER]);
+			expect(ersatz.map(e => [e.lehrer.id, e.hasUnterrichtsfach])).toEqual([[8, true], [12, true], [10, false], [9, false]]);
+			expect([...server.getLehrerUnterrichtsfaecherMultiple.mock.calls[0][0] as ArrayList<number>].sort((a, b) => a - b)).toEqual([8, 9, 10, 12]);
+		});
+
+		test("Kompetenz: Klassenunterricht und nur in den Leistungsdaten mit Leistungsdaten-Kompetenz, Kursänderung zusätzlich mit der UV-Kompetenz", () => {
+			kontext.kompetenzen = new Set([BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN]);
+			expect(state.hatKompetenzLehrerPatch(state.klassenunterricht[0])).toBe(true);
+			expect(state.hatKompetenzLehrerPatch(kursRow(32))).toBe(true);
+			expect(state.hatKompetenzLehrerPatch(kursRow(30))).toBe(false);
+			kontext.kompetenzen.add(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+			expect(state.hatKompetenzLehrerPatch(kursRow(31))).toBe(true);
+			kontext.kompetenzen = new Set([BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN]);
+			expect(state.hatKompetenzLehrerPatch(kursRow(30))).toBe(false);
+		});
+
+		test("ändert die Lehrkraft und lädt anschließend die Unterrichtsdaten neu", async () => {
+			const daten = state.createLehrerPatchKurs(kursRow(30), 9);
+			server.patchLehrerUnterrichtLehrer.mockResolvedValue(undefined);
+			server.getLehrerUnterrichtsdaten.mockResolvedValue(szenario());
+			await state.patchLehrer(daten);
+			expect(server.patchLehrerUnterrichtLehrer).toHaveBeenCalledExactlyOnceWith(daten, "test", ID_ABSCHNITT);
+			expect(server.getLehrerUnterrichtsdaten).toHaveBeenCalledExactlyOnceWith("test", ID_LEHRER, ID_ABSCHNITT);
+		});
+
+	});
+
+	describe("Unterricht komplett entfernen", () => {
+
+		function kursRow(idKurs: number): LehrerUnterrichtKursRow {
+			return state.kursunterricht.find(z => z.kurs.id === idKurs)!;
+		}
+
+		test("nur Klassenunterricht als Fachlehrer und Kursunterricht als Kursleitung können entfernt werden", () => {
+			const [fachlehrer, zusatzkraft] = state.klassenunterricht;
+			expect(state.canDeleteUnterricht(fachlehrer)).toBe(true);
+			expect(state.canDeleteUnterricht(zusatzkraft)).toBe(false);
+			expect(state.canDeleteUnterricht(kursRow(30))).toBe(true);
+			expect(state.canDeleteUnterricht(kursRow(31))).toBe(false);
+			expect(state.canDeleteUnterricht(kursRow(32))).toBe(false);
+		});
+
+		test("erstellt die Anfrage für Klassenunterricht mit Klasse, Fach und Kursart bzw. für Kursunterricht mit dem Kurs", () => {
+			const klasse = state.createUnterrichtDelete(state.klassenunterricht[0]);
+			expect(klasse).toBeInstanceOf(LehrerUnterrichtDeleteRequest);
+			expect([klasse.idLehrer, klasse.idKurs, klasse.idKlasse, klasse.idFach, klasse.kursart]).toEqual([ID_LEHRER, null, 20, 100, "PUK"]);
+			const kurs = state.createUnterrichtDelete(kursRow(30));
+			expect([kurs.idLehrer, kurs.idKurs, kurs.idKlasse]).toEqual([ID_LEHRER, 30, null]);
+		});
+
+		test("prüft ohne Neuladen und entfernt mit anschließendem Neuladen der Unterrichtsdaten", async () => {
+			const daten = state.createUnterrichtDelete(kursRow(30));
+			const ergebnis = new LehrerUnterrichtDeleteResponse();
+			server.checkDeleteLehrerUnterricht.mockResolvedValue(ergebnis);
+			server.deleteLehrerUnterricht.mockResolvedValue(ergebnis);
+			server.getLehrerUnterrichtsdaten.mockResolvedValue(szenario());
+			expect(await state.checkDeleteUnterricht(daten)).toBe(ergebnis);
+			expect(server.checkDeleteLehrerUnterricht).toHaveBeenCalledExactlyOnceWith(daten, "test", ID_ABSCHNITT);
+			expect(server.getLehrerUnterrichtsdaten).not.toHaveBeenCalled();
+			expect(await state.deleteUnterricht(daten)).toBe(ergebnis);
+			expect(server.deleteLehrerUnterricht).toHaveBeenCalledExactlyOnceWith(daten, "test", ID_ABSCHNITT);
+			expect(server.getLehrerUnterrichtsdaten).toHaveBeenCalledExactlyOnceWith("test", ID_LEHRER, ID_ABSCHNITT);
+		});
+
+		test("bestimmt die Namen der Schüler mit Noten aus den Schülern der Zeile, unbekannte mit ID", () => {
+			expect(state.getSchuelerNames(state.klassenunterricht[0], [2, 1])).toEqual(["N1, V1", "N2, V2"]);
+			expect(state.getSchuelerNames(kursRow(30), [4, 99])).toEqual(["#99", "N4, V4"]);
 		});
 
 	});

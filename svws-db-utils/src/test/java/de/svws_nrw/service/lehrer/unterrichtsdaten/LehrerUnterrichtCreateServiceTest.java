@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
+import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtCreateRequest;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
@@ -45,7 +47,8 @@ import jakarta.ws.rs.core.Response;
  * Testet den {@link LehrerUnterrichtCreateService}.
  *
  * Szenario im Abschnitt 3: Schüler 1 hat Fach 100 bereits ohne Kurs, Schüler 2 hat Fach 100 nur im Kurs 30, Schüler 3
- * hat keine Leistungsdaten und Schüler 4 hat keinen Lernabschnitt mit Wechselnummer 0.
+ * hat keine Leistungsdaten und Schüler 4 hat keinen Lernabschnitt mit Wechselnummer 0. Schüler 5 hat Fach 100 im Kurs 31.
+ * Ohne Angabe ist die Kursart PUK und der Jahrgang gehört nicht zur gymnasialen Oberstufe.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -77,6 +80,13 @@ class LehrerUnterrichtCreateServiceTest {
 
 	private LehrerUnterrichtCreateService service;
 
+	private final Map<Long, DTOSchuelerLernabschnittsdaten> lernabschnitte = new HashMap<>();
+
+	@BeforeAll
+	static void setUpAll() {
+		ASDCoreTypeUtils.initAll();
+	}
+
 	@BeforeEach
 	void setUp() {
 		service = new LehrerUnterrichtCreateService(schuljahresabschnitteRepository, lehrerRepository, lernabschnittRepository, leistungsdatenRepository,
@@ -85,7 +95,6 @@ class LehrerUnterrichtCreateServiceTest {
 		when(lehrerRepository.existsByIds(anyCollection())).thenReturn(Set.of(ID_LEHRER));
 		final var kurs = new DTOKurs(ID_KURS, ID_ABSCHNITT, "D-GK1", ID_FACH);
 		when(kurseRepository.findById(ID_KURS)).thenReturn(Optional.of(kurs));
-		final Map<Long, DTOSchuelerLernabschnittsdaten> lernabschnitte = new HashMap<>();
 		for (final long idSchueler : List.of(1L, 2L, 3L, 5L)) {
 			lernabschnitte.put(1000 + idSchueler, new DTOSchuelerLernabschnittsdaten(1000 + idSchueler, idSchueler, ID_ABSCHNITT, false, false, 1L));
 		}
@@ -104,6 +113,49 @@ class LehrerUnterrichtCreateServiceTest {
 				return ld;
 			}).toList();
 		});
+	}
+
+	/**
+	 * Setzt die allgemeine Kursart des Kurses 30.
+	 *
+	 * @param kursartAllg   die allgemeine Kursart
+	 */
+	private void setKursartKurs(final String kursartAllg) {
+		final var kurs = new DTOKurs(ID_KURS, ID_ABSCHNITT, "D-K1", ID_FACH);
+		kurs.KursartAllg = kursartAllg;
+		when(kurseRepository.findById(ID_KURS)).thenReturn(Optional.of(kurs));
+	}
+
+	/**
+	 * Setzt den Statistik-Jahrgang der Lernabschnitte aller Schüler.
+	 *
+	 * @param asdJahrgang   das Kürzel des Statistik-Jahrgangs
+	 */
+	private void setJahrgang(final String asdJahrgang) {
+		lernabschnitte.values().forEach(la -> la.ASDJahrgang = asdJahrgang);
+	}
+
+	/**
+	 * Setzt die Leistungsdaten im Fach 100: Schüler 1 ohne Kurs, Schüler 3 ohne Kurs (Kursart nur, wenn angegeben)
+	 * und Schüler 5 im Kurs 31.
+	 *
+	 * @param kursartSchueler1   die Kursart bei Schüler 1
+	 * @param kursartSchueler3   die Kursart bei Schüler 3 oder null, wenn er keine Leistungsdaten hat
+	 * @param kursartSchueler5   die allgemeine Kursart im Kurs 31 bei Schüler 5
+	 */
+	private void setLeistungsdaten(final String kursartSchueler1, final String kursartSchueler3, final String kursartSchueler5) {
+		final var ld1 = new DTOSchuelerLeistungsdaten(1L, 1001L, ID_FACH);
+		ld1.Kursart = kursartSchueler1;
+		final var ld5 = new DTOSchuelerLeistungsdaten(5L, 1005L, ID_FACH);
+		ld5.Kurs_ID = ID_KURS + 1;
+		ld5.KursartAllg = kursartSchueler5;
+		if (kursartSchueler3 == null) {
+			when(leistungsdatenRepository.findListByLernabschnitt(anyCollection())).thenReturn(List.of(ld1, ld5));
+			return;
+		}
+		final var ld3 = new DTOSchuelerLeistungsdaten(3L, 1003L, ID_FACH);
+		ld3.Kursart = kursartSchueler3;
+		when(leistungsdatenRepository.findListByLernabschnitt(anyCollection())).thenReturn(List.of(ld1, ld3, ld5));
 	}
 
 	private static LehrerUnterrichtCreateRequest klassenunterricht() {
@@ -138,13 +190,14 @@ class LehrerUnterrichtCreateServiceTest {
 	}
 
 	@Test
-	@DisplayName("Klassenunterricht: Schüler mit dem Fach ohne Kurs, mit dem Fach in einem Kurs und ohne Lernabschnitt werden übersprungen")
+	@DisplayName("Klassenunterricht: Schüler mit dem Fach ohne Kurs mit gleicher Kursart und ohne Lernabschnitt werden übersprungen, das Fach in einem PUK-Kurs ergibt nur einen Hinweis")
 	void klassenunterrichtPruefen() {
 		final var ergebnis = service.create(ID_ABSCHNITT, klassenunterricht(), true);
 
-		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(3L);
+		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(2L, 3L, 5L);
 		assertThat(ergebnis.idsSchuelerVorhanden).containsExactly(1L);
-		assertThat(ergebnis.idsSchuelerFachBelegt).containsExactly(2L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegt).isEmpty();
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(2L, 5L);
 		assertThat(ergebnis.idsSchuelerOhneLernabschnitt).containsExactly(4L);
 		assertThat(ergebnis.leistungsdaten).isEmpty();
 		verify(leistungsdatenService, never()).createMultiple(anyList());
@@ -156,30 +209,168 @@ class LehrerUnterrichtCreateServiceTest {
 		final var ergebnis = service.create(ID_ABSCHNITT, klassenunterricht(), false);
 
 		final var requests = captureRequests();
-		assertThat(requests).extracting(r -> r.lernabschnittID).containsExactly(1003L);
+		assertThat(requests).extracting(r -> r.lernabschnittID).containsExactly(1002L, 1003L, 1005L);
 		assertThat(requests.get(0))
 				.hasFieldOrPropertyWithValue("fachID", ID_FACH)
 				.hasFieldOrPropertyWithValue("kursID", null)
 				.hasFieldOrPropertyWithValue("kursart", "PUK")
 				.hasFieldOrPropertyWithValue("lehrerID", ID_LEHRER)
 				.hasFieldOrPropertyWithValue("wochenstunden", 3);
-		assertThat(ergebnis.leistungsdaten).extracting(ld -> ld.lernabschnittID).containsExactly(1003L);
+		assertThat(ergebnis.leistungsdaten).extracting(ld -> ld.lernabschnittID).containsExactly(1002L, 1003L, 1005L);
 	}
 
 	@Test
-	@DisplayName("Kursunterricht: Schüler im Kurs und Schüler mit dem Fach ohne Kurs oder in einem anderen Kurs werden übersprungen, das Fach kommt aus dem Kurs")
+	@DisplayName("Klassenunterricht: das Fach ohne Kurs mit anderer Kursart ergibt nur einen Hinweis, mit gleicher allgemeiner Kursart in einem Kurs wird gesperrt")
+	void klassenunterrichtAndereKursart() {
+		setLeistungsdaten("PUK", "FU", "DK");
+		final var daten = klassenunterricht();
+		daten.kursart = "FU";
+
+		final var ergebnis = service.create(ID_ABSCHNITT, daten, true);
+
+		assertThat(ergebnis.idsSchuelerVorhanden).containsExactly(3L);
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(1L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegt).isEmpty();
+
+		daten.kursart = "G";
+		final var ergebnisDk = service.create(ID_ABSCHNITT, daten, true);
+
+		assertThat(ergebnisDk.idsSchuelerFachBelegt).containsExactly(5L);
+		assertThat(ergebnisDk.idsSchuelerFachBelegtHinweis).containsExactly(1L, 3L);
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht in der Oberstufe: gleiche allgemeine Kursart ohne Kurs ist vorhanden, eine Laufbahn-Kursart im Kurs sperrt, ZUV ergibt nur einen Hinweis")
+	void klassenunterrichtOberstufe() {
+		setJahrgang("EF");
+		setLeistungsdaten("GKS", "ZUV", "LK");
+		final var daten = klassenunterricht();
+		daten.kursart = "GKM";
+
+		final var ergebnis = service.create(ID_ABSCHNITT, daten, true);
+
+		assertThat(ergebnis.idsSchuelerVorhanden).containsExactly(1L);
+		assertThat(ergebnis.idsSchuelerFachBelegt).containsExactly(5L);
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(3L);
+		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(2L, 3L);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht: Schüler im Kurs werden übersprungen, das Fach ohne allgemeine Kursart (hier PUK) ergibt nur einen Hinweis, das Fach kommt aus dem Kurs")
 	void kursunterrichtAnlegen() {
 		final var ergebnis = service.create(ID_ABSCHNITT, kursunterricht(), false);
 
-		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(3L);
+		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(1L, 3L, 5L);
 		assertThat(ergebnis.idsSchuelerVorhanden).containsExactly(2L);
-		assertThat(ergebnis.idsSchuelerFachBelegt).containsExactly(1L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegt).isEmpty();
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(1L, 5L);
 		final var requests = captureRequests();
-		assertThat(requests).extracting(r -> r.lernabschnittID).containsExactly(1003L);
+		assertThat(requests).extracting(r -> r.lernabschnittID).containsExactly(1001L, 1003L, 1005L);
 		assertThat(requests.get(0))
 				.hasFieldOrPropertyWithValue("fachID", ID_FACH)
 				.hasFieldOrPropertyWithValue("kursID", ID_KURS)
 				.hasFieldOrPropertyWithValue("lehrerID", null);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht: Kursarten ohne allgemeine Kursart (z.B. mehrere AGs) dürfen mehrfach vorkommen und ergeben nur einen Hinweis")
+	void kursunterrichtOhneAllgemeineKursart() {
+		setKursartKurs("AGGT");
+		setLeistungsdaten("PUK", "AGGT", "AGGT");
+
+		final var ergebnis = service.create(ID_ABSCHNITT, kursunterricht(), false);
+
+		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(1L, 2L, 3L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(1L, 3L, 5L);
+		assertThat(ergebnis.idsSchuelerVorhanden).isEmpty();
+		assertThat(ergebnis.idsSchuelerFachBelegt).isEmpty();
+		assertThat(captureRequests()).extracting(r -> r.lernabschnittID).containsExactly(1001L, 1002L, 1003L, 1005L);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht: verglichen wird die allgemeine Kursart, z.B. sind GKS und GK sowie G-Kurs und E-Kurs gleich")
+	void kursunterrichtAllgemeineKursart() {
+		setKursartKurs("E");
+		setLeistungsdaten("G", "PUK", "DK");
+
+		final var ergebnis = service.create(ID_ABSCHNITT, kursunterricht(), true);
+
+		assertThat(ergebnis.idsSchuelerFachBelegt).containsExactly(1L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(3L);
+
+		setKursartKurs("GK");
+		setJahrgang("EF");
+		setLeistungsdaten("GKS", null, "GK");
+
+		final var ergebnisGost = service.create(ID_ABSCHNITT, kursunterricht(), true);
+
+		assertThat(ergebnisGost.idsSchuelerFachBelegt).containsExactly(1L, 5L);
+		assertThat(ergebnisGost.idsSchuelerFachBelegtHinweis).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Kursunterricht in der Oberstufe: ein Fach mit Laufbahn-Kursart sperrt einen Kurs mit anderer Laufbahn-Kursart, ZUV ergibt nur einen Hinweis")
+	void kursunterrichtOberstufe() {
+		setKursartKurs("GK");
+		setJahrgang("EF");
+		setLeistungsdaten("LK1", "ZUV", "PJK");
+
+		final var ergebnis = service.create(ID_ABSCHNITT, kursunterricht(), true);
+
+		assertThat(ergebnis.idsSchuelerFachBelegt).containsExactly(1L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(3L);
+		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(2L, 3L);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht in der Oberstufe: ein ZUV-Kurs ergibt bei einem Fach mit Laufbahn-Kursart oder mit ZUV nur einen Hinweis")
+	void kursunterrichtOberstufeZuv() {
+		setKursartKurs("ZUV");
+		setJahrgang("Q1");
+		setLeistungsdaten("GKM", "ZUV", "LK");
+
+		final var ergebnis = service.create(ID_ABSCHNITT, kursunterricht(), true);
+
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(1L, 3L, 5L);
+		assertThat(ergebnis.idsSchuelerFachBelegt).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Kursunterricht außerhalb der Oberstufe: Laufbahn-Kursarten sperren nur bei gleicher allgemeiner Kursart")
+	void kursunterrichtOhneOberstufe() {
+		setKursartKurs("GK");
+		setJahrgang("10");
+		setLeistungsdaten("LK1", null, "GK");
+
+		final var ergebnis = service.create(ID_ABSCHNITT, kursunterricht(), true);
+
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(1L);
+		assertThat(ergebnis.idsSchuelerFachBelegt).containsExactly(5L);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht für einen noch nicht angelegten Kurs: geprüft wird mit Fach und Kursart aus der Anfrage, vorhanden ist niemand")
+	void kursunterrichtNeuerKursPruefen() {
+		final var daten = klassenunterricht();
+		daten.istKursunterricht = true;
+		daten.kursart = "AGGT";
+
+		final var ergebnis = service.create(ID_ABSCHNITT, daten, true);
+
+		assertThat(ergebnis.idsSchuelerVorhanden).isEmpty();
+		assertThat(ergebnis.idsSchuelerFachBelegt).isEmpty();
+		assertThat(ergebnis.idsSchuelerFachBelegtHinweis).containsExactly(1L, 2L, 5L);
+		assertThat(ergebnis.idsSchuelerAnzulegen).containsExactly(1L, 2L, 3L, 5L);
+		assertThat(ergebnis.idsSchuelerOhneLernabschnitt).containsExactly(4L);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht ohne Kurs kann nur geprüft, aber nicht angelegt werden - BAD_REQUEST")
+	void kursunterrichtNeuerKursAnlegen() {
+		final var daten = klassenunterricht();
+		daten.istKursunterricht = true;
+		assertApiException(() -> service.create(ID_ABSCHNITT, daten, false), Response.Status.BAD_REQUEST);
+		verify(leistungsdatenService, never()).createMultiple(anyList());
 	}
 
 	@Test

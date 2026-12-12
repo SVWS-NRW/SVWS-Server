@@ -21,7 +21,12 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 	public idKurs: number | null = null;
 
 	/**
-	 * Die Kursart oder null, falls sie aus dem Kurs bestimmt wird.
+	 * Gibt an, ob es sich bei einer Prüfung ohne Kurs um Kursunterricht für einen noch nicht angelegten Kurs handelt.
+	 */
+	public istKursunterricht: boolean = false;
+
+	/**
+	 * Die Kursart oder null, falls sie aus dem Kurs bestimmt wird (bei einem noch nicht angelegten Kurs die allgemeine Kursart des Kurses).
 	 */
 	public kursart: string | null = null;
 
@@ -60,6 +65,9 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 			throw new Error('invalid json format, missing attribute idFach');
 		result.idFach = obj.idFach;
 		result.idKurs = (obj.idKurs === undefined) ? null : obj.idKurs === null ? null : obj.idKurs;
+		if (obj.istKursunterricht === undefined)
+			throw new Error('invalid json format, missing attribute istKursunterricht');
+		result.istKursunterricht = obj.istKursunterricht;
 		result.kursart = (obj.kursart === undefined) ? null : obj.kursart === null ? null : obj.kursart;
 		if (obj.wochenstunden === undefined)
 			throw new Error('invalid json format, missing attribute wochenstunden');
@@ -77,6 +85,7 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 		result += '"idLehrer" : ' + obj.idLehrer.toString() + ',';
 		result += '"idFach" : ' + obj.idFach.toString() + ',';
 		result += '"idKurs" : ' + ((obj.idKurs === null) ? 'null' : obj.idKurs.toString()) + ',';
+		result += '"istKursunterricht" : ' + obj.istKursunterricht.toString() + ',';
 		result += '"kursart" : ' + ((obj.kursart === null) ? 'null' : JSON.stringify(obj.kursart)) + ',';
 		result += '"wochenstunden" : ' + obj.wochenstunden.toString() + ',';
 		result += '"idsSchueler" : [ ';
@@ -102,6 +111,9 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 		}
 		if (obj.idKurs !== undefined) {
 			result += '"idKurs" : ' + ((obj.idKurs === null) ? 'null' : obj.idKurs.toString()) + ',';
+		}
+		if (obj.istKursunterricht !== undefined) {
+			result += '"istKursunterricht" : ' + obj.istKursunterricht.toString() + ',';
 		}
 		if (obj.kursart !== undefined) {
 			result += '"kursart" : ' + ((obj.kursart === null) ? 'null' : JSON.stringify(obj.kursart)) + ',';

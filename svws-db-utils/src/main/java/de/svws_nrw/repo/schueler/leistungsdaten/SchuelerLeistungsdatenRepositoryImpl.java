@@ -123,6 +123,15 @@ public final class SchuelerLeistungsdatenRepositoryImpl extends RepositoryImpl<D
 	}
 
 	@Override
+	public List<Long> findIdsWithTeilleistungsnoten(final Collection<Long> idsLeistungsdaten) {
+		if (idsLeistungsdaten.isEmpty()) {
+			return new ArrayList<>();
+		}
+		return conn.queryList("SELECT DISTINCT e.Leistung_ID FROM DTOSchuelerTeilleistung e"
+				+ " WHERE e.Leistung_ID IN ?1 AND e.NotenKrz IS NOT NULL AND TRIM(e.NotenKrz) <> ''", Long.class, idsLeistungsdaten);
+	}
+
+	@Override
 	public List<DTOSchuelerLeistungsdaten> findListByLernabschnittAndFachlehrer(final Collection<Long> idsLernabschnitte,
 			final Collection<Long> idsFachlehrer) {
 		if (idsLernabschnitte.isEmpty() || idsFachlehrer.isEmpty()) {

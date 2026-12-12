@@ -28,6 +28,10 @@ import de.svws_nrw.controller.lehrer.stammdaten.LehrerStammdatenController;
 import de.svws_nrw.controller.lehrer.stammdaten.LehrerStammdatenControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateController;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateControllerImpl;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtDeleteController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtDeleteControllerImpl;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtLehrerController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtLehrerControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenController;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsfach.LehrerUnterrichtsfachController;
@@ -86,9 +90,10 @@ public final class LehrerControllerFactory {
 	}
 
 	/**
-	 * Diese statische Methode dient dem Anlegen von Unterricht einer Lehrkraft für mehrere Schüler in der API-Schicht
-	 * im Dev-Modus. Da dabei Leistungsdaten angelegt werden, ist eine der Kompetenzen zum Ändern von Leistungsdaten
-	 * erforderlich. Bei funktionsbezogener Kompetenz wird beim Anlegen zusätzlich die Zuständigkeit für die Klassen geprüft.
+	 * Diese statische Methode dient dem Anlegen und Entfernen von Unterricht einer Lehrkraft für mehrere Schüler sowie dem Austragen
+	 * bzw. Ersetzen einer Lehrkraft in einem Unterricht in der API-Schicht im Dev-Modus. Da dabei Leistungsdaten angelegt, geändert bzw.
+	 * entfernt werden, ist eine der Kompetenzen zum Ändern von Leistungsdaten erforderlich. Bei funktionsbezogener Kompetenz wird zusätzlich
+	 * die Zuständigkeit für die Klassen geprüft, bei Änderungen an Kursen die Kompetenz zum Ändern der Unterrichtsverteilung.
 	 *
 	 * @param request  der HTTP-Request mit welchem der spezielle Controller erzeugt wird
 	 *
@@ -320,6 +325,24 @@ public final class LehrerControllerFactory {
 	 */
 	public LehrerUnterrichtCreateController getLehrerUnterrichtCreateController() {
 		return new LehrerUnterrichtCreateControllerImpl(serviceFactory.getLehrerUnterrichtCreateService());
+	}
+
+	/**
+	 * Gibt einen neuen Controller für das Austragen einer Lehrkraft aus einem Unterricht bzw. ihr Ersetzen zurück.
+	 *
+	 * @return der Controller
+	 */
+	public LehrerUnterrichtLehrerController getLehrerUnterrichtLehrerController() {
+		return new LehrerUnterrichtLehrerControllerImpl(serviceFactory.getLehrerUnterrichtLehrerService());
+	}
+
+	/**
+	 * Gibt einen neuen Controller für das komplette Entfernen eines Unterrichts einer Lehrkraft zurück.
+	 *
+	 * @return der Controller
+	 */
+	public LehrerUnterrichtDeleteController getLehrerUnterrichtDeleteController() {
+		return new LehrerUnterrichtDeleteControllerImpl(serviceFactory.getLehrerUnterrichtDeleteService());
 	}
 
 }

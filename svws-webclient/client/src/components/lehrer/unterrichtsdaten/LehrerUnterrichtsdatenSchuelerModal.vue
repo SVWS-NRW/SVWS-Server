@@ -5,16 +5,22 @@
 			<div class="flex flex-col gap-6 text-left">
 				<template v-for="gruppe in gruppen" :key="gruppe.titel">
 					<div v-if="gruppe.schueler.length > 0" class="flex flex-col gap-1">
-						<div class="font-bold" :class="{ 'text-ui-warning': gruppe.istHinweis }">
+						<div class="flex gap-1 items-center font-bold" :class="{ 'text-ui-warning': gruppe.istHinweis }">
+							<span v-if="gruppe.istHinweis" class="icon i-ri-question-fill icon-ui-warning shrink-0" />
 							{{ gruppe.titel }} ({{ gruppe.schueler.length }})
 						</div>
 						<ul class="flex flex-col gap-1">
 							<li v-for="eintrag in gruppe.schueler" :key="eintrag.schueler.id" class="flex gap-2 items-center">
-								<button v-if="eintrag.lernabschnitt !== null" type="button" class="underline decoration-dotted text-left"
+								<button v-if="eintrag.lernabschnitt !== null" type="button" class="inline-flex items-center gap-1 text-left"
 									:title="`Zu den Leistungsdaten von ${name(eintrag)}`" @click="gotoLeistungsdaten(eintrag)">
+									<span class="icon-sm i-ri-link" />
 									{{ name(eintrag) }}
 								</button>
-								<span v-else>{{ name(eintrag) }}</span>
+								<button v-else type="button" class="inline-flex items-center gap-1 text-left"
+									:title="`Zu den Lernabschnitten von ${name(eintrag)}`" @click="gotoLernabschnitte(eintrag)">
+									<span class="icon-sm i-ri-link" />
+									{{ name(eintrag) }}
+								</button>
 								<span v-if="eintrag.leistungsdaten !== null" class="text-ui-secondary">
 									{{ lehrerAuswahlState.unterrichtsdaten.getKuerzelLehrer(eintrag.leistungsdaten.lehrerID) }}
 								</span>
@@ -57,6 +63,11 @@
 		}
 		emit('update:show', false);
 		await lehrerAuswahlState.unterrichtsdaten.gotoLeistungsdaten(eintrag.lernabschnitt);
+	}
+
+	async function gotoLernabschnitte(eintrag: LehrerUnterrichtSchueler): Promise<void> {
+		emit('update:show', false);
+		await lehrerAuswahlState.unterrichtsdaten.gotoLernabschnitte(eintrag.schueler.id);
 	}
 
 </script>

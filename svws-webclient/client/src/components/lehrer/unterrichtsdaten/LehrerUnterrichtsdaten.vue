@@ -48,11 +48,19 @@
 
 	const readonly = computed<boolean>(() => !benutzerState.benutzerHatKompetenz(BenutzerKompetenz.LEHRER_PERSONALDATEN_AENDERN));
 
-	const personalabschnittsdaten = computed<LehrerPersonalabschnittsdaten | null>(() =>
-		lehrerAuswahlState.personaldaten.abschnittBySchuljahresabschnitt(abschnittState.auswahl.id));
+	/**
+	 * Gibt die Personalabschnittsdaten zum ausgewählten Schuljahresabschnitt zurück. Sie werden direkt aus dem State gelesen und nicht
+	 * in einem Computed zwischengespeichert, da dieses bei Änderungen an den Listen der Anrechnungsstunden dasselbe Objekt liefert und
+	 * die Ansicht dann nicht aktualisiert wird.
+	 *
+	 * @returns die Personalabschnittsdaten oder null
+	 */
+	function getPersonalabschnittsdaten(): LehrerPersonalabschnittsdaten | null {
+		return lehrerAuswahlState.personaldaten.abschnittBySchuljahresabschnitt(abschnittState.auswahl.id);
+	}
 
 	async function patchMethodLehrerPersonalabschnittsdaten(data: Partial<LehrerPersonalabschnittsdaten>): Promise<boolean> {
-		const id = personalabschnittsdaten.value?.id ?? null;
+		const id = getPersonalabschnittsdaten()?.id ?? null;
 		if (id !== null) {
 			await lehrerAuswahlState.personaldaten.patchAbschnitt(data, id);
 		}
@@ -69,7 +77,7 @@
 	}
 
 	const personalabschnittsdatenModelProxy = new LehrerPersonalabschnittsdatenModelProxy(
-		() => personalabschnittsdaten.value,
+		getPersonalabschnittsdaten,
 		() => schuleState.validatorKontext,
 		() => lehrerAuswahlState.stammdaten.datenOrException(),
 		patchMethodLehrerPersonalabschnittsdaten,

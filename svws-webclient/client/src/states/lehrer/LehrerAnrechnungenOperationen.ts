@@ -1,5 +1,6 @@
 import type { LehrerPersonalabschnittsdatenAnrechnungsstunden } from "@core/asd/data/lehrer/LehrerPersonalabschnittsdatenAnrechnungsstunden";
 import type { List } from "@core/java/util/List";
+import { useApiStatusState } from "@ui/states/ApiStatusState";
 
 import { api } from "~/router/Api";
 
@@ -45,6 +46,28 @@ abstract class LehrerAnrechnungsstundenOperationen {
 				return;
 			}
 		}
+	}
+
+	/**
+	 * Entfernt den Eintrag auf dem Server und danach aus der lokalen Liste. Die Löschung wird im API-Status als benannter Vorgang
+	 * geführt. Läuft sie für den Eintrag bereits (z.B. bei einem Doppelklick), so wird keine weitere Anforderung an den Server geschickt.
+	 *
+	 * @param data     der Eintrag
+	 * @param name     der Name des Vorgangs für die Art des Eintrags, die ID wird angehängt
+	 * @param aufruf   der Aufruf der API-Methode zum Löschen auf dem Server
+	 */
+	protected async entferne(data: Anrechnungsstunden, name: string, aufruf: () => Promise<unknown>): Promise<void> {
+		const apiStatus = useApiStatusState();
+		const vorgang = `${name}:${data.id}`;
+		if (apiStatus.isPending(vorgang)) {
+			return;
+		}
+		const liste = this.liste();
+		await apiStatus.call(async () => {
+			await aufruf();
+			liste.remove(data);
+			this._personaldaten.commit();
+		}, vorgang);
 	}
 
 }
@@ -94,10 +117,7 @@ export class LehrerMehrleistungOperationen extends LehrerAnrechnungsstundenOpera
 	 * @param data   die Mehrleistung
 	 */
 	public async remove(data: Anrechnungsstunden): Promise<void> {
-		const liste = this.liste();
-		await api.server.deleteLehrerPersonalabschnittsdatenMehrleistung(api.schema, data.id);
-		liste.remove(data);
-		this._personaldaten.commit();
+		await this.entferne(data, "lehrer:MehrleistungLoeschen", () => api.server.deleteLehrerPersonalabschnittsdatenMehrleistung(api.schema, data.id));
 	}
 
 }
@@ -147,10 +167,7 @@ export class LehrerMinderleistungOperationen extends LehrerAnrechnungsstundenOpe
 	 * @param data   die Minderleistung
 	 */
 	public async remove(data: Anrechnungsstunden): Promise<void> {
-		const liste = this.liste();
-		await api.server.deleteLehrerPersonalabschnittsdatenMinderleistung(api.schema, data.id);
-		liste.remove(data);
-		this._personaldaten.commit();
+		await this.entferne(data, "lehrer:MinderleistungLoeschen", () => api.server.deleteLehrerPersonalabschnittsdatenMinderleistung(api.schema, data.id));
 	}
 
 }
@@ -203,10 +220,7 @@ export class LehrerAnrechnungenOperationen extends LehrerAnrechnungsstundenOpera
 	 * @param data   die Anrechnung
 	 */
 	public async remove(data: Anrechnungsstunden): Promise<void> {
-		const liste = this.liste();
-		await api.server.deleteLehrerPersonalabschnittsdatenAllgemeineAnrechnung(api.schema, data.id);
-		liste.remove(data);
-		this._personaldaten.commit();
+		await this.entferne(data, "lehrer:AnrechnungLoeschen", () => api.server.deleteLehrerPersonalabschnittsdatenAllgemeineAnrechnung(api.schema, data.id));
 	}
 
 }

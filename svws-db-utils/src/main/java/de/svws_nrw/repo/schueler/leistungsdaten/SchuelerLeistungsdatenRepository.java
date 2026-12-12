@@ -91,6 +91,16 @@ public interface SchuelerLeistungsdatenRepository extends Repository<DTOSchueler
 	 */
 	List<Long> findIdsSchuelerMitDoppeltemFach(Collection<Long> idsKurse, long idFach);
 
+	/**
+	 * Ermittelt die Leistungsdaten, zu denen Teilleistungen mit einer Note eingetragen sind. Teilleistungen ohne Note werden
+	 * zu Beginn des Halbjahres automatisch angelegt und zählen daher nicht.
+	 *
+	 * @param idsLeistungsdaten   die IDs der Leistungsdaten
+	 *
+	 * @return die IDs der Leistungsdaten mit benoteten Teilleistungen
+	 */
+	List<Long> findIdsWithTeilleistungsnoten(Collection<Long> idsLeistungsdaten);
+
 
 	/**
 	 * Ermittelt eine Liste aller Leistungsdaten, welche den Lernabschnitten mit den übergebenen IDs

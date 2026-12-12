@@ -232,4 +232,30 @@ class LehrerServiceFactoryTest {
 		verify(repoLehrerFactory).getLehrerRepository();
 		verify(repoSchuleFactory).getSchuljahresabschnitteRepository();
 	}
+
+	@Test
+	@DisplayName("Test: Prüfe, ob getLehrerUnterrichtDeleteService den Service korrekt erstellt")
+	void getLehrerUnterrichtDeleteService() {
+		try (MockedStatic<DbConnectionProvider> provider = Mockito.mockStatic(DbConnectionProvider.class)) {
+			provider.when(DbConnectionProvider::getConnection).thenReturn(Mockito.mock(DBEntityManager.class));
+			final var service = serviceFactory.getLehrerUnterrichtDeleteService();
+			assertNotNull(service);
+		}
+
+		verify(repoLehrerFactory).getLehrerRepository();
+		verify(repoSchuleFactory).getSchuljahresabschnitteRepository();
+	}
+
+	@Test
+	@DisplayName("Test: Prüfe, ob getLehrerUnterrichtLehrerService den Service korrekt erstellt")
+	void getLehrerUnterrichtLehrerService() {
+		try (MockedStatic<DbConnectionProvider> provider = Mockito.mockStatic(DbConnectionProvider.class)) {
+			provider.when(DbConnectionProvider::getConnection).thenReturn(Mockito.mock(DBEntityManager.class));
+			final var service = serviceFactory.getLehrerUnterrichtLehrerService();
+			assertNotNull(service);
+		}
+
+		verify(repoLehrerFactory).getLehrerRepository();
+		verify(repoSchuleFactory).getSchuljahresabschnitteRepository();
+	}
 }

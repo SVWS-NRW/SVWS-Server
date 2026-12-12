@@ -1034,6 +1034,13 @@
 	mask-position: center;
 }
 
+@utility i-ri-user-shared-line {
+	mask-image: url(@icons/User%20&%20Faces/user-shared-line.svg);
+	-webkit-mask-image: url(@icons/User%20&%20Faces/user-shared-line.svg);
+	mask-repeat: no-repeat;
+	mask-position: center;
+}
+
 @utility i-ri-user-unfollow-line {
 	mask-image: url(@icons/User%20&%20Faces/user-unfollow-line.svg);
 	-webkit-mask-image: url(@icons/User%20&%20Faces/user-unfollow-line.svg);

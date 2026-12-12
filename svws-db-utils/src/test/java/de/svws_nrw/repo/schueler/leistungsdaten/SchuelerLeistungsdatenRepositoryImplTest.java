@@ -169,7 +169,19 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 		repository.updateKursartByKurseAndAbifach(List.of(), null, "LK", "LK1", "1");
 		assertThat(repository.findAbifaecherByKurseAndAbweichenderKursart(List.of(), "LK")).isEmpty();
 		assertThat(repository.findIdsSchuelerMitDoppeltemFach(List.of(), 8L)).isEmpty();
+		assertThat(repository.findIdsWithTeilleistungsnoten(List.of())).isEmpty();
 		verifyNoInteractions(conn);
+	}
+
+	@Test
+	@DisplayName("Test: Die Leistungsdaten mit benoteten Teilleistungen werden mit einer Anfrage bestimmt, Teilleistungen ohne Note zählen nicht.")
+	void testFindIdsWithTeilleistungsnoten() {
+		final List<Long> ids = List.of(1L, 2L, 3L);
+		when(conn.queryList("SELECT DISTINCT e.Leistung_ID FROM DTOSchuelerTeilleistung e"
+				+ " WHERE e.Leistung_ID IN ?1 AND e.NotenKrz IS NOT NULL AND TRIM(e.NotenKrz) <> ''", Long.class, ids))
+				.thenReturn(List.of(2L));
+
+		assertThat(repository.findIdsWithTeilleistungsnoten(ids)).containsExactly(2L);
 	}
 
 	@Test

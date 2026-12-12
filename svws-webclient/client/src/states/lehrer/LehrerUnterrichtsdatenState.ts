@@ -18,6 +18,9 @@ import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { LehrerUnterrichtCreateRequest } from "@core/core/data/lehrer/LehrerUnterrichtCreateRequest";
 import type { LehrerUnterrichtCreateResponse } from "@core/core/data/lehrer/LehrerUnterrichtCreateResponse";
+import { LehrerUnterrichtDeleteRequest } from "@core/core/data/lehrer/LehrerUnterrichtDeleteRequest";
+import type { LehrerUnterrichtDeleteResponse } from "@core/core/data/lehrer/LehrerUnterrichtDeleteResponse";
+import { LehrerUnterrichtLehrerRequest } from "@core/core/data/lehrer/LehrerUnterrichtLehrerRequest";
 import type { LehrerUnterrichtsdaten } from "@core/core/data/lehrer/LehrerUnterrichtsdaten";
 import type { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
@@ -25,6 +28,7 @@ import type { Abteilung } from "@core/core/data/schule/Abteilung";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { KursUtils } from "@core/core/utils/kurse/KursUtils";
+import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -40,6 +44,7 @@ import { jahrgaengeStateImpl } from "../kataloge/JahrgaengeStateImpl";
 import { api } from "~/router/Api";
 import { routeKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { routeKurse } from "~/router/apps/kurse/RouteKurse";
+import { routeSchuelerLernabschnitte } from "~/router/apps/schueler/lernabschnitte/RouteSchuelerLernabschnitte";
 import { routeSchuelerLernabschnittLeistungen } from "~/router/apps/schueler/lernabschnitte/RouteSchuelerLernabschnittLeistungen";
 import { RouteManager } from "~/router/RouteManager";
 import { getKursartenSchulform } from "~/utils/helfer";
@@ -98,6 +103,14 @@ export interface LehrerUnterrichtKursRow {
 	schuelerOhneLeistungsdaten: LehrerUnterrichtSchueler[];
 	/** Das Ergebnis der Validierung */
 	validation: ValidationResult;
+}
+
+/** Eine Lehrkraft, die beim Ersetzen einer Lehrkraft im Unterricht ausgewählt werden kann */
+export interface LehrerUnterrichtReplacement {
+	/** Die Lehrkraft */
+	lehrer: LehrerListeEintrag;
+	/** Gibt an, ob die Lehrkraft das Fach des Unterrichts als Unterrichtsfach hat */
+	hasUnterrichtsfach: boolean;
 }
 
 /** Eine Leitungsaufgabe der Lehrkraft */
@@ -303,6 +316,15 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 		await RouteManager.doRoute(routeSchuelerLernabschnittLeistungen.getRoute({
 			id: lernabschnitt.schuelerID, abschnitt: lernabschnitt.schuljahresabschnitt, wechselNr: lernabschnitt.wechselNr,
 		}));
+	}
+
+	/**
+	 * Navigiert zu den Lernabschnitten des Schülers, z.B. wenn er im Schuljahresabschnitt keinen Lernabschnitt hat.
+	 *
+	 * @param idSchueler   die ID des Schülers
+	 */
+	public async gotoLernabschnitte(idSchueler: number): Promise<void> {
+		await RouteManager.doRoute(routeSchuelerLernabschnitte.getRoute({ id: idSchueler }));
 	}
 
 	/**
@@ -521,6 +543,36 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	}
 
 	/**
+	 * Erstellt die Anfrage zum Prüfen von Kursunterricht für einen noch nicht angelegten Kurs. Fach und allgemeine
+	 * Kursart des geplanten Kurses bestimmen dabei, für welche Schüler der Unterricht angelegt werden könnte.
+	 *
+	 * @param idsSchueler   die IDs der Schüler
+	 * @param idFach        die ID des Faches des Kurses
+	 * @param kursartAllg   die allgemeine Kursart des Kurses oder null
+	 *
+	 * @returns die Anfrage
+	 */
+	public createPruefungNeuerKurs(idsSchueler: number[], idFach: number, kursartAllg: string | null): LehrerUnterrichtCreateRequest {
+		const daten = this.createUnterricht(idsSchueler, idFach, kursartAllg, 0, null);
+		daten.istKursunterricht = true;
+		return daten;
+	}
+
+	/**
+	 * Gibt die Schüler zurück, die beim Anlegen von Klassenunterricht vorausgewählt werden: die Schüler, für die der Unterricht
+	 * anzulegen ist und die das Fach noch nicht belegt haben. Schüler, die das Fach bereits anders belegt haben, können
+	 * zusätzlich ausgewählt werden.
+	 *
+	 * @param ergebnis   das Ergebnis der Prüfung
+	 *
+	 * @returns die IDs der vorausgewählten Schüler
+	 */
+	public getVorauswahlKlassenunterricht(ergebnis: LehrerUnterrichtCreateResponse): number[] {
+		const hinweis = new Set(ergebnis.idsSchuelerFachBelegtHinweis);
+		return [...ergebnis.idsSchuelerAnzulegen].filter(id => !hinweis.has(id));
+	}
+
+	/**
 	 * Prüft, für welche Schüler der Unterricht angelegt würde, ohne etwas anzulegen.
 	 *
 	 * @param daten   die Anfrage
@@ -549,6 +601,218 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 */
 	public async reload(): Promise<void> {
 		await this.laden(this.getIdLehrerOrException());
+	}
+
+	/**
+	 * Gibt an, ob der Benutzer die Lehrkraft in dem Unterricht austragen oder ersetzen darf. Ändert sich dabei der Kurs, weil die
+	 * Lehrkraft Kursleitung oder weitere Lehrkraft ist, ist zusätzlich die Kompetenz zum Ändern der Unterrichtsverteilung nötig.
+	 *
+	 * @param row   die Zeile des Klassen- oder Kursunterrichts
+	 *
+	 * @returns true, wenn der Benutzer die Lehrkraft austragen oder ersetzen darf
+	 */
+	public hatKompetenzLehrerPatch(row: LehrerUnterrichtKlasseRow | LehrerUnterrichtKursRow): boolean {
+		return LehrerUnterrichtsdatenState.changesKurs(row) ? this.hatKompetenzKursCreate : this.hatKompetenzUnterrichtCreate;
+	}
+
+	/**
+	 * Erstellt die Anfrage zum Austragen oder Ersetzen der Lehrkraft in einem Klassenunterricht.
+	 *
+	 * @param row           die Zeile des Klassenunterrichts
+	 * @param idLehrerNeu   die ID der neuen Lehrkraft oder null zum Austragen
+	 *
+	 * @returns die Anfrage
+	 */
+	public createLehrerPatchKlasse(row: LehrerUnterrichtKlasseRow, idLehrerNeu: number | null): LehrerUnterrichtLehrerRequest {
+		const daten = this.createLehrerPatch(idLehrerNeu, row.istZusatzkraft);
+		daten.idKlasse = row.klasse.id;
+		daten.idFach = row.idFach;
+		daten.kursart = row.kursart;
+		return daten;
+	}
+
+	/**
+	 * Erstellt die Anfrage zum Austragen oder Ersetzen der Lehrkraft in einem Kursunterricht. Als Zusatzkraft gilt dabei die
+	 * Lehrkraft, wenn sie weitere Lehrkraft des Kurses ist.
+	 *
+	 * @param row           die Zeile des Kursunterrichts
+	 * @param idLehrerNeu   die ID der neuen Lehrkraft oder null zum Austragen
+	 *
+	 * @returns die Anfrage
+	 */
+	public createLehrerPatchKurs(row: LehrerUnterrichtKursRow, idLehrerNeu: number | null): LehrerUnterrichtLehrerRequest {
+		const daten = this.createLehrerPatch(idLehrerNeu, row.istZusatzkraft);
+		daten.idKurs = row.kurs.id;
+		return daten;
+	}
+
+	/**
+	 * Gibt die IDs der Lehrkräfte zurück, die nicht als neue Lehrkraft gewählt werden können: die Lehrkraft selbst und, wenn sich
+	 * der Kurs ändert, die Kursleitung und die weiteren Lehrkräfte des Kurses.
+	 *
+	 * @param row   die Zeile des Klassen- oder Kursunterrichts
+	 *
+	 * @returns die IDs der Lehrkräfte
+	 */
+	public getLehrerExcluded(row: LehrerUnterrichtKlasseRow | LehrerUnterrichtKursRow): number[] {
+		const ids = new Set<number>([this.getIdLehrerOrException()]);
+		if (("kurs" in row) && LehrerUnterrichtsdatenState.changesKurs(row)) {
+			if (row.kurs.idLehrer !== null) {
+				ids.add(row.kurs.idLehrer);
+			}
+			for (const kl of row.kurs.weitereLehrer) {
+				ids.add(kl.idLehrer);
+			}
+		}
+		return [...ids];
+	}
+
+	/**
+	 * Lädt die sichtbaren Lehrkräfte, die eine Lehrkraft im Unterricht ersetzen können. Lehrkräfte mit dem Fach als Unterrichtsfach
+	 * stehen vorne, ansonsten wird nach der Sortierung der Lehrkräfte sortiert.
+	 *
+	 * @param idFach           die ID des Fachs des Unterrichts
+	 * @param ausgeschlossen   die IDs der Lehrkräfte, die nicht gewählt werden können
+	 *
+	 * @returns die Lehrkräfte
+	 */
+	public async loadLehrerReplacements(idFach: number, ausgeschlossen: number[]): Promise<LehrerUnterrichtReplacement[]> {
+		const ohne = new Set(ausgeschlossen);
+		const lehrer = [...await api.server.getLehrer(api.schema)].filter(l => l.istSichtbar && !ohne.has(l.id));
+		const ids = new ArrayList<number>();
+		lehrer.forEach(l => ids.add(l.id));
+		const faecher = ids.isEmpty() ? [] : [...await api.server.getLehrerUnterrichtsfaecherMultiple(ids, api.schema)];
+		const mitFach = new Set(faecher.filter(f => f.idFach === idFach).map(f => f.idLehrer));
+		return lehrer.map(l => ({ lehrer: l, hasUnterrichtsfach: mitFach.has(l.id) })).sort((a, b) => LehrerUnterrichtsdatenState.compareReplacements(a, b));
+	}
+
+	/**
+	 * Vergleicht zwei Lehrkräfte für das Ersetzen: Lehrkräfte mit dem Unterrichtsfach zuerst, dann nach Sortierung und Kürzel.
+	 *
+	 * @param a   die erste Lehrkraft
+	 * @param b   die zweite Lehrkraft
+	 *
+	 * @returns das Ergebnis des Vergleichs
+	 */
+	private static compareReplacements(a: LehrerUnterrichtReplacement, b: LehrerUnterrichtReplacement): number {
+		if (a.hasUnterrichtsfach !== b.hasUnterrichtsfach) {
+			return a.hasUnterrichtsfach ? -1 : 1;
+		}
+		if (a.lehrer.sortierung !== b.lehrer.sortierung) {
+			return a.lehrer.sortierung - b.lehrer.sortierung;
+		}
+		return a.lehrer.kuerzel.localeCompare(b.lehrer.kuerzel, "de-DE");
+	}
+
+	/**
+	 * Trägt die Lehrkraft im Unterricht aus oder ersetzt sie und lädt anschließend die Unterrichtsdaten neu.
+	 *
+	 * @param daten   die Anfrage
+	 */
+	public async patchLehrer(daten: LehrerUnterrichtLehrerRequest): Promise<void> {
+		await api.server.patchLehrerUnterrichtLehrer(daten, api.schema, this._idSchuljahresabschnitt());
+		await this.reload();
+	}
+
+	/**
+	 * Gibt an, ob der Unterricht komplett entfernt werden kann. Das ist nur bei Klassenunterricht als Fachlehrer und bei
+	 * Kursunterricht als Kursleitung möglich.
+	 *
+	 * @param row   die Zeile des Klassen- oder Kursunterrichts
+	 *
+	 * @returns true, wenn der Unterricht entfernt werden kann
+	 */
+	public canDeleteUnterricht(row: LehrerUnterrichtKlasseRow | LehrerUnterrichtKursRow): boolean {
+		return !row.istZusatzkraft && !(("kurs" in row) && row.istNurInLeistungsdaten);
+	}
+
+	/**
+	 * Erstellt die Anfrage zum kompletten Entfernen des Unterrichts der Lehrkraft.
+	 *
+	 * @param row   die Zeile des Klassen- oder Kursunterrichts
+	 *
+	 * @returns die Anfrage
+	 */
+	public createUnterrichtDelete(row: LehrerUnterrichtKlasseRow | LehrerUnterrichtKursRow): LehrerUnterrichtDeleteRequest {
+		const daten = new LehrerUnterrichtDeleteRequest();
+		daten.idLehrer = this.getIdLehrerOrException();
+		if ("kurs" in row) {
+			daten.idKurs = row.kurs.id;
+		} else {
+			daten.idKlasse = row.klasse.id;
+			daten.idFach = row.idFach;
+			daten.kursart = row.kursart;
+		}
+		return daten;
+	}
+
+	/**
+	 * Prüft, welche Leistungsdaten beim Entfernen des Unterrichts entfernt würden und welche Schüler bereits Noten haben,
+	 * ohne etwas zu entfernen.
+	 *
+	 * @param daten   die Anfrage
+	 *
+	 * @returns das Ergebnis der Prüfung
+	 */
+	public async checkDeleteUnterricht(daten: LehrerUnterrichtDeleteRequest): Promise<LehrerUnterrichtDeleteResponse> {
+		return await api.server.checkDeleteLehrerUnterricht(daten, api.schema, this._idSchuljahresabschnitt());
+	}
+
+	/**
+	 * Entfernt den Unterricht und lädt anschließend die Unterrichtsdaten neu.
+	 *
+	 * @param daten   die Anfrage
+	 *
+	 * @returns das Ergebnis
+	 */
+	public async deleteUnterricht(daten: LehrerUnterrichtDeleteRequest): Promise<LehrerUnterrichtDeleteResponse> {
+		const result = await api.server.deleteLehrerUnterricht(daten, api.schema, this._idSchuljahresabschnitt());
+		await this.reload();
+		return result;
+	}
+
+	/**
+	 * Gibt die Namen der Schüler zu den IDs zurück, ermittelt aus den Schülern der Zeile, nach Namen sortiert. Unbekannte Schüler
+	 * werden mit ihrer ID angegeben.
+	 *
+	 * @param row           die Zeile des Klassen- oder Kursunterrichts
+	 * @param idsSchueler   die IDs der Schüler
+	 *
+	 * @returns die Namen der Schüler
+	 */
+	public getSchuelerNames(row: LehrerUnterrichtKlasseRow | LehrerUnterrichtKursRow, idsSchueler: number[]): string[] {
+		const alle = [...row.schuelerMitLeistungsdaten, ...row.schuelerOhneLeistungsdaten,
+			...(("kurs" in row) ? row.schuelerAbweichenderFachlehrer : row.schuelerAndereLehrkraft)];
+		const namen = new Map(alle.map(s => [s.schueler.id, `${s.schueler.nachname}, ${s.schueler.vorname}`]));
+		return idsSchueler.map(id => namen.get(id) ?? `#${id}`).sort((a, b) => a.localeCompare(b, "de-DE"));
+	}
+
+	/**
+	 * Erstellt eine Anfrage zum Austragen oder Ersetzen der Lehrkraft der Daten.
+	 *
+	 * @param idLehrerNeu      die ID der neuen Lehrkraft oder null zum Austragen
+	 * @param istZusatzkraft   gibt an, ob die Lehrkraft Zusatzkraft bzw. weitere Lehrkraft ist
+	 *
+	 * @returns die Anfrage
+	 */
+	private createLehrerPatch(idLehrerNeu: number | null, istZusatzkraft: boolean): LehrerUnterrichtLehrerRequest {
+		const daten = new LehrerUnterrichtLehrerRequest();
+		daten.idLehrer = this.getIdLehrerOrException();
+		daten.idLehrerNeu = idLehrerNeu;
+		daten.istZusatzkraft = istZusatzkraft;
+		return daten;
+	}
+
+	/**
+	 * Gibt an, ob sich beim Austragen oder Ersetzen der Kurs ändert, d.h. die Lehrkraft ist Kursleitung oder weitere Lehrkraft
+	 * und nicht nur in den Leistungsdaten eingetragen.
+	 *
+	 * @param row   die Zeile des Klassen- oder Kursunterrichts
+	 *
+	 * @returns true, wenn sich der Kurs ändert
+	 */
+	private static changesKurs(row: LehrerUnterrichtKlasseRow | LehrerUnterrichtKursRow): boolean {
+		return ("kurs" in row) && !row.istNurInLeistungsdaten;
 	}
 
 	/**
@@ -675,7 +939,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 				}
 			}
 			const wochenstunden = Math.max(0, ...gruppe.leistungen.map(ld => gruppe.istZusatzkraft ? ld.zusatzkraftWochenstunden : ld.wochenstunden));
-			const fehler = new ValidatorLehrerUnterrichtKlasse(() => schuelerOhneLeistungsdaten.length).getFehler();
+			const fehler = new ValidatorLehrerUnterrichtKlasse(() => schuelerOhneLeistungsdaten.length, () => schuelerAndereLehrkraft.length).getFehler();
 			fehler.addAll(new ValidatorLehrerUnterrichtKursart(() => gruppe.kursart, schuljahr, schulform).getFehler());
 			rows.push({
 				klasse: gruppe.klasse, idFach: gruppe.idFach, kursart: gruppe.kursart, istZusatzkraft: gruppe.istZusatzkraft, wochenstunden,

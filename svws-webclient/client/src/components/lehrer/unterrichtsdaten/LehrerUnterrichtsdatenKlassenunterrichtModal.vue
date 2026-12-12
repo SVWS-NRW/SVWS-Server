@@ -12,28 +12,41 @@
 					<svws-ui-input-number placeholder="Wochenstunden" v-model="model.proxy.wochenstunden" :validation="() => model.getFehler('wochenstunden')"
 						:min="0" :max="40" required />
 				</svws-ui-input-wrapper>
-				<div v-if="(klasse !== null) && unterrichtsdaten.istOberstufe(klasse.idJahrgang)" class="text-ui-warning">
-					Die Klasse gehört zur gymnasialen Oberstufe. Dort werden die Leistungsdaten in der Regel über die Laufbahn- und Kursplanung angelegt.
+				<div v-if="(klasse !== null) && unterrichtsdaten.istOberstufe(klasse.idJahrgang)" class="flex gap-1 items-start text-ui-warning">
+					<span class="icon i-ri-question-fill icon-ui-warning shrink-0" />
+					<span>Die Klasse gehört zur gymnasialen Oberstufe. Dort werden die Leistungsdaten in der Regel über die Laufbahn- und Kursplanung angelegt.</span>
 				</div>
 				<div v-if="ergebnis !== null" class="flex flex-col gap-4">
 					<div class="flex flex-col gap-1">
 						<div class="font-bold">Anzulegen ({{ ausgewaehlt.size }} von {{ ergebnis.idsSchuelerAnzulegen.size() }})</div>
 						<div v-if="ergebnis.idsSchuelerAnzulegen.isEmpty()" class="text-ui-secondary">Für keinen Schüler der Klasse ist der Unterricht noch anzulegen.</div>
-						<svws-ui-checkbox v-for="id in ergebnis.idsSchuelerAnzulegen" :key="id" :model-value="ausgewaehlt.has(id)"
-							@update:model-value="value => setSelected(id, value === true)">
-							{{ getName(id) }}
-						</svws-ui-checkbox>
+						<div v-for="id in ergebnis.idsSchuelerAnzulegen" :key="id" class="flex gap-2 items-center">
+							<svws-ui-checkbox :model-value="ausgewaehlt.has(id)" @update:model-value="value => setSelected(id, value === true)">
+								{{ getName(id) }}
+							</svws-ui-checkbox>
+							<span v-if="fachBelegtHinweis.has(id)" class="inline-flex gap-1 items-center text-ui-warning"
+								title="Der Schüler hat das Fach bereits mit einer anderen Kursart oder in einem Kurs belegt, der Unterricht kann trotzdem angelegt werden">
+								<span class="icon-sm i-ri-question-fill icon-ui-warning shrink-0" />
+								Fach bereits belegt
+							</span>
+						</div>
 					</div>
 					<div v-if="!ergebnis.idsSchuelerVorhanden.isEmpty()" class="flex flex-col gap-1 text-ui-secondary">
-						<div class="font-bold">Bereits vorhanden, das Fach ist ohne Kurs belegt ({{ ergebnis.idsSchuelerVorhanden.size() }})</div>
+						<div class="font-bold">Bereits vorhanden, das Fach ist ohne Kurs mit dieser Kursart belegt ({{ ergebnis.idsSchuelerVorhanden.size() }})</div>
 						<div v-for="id in ergebnis.idsSchuelerVorhanden" :key="id">{{ getName(id) }}</div>
 					</div>
 					<div v-if="!ergebnis.idsSchuelerFachBelegt.isEmpty()" class="flex flex-col gap-1 text-ui-secondary">
-						<div class="font-bold">Bereits vorhanden, das Fach ist in einem Kurs belegt ({{ ergebnis.idsSchuelerFachBelegt.size() }})</div>
+						<div class="font-bold"
+							title="Das Fach ist in einem Kurs mit der gleichen allgemeinen Kursart oder in der Oberstufe mit einer Kursart der Laufbahn belegt">
+							Nicht möglich, das Fach ist in einem Kurs bereits belegt ({{ ergebnis.idsSchuelerFachBelegt.size() }})
+						</div>
 						<div v-for="id in ergebnis.idsSchuelerFachBelegt" :key="id">{{ getName(id) }}</div>
 					</div>
 					<div v-if="!ergebnis.idsSchuelerOhneLernabschnitt.isEmpty()" class="flex flex-col gap-1 text-ui-warning">
-						<div class="font-bold">Ohne Lernabschnitt im Schuljahresabschnitt ({{ ergebnis.idsSchuelerOhneLernabschnitt.size() }})</div>
+						<div class="flex gap-1 items-center font-bold">
+							<span class="icon i-ri-question-fill icon-ui-warning shrink-0" />
+							Ohne Lernabschnitt im Schuljahresabschnitt ({{ ergebnis.idsSchuelerOhneLernabschnitt.size() }})
+						</div>
 						<div v-for="id in ergebnis.idsSchuelerOhneLernabschnitt" :key="id">{{ getName(id) }}</div>
 					</div>
 				</div>
@@ -78,7 +91,9 @@
 
 	/** Das Ergebnis der Prüfung für alle Schüler der Klasse oder null, solange Klasse oder Fach fehlen */
 	const ergebnis = shallowRef<LehrerUnterrichtCreateResponse | null>(null);
-	/** Die IDs der ausgewählten Schüler, vorausgewählt sind alle Schüler, für die der Unterricht anzulegen ist */
+	/** Die IDs der Schüler, die das Fach bereits belegt haben, für die der Unterricht aber mit einem Hinweis angelegt werden kann */
+	const fachBelegtHinweis = computed<Set<number>>(() => new Set((ergebnis.value === null) ? [] : ergebnis.value.idsSchuelerFachBelegtHinweis));
+	/** Die IDs der ausgewählten Schüler, vorausgewählt sind die Schüler, für die der Unterricht anzulegen ist und die das Fach noch nicht belegt haben */
 	const ausgewaehlt = ref<Set<number>>(new Set());
 	const isLoading = ref<boolean>(false);
 
@@ -113,7 +128,8 @@
 		model.kursart.value = (k === null) ? null : unterrichtsdaten.getKursartStandard(k);
 	});
 
-	watch([klasse, () => model.proxy.idFach], async ([k, idFach]) => {
+	// Prüft für Klasse, Fach und Kursart, welche Schüler den Unterricht oder das Fach schon haben
+	watch([klasse, () => model.proxy.idFach, () => model.proxy.kursart], async ([k, idFach, kursart]) => {
 		ergebnis.value = null;
 		ausgewaehlt.value = new Set();
 		if ((k === null) || (idFach < 0)) {
@@ -121,10 +137,10 @@
 		}
 		const nummer = ++pruefung;
 		const idsSchueler = [...k.schueler].map(s => s.id);
-		const result = await unterrichtsdaten.checkUnterricht(unterrichtsdaten.createUnterricht(idsSchueler, idFach, null, 0, null));
+		const result = await unterrichtsdaten.checkUnterricht(unterrichtsdaten.createUnterricht(idsSchueler, idFach, kursart, 0, null));
 		if (nummer === pruefung) {
 			ergebnis.value = result;
-			ausgewaehlt.value = new Set(result.idsSchuelerAnzulegen);
+			ausgewaehlt.value = new Set(unterrichtsdaten.getVorauswahlKlassenunterricht(result));
 		}
 	});
 

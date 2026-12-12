@@ -158,6 +158,9 @@ import { LehrerRechtsverhaeltnisKatalogEintrag } from '../asd/data/lehrer/Lehrer
 import { LehrerStammdaten } from '../asd/data/lehrer/LehrerStammdaten';
 import { LehrerUnterrichtCreateRequest } from '../core/data/lehrer/LehrerUnterrichtCreateRequest';
 import { LehrerUnterrichtCreateResponse } from '../core/data/lehrer/LehrerUnterrichtCreateResponse';
+import { LehrerUnterrichtDeleteRequest } from '../core/data/lehrer/LehrerUnterrichtDeleteRequest';
+import { LehrerUnterrichtDeleteResponse } from '../core/data/lehrer/LehrerUnterrichtDeleteResponse';
+import { LehrerUnterrichtLehrerRequest } from '../core/data/lehrer/LehrerUnterrichtLehrerRequest';
 import { LehrerUnterrichtsdaten } from '../core/data/lehrer/LehrerUnterrichtsdaten';
 import { LehrerUnterrichtsfach } from '../core/data/lehrer/LehrerUnterrichtsfach';
 import { LehrerZugangsgrundKatalogEintrag } from '../asd/data/lehrer/LehrerZugangsgrundKatalogEintrag';
@@ -13619,6 +13622,92 @@ export class ApiServer extends BaseApi {
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return LehrerUnterrichtCreateResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteLehrerUnterricht für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/delete
+	 *
+	 * Entfernt den Unterricht in einer Transaktion. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Der Unterricht wurde entfernt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtDeleteResponse
+	 *   Code 400: Die Daten des Unterrichts sind ungültig.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts.
+	 *   Code 409: Bei Schülern sind in dem Unterricht bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst.
+	 *
+	 * @param {LehrerUnterrichtDeleteRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Der Unterricht wurde entfernt.
+	 */
+	public async deleteLehrerUnterricht(data: LehrerUnterrichtDeleteRequest, schema: string, abschnitt: number): Promise<LehrerUnterrichtDeleteResponse> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/delete"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtDeleteRequest.transpilerToJSON(data);
+		const result: string = await super.deleteJSON(path, body);
+		const text = result;
+		return LehrerUnterrichtDeleteResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode checkDeleteLehrerUnterricht für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/delete/check
+	 *
+	 * Prüft, welche Leistungsdaten entfernt würden und bei welchen Schülern bereits Daten erfasst sind, ohne etwas zu entfernen. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Das Ergebnis der Prüfung
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtDeleteResponse
+	 *   Code 400: Die Daten des Unterrichts sind ungültig.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts.
+	 *
+	 * @param {LehrerUnterrichtDeleteRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Das Ergebnis der Prüfung
+	 */
+	public async checkDeleteLehrerUnterricht(data: LehrerUnterrichtDeleteRequest, schema: string, abschnitt: number): Promise<LehrerUnterrichtDeleteResponse> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/delete/check"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtDeleteRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return LehrerUnterrichtDeleteResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchLehrerUnterrichtLehrer für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/lehrer
+	 *
+	 * Trägt die Lehrkraft in einer Transaktion aus dem Klassen- bzw. Kursunterricht aus oder ersetzt sie, die Leistungsdaten und der Kurs bleiben bestehen. Bei Klassenunterricht werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse geändert, bei Kursunterricht die Kursleitung bzw. weitere Lehrkraft im Kurs und die Leistungsdaten des Kurses, in denen die Lehrkraft eingetragen ist. Beim Austragen einer Zusatzkraft werden auch ihre Wochenstunden zurückgesetzt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Änderungen am Kurs zum Ändern der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 204: Die Lehrkraft wurde ausgetragen bzw. ersetzt.
+	 *   Code 400: Die Daten sind ungültig.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt, eine Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht in dem Unterricht eingetragen.
+	 *   Code 409: Die neue Lehrkraft ist bereits in dem Unterricht eingetragen.
+	 *
+	 * @param {Partial<LehrerUnterrichtLehrerRequest>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 */
+	public async patchLehrerUnterrichtLehrer(data: Partial<LehrerUnterrichtLehrerRequest>, schema: string, abschnitt: number): Promise<void> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/lehrer"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtLehrerRequest.transpilerToJSONPatch(data);
+		return super.patchJSON(path, body);
 	}
 
 
