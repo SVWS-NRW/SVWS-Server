@@ -3,9 +3,11 @@
 namespace wenom;
 
 /**
- * Diese Klasse implementiert die Client-Seite von OpenID Connect (Authorization Code Flow mit PKCE),
- * soweit sie für die Anmeldung der Lehrkräfte benötigt wird. Es werden keine externen Bibliotheken
- * verwendet, nur die PHP-Erweiterung openssl und, sofern vorhanden, curl.
+ * Diese Klasse implementiert die Client-Seite von OpenID Connect (Authorization Code Flow mit PKCE):
+ * Discovery, Schlüssel (JWKS), Token-Austausch und die Prüfung des ID-Tokens. Sie kennt keine Lehrkräfte
+ * und lässt sich daher auch für andere Anwendungen nutzen. Die Zuordnung übernimmt der Aufrufer anhand
+ * der zurückgegebenen OidcIdentity. Es werden keine externen Bibliotheken verwendet, nur die
+ * PHP-Erweiterung openssl und, sofern vorhanden, curl.
  */
 class OidcClient {
 
@@ -87,19 +89,31 @@ class OidcClient {
 
 
     /**
-     * Tauscht den Code aus der Weiterleitung gegen die Tokens, prüft das ID-Token und gibt
-     * die E-Mail-Adresse des angemeldeten Benutzers zurück.
+     * Tauscht den Code aus der Weiterleitung gegen die Tokens, prüft das ID-Token und gibt die Identität
+     * des angemeldeten Benutzers zurück. Fehlt einer der für die Zuordnung benötigten Claims im ID-Token, so wird
+     * der Userinfo-Endpunkt abgefragt (z.B. bei ZITADEL, wenn die Benutzerdaten nicht im ID-Token stehen).
+     * Die Zuordnung zu einem Benutzer der Anwendung ist nicht Teil dieser Klasse.
      *
      * @param string $code       der Code aus der Weiterleitung
      * @param string $verifier   der PKCE-Code-Verifier
      * @param string $nonce      der beim Start erzeugte Nonce
      *
-     * @return string die E-Mail-Adresse aus dem konfigurierten Claim
+     * @return OidcIdentity die geprüften Claims
      */
-    public function authenticate(string $code, string $verifier, string $nonce): string {
+    public function authenticate(string $code, string $verifier, string $nonce): OidcIdentity {
         $tokens = $this->exchangeCode($code, $verifier);
         $claims = $this->verifyIdToken($tokens->id_token, $nonce);
-        return $this->resolveEmail($claims, $tokens->access_token ?? null);
+        $accessToken = $tokens->access_token ?? null;
+        $missing = array_filter($this->oidc->getIdentityClaims(), fn($name) => !isset($claims->$name));
+        if ((count($missing) > 0) && is_string($accessToken) && isset($this->getMetadata()->userinfo_endpoint)) {
+            // Die signierten Claims des ID-Tokens haben Vorrang, aus Userinfo werden nur fehlende ergänzt
+            foreach ($this->fetchUserInfo($accessToken, $claims->sub) as $name => $value) {
+                if (!isset($claims->$name)) {
+                    $claims->$name = $value;
+                }
+            }
+        }
+        return new OidcIdentity($claims, $this->oidc);
     }
 
 
@@ -197,35 +211,6 @@ class OidcClient {
             throw new OidcException('token', 'Das ID-Token enthält keinen Claim sub.');
         }
         return $claims;
-    }
-
-
-    /**
-     * Bestimmt die E-Mail-Adresse aus dem konfigurierten Claim. Fehlt der Claim im ID-Token, so wird
-     * der Userinfo-Endpunkt abgefragt (z.B. bei ZITADEL, wenn die Benutzerdaten nicht im ID-Token stehen).
-     *
-     * @param object $claims              die geprüften Claims des ID-Tokens
-     * @param string | null $accessToken  das Access-Token für den Userinfo-Endpunkt
-     *
-     * @return string die E-Mail-Adresse
-     */
-    private function resolveEmail(object $claims, ?string $accessToken): string {
-        $claimName = $this->oidc->emailClaim;
-        $source = $claims;
-        if (!isset($claims->$claimName) && ($accessToken !== null) && isset($this->getMetadata()->userinfo_endpoint)) {
-            $source = $this->fetchUserInfo($accessToken, $claims->sub);
-        }
-        $email = $source->$claimName ?? null;
-        if (!is_string($email) || (trim($email) === '')) {
-            throw new OidcException('no_email', "Der Claim '$claimName' ist weder im ID-Token noch in den Userinfo-Daten enthalten.");
-        }
-        if (($claimName === 'email') && $this->oidc->requireEmailVerified) {
-            $verified = $source->email_verified ?? false;
-            if (($verified !== true) && ($verified !== 'true')) {
-                throw new OidcException('no_email', 'Die E-Mail-Adresse ist beim Identity Provider nicht bestätigt (email_verified).');
-            }
-        }
-        return trim($email);
     }
 
 

@@ -342,7 +342,7 @@ sequenceDiagram
 
 ## Anmeldung über OpenID Connect (SSO, optional)
 
-Statt mit Benutzername und Kennwort können sich Lehrkräfte über einen Identity Provider der Schule anmelden, z.B. ZITADEL, Keycloak, Microsoft Entra ID oder IServ. Verwendet wird der Authorization Code Flow mit PKCE. Die Lehrkraft wird über die dienstliche E-Mail-Adresse aus SchILD zugeordnet. Kennwort, Initialkennwort und TOTP von WeNoM entfallen bei dieser Anmeldung. Einen zweiten Faktor verlangt dann der Identity Provider.
+Statt mit Benutzername und Kennwort können sich Lehrkräfte über einen Identity Provider der Schule anmelden, z.B. ZITADEL, Keycloak, Microsoft Entra ID oder IServ. Verwendet wird der Authorization Code Flow mit PKCE. Die Lehrkraft wird über die SchILD-ID zugeordnet, sofern der Identity Provider sie als Claim liefert, sonst über die dienstliche E-Mail-Adresse aus SchILD (siehe [Zuordnung der Lehrkraft](#zuordnung-der-lehrkraft)). Kennwort, Initialkennwort und TOTP von WeNoM entfallen bei dieser Anmeldung. Einen zweiten Faktor verlangt dann der Identity Provider.
 
 Ist die Datei `oidc.json` nicht vorhanden, so ist die Funktion abgeschaltet und es ändert sich nichts.
 
@@ -365,10 +365,10 @@ sequenceDiagram
 	Server->>IdP: Token-Endpunkt: code + code_verifier (+ Client-Secret)
 	IdP-->>Server: ID-Token (+ Access-Token)
 	Server->>Server: Prüfe Signatur (RS256/ES256 über JWKS), iss, aud, exp, iat, nonce
-	opt E-Mail-Claim fehlt im ID-Token
+	opt E-Mail- oder SchILD-ID-Claim fehlt im ID-Token
 		Server->>IdP: Userinfo-Endpunkt
 	end
-	Server->>DB: Lehrkraft zur dienstlichen E-Mail-Adresse (genau eine)
+	Server->>DB: Lehrkraft zur SchILD-ID, sonst zur dienstlichen E-Mail-Adresse (genau eine)
 	alt Fehler
 		Server-->>User: HTTP 302 zu /?sso_error=<code>
 	else Erfolg
@@ -382,6 +382,15 @@ sequenceDiagram
 ```
 
 Fehlercodes in `sso_error`: `state` (Cookie fehlt, abgelaufen oder state falsch), `denied` (Anmeldung beim IdP abgebrochen), `idp` (sonstiger Fehler des IdP), `token` (Token-Austausch oder Prüfung des ID-Tokens fehlgeschlagen), `config` (IdP nicht erreichbar oder falsch konfiguriert), `no_email` (kein oder kein bestätigter E-Mail-Claim), `unknown_user`, `ambiguous_user`. Die Ursache steht im Fehlerprotokoll von PHP (`error_log`).
+
+### Zuordnung der Lehrkraft
+
+1. Ist `schildIdClaim` eingetragen und liefert der Identity Provider in diesem Claim eine ID, zu der es eine Lehrkraft gibt, so wird diese angemeldet. Die E-Mail-Adresse spielt dann keine Rolle. So lassen sich auch Lehrkräfte ohne oder mit doppelter dienstlicher E-Mail-Adresse anmelden.
+2. Fehlt der Claim, ist er ungültig (keine positive Ganzzahl) oder gibt es keine Lehrkraft mit dieser ID, so wird über die dienstliche E-Mail-Adresse (`emailClaim`) zugeordnet. Die Adresse muss genau einer Lehrkraft gehören. Ein ungültiger oder unbekannter ID-Claim wird protokolliert.
+
+Die SchILD-ID ist die ID der Lehrkraft in der SVWS-Datenbank, so wie sie auch im ENM-Datensatz steht. Der Claim darf nur von der Verwaltung gepflegt werden. Kann ein Benutzer ihn beim Identity Provider selbst ändern, so kann er sich als eine andere Lehrkraft anmelden.
+
+Die Prüfung der Tokens (`OidcClient`) ist von der Zuordnung getrennt: `OidcClient::authenticate` gibt eine `OidcIdentity` mit den geprüften Claims zurück, die SchILD-ID und E-Mail-Adresse ausliest. Nur die Suche der Lehrkraft (`ApiClient::findeOidcLehrer`) ist WeNoM-spezifisch.
 
 ### Einrichtung
 
@@ -398,7 +407,8 @@ Danach im Datenbank-Ordner von WeNoM (neben `app.sqlite` und `client.sec`) die D
 	"issuer": "https://login.example.org",
 	"clientId": "123456789@wenom",
 	"clientSecret": "…",
-	"redirectUri": "https://wenom.example.org/api/oidc_callback"
+	"redirectUri": "https://wenom.example.org/api/oidc_callback",
+	"schildIdClaim": "schild_id"
 }
 ```
 
@@ -410,6 +420,7 @@ Danach im Datenbank-Ordner von WeNoM (neben `app.sqlite` und `client.sec`) die D
 | `redirectUri` | ja | Muss genau der beim Identity Provider eingetragenen Adresse entsprechen und auf `/api/oidc_callback` enden. Daraus wird auch die Rücksprungadresse des Clients bestimmt, nicht aus dem Host-Header. |
 | `scopes` | nein | Standard `openid email profile` |
 | `emailClaim` | nein | Claim mit der E-Mail-Adresse, Standard `email`. Für Microsoft Entra ID z.B. `preferred_username` oder `upn`. |
+| `schildIdClaim` | nein | Claim mit der SchILD-ID der Lehrkraft, z.B. `schild_id`. Erlaubt sind eine Zahl oder ein Text aus Ziffern. Verschachtelte Claims mit Punkt, z.B. `schild.id`. Ohne Eintrag wird nur über die E-Mail-Adresse zugeordnet. |
 | `requireEmailVerified` | nein | Standard `true`: Bei `emailClaim` = `email` muss `email_verified` true sein. |
 | `buttonLabel` | nein | Beschriftung des Buttons, Standard „Mit dem Schulkonto anmelden“ |
 | `passwordLogin` | nein | Standard `true`. Bei `false` sind `login`, `create_pwt` und `reset_password` gesperrt (403) und der Client zeigt nur noch den SSO-Button. |
@@ -420,3 +431,4 @@ Hinweise:
 - Das Discovery-Dokument und die Schlüssel werden eine Stunde lang in `oidc-cache.json` im Datenbank-Ordner zwischengespeichert. Bei einem unbekannten Schlüssel werden die Schlüssel sofort neu geladen.
 - Benötigt wird die PHP-Erweiterung `openssl`. Für die Anfragen an den Identity Provider wird `curl` verwendet, ohne `curl` muss `allow_url_fopen` aktiv sein.
 - ZITADEL liefert die E-Mail-Adresse nur im ID-Token, wenn in der Anwendung „User Info inside ID Token“ aktiviert ist. Sonst fragt WeNoM den Userinfo-Endpunkt ab. Beides funktioniert.
+- ZITADEL gibt Metadaten eines Benutzers nur Base64-kodiert im Claim `urn:zitadel:iam:user:metadata` aus. Für `schildIdClaim` die SchILD-ID daher als Metadatum hinterlegen und über eine Action (Token-Ergänzung für ID-Token und Userinfo) als eigenen Claim, z.B. `schild_id`, im Klartext ausgeben.

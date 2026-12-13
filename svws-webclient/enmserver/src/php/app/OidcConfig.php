@@ -14,6 +14,7 @@ namespace wenom;
  *     "clientId": "123456789@wenom",
  *     "clientSecret": "...",
  *     "redirectUri": "https://wenom.example.org/api/oidc_callback",
+ *     "schildIdClaim": "schild_id",
  *     "buttonLabel": "Mit dem Schulkonto anmelden",
  *     "passwordLogin": true
  * }
@@ -41,6 +42,10 @@ class OidcConfig {
     // Der Claim, welcher mit der dienstlichen E-Mail-Adresse der Lehrkraft verglichen wird
     public string $emailClaim;
 
+    // Der Claim mit der SchILD-ID (bei Lehrkräften die ID der Lehrkraft) oder null, wenn nur über die E-Mail-Adresse
+    // zugeordnet wird. Passt der Claim zu einem Datensatz, so hat er Vorrang vor der E-Mail-Adresse.
+    public ?string $schildIdClaim;
+
     // Gibt an, ob der Claim email_verified true sein muss (nur bei emailClaim "email")
     public bool $requireEmailVerified;
 
@@ -65,6 +70,11 @@ class OidcConfig {
         $this->redirectUri = self::getString($json, 'redirectUri');
         $this->scopes = self::getOptionalString($json, 'scopes', 'openid email profile');
         $this->emailClaim = self::getOptionalString($json, 'emailClaim', 'email');
+        $schildIdClaim = $json->schildIdClaim ?? null;
+        if (($schildIdClaim !== null) && (!is_string($schildIdClaim) || (trim($schildIdClaim) === ''))) {
+            throw new \InvalidArgumentException("Der Eintrag 'schildIdClaim' muss ein nicht leerer Text sein.");
+        }
+        $this->schildIdClaim = ($schildIdClaim === null) ? null : trim($schildIdClaim);
         $this->requireEmailVerified = self::getOptionalBool($json, 'requireEmailVerified', true);
         $this->buttonLabel = self::getOptionalString($json, 'buttonLabel', 'Mit dem Schulkonto anmelden');
         $this->passwordLogin = self::getOptionalBool($json, 'passwordLogin', true);
@@ -106,6 +116,24 @@ class OidcConfig {
         } catch (\InvalidArgumentException $e) {
             Http::exit500("Fehler in der Datei $file: ".$e->getMessage());
         }
+    }
+
+
+    /**
+     * Gibt die Namen der Claims auf oberster Ebene zurück, welche für die Zuordnung des Benutzers gebraucht werden.
+     * Fehlt einer davon im ID-Token, so werden die Userinfo-Daten abgefragt.
+     *
+     * @return string[] die Namen der Claims
+     */
+    public function getIdentityClaims(): array {
+        $claims = [explode('.', $this->emailClaim)[0]];
+        if (($this->emailClaim === 'email') && $this->requireEmailVerified) {
+            $claims[] = 'email_verified';
+        }
+        if ($this->schildIdClaim !== null) {
+            $claims[] = explode('.', $this->schildIdClaim)[0];
+        }
+        return $claims;
     }
 
 

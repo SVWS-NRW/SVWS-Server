@@ -9,6 +9,7 @@ use wenom\Http;
 use wenom\OidcClient;
 use wenom\OidcConfig;
 use wenom\OidcException;
+use wenom\OidcIdentity;
 use wenom\PatchManager;
 use wenom\ENMDatenManager;
 use wenom\ENMLehrerFunktion;
@@ -481,8 +482,8 @@ class ApiClient {
 
     /**
      * Schließt die Anmeldung über OpenID Connect ab: Der Code wird gegen das ID-Token getauscht, die Lehrkraft über
-     * die dienstliche E-Mail-Adresse bestimmt und ein einmalig verwendbares Token als Cookie gesetzt. Danach wird der
-     * Browser zum WeNoM-Client zurückgeleitet, welcher mit dem Cookie über login_oidc sein Access-Token abholt.
+     * die SchILD-ID oder die dienstliche E-Mail-Adresse bestimmt und ein einmalig verwendbares Token als Cookie
+     * gesetzt. Danach wird der Browser zum WeNoM-Client zurückgeleitet, welcher mit dem Cookie über login_oidc sein Access-Token abholt.
      * Die Anmeldung mit Kennwort, das Initialkennwort und TOTP entfallen dabei. Ein zweiter Faktor ist Sache des Identity Providers.
      *
      * @param Config $config   die Konfiguration
@@ -510,14 +511,8 @@ class ApiClient {
                 throw new OidcException('state', 'Der Parameter state stimmt nicht oder der Code fehlt.');
             }
 
-            $email = (new OidcClient($oidc, $config))->authenticate($code, $session->verifier, $session->nonce);
-            $lehrer = $db->getENMLehrerByEmail($email);
-            if ($lehrer === null) {
-                throw new OidcException('unknown_user', "Zu der E-Mail-Adresse $email gibt es keine Lehrkraft in WeNoM.");
-            }
-            if (!$db->checkENMLehrerByEmail($email)) {
-                throw new OidcException('ambiguous_user', "Die E-Mail-Adresse $email ist mehreren Lehrkräften zugeordnet.");
-            }
+            $identity = (new OidcClient($oidc, $config))->authenticate($code, $session->verifier, $session->nonce);
+            $lehrer = $this->findeOidcLehrer($db, $identity);
         } catch (OidcException $e) {
             $this->exitOidcError($oidc, $e);
         }
@@ -525,6 +520,39 @@ class ApiClient {
         $exp = TimeUtils::timestamp() + $config->getLifetimeOidcLoginToken();
         Http::setEndpointCookie(self::OIDC_LOGIN_COOKIE, $auth->createOidcLoginToken($lehrer->id), $exp, '/api/login_oidc', $secure);
         Http::exit302Found($oidc->getAppUrl().'?sso=ok');
+    }
+
+
+    /**
+     * Bestimmt die Lehrkraft zu einer über OpenID Connect angemeldeten Identität. Liefert der Identity Provider
+     * eine SchILD-ID und gibt es dazu eine Lehrkraft, so hat diese Vorrang. Sonst wird über die dienstliche
+     * E-Mail-Adresse zugeordnet, die genau einer Lehrkraft gehören muss.
+     *
+     * @param Database $db              die Datenbank-Verbindung
+     * @param OidcIdentity $identity    die geprüfte Identität
+     *
+     * @return object die Lehrkraft
+     *
+     * @throws OidcException wenn keine eindeutige Lehrkraft gefunden wird
+     */
+    private function findeOidcLehrer(Database $db, OidcIdentity $identity): object {
+        $id = $identity->getSchildId();
+        if ($id !== null) {
+            $lehrer = $db->getENMLehrerByID($id);
+            if ($lehrer !== null) {
+                return $lehrer;
+            }
+            error_log("WeNoM OpenID Connect: Zur SchILD-ID $id gibt es keine Lehrkraft, es wird über die E-Mail-Adresse zugeordnet.");
+        }
+        $email = $identity->getEmail();
+        $lehrer = $db->getENMLehrerByEmail($email);
+        if ($lehrer === null) {
+            throw new OidcException('unknown_user', "Zu der E-Mail-Adresse $email gibt es keine Lehrkraft in WeNoM.");
+        }
+        if (!$db->checkENMLehrerByEmail($email)) {
+            throw new OidcException('ambiguous_user', "Die E-Mail-Adresse $email ist mehreren Lehrkräften zugeordnet.");
+        }
+        return $lehrer;
     }
 
 
