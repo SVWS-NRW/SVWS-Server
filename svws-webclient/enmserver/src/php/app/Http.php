@@ -173,6 +173,28 @@ class Http {
 
 
     /**
+     * Setzt ein Cookie, welches nur für einen Endpunkt der API bestimmt ist (z.B. während der Anmeldung über OpenID Connect).
+     * SameSite ist Lax, damit das Cookie auch bei der Rückleitung vom Identity Provider mitgesendet wird.
+     *
+     * @param string $name       der Name des Cookies
+     * @param string $value      der Wert, ein leerer Wert entfernt das Cookie
+     * @param int $timeExpires   der Zeitstempel in Sekunden seit dem 1.1.1970 (UTC), wann das Cookie abläuft
+     * @param string $path       der Pfad des Endpunktes, z.B. /api/oidc_callback
+     * @param bool $isSecure     gibt an, ob das Cookie nur über HTTPS gesendet wird
+     */
+    public static function setEndpointCookie(string $name, string $value, int $timeExpires, string $path, bool $isSecure): void {
+        setcookie($name, $value, [
+            'expires'  => ($value === '') ? time() - 3600 : $timeExpires,
+            'path'     => $path,
+            'domain'   => '',
+            'secure'   => $isSecure,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    }
+
+
+    /**
      * Prüft, ob die Verbindung sicher ist (HTTPS). Bei Trusted Proxies wird die Verbindung
      * auch als sicher akzeptiert, wenn HTTP_X_FORWARDED_PROTO auf https gesetzt ist.
      *
@@ -408,6 +430,17 @@ class Http {
         if ($data != null) {
             echo $data;
         }
+        exit;
+    }
+
+    /**
+     * Leitet den Browser mit FOUND (302) an die übergebene Adresse weiter und beendet das PHP-Skript.
+     *
+     * @param string $location   die Adresse
+     */
+    public static function exit302Found(string $location): never {
+        http_response_code(302);
+        header('Location: '.$location);
         exit;
     }
 

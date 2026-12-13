@@ -6,6 +6,9 @@ use wenom\Config;
 use wenom\Database;
 use wenom\ENMAuth;
 use wenom\Http;
+use wenom\OidcClient;
+use wenom\OidcConfig;
+use wenom\OidcException;
 use wenom\PatchManager;
 use wenom\ENMDatenManager;
 use wenom\ENMLehrerFunktion;
@@ -18,10 +21,27 @@ use wenom\Version;
  */
 class ApiClient {
 
-    private function createAppContext(): array {
+    // Das Cookie mit state, nonce und PKCE-Verifier während der Anmeldung über OpenID Connect
+    private const OIDC_STATE_COOKIE = 'WeNoM-OIDC-State';
+
+    // Das Cookie mit dem einmalig verwendbaren Token nach der Anmeldung über OpenID Connect
+    private const OIDC_LOGIN_COOKIE = 'WeNoM-OIDC-Login';
+
+    /**
+     * Erstellt Konfiguration, Datenbank-Verbindung und Authentifizierung für einen Endpunkt.
+     *
+     * @param bool $requireAuthHeader   gibt an, ob der Endpunkt einen Authorization-Header erwartet
+     * @param bool $passwordLogin       gibt an, ob der Endpunkt zur Anmeldung mit Kennwort gehört
+     *
+     * @return array Konfiguration, Datenbank-Verbindung und Authentifizierung
+     */
+    private function createAppContext(bool $requireAuthHeader = true, bool $passwordLogin = false): array {
         $config = new Config();
+        if ($passwordLogin && !(OidcConfig::load($config)?->passwordLogin ?? true)) {
+            Http::exit403Forbidden("Die Anmeldung mit Kennwort ist deaktiviert. Bitte melden Sie sich über das Schulkonto an.");
+        }
         $db = new Database($config);
-        return [$config, $db, new ENMAuth($db, $config)];
+        return [$config, $db, new ENMAuth($db, $config, $requireAuthHeader)];
     }
 
     /**
@@ -90,7 +110,7 @@ class ApiClient {
             ],
             'create_pwt' => [
                 'POST' => [
-                    'init' => fn() => $this->createAppContext(),
+                    'init' => fn() => $this->createAppContext(true, true),
                     'auth' => fn($config, $db, $auth) => true,
                     'call' => fn($config, $db, $auth) => $this->createPwt($db)
                 ]
@@ -118,9 +138,16 @@ class ApiClient {
             ],
             'login' => [
                 'POST' => [
-                    'init' => fn() => $this->createAppContext(),
+                    'init' => fn() => $this->createAppContext(true, true),
                     'auth' => fn($config, $db, $auth) => $auth->pruefeLehrerBasicAuth(),
                     'call' => fn($config, $db, $auth, $lehrer) => $this->login($config, $auth, $lehrer)
+                ]
+            ],
+            'login_oidc' => [
+                'POST' => [
+                    'init' => fn() => $this->createAppContext(false),
+                    'auth' => fn($config, $db, $auth) => $auth->pruefeLehrerOidcLoginSession(Http::getCookie(self::OIDC_LOGIN_COOKIE, $config->getTrustedProxies())),
+                    'call' => fn($config, $db, $auth, $lehrer) => $this->loginOidc($config, $auth, $lehrer)
                 ]
             ],
             'login_totp' => [
@@ -144,6 +171,27 @@ class ApiClient {
                     'call' => fn($config, $db, $auth) => $this->getMode($config)
                 ]
             ],
+            'oidc_callback' => [
+                'GET' => [
+                    'init' => fn() => $this->createAppContext(false),
+                    'auth' => fn($config, $db, $auth) => true,
+                    'call' => fn($config, $db, $auth) => $this->oidcCallback($config, $db, $auth)
+                ]
+            ],
+            'oidc_config' => [
+                'GET' => [
+                    'init' => fn() => [new Config()],
+                    'auth' => fn($config) => true,
+                    'call' => fn($config) => $this->getOidcConfig($config)
+                ]
+            ],
+            'oidc_start' => [
+                'GET' => [
+                    'init' => fn() => [new Config()],
+                    'auth' => fn($config) => true,
+                    'call' => fn($config) => $this->oidcStart($config)
+                ]
+            ],
             'refresh_token' => [
                 'POST' => [
                     'init' => fn() => $this->createAppContext(),
@@ -153,7 +201,7 @@ class ApiClient {
             ],
             'reset_password' => [
                 'PUT' => [
-                    'init' => fn() => $this->createAppContext(),
+                    'init' => fn() => $this->createAppContext(true, true),
                     'auth' => fn($config, $db, $auth) => true, // Validierung erfolgt fachlich über den Token
                     'call' => fn($config, $db, $auth) => $this->resetPassword($db)
                 ]
@@ -389,6 +437,141 @@ class ApiClient {
             $db->updateLoginFailures($auth->getRemoteAddr(), $lehrer->id);
             Http::exit403Forbidden();
         }
+    }
+
+
+    /**
+     * Gibt zurück, ob die Anmeldung über OpenID Connect eingerichtet ist, wie der Button beschriftet ist
+     * und ob die Anmeldung mit Kennwort weiterhin angeboten wird.
+     *
+     * @param Config $config   die Konfiguration
+     */
+    private function getOidcConfig(Config $config): void {
+        $oidc = OidcConfig::load($config);
+        Http::exit200OKJson(json_encode([
+            'enabled' => ($oidc !== null),
+            'buttonLabel' => $oidc?->buttonLabel,
+            'passwordLogin' => $oidc?->passwordLogin ?? true,
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+
+    /**
+     * Startet die Anmeldung über OpenID Connect: state, nonce und PKCE-Verifier werden in einem signierten,
+     * kurzlebigen Cookie abgelegt und der Browser zum Identity Provider weitergeleitet.
+     *
+     * @param Config $config   die Konfiguration
+     */
+    private function oidcStart(Config $config): void {
+        $oidc = OidcConfig::load($config) ?? Http::exit404NotFound("Die Anmeldung über OpenID Connect ist nicht eingerichtet.");
+        $state = OidcClient::randomToken();
+        $nonce = OidcClient::randomToken();
+        $verifier = OidcClient::randomToken();
+        try {
+            $url = (new OidcClient($oidc, $config))->buildAuthorizationUrl($state, $nonce, $verifier);
+        } catch (OidcException $e) {
+            $this->exitOidcError($oidc, $e);
+        }
+        $exp = TimeUtils::timestamp() + $config->getLifetimeOidcState();
+        $cookie = Http::createJsonWebToken(['state' => $state, 'nonce' => $nonce, 'verifier' => $verifier, 'exp' => $exp], $config->getOidcStateKey());
+        Http::setEndpointCookie(self::OIDC_STATE_COOKIE, $cookie, $exp, '/api/oidc_callback', $this->isSecureCookie($oidc));
+        Http::exit302Found($url);
+    }
+
+
+    /**
+     * Schließt die Anmeldung über OpenID Connect ab: Der Code wird gegen das ID-Token getauscht, die Lehrkraft über
+     * die dienstliche E-Mail-Adresse bestimmt und ein einmalig verwendbares Token als Cookie gesetzt. Danach wird der
+     * Browser zum WeNoM-Client zurückgeleitet, welcher mit dem Cookie über login_oidc sein Access-Token abholt.
+     * Die Anmeldung mit Kennwort, das Initialkennwort und TOTP entfallen dabei. Ein zweiter Faktor ist Sache des Identity Providers.
+     *
+     * @param Config $config   die Konfiguration
+     * @param Database $db     die Datenbank-Verbindung
+     * @param ENMAuth $auth    die Klasse für Authentifizierung
+     */
+    private function oidcCallback(Config $config, Database $db, ENMAuth $auth): void {
+        $oidc = OidcConfig::load($config) ?? Http::exit404NotFound("Die Anmeldung über OpenID Connect ist nicht eingerichtet.");
+        $secure = $this->isSecureCookie($oidc);
+        $cookie = Http::getCookie(self::OIDC_STATE_COOKIE, $config->getTrustedProxies());
+        Http::setEndpointCookie(self::OIDC_STATE_COOKIE, '', 0, '/api/oidc_callback', $secure);
+        try {
+            if (isset($_GET['error'])) {
+                $error = is_string($_GET['error']) ? $_GET['error'] : '';
+                $description = is_string($_GET['error_description'] ?? null) ? $_GET['error_description'] : '';
+                throw new OidcException(($error === 'access_denied') ? 'denied' : 'idp', "Der Identity Provider meldet: $error $description");
+            }
+            $session = ($cookie === null) ? null : Http::verifyJsonWebToken($cookie, $config->getOidcStateKey());
+            $state = $_GET['state'] ?? null;
+            $code = $_GET['code'] ?? null;
+            if (($session === null) || !isset($session->exp, $session->state, $session->nonce, $session->verifier) || ($session->exp < TimeUtils::timestamp())) {
+                throw new OidcException('state', 'Das Cookie für den Anmeldevorgang fehlt oder ist abgelaufen.');
+            }
+            if (!is_string($state) || !hash_equals($session->state, $state) || !is_string($code) || ($code === '')) {
+                throw new OidcException('state', 'Der Parameter state stimmt nicht oder der Code fehlt.');
+            }
+
+            $email = (new OidcClient($oidc, $config))->authenticate($code, $session->verifier, $session->nonce);
+            $lehrer = $db->getENMLehrerByEmail($email);
+            if ($lehrer === null) {
+                throw new OidcException('unknown_user', "Zu der E-Mail-Adresse $email gibt es keine Lehrkraft in WeNoM.");
+            }
+            if (!$db->checkENMLehrerByEmail($email)) {
+                throw new OidcException('ambiguous_user', "Die E-Mail-Adresse $email ist mehreren Lehrkräften zugeordnet.");
+            }
+        } catch (OidcException $e) {
+            $this->exitOidcError($oidc, $e);
+        }
+
+        $exp = TimeUtils::timestamp() + $config->getLifetimeOidcLoginToken();
+        Http::setEndpointCookie(self::OIDC_LOGIN_COOKIE, $auth->createOidcLoginToken($lehrer->id), $exp, '/api/login_oidc', $secure);
+        Http::exit302Found($oidc->getAppUrl().'?sso=ok');
+    }
+
+
+    /**
+     * Gibt nach der Anmeldung über OpenID Connect das Access-Token für den Client zurück. Das einmalig verwendbare
+     * Token aus dem Cookie wurde bereits geprüft und ist danach ungültig.
+     *
+     * @param Config $config   die Konfiguration
+     * @param ENMAuth $auth    die Klasse für Authentifizierung
+     * @param object $lehrer   das authentifizierte Lehrer-Objekt
+     */
+    private function loginOidc(Config $config, ENMAuth $auth, object $lehrer): void {
+        $oidc = OidcConfig::load($config);
+        Http::setEndpointCookie(self::OIDC_LOGIN_COOKIE, '', 0, '/api/login_oidc', ($oidc === null) || $this->isSecureCookie($oidc));
+        $jwt = $auth->createJsonWebToken($config->getClientSessionKey(), $lehrer->id, $config->getLifetimeAccessToken());
+        if ($jwt === false) {
+            Http::exit500("Fehler beim Generieren des Access-Tokens.");
+        }
+        // Der Client kennt den Benutzernamen bei SSO nicht, daher wird die dienstliche E-Mail-Adresse mitgeliefert
+        $data = json_decode($jwt, true);
+        $data['user'] = $lehrer->eMailDienstlich ?? '';
+        Http::exit200OKJson(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+
+    /**
+     * Gibt an, ob die Cookies bei der Anmeldung über OpenID Connect nur über HTTPS gesendet werden. Das wird
+     * aus der konfigurierten Redirect-URI bestimmt, da WeNoM oft hinter einem Proxy betrieben wird.
+     *
+     * @param OidcConfig $oidc   die OpenID-Connect-Konfiguration
+     *
+     * @return bool true bei einer https-Adresse
+     */
+    private function isSecureCookie(OidcConfig $oidc): bool {
+        return parse_url($oidc->redirectUri, PHP_URL_SCHEME) === 'https';
+    }
+
+
+    /**
+     * Schreibt den Fehler in das Fehlerprotokoll und leitet den Browser mit dem Fehlercode zum WeNoM-Client zurück.
+     *
+     * @param OidcConfig $oidc     die OpenID-Connect-Konfiguration
+     * @param OidcException $e     der Fehler
+     */
+    private function exitOidcError(OidcConfig $oidc, OidcException $e): never {
+        error_log('WeNoM OpenID Connect ('.$e->errorCode.'): '.$e->getMessage());
+        Http::exit302Found($oidc->getAppUrl().'?sso_error='.urlencode($e->errorCode));
     }
 
 

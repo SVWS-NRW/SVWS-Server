@@ -339,3 +339,84 @@ sequenceDiagram
 		Note right of User: Client-Session wurde beendet
 	end
 ```
+
+## Anmeldung über OpenID Connect (SSO, optional)
+
+Statt mit Benutzername und Kennwort können sich Lehrkräfte über einen Identity Provider der Schule anmelden, z.B. ZITADEL, Keycloak, Microsoft Entra ID oder IServ. Verwendet wird der Authorization Code Flow mit PKCE. Die Lehrkraft wird über die dienstliche E-Mail-Adresse aus SchILD zugeordnet. Kennwort, Initialkennwort und TOTP von WeNoM entfallen bei dieser Anmeldung. Einen zweiten Faktor verlangt dann der Identity Provider.
+
+Ist die Datei `oidc.json` nicht vorhanden, so ist die Funktion abgeschaltet und es ändert sich nichts.
+
+``` mermaid
+sequenceDiagram
+	participant User as Benutzer (WeNoM-Client im Browser)
+	participant Server as WeNoM-PHP-Server
+	participant IdP as Identity Provider
+	participant DB as SQLite-Datenbank
+
+	User->>Server: GET /api/oidc_config
+	Server-->>User: enabled, buttonLabel, passwordLogin
+	User->>Server: Navigation zu /api/oidc_start
+	Server->>Server: Erzeuge state, nonce und PKCE-Verifier
+	Server-->>User: HTTP 302 zum IdP, Cookie WeNoM-OIDC-State (signiert, HttpOnly, 10 min, Pfad /api/oidc_callback)
+	User->>IdP: Anmeldung (ggf. mit zweitem Faktor)
+	IdP-->>User: HTTP 302 zu /api/oidc_callback?code=…&state=…
+	User->>Server: GET /api/oidc_callback mit Cookie WeNoM-OIDC-State
+	Server->>Server: Prüfe Cookie und state
+	Server->>IdP: Token-Endpunkt: code + code_verifier (+ Client-Secret)
+	IdP-->>Server: ID-Token (+ Access-Token)
+	Server->>Server: Prüfe Signatur (RS256/ES256 über JWKS), iss, aud, exp, iat, nonce
+	opt E-Mail-Claim fehlt im ID-Token
+		Server->>IdP: Userinfo-Endpunkt
+	end
+	Server->>DB: Lehrkraft zur dienstlichen E-Mail-Adresse (genau eine)
+	alt Fehler
+		Server-->>User: HTTP 302 zu /?sso_error=<code>
+	else Erfolg
+		Server->>DB: Erhöhe die Lehrer-Token-Version (beendet andere Sitzungen)
+		Server-->>User: HTTP 302 zu /?sso=ok, Cookie WeNoM-OIDC-Login (einmaliges JWT, 1 min, Pfad /api/login_oidc)
+		User->>Server: POST /api/login_oidc mit Cookie
+		Server->>DB: Prüfe und erhöhe die Token-Version (Token ist danach verbraucht)
+		Server-->>User: HTTP 200 mit Client-JWT, Cookie wird gelöscht
+		Note right of User: Benutzer ist eingeloggt, weiter wie nach Schritt 1 bis 3
+	end
+```
+
+Fehlercodes in `sso_error`: `state` (Cookie fehlt, abgelaufen oder state falsch), `denied` (Anmeldung beim IdP abgebrochen), `idp` (sonstiger Fehler des IdP), `token` (Token-Austausch oder Prüfung des ID-Tokens fehlgeschlagen), `config` (IdP nicht erreichbar oder falsch konfiguriert), `no_email` (kein oder kein bestätigter E-Mail-Claim), `unknown_user`, `ambiguous_user`. Die Ursache steht im Fehlerprotokoll von PHP (`error_log`).
+
+### Einrichtung
+
+Beim Identity Provider eine Web-Anwendung anlegen:
+
+- Redirect-URI: `https://<wenom-adresse>/api/oidc_callback`
+- Grant: Authorization Code, PKCE (S256)
+- Scopes: `openid email profile`
+
+Danach im Datenbank-Ordner von WeNoM (neben `app.sqlite` und `client.sec`) die Datei `oidc.json` anlegen:
+
+``` json
+{
+	"issuer": "https://login.example.org",
+	"clientId": "123456789@wenom",
+	"clientSecret": "…",
+	"redirectUri": "https://wenom.example.org/api/oidc_callback"
+}
+```
+
+| Eintrag | Pflicht | Bedeutung |
+|---|---|---|
+| `issuer` | ja | Issuer des Identity Providers. Unter `<issuer>/.well-known/openid-configuration` muss das Discovery-Dokument liegen. |
+| `clientId` | ja | Client-ID der Anwendung beim Identity Provider |
+| `clientSecret` | nein | Client-Secret (`client_secret_basic`). Ohne Eintrag wird WeNoM als öffentlicher Client nur mit PKCE angemeldet. |
+| `redirectUri` | ja | Muss genau der beim Identity Provider eingetragenen Adresse entsprechen und auf `/api/oidc_callback` enden. Daraus wird auch die Rücksprungadresse des Clients bestimmt, nicht aus dem Host-Header. |
+| `scopes` | nein | Standard `openid email profile` |
+| `emailClaim` | nein | Claim mit der E-Mail-Adresse, Standard `email`. Für Microsoft Entra ID z.B. `preferred_username` oder `upn`. |
+| `requireEmailVerified` | nein | Standard `true`: Bei `emailClaim` = `email` muss `email_verified` true sein. |
+| `buttonLabel` | nein | Beschriftung des Buttons, Standard „Mit dem Schulkonto anmelden“ |
+| `passwordLogin` | nein | Standard `true`. Bei `false` sind `login`, `create_pwt` und `reset_password` gesperrt (403) und der Client zeigt nur noch den SSO-Button. |
+
+Hinweise:
+
+- `issuer` und alle Endpunkte müssen https verwenden. Nur außerhalb des Server-Modus `stable` ist http erlaubt (für Tests).
+- Das Discovery-Dokument und die Schlüssel werden eine Stunde lang in `oidc-cache.json` im Datenbank-Ordner zwischengespeichert. Bei einem unbekannten Schlüssel werden die Schlüssel sofort neu geladen.
+- Benötigt wird die PHP-Erweiterung `openssl`. Für die Anfragen an den Identity Provider wird `curl` verwendet, ohne `curl` muss `allow_url_fopen` aktiv sein.
+- ZITADEL liefert die E-Mail-Adresse nur im ID-Token, wenn in der Anwendung „User Info inside ID Token“ aktiviert ist. Sonst fragt WeNoM den Userinfo-Endpunkt ab. Beides funktioniert.

@@ -34,7 +34,7 @@ class ENMAuth {
     /**
      * Erstellt ein neues Authentifizierungsobjekt mit den Informationen aus dem HTTP-Request
      */
-    public function __construct(Database $db, Config $config) {
+    public function __construct(Database $db, Config $config, bool $requireAuthHeader = true) {
         $this->db = $db;
         $this->config = $config;
 
@@ -46,6 +46,10 @@ class ENMAuth {
             }
         }
 
+        // Einige Endpunkte (z.B. bei der Anmeldung über OpenID Connect) werden ohne Authorization-Header aufgerufen
+        if (!$requireAuthHeader && (($authHeader === null) || (trim($authHeader) === ''))) {
+            return;
+        }
         if ($authHeader === null) {
             Http::exit500("HTTP-Authorization-Header kann nicht gelesen werden. Überprüfen sie die Anfrage oder die Server-Konfiguration.");
         }
@@ -362,6 +366,52 @@ class ENMAuth {
         $this->pruefeSessionSicherheitsmerkmale($payload, $lehrer, true);
 
         $this->newPassword = $payload->pwd;
+        return $lehrer;
+    }
+
+
+    /**
+     * Erstellt nach einer erfolgreichen Anmeldung über OpenID Connect ein kurzlebiges Token, mit welchem der Client
+     * einmalig sein Access-Token abholen kann. Die Token-Version wird dabei erhöht, wodurch andere Sitzungen der
+     * Lehrkraft beendet werden, genau wie bei der Anmeldung mit Kennwort.
+     *
+     * @param int $idLehrer   die ID des Lehrers
+     *
+     * @return string das Token
+     */
+    public function createOidcLoginToken(int $idLehrer): string {
+        if ($this->db->checkAndIncrementLehrerCurrentTokenVersion($idLehrer, null) === false) {
+            Http::exit500("Fehler beim Aktualisieren der Token-Version.");
+        }
+        $jwt = $this->createJsonWebToken($this->config->getOidcLoginSessionKey(), $idLehrer, $this->config->getLifetimeOidcLoginToken());
+        if ($jwt === false) {
+            Http::exit500("Fehler beim Erstellen des Tokens für die Anmeldung.");
+        }
+        return json_decode($jwt)->token;
+    }
+
+
+    /**
+     * Prüft das kurzlebige Token nach einer Anmeldung über OpenID Connect und gibt bei Erfolg das Lehrer-Objekt zurück.
+     * Da die Token-Version dabei erhöht wird, kann das Token nur einmal verwendet werden.
+     *
+     * @param string | null $token   das Token aus dem Cookie
+     *
+     * @return object   das Lehrer-Objekt des angemeldeten Benutzers
+     */
+    public function pruefeLehrerOidcLoginSession(?string $token): object {
+        if (($token === null) || ($token === '')) {
+            Http::exit401Unauthorized('WWW-Authenticate: Bearer realm="ENM-Server"');
+        }
+        $payload = Http::verifyJsonWebToken($token, $this->config->getOidcLoginSessionKey());
+        if (!$payload || ($payload->exp < TimeUtils::timestamp())) {
+            Http::exit401Unauthorized('WWW-Authenticate: Bearer realm="ENM-Server", error="invalid_token", error_description="The login token has expired"');
+        }
+        $lehrer = $this->db->getENMLehrerByID((int) $payload->sub);
+        if (!$lehrer) {
+            Http::exit401Unauthorized('WWW-Authenticate: Bearer realm="ENM-Server"');
+        }
+        $this->pruefeSessionSicherheitsmerkmale($payload, $lehrer, true);
         return $lehrer;
     }
 
