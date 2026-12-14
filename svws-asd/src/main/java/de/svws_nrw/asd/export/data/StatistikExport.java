@@ -60,6 +60,10 @@ public class StatistikExport {
 	@Schema(description = "die Daten zu den Internatsplätzen der Schule (X97)")
 	public @NotNull InternatsplaetzeStatistikExport internatsplaetzeStatistikExport = new InternatsplaetzeStatistikExport();
 
+	/** Die Daten der Ansprechpartner der Schule (N05). */
+	@Schema(description = "Daten der Ansprechpartner der Schule (N05)")
+	public @NotNull AnsprechpartnerStatistikExport ansprechpartnerStatistikExport = new AnsprechpartnerStatistikExport();
+
 	/**
 	 * Leerer Standardkonstruktor.
 	 */

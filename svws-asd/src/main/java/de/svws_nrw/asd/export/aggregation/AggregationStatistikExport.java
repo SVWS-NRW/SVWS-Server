@@ -261,6 +261,11 @@ public class AggregationStatistikExport {
 				new AggregationKlinikschuleStatistikExport(statistikGesamt, statistikExport);
 		erfolg &= aggregationKlinikschuleStatistikExport.run();
 
+		//StatistikAnsprechpartner
+		final AggregationAnsprechpartnerStatistikExport aggregationAnsprechpartnerStatistikExport =
+				new AggregationAnsprechpartnerStatistikExport(statistikGesamt, statistikExport);
+		erfolg &= aggregationAnsprechpartnerStatistikExport.run();
+
 		return erfolg;
 	}
 

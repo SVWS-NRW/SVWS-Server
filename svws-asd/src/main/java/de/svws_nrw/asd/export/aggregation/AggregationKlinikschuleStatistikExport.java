@@ -12,8 +12,7 @@ import de.svws_nrw.asd.export.data.StatistikExport;
  * Alle Rechte vorbehalten.
  *
  * Versionshistorie
- * @version 1.00 - 11.03.2026 - Daniel Knittel (knitt01) - erste Version
- * @version 1.00 - 11.03.2026 - Mahmoud Guedda (guedd01) - erste Version
+ * @version 1.00 - 10.12.2026 - Mahmoud Guedda (guedd01) - erste Version
  */
 
 /**
