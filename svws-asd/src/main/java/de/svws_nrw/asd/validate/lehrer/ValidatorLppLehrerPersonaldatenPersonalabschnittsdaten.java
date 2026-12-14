@@ -51,6 +51,20 @@ public final class ValidatorLppLehrerPersonaldatenPersonalabschnittsdaten extend
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 
+		//Bilden der IDListe der Lehrämter
+		final @NotNull Supplier<List<Long>> idsLehraemter = () -> {
+			final List<Long> result = new ArrayList<>();
+			final List<LehrerLehramtEintrag> liste = lehraemter.get();
+			if (liste != null) {
+				for (final LehrerLehramtEintrag eintrag : liste) {
+					if (eintrag != null) {
+						result.add(eintrag.idKatalogLehramt);
+					}
+				}
+			}
+			return result;
+		};
+
 		// Hinzufügen der fachspezifischen Validatoren
 		_validatoren.add(new ValidatorLppaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
 				idSchuljahresabschnitt, anrechnungen, mehrleistungen, minderleistungen,
@@ -67,19 +81,6 @@ public final class ValidatorLppLehrerPersonaldatenPersonalabschnittsdaten extend
 		_validatoren.add(
 				new ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll(pflichtstundensoll, idEinsatzstatus, idBeschaeftigungsart,
 						kontext));
-
-		final @NotNull Supplier<List<Long>> idsLehraemter = () -> {
-			final List<Long> result = new ArrayList<>();
-			final List<LehrerLehramtEintrag> liste = lehraemter.get();
-			if (liste != null) {
-				for (final LehrerLehramtEintrag eintrag : liste) {
-					if (eintrag != null) {
-						result.add(eintrag.idKatalogLehramt);
-					}
-				}
-			}
-			return result;
-		};
 
 		_validatoren.add(new ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(idSchuljahresabschnitt, idStaatsangehoerigkeit,
 				idRechtsverhaeltnis, geburtsdatum, idsLehraemter, this.kontext()));

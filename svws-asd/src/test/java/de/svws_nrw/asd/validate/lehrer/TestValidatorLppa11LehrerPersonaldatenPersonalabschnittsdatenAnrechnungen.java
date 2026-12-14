@@ -46,17 +46,18 @@ class TestValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 	 * Spalte 7: Erwartetes Ergebnis (true = OK, false = Abweichung bei Schulverwaltungsassistenz)
 	 */
 	private static final String TESTDATEN = """
-			ID_70,  ID_935,  28.0, 28.0, ja   , ja   , true
-			ID_70,  ID_935,  20.0, 28.0, ja   , ja   , false
-			ID_10,  ID_935,  10.0, 28.0, ja   , ja   , true
-			ID_70,  ID_310,  28.0, 28.0, ja   , ja   , true
-			ID_70,  ID_310,  null, 28.0, ja   , ja   , true
-			ID_70,  ID_310,  28.0, null, ja   , ja   , true
-			ID_70,  ID_310,  28.0, 28.0, null , ja   , true
-			ID_70,  ID_935,  28.0, 28.0, null , ja   , true
-			ID_70,  ID_310,  28.0, 28.0, ja   , null , true
-			null,   ID_935,  28.0, 28.0, ja   , ja   , true
-			ID_70,  null  ,  28.0, 28.0, ja   , ja   , true
+			IDLehramt,  IDGrund,  StdSumme, Pfstdsoll, ListeLehra, ListeAnr, result
+			ID_70    ,  ID_935 ,  28.0    , 28.0     , ja        , ja      , true
+			ID_70    ,  ID_935 ,  20.0    , 28.0     , ja        , ja      , false
+			ID_10    ,  ID_935 ,  10.0    , 28.0     , ja        , ja      , true
+			ID_70    ,  ID_310 ,  28.0    , 28.0     , ja        , ja      , true
+			ID_70    ,  ID_310 ,  null    , 28.0     , ja        , ja      , true
+			ID_70    ,  ID_310 ,  28.0    , null     , ja        , ja      , true
+			ID_70    ,  ID_310 ,  28.0    , 28.0     , null      , ja      , true
+			ID_70    ,  ID_935 ,  28.0    , 28.0     , null      , ja      , true
+			ID_70    ,  ID_310 ,  28.0    , 28.0     , ja        , null    , true
+			null     ,  ID_935 ,  28.0    , 28.0     , ja        , ja      , true
+			ID_70    ,  null   ,  28.0    , 28.0     , ja        , ja      , true
 			""";
 
 	/**
@@ -69,7 +70,7 @@ class TestValidatorLppa11LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen 
 
 	@DisplayName("LPPA11: Vergleich Summe Anrechnung 935 mit Pflichtstundensoll")
 	@ParameterizedTest(name = "Lehramt {0}, Grund {1}, Summe {2} vs Soll {3} , listeLehraemter {4}, listeAnrechnungen {5}")
-	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
+	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
 	void testValidatorLppa11SchulverwaltungsassistenzStundensumme(
 			final String lehramtKey,
 			final String grundKey,

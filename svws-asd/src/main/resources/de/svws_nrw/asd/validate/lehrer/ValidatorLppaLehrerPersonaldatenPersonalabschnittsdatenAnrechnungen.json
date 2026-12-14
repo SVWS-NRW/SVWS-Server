@@ -9,7 +9,7 @@
       "anzeigebereich_ui": "Mehr- und Minderleistung, Anrechnungsstunden (bei der betroffenen Zeile)",
       "svws" : true,
       "zebras" : true,
-      "muss": [],
+      "muss": ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
       "gueltigVon" : null,
