@@ -31,6 +31,11 @@ export class KlassenStatistikGesamt extends JavaObject {
 	public parallelitaet: string | null = null;
 
 	/**
+	 * Die Id der Schulgliederung der Klasse oder null, wenn für die Schulform keine Schulgliederung bestimmt werden kann.
+	 */
+	public idSchulgliederung: number | null = null;
+
+	/**
 	 * Die Sortierreihenfolge des Klassenlisten-Eintrags.
 	 */
 	public sortierung: number = 0;
@@ -90,6 +95,7 @@ export class KlassenStatistikGesamt extends JavaObject {
 		result.kuerzel = (obj.kuerzel === undefined) ? null : obj.kuerzel === null ? null : obj.kuerzel;
 		result.idJahrgang = (obj.idJahrgang === undefined) ? null : obj.idJahrgang === null ? null : obj.idJahrgang;
 		result.parallelitaet = (obj.parallelitaet === undefined) ? null : obj.parallelitaet === null ? null : obj.parallelitaet;
+		result.idSchulgliederung = (obj.idSchulgliederung === undefined) ? null : obj.idSchulgliederung === null ? null : obj.idSchulgliederung;
 		if (obj.sortierung === undefined)
 			throw new Error('invalid json format, missing attribute sortierung');
 		result.sortierung = obj.sortierung;
@@ -122,6 +128,7 @@ export class KlassenStatistikGesamt extends JavaObject {
 		result += '"kuerzel" : ' + ((obj.kuerzel === null) ? 'null' : JSON.stringify(obj.kuerzel)) + ',';
 		result += '"idJahrgang" : ' + ((obj.idJahrgang === null) ? 'null' : obj.idJahrgang.toString()) + ',';
 		result += '"parallelitaet" : ' + ((obj.parallelitaet === null) ? 'null' : JSON.stringify(obj.parallelitaet)) + ',';
+		result += '"idSchulgliederung" : ' + ((obj.idSchulgliederung === null) ? 'null' : obj.idSchulgliederung.toString()) + ',';
 		result += '"sortierung" : ' + obj.sortierung.toString() + ',';
 		result += '"klassenLeitungen" : [ ';
 		for (let i = 0; i < obj.klassenLeitungen.size(); i++) {
@@ -163,6 +170,9 @@ export class KlassenStatistikGesamt extends JavaObject {
 		}
 		if (obj.parallelitaet !== undefined) {
 			result += '"parallelitaet" : ' + ((obj.parallelitaet === null) ? 'null' : JSON.stringify(obj.parallelitaet)) + ',';
+		}
+		if (obj.idSchulgliederung !== undefined) {
+			result += '"idSchulgliederung" : ' + ((obj.idSchulgliederung === null) ? 'null' : obj.idSchulgliederung.toString()) + ',';
 		}
 		if (obj.sortierung !== undefined) {
 			result += '"sortierung" : ' + obj.sortierung.toString() + ',';

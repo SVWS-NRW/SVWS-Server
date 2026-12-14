@@ -140,7 +140,8 @@ public final class StatistikServiceFactory {
 		return new KlassenStatistikService(eigeneSchuleRepositoryFactory.getSchuleRepository(),
 				klassenRepositoryFactory.getKlassenRepository(),
 				klassenRepositoryFactory.getKlassenleitungenRepository(),
-				schuelerRepositoryFactory.getSchuelerLernabschnittRepository());
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				eigeneSchuleServiceFactory.getSchuljahresabschnittService());
 	}
 
 

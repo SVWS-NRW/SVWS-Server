@@ -39,6 +39,11 @@ public class KlassenStatistikGesamt {
 	@Schema(description = "das Kürzel für die Parallelität der Klasse innerhalb des Jahrgangs (A-Z)", example = "B", nullable = true)
 	public String parallelitaet;
 
+	/** Die Id der Schulgliederung der Klasse oder null, wenn für die Schulform keine Schulgliederung bestimmt werden kann. */
+	@Schema(description = "die Id der Schulgliederung der Klasse oder null, wenn für die Schulform keine Schulgliederung bestimmt werden kann",
+			example = "60003000", nullable = true)
+	public Long idSchulgliederung;
+
 	/** Die Sortierreihenfolge des Klassenlisten-Eintrags. */
 	@Schema(description = "die Sortierreihenfolge des Klassenlisten-Eintrags", example = "1")
 	public int sortierung;
