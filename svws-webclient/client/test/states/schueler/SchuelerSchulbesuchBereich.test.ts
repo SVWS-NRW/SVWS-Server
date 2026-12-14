@@ -128,6 +128,27 @@ describe("SchuelerSchulbesuchBereich", () => {
 		expect(model.herkunftsart.value).toBe("SCHULE_IN_NRW");
 	});
 
+	test("eine SVWS-Testschule gehört zu den Schulen in NRW, eine Schulnummer ohne Schule in NRW zu keiner Art der Herkunft", async () => {
+		const TESTSCHULE = 5;
+		const KEINE = 6;
+		const KEINE_SONSTIGE = 7;
+		schulen.set(TESTSCHULE, Object.assign(new SchulEintrag(), { id: TESTSCHULE, schulnummerStatistik: "593001", name: "Testschule", idSchulform: Schulform.G.daten(2025)!.id }));
+		schulen.set(KEINE, Object.assign(new SchulEintrag(), { id: KEINE, schulnummerStatistik: "593019", name: "Keine", idSchulform: Schulform.G.daten(2025)!.id }));
+		schulen.set(KEINE_SONSTIGE, Object.assign(new SchulEintrag(), { id: KEINE_SONSTIGE, schulnummerStatistik: "90001", name: "Keine sonstige", idSchulform: idGymnasium }));
+		try {
+			await register({ idVorherigeSchule: TESTSCHULE }, { idVorherigeSchule: GY_1 });
+			const { model } = bereich;
+			expect(model.herkunftsart.value).toBe("SCHULE_IN_NRW");
+			expect(model.schulen.value.map(s => s.id)).toEqual([GY_1, GY_2, G, BK, TESTSCHULE]);
+			model.herkunftsart.value = "SONSTIGE_SCHULE";
+			expect(model.schulen.value.map(s => s.id)).toEqual([SONSTIGE]);
+		} finally {
+			schulen.delete(TESTSCHULE);
+			schulen.delete(KEINE);
+			schulen.delete(KEINE_SONSTIGE);
+		}
+	});
+
 	test("bei verschiedener Herkunft ist keine Art gewählt, Schule und Tätigkeit ersetzen einander", async () => {
 		await register({ idVorherigeSchule: GY_1 }, { idHerkunftSonstigeVorherigeSchule: idTaetigkeit });
 		const { model } = bereich;

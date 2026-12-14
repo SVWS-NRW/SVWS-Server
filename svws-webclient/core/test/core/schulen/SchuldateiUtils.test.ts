@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { Schuldatei } from "@core/schulen/v1/data/Schuldatei";
 import { SchuldateiKataloge } from "@core/schulen/v1/data/SchuldateiKataloge";
+import { SchuldateiOrganisationseinheit } from "@core/schulen/v1/data/SchuldateiOrganisationseinheit";
 import { SchuldateiManager } from "@core/schulen/v1/utils/SchuldateiManager";
 import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 
@@ -68,6 +69,31 @@ describe("SchuldateiUtils (transpiliert)", () => {
 		expect(SchuldateiUtils.istEndeVorBeginn(null, "01.01.2000")).toBe(false);
 		expect(SchuldateiUtils.istEndeVorBeginn("01.01.2000", "")).toBe(false);
 		expect(SchuldateiUtils.istEndeVorBeginn("31.12.1999", "01.01.2000")).toBe(true);
+	});
+
+	it("istSchulnummerSchuleNRW | Schulnummern 100000 bis 199999 und die SVWS-Testschulen 593001 bis 593018 sind Schulen in NRW", () => {
+		for (const schulnummer of ["100000", "152523", "199999", "593001", "593010", "593018"]) {
+			expect(SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer), schulnummer).toBe(true);
+		}
+		for (const schulnummer of [null, "", "593000", "593019", "590200", "666666", "999999", "200001", "099999", "10000", "1000000", "1a0000", " 10000", "+10000", "593001 ", "5930e1"]) {
+			expect(SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer), `'${schulnummer}'`).toBe(false);
+		}
+	});
+
+	it("istSchulnummerSonstigeSchule | nur sechsstellige Schulnummern mit 9 am Anfang gehören zu sonstigen Schulen", () => {
+		for (const schulnummer of ["900000", "987654", "999999"]) {
+			expect(SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummer), schulnummer).toBe(true);
+		}
+		for (const schulnummer of [null, "", "90000", "9000000", "9a0000", " 90000", "100000", "593001", "200001", "9e5000"]) {
+			expect(SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummer), `'${schulnummer}'`).toBe(false);
+		}
+	});
+
+	it("istTestschuleSVWS | erkennt die SVWS-Testschulen der mitgelieferten Schuldatei an Art und Eigenschaft", () => {
+		const oe = SchuldateiOrganisationseinheit.transpilerFromJSON(readFileSync(resolve(dataDir, "oe", "593001.json"), "utf-8"));
+		expect(SchuldateiUtils.istTestschuleSVWS(oe, 2025)).toBe(true);
+		const dzp = SchuldateiOrganisationseinheit.transpilerFromJSON(readFileSync(resolve(dataDir, "oe", "590200.json"), "utf-8"));
+		expect(SchuldateiUtils.istTestschuleSVWS(dzp, 2025)).toBe(false);
 	});
 
 });

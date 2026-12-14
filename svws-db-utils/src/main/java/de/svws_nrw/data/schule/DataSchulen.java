@@ -22,6 +22,7 @@ import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
 import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.schulen.v1.utils.SchuldateiUtils;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.Response.Status;
 import org.apache.commons.lang3.StringUtils;
@@ -224,16 +225,17 @@ public final class DataSchulen extends DataManagerRevised<Long, DTOSchuleNRW, Sc
 			dto.SchulNr_SIM = schulnummer;
 		} else {
 			throw new ApiOperationException(Status.BAD_REQUEST,
-					"Die Schulnummer %s ist ungültig. Gültige Schulnummern starten mit der Ziffer 1 (intern) oder 9 (extern).".formatted(schulnummer));
+					("Die Schulnummer %s ist ungültig. Gültige Schulnummern sind die einer Schule in NRW (sechsstellig, beginnend mit der Ziffer 1,"
+							+ " oder eine SVWS-Testschule) oder sind sechsstellig und starten mit der Ziffer 9 (extern).").formatted(schulnummer));
 		}
 	}
 
 	private static boolean isOeffentlicheOderErsatzschuleNRW(final String schulnummerStatistik) {
-		return schulnummerStatistik.startsWith("1");
+		return SchuldateiUtils.istSchulnummerSchuleNRW(schulnummerStatistik);
 	}
 
 	private static boolean isSonstigeSchule(final String schulnummerStatistik) {
-		return schulnummerStatistik.startsWith("9");
+		return SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummerStatistik);
 	}
 
 	private void updateKuerzel(final DTOSchuleNRW dto, final Object value, final String name) {

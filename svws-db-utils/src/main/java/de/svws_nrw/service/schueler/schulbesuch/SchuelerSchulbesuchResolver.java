@@ -13,6 +13,7 @@ import de.svws_nrw.core.data.kataloge.SchulEintrag;
 import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.schulen.v1.utils.SchuldateiUtils;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
 
@@ -251,10 +252,7 @@ public final class SchuelerSchulbesuchResolver {
 	}
 
 	private static boolean isOeffentlicheOderErsatzschuleInNRW(final String schulnummer) {
-		if (schulnummer == null) {
-			return false;
-		}
-		return schulnummer.startsWith("1");
+		return SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer);
 	}
 
 	private static boolean isSonstigeSchule(final String schulnummerIntern) {

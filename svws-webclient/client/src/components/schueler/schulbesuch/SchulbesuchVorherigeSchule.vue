@@ -111,6 +111,7 @@
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
+	import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useEntlassgruendeState } from "@ui/states/kataloge/EntlassgruendeState";
 	import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
@@ -134,25 +135,27 @@
 	const updateKompetenz = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_AENDERN));
 	const disabled = computed(() => !updateKompetenz.value);
 	const schuljahr = computed(() => schuelerAuswahlState.schulbesuchsdaten.schuljahr);
-	const PRAEFIX_SCHULNUMMER_NRW = "1";
-	const PRAEFIX_SCHULNUMMER_SONSTIGE = "9";
 
 	// Toggle
 	enum Schulauswahl { SCHULE_IN_NRW, SONSTIGE_SCHULE, KEIN_SCHULBESUCH }
+
+	/** Bestimmt die Art der Schulauswahl, zu der die Schulnummer gehört, oder null bei einer anderen Schulnummer */
+	function getSchulauswahl(schulnummer: string | null): Schulauswahl | null {
+		if (SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer)) {
+			return Schulauswahl.SCHULE_IN_NRW;
+		}
+		if (SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummer)) {
+			return Schulauswahl.SONSTIGE_SCHULE;
+		}
+		return null;
+	}
 
 	const schulauswahlMode = ref<Schulauswahl | null>(null);
 	const currentMode = computed<Schulauswahl>(() => {
 		if (schulauswahlMode.value !== null) {
 			return schulauswahlMode.value;
 		}
-		const firstDigit = props.model.vorherigeSchule.value?.schulnummerStatistik?.charAt(0);
-		if (firstDigit === PRAEFIX_SCHULNUMMER_NRW) {
-			return Schulauswahl.SCHULE_IN_NRW;
-		}
-		if (firstDigit === PRAEFIX_SCHULNUMMER_SONSTIGE) {
-			return Schulauswahl.SONSTIGE_SCHULE;
-		}
-		return Schulauswahl.KEIN_SCHULBESUCH;
+		return getSchulauswahl(props.model.vorherigeSchule.value?.schulnummerStatistik ?? null) ?? Schulauswahl.KEIN_SCHULBESUCH;
 	});
 
 	function setMode(newMode: Schulauswahl) {
@@ -210,16 +213,11 @@
 		key: "schulauswahlModus",
 		apply: (options: List<SchulEintrag>) => {
 			const filtered = new ArrayList<SchulEintrag>();
-			let praefix: string | null;
-			if (currentMode.value === Schulauswahl.SCHULE_IN_NRW) {
-				praefix = PRAEFIX_SCHULNUMMER_NRW;
-			} else if (currentMode.value === Schulauswahl.SONSTIGE_SCHULE) {
-				praefix = PRAEFIX_SCHULNUMMER_SONSTIGE;
-			} else {
+			if (currentMode.value === Schulauswahl.KEIN_SCHULBESUCH) {
 				return filtered;
 			}
 			for (const option of options) {
-				if (option.schulnummerStatistik?.charAt(0) === praefix) {
+				if (getSchulauswahl(option.schulnummerStatistik) === currentMode.value) {
 					filtered.add(option);
 				}
 			}

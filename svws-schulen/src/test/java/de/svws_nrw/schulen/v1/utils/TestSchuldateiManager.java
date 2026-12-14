@@ -16,6 +16,7 @@ import de.svws_nrw.schulen.v1.data.Schuldatei;
 import de.svws_nrw.schulen.v1.data.SchuldateiIssue;
 import de.svws_nrw.schulen.v1.data.SchuldateiKataloge;
 import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheit;
+import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheitErreichbarkeit;
 import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheitMerkmal;
 
 /**
@@ -127,8 +128,21 @@ class TestSchuldateiManager {
 	@Test
 	@DisplayName("Prüfe, dass eine Liegenschaft ohne Adresse als Befund gemeldet wird")
 	void testLiegenschaftOhneAdresse() throws IOException {
-		final List<SchuldateiIssue> issues = managerNur("152523").getValidationIssues();
-		assertTrue(issues.stream().anyMatch(b -> b.message.contains("Liegenschaftsnummer 4") && "152523".equals(b.schulnummer)), "Befund fehlt: " + issues);
+		final Schuldatei schuldatei = new Schuldatei();
+		final SchuldateiOrganisationseinheit oe = new SchuldateiOrganisationseinheit();
+		oe.schulnummer = "4711";
+		oe.oeart = "1";
+		final SchuldateiOrganisationseinheitErreichbarkeit erreichbarkeit = new SchuldateiOrganisationseinheitErreichbarkeit();
+		erreichbarkeit.schulnummer = "4711";
+		erreichbarkeit.id = 1;
+		erreichbarkeit.liegenschaft = 4;  // keine Adresse mit dieser Liegenschaft
+		erreichbarkeit.codekey = "01";
+		erreichbarkeit.codewert = "4711@schule.nrw.de";
+		oe.erreichbarkeiten.add(erreichbarkeit);
+		schuldatei.organisationseinheit.add(oe);
+		final SchuldateiManager m = new SchuldateiManager(schuldatei, SchuldateiTestDaten.readKataloge());
+		final List<SchuldateiIssue> issues = m.getOrganisationsheinheitManager("4711").getIssues();
+		assertTrue(issues.stream().anyMatch(b -> b.message.contains("Liegenschaftsnummer 4") && "4711".equals(b.schulnummer)), "Befund fehlt: " + issues);
 	}
 
 

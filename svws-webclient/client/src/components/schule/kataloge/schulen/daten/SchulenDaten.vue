@@ -90,6 +90,7 @@
 
 	import { HerkunftSchulform } from "@core/asd/types/schueler/HerkunftSchulform";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
+	import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
@@ -105,7 +106,7 @@
 	const model = new SchuleModelProxy(() => props.manager().daten(), () => props.manager().liste.list(), props.patch);
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const readonly = computed(() => !hatKompetenzUpdate.value);
-	const isInternal = computed<boolean>(() => model.proxy.schulnummerStatistik?.charAt(0) === "1");
+	const isInternal = computed<boolean>(() => SchuldateiUtils.istSchulnummerSchuleNRW(model.proxy.schulnummerStatistik ?? null));
 
 	const schulformSelectManager = new CoreTypeSelectManager({
 		clazz: HerkunftSchulform.class,

@@ -9,6 +9,7 @@ import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
 import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
+import de.svws_nrw.schulen.v1.utils.SchuldateiUtils;
 import de.svws_nrw.service.schule.SchuljahresabschnittService;
 import jakarta.validation.constraints.NotNull;
 
@@ -77,11 +78,11 @@ public final class SchulKatalogStatistikService {
 	}
 
 	private static boolean isOeffentlicheOderErsatzschuleNRW(final String schulnummerStatistik) {
-		return schulnummerStatistik.startsWith("1");
+		return SchuldateiUtils.istSchulnummerSchuleNRW(schulnummerStatistik);
 	}
 
 	private static boolean isSonstigeSchule(final String schulnummerStatistik) {
-		return schulnummerStatistik.startsWith("9");
+		return SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummerStatistik);
 	}
 
 	private static Long getIdSchulformForOeffentlicheOderErsatzschuleNRW(final String schulformNr, final int schuljahr) {

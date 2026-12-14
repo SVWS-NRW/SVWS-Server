@@ -3,6 +3,8 @@ package de.svws_nrw.schulen.v1.utils;
 import java.util.Comparator;
 
 import de.svws_nrw.schulen.v1.data.SchuldateiEintrag;
+import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheit;
+import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheitEigenschaft;
 import jakarta.validation.constraints.NotNull;
 
 /**
@@ -20,6 +22,19 @@ public final class SchuldateiUtils {
 
 	/** Das End-Schuljahr in einem Zeitraum, der abgibt, dass der Wert in seiner Gültigkeit noch nicht eingeschränkt ist */
 	public static final int _immerGueltigBis = 9999;
+
+
+	/** Die Art der Organisationseinheit für Testschulen */
+	private static final @NotNull String _oeartTestschule = "15";
+
+	/** Die Eigenschaft einer Organisationseinheit, die eine SVWS-Testschule kennzeichnet */
+	private static final @NotNull String _eigenschaftTestschuleSVWS = "14";
+
+	/** Die kleinste Schulnummer der SVWS-Testschulen */
+	private static final int _schulnummerTestschulenSVWSMin = 593001;
+
+	/** Die größte Schulnummer der SVWS-Testschulen */
+	private static final int _schulnummerTestschulenSVWSMax = 593018;
 
 
 	/** Der Comparator zur Sortierung der Zeiträume gueltigab - gueltigbis in absteigender Reihenfolge*/
@@ -362,4 +377,63 @@ public final class SchuldateiUtils {
 	public static boolean pruefeUeberlappung(final @NotNull SchuldateiEintrag eintrag1, final @NotNull SchuldateiEintrag eintrag2) {
 		return !(istEndeVorBeginn(eintrag1.gueltigbis, eintrag2.gueltigab) || istEndeVorBeginn(eintrag2.gueltigbis, eintrag1.gueltigab));
 	}
+
+
+	/**
+	 * Prüft, ob die Schulnummer zu einer Schule in NRW gehört, die wie eine öffentliche Schule oder Ersatzschule
+	 * in NRW behandelt wird. Dies sind die Schulnummern von 100000 bis 199999 und die Schulnummern der
+	 * SVWS-Testschulen (siehe {@link #istTestschuleSVWS(SchuldateiOrganisationseinheit, int)}).
+	 *
+	 * @param schulnummer   die Schulnummer
+	 *
+	 * @return true, wenn es sich um die Schulnummer einer Schule in NRW handelt, und ansonsten false
+	 */
+	public static boolean istSchulnummerSchuleNRW(final String schulnummer) {
+		if ((schulnummer == null) || (schulnummer.length() != 6) || !isZahl(schulnummer)) {
+			return false;
+		}
+		if (schulnummer.startsWith("1")) {
+			return true;
+		}
+		final int nummer = Integer.parseInt(schulnummer);
+		return (nummer >= _schulnummerTestschulenSVWSMin) && (nummer <= _schulnummerTestschulenSVWSMax);
+	}
+
+
+	/**
+	 * Prüft, ob die Schulnummer zu einer sonstigen Schule gehört, also einer Schule außerhalb von NRW oder einer
+	 * sonstigen Herkunft. Dies sind die sechsstelligen Schulnummern, die mit der Ziffer 9 beginnen.
+	 *
+	 * @param schulnummer   die Schulnummer
+	 *
+	 * @return true, wenn es sich um die Schulnummer einer sonstigen Schule handelt, und ansonsten false
+	 */
+	public static boolean istSchulnummerSonstigeSchule(final String schulnummer) {
+		return (schulnummer != null) && (schulnummer.length() == 6) && isZahl(schulnummer) && schulnummer.startsWith("9");
+	}
+
+
+	/**
+	 * Prüft, ob die Organisationseinheit eine Testschule ist, welche in dem angegebenen Schuljahr die Eigenschaft
+	 * "Testschule SVWS" hat.
+	 *
+	 * @param oe          die Organisationseinheit
+	 * @param schuljahr   das Schuljahr
+	 *
+	 * @return true, wenn es sich um eine SVWS-Testschule handelt, und ansonsten false
+	 *
+	 * @throws IllegalArgumentException falls die Formatierung der Datumswerte bei den Eigenschaften fehlerhaft ist
+	 */
+	public static boolean istTestschuleSVWS(final @NotNull SchuldateiOrganisationseinheit oe, final int schuljahr) throws IllegalArgumentException {
+		if (!_oeartTestschule.equals(oe.oeart)) {
+			return false;
+		}
+		for (final @NotNull SchuldateiOrganisationseinheitEigenschaft eigenschaft : oe.oeEigenschaften) {
+			if (_eigenschaftTestschuleSVWS.equals(eigenschaft.eigenschaft) && pruefeSchuljahr(schuljahr, eigenschaft)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 }

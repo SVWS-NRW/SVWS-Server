@@ -19,7 +19,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.ObjectReader;
 
@@ -41,6 +40,7 @@ import de.svws_nrw.schulen.v1.data.SchuldateiKatalogeintrag;
 import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheit;
 import de.svws_nrw.schulen.v1.data.SchuldateiOrganisationseinheitAdresse;
 import de.svws_nrw.schulen.v1.data.SchuldateiState;
+import de.svws_nrw.schulen.v1.utils.SchuldateiUtils;
 import de.svws_nrw.schulen.v1.webservice.SchuldateiFetchResult;
 import de.svws_nrw.schulen.v1.webservice.SchuldateiFormatException;
 import de.svws_nrw.schulen.v1.webservice.SchuldateiJsonChecker;
@@ -86,14 +86,14 @@ public final class SchuldateiService {
 	/** Die Art der Organisationseinheiten, welche Schulen sind */
 	private static final long ART_SCHULE = 1L;
 
+	/** Die Art der Organisationseinheiten, welche Testschulen sind. Von diesen werden nur die SVWS-Testschulen wie Schulen behandelt. */
+	private static final long ART_TESTSCHULE = 15L;
+
 	/** Die Mindestwartezeit zwischen zwei Abrufen, gerechnet ab dem Abrufzeitpunkt des aktuellen Standes. Sie kann nur mit force umgangen werden. */
 	public static final @NotNull Duration MIN_FETCH_INTERVAL = Duration.ofHours(24);
 
 	/** Die Schulnummer der Organisationseinheit des Ministeriums für Schule und Bildung als oberste Schulaufsichtsbehörde */
 	public static final @NotNull String SCHULNUMMER_MINISTERIUM = "1016";
-
-	/** Die Schulnummern von Schulen liegen im Bereich von 100000 bis 199999 */
-	private static final @NotNull Pattern PATTERN_SCHULNUMMER_SCHULE = Pattern.compile("1[0-9]{5}");
 
 	/**
 	 * Ruft die Schuldatei ab. Dies erlaubt für Tests einen Ersatz für den Webservice.
@@ -358,15 +358,17 @@ public final class SchuldateiService {
 
 
 	/**
-	 * Prüft, ob die Schulnummer im Bereich der Schulen (100000 bis 199999) liegt.
+	 * Prüft, ob die Schulnummer zu einer Schule gehört (100000 bis 199999 oder SVWS-Testschule, siehe
+	 * {@link SchuldateiUtils#istSchulnummerSchuleNRW(String)}).
 	 *
 	 * @param schulnummer   die Schulnummer der Schule
 	 *
 	 * @throws ApiOperationException   mit dem Status BAD_REQUEST, falls die Schulnummer nicht im Bereich der Schulen liegt
 	 */
 	private static void checkSchulnummerSchule(final @NotNull String schulnummer) throws ApiOperationException {
-		if (!PATTERN_SCHULNUMMER_SCHULE.matcher(schulnummer).matches()) {
-			throw new ApiOperationException(Status.BAD_REQUEST, "Die Schulnummer " + schulnummer + " liegt nicht im Bereich der Schulen (100000 bis 199999).");
+		if (!SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Die Schulnummer " + schulnummer
+					+ " liegt nicht im Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).");
 		}
 	}
 
@@ -374,7 +376,7 @@ public final class SchuldateiService {
 	/**
 	 * Liefert den JSON-Text der Organisationseinheit einer Schule aus der Schuldatei, die für die Schule gilt.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return der JSON-Text der Organisationseinheit
 	 *
@@ -390,7 +392,7 @@ public final class SchuldateiService {
 	/**
 	 * Liefert den JSON-Text der Organisationseinheit, auf die die Schule mit einem Verweis zeigt.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 * @param verweis       die Auswahl des Verweises
 	 * @param keine         die Meldung mit dem passenden Artikel, falls kein Verweis vorhanden ist (z.B. "kein Schulträger")
 	 * @param der           die Bezeichnung mit bestimmtem Artikel für die Meldung, falls die Organisationseinheit nicht vorhanden ist (z.B. "Der Schulträger")
@@ -426,7 +428,7 @@ public final class SchuldateiService {
 	/**
 	 * Liefert den JSON-Text der Organisationseinheit des Schulträgers der Schule.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return der JSON-Text der Organisationseinheit des Schulträgers
 	 *
@@ -441,7 +443,7 @@ public final class SchuldateiService {
 	/**
 	 * Liefert den JSON-Text der Organisationseinheit der für die Schule zuständigen Schulaufsicht.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return der JSON-Text der Organisationseinheit der zuständigen Schulaufsicht
 	 *
@@ -456,7 +458,7 @@ public final class SchuldateiService {
 	/**
 	 * Liefert den JSON-Text der Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return der JSON-Text der Organisationseinheit der Bezirksregierung
 	 *
@@ -499,7 +501,7 @@ public final class SchuldateiService {
 		}
 		try {
 			final SchuldateiOrganisationseinheit oe = READER_ORGANISATIONSEINHEIT.readValue(json);
-			if ((!String.valueOf(ART_SCHULE).equals(oe.oeart)) || (!SchulenKatalogEintragMapper.isActive(oe, schuljahr))) {
+			if ((!istSchuleImKatalog(oe, schuljahr)) || (!SchulenKatalogEintragMapper.isActive(oe, schuljahr))) {
 				return null;
 			}
 			return SchulenKatalogEintragMapper.map(oe, schuljahr);
@@ -524,14 +526,18 @@ public final class SchuldateiService {
 
 	/**
 	 * Erstellt den Schulen-Katalog aus der Schuldatei, die für die Schule gilt, im Aufbau des Schulverzeichnisses (CSV-Datei). Der Katalog
-	 * enthält die Schulen (Art 1), die im aktuellen Schuljahr nicht aufgelöst sind, sortiert nach der Schulnummer.
+	 * enthält die Schulen (Art 1) und die SVWS-Testschulen, die im aktuellen Schuljahr nicht aufgelöst sind, sortiert nach der Schulnummer.
 	 * Adresse, Schulform und Merkmale gelten für das aktuelle Schuljahr. Felder ohne Entsprechung in der Schuldatei sind null.
 	 *
 	 * @return der Schulen-Katalog
 	 */
 	public @NotNull List<SchulenKatalogEintrag> getSchulenKatalog() {
 		final int schuljahr = getCurrentSchuljahr(clock);
-		final List<String> jsons = withSource(source -> source.findJsonOrganisationseinheiten(ART_SCHULE));
+		final List<String> jsons = withSource(source -> {
+			final List<String> result = new ArrayList<>(source.findJsonOrganisationseinheiten(ART_SCHULE));
+			result.addAll(source.findJsonOrganisationseinheiten(ART_TESTSCHULE));
+			return result;
+		});
 		return createSchulenKatalog(jsons, schuljahr);
 	}
 
@@ -546,14 +552,29 @@ public final class SchuldateiService {
 	 * @throws ApiOperationException   mit dem Status INTERNAL_SERVER_ERROR, falls die Schuldatei nicht gelesen werden kann
 	 */
 	public static @NotNull List<SchulenKatalogEintrag> getSchulenKatalogAusRessourcen() throws ApiOperationException {
-		return createSchulenKatalog(RESOURCE_SOURCE.findJsonOrganisationseinheiten(ART_SCHULE), getCurrentSchuljahr(Clock.systemUTC()));
+		final List<String> jsons = new ArrayList<>(RESOURCE_SOURCE.findJsonOrganisationseinheiten(ART_SCHULE));
+		jsons.addAll(RESOURCE_SOURCE.findJsonOrganisationseinheiten(ART_TESTSCHULE));
+		return createSchulenKatalog(jsons, getCurrentSchuljahr(Clock.systemUTC()));
+	}
+
+
+	/**
+	 * Prüft, ob die Organisationseinheit in den Schulen-Katalog gehört. Dies sind die Schulen (Art 1) und die SVWS-Testschulen.
+	 *
+	 * @param oe          die Organisationseinheit
+	 * @param schuljahr   das Schuljahr
+	 *
+	 * @return true, wenn die Organisationseinheit in den Schulen-Katalog gehört, und ansonsten false
+	 */
+	private static boolean istSchuleImKatalog(final @NotNull SchuldateiOrganisationseinheit oe, final int schuljahr) {
+		return String.valueOf(ART_SCHULE).equals(oe.oeart) || SchuldateiUtils.istTestschuleSVWS(oe, schuljahr);
 	}
 
 
 	/**
 	 * Erstellt den Schulen-Katalog aus den JSON-Texten der Schulen.
 	 *
-	 * @param jsons       die JSON-Texte der Schulen (Art 1)
+	 * @param jsons       die JSON-Texte der Schulen (Art 1) und der Testschulen (Art 15)
 	 * @param schuljahr   das Schuljahr, für das der Katalog bestimmt wird
 	 *
 	 * @return der Schulen-Katalog der nicht aufgelösten Schulen, sortiert nach der Schulnummer
@@ -565,7 +586,7 @@ public final class SchuldateiService {
 			final List<SchulenKatalogEintrag> result = new ArrayList<>();
 			for (final String json : jsons) {
 				final SchuldateiOrganisationseinheit oe = READER_ORGANISATIONSEINHEIT.readValue(json);
-				if (SchulenKatalogEintragMapper.isActive(oe, schuljahr)) {
+				if (istSchuleImKatalog(oe, schuljahr) && SchulenKatalogEintragMapper.isActive(oe, schuljahr)) {
 					result.add(SchulenKatalogEintragMapper.map(oe, schuljahr));
 				}
 			}

@@ -126,17 +126,18 @@ public class APISchuldatei {
 	 * Die OpenAPI-Methode für die Abfrage der Organisationseinheit einer Schule aus der Schuldatei.
 	 *
 	 * @param schema        das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Organisationseinheit
 	 */
 	@GET
-	@Path("/schule/{schulnummer : 1\\d{5}}")
+	@Path("/schule/{schulnummer : \\d{6}}")
 	@Operation(summary = "Gibt die Organisationseinheit einer Schule aus der Schuldatei zurück.",
-			description = "Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.")
+			description = "Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.")
 	@ApiResponse(responseCode = "200", description = "Die Organisationseinheit",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuldateiOrganisationseinheit.class)))
+	@ApiResponse(responseCode = "400", description = "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).")
 	@ApiResponse(responseCode = "404", description = "Die Schule ist in der Schuldatei nicht vorhanden.")
 	public Response getSchuldateiSchule(@PathParam("schema") final String schema, @PathParam("schulnummer") final String schulnummer, @Context final HttpServletRequest request) {
 		return SchuldateiControllerFactory.withReadAccess(request)
@@ -148,17 +149,18 @@ public class APISchuldatei {
 	 * Die OpenAPI-Methode für die Abfrage der Organisationseinheit des Schulträgers einer Schule.
 	 *
 	 * @param schema        das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Organisationseinheit
 	 */
 	@GET
-	@Path("/schule/{schulnummer : 1\\d{5}}/schultraeger")
+	@Path("/schule/{schulnummer : \\d{6}}/schultraeger")
 	@Operation(summary = "Gibt die Organisationseinheit des Schulträgers einer Schule zurück.",
-			description = "Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.")
+			description = "Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.")
 	@ApiResponse(responseCode = "200", description = "Die Organisationseinheit",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuldateiOrganisationseinheit.class)))
+	@ApiResponse(responseCode = "400", description = "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).")
 	@ApiResponse(responseCode = "404", description = "Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.")
 	public Response getSchuldateiSchultraeger(@PathParam("schema") final String schema, @PathParam("schulnummer") final String schulnummer, @Context final HttpServletRequest request) {
 		return SchuldateiControllerFactory.withReadAccess(request)
@@ -170,17 +172,18 @@ public class APISchuldatei {
 	 * Die OpenAPI-Methode für die Abfrage der Organisationseinheit der zuständigen Schulaufsicht einer Schule.
 	 *
 	 * @param schema        das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Organisationseinheit
 	 */
 	@GET
-	@Path("/schule/{schulnummer : 1\\d{5}}/schulaufsicht")
+	@Path("/schule/{schulnummer : \\d{6}}/schulaufsicht")
 	@Operation(summary = "Gibt die Organisationseinheit der zuständigen Schulaufsicht einer Schule zurück.",
-			description = "Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.")
+			description = "Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.")
 	@ApiResponse(responseCode = "200", description = "Die Organisationseinheit",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuldateiOrganisationseinheit.class)))
+	@ApiResponse(responseCode = "400", description = "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).")
 	@ApiResponse(responseCode = "404", description = "Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.")
 	public Response getSchuldateiSchulaufsicht(@PathParam("schema") final String schema, @PathParam("schulnummer") final String schulnummer, @Context final HttpServletRequest request) {
 		return SchuldateiControllerFactory.withReadAccess(request)
@@ -192,17 +195,18 @@ public class APISchuldatei {
 	 * Die OpenAPI-Methode für die Abfrage der Organisationseinheit der zuständigen Bezirksregierung einer Schule.
 	 *
 	 * @param schema        das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die Organisationseinheit
 	 */
 	@GET
-	@Path("/schule/{schulnummer : 1\\d{5}}/bezirksregierung")
+	@Path("/schule/{schulnummer : \\d{6}}/bezirksregierung")
 	@Operation(summary = "Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht einer Schule zurück.",
-			description = "Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.")
+			description = "Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.")
 	@ApiResponse(responseCode = "200", description = "Die Organisationseinheit",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchuldateiOrganisationseinheit.class)))
+	@ApiResponse(responseCode = "400", description = "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).")
 	@ApiResponse(responseCode = "404", description = "Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.")
 	public Response getSchuldateiBezirksregierung(@PathParam("schema") final String schema, @PathParam("schulnummer") final String schulnummer, @Context final HttpServletRequest request) {
 		return SchuldateiControllerFactory.withReadAccess(request)

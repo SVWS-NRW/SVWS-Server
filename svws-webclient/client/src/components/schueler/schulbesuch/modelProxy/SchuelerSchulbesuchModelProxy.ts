@@ -34,6 +34,7 @@ import type { KatalogEntlassgrund } from "@core/core/data/kataloge/KatalogEntlas
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { Kindergarten } from "@core/core/data/schule/Kindergarten";
 import { DateUtils } from "@core/core/utils/DateUtils";
+import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useEntlassgruendeState } from "@ui/states/kataloge/EntlassgruendeState";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
@@ -112,11 +113,11 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 	});
 
 	private isOeffentlicheOderErsatzschuleInNRW(schulnummer: string | null): boolean {
-		return (schulnummer?.startsWith("1")) === true;
+		return SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer);
 	}
 
 	private isSonstigeSchule(schulnummer: string | null): boolean {
-		return (schulnummer?.startsWith("9")) === true;
+		return SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummer);
 	}
 
 	schulformVorherigeSchule = computed<Schulform | null>(() => {

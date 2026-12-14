@@ -28,7 +28,7 @@ public interface SchuldateiController {
 	/**
 	 * Liefert die Organisationseinheit einer Schule aus der Schuldatei, welche für die Schule gilt.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return Response mit dem JSON-Text der Organisationseinheit der Schule als Body
 	 */
@@ -37,7 +37,7 @@ public interface SchuldateiController {
 	/**
 	 * Liefert die Organisationseinheit des Schulträgers einer Schule aus der Schuldatei, welche für die Schule gilt.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return Response mit dem JSON-Text der Organisationseinheit des Schulträgers als Body
 	 */
@@ -46,7 +46,7 @@ public interface SchuldateiController {
 	/**
 	 * Liefert die Organisationseinheit der zuständigen Schulaufsicht einer Schule aus der Schuldatei, welche für die Schule gilt.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return Response mit dem JSON-Text der Organisationseinheit der zuständigen Schulaufsicht als Body
 	 */
@@ -56,7 +56,7 @@ public interface SchuldateiController {
 	 * Liefert die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht einer Schule aus der Schuldatei,
 	 * welche für die Schule gilt.
 	 *
-	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999)
+	 * @param schulnummer   die Schulnummer der Schule (100000 bis 199999 oder SVWS-Testschule)
 	 *
 	 * @return Response mit dem JSON-Text der Organisationseinheit der Bezirksregierung als Body
 	 */

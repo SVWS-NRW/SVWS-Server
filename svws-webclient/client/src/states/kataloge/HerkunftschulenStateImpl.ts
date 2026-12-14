@@ -4,6 +4,7 @@ import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 import type { HerkunftSchuleKatalogState, HerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
 import { createKatalogState } from "@ui/states/kataloge/katalogStateUtils";
 import { useSchuleState } from "@ui/states/SchuleState";
@@ -100,11 +101,13 @@ export class HerkunftschulenStateImpl extends StateManager<HerkunftschulenReacti
 
 	public getSchulform(schule: SchulEintrag | null | undefined): Schulform | null {
 		const idSchulform = schule?.idSchulform ?? -1;
-		switch (schule?.schulnummerStatistik?.charAt(0)) {
-			case "1": return Schulform.data().getWertByIDOrNull(idSchulform);
-			case "9": return Schulform.data().getWertByKuerzel(HerkunftSchulform.data().getEintragByID(idSchulform)?.kuerzel ?? "");
-			default: return null;
+		if (SchuldateiUtils.istSchulnummerSchuleNRW(schule?.schulnummerStatistik ?? null)) {
+			return Schulform.data().getWertByIDOrNull(idSchulform);
 		}
+		if (SchuldateiUtils.istSchulnummerSonstigeSchule(schule?.schulnummerStatistik ?? null)) {
+			return Schulform.data().getWertByKuerzel(HerkunftSchulform.data().getEintragByID(idSchulform)?.kuerzel ?? "");
+		}
+		return null;
 	}
 
 	private initBySchulnummerStatikstikFilteredByEigeneSchuleSchulform() {
@@ -113,7 +116,7 @@ export class HerkunftschulenStateImpl extends StateManager<HerkunftschulenReacti
 
 		for (const schule of this.state.schulen) {
 			// Nur Schulen in NRW, da die Schulform-ID sonstiger Schulen auf die Herkunftsschulformen verweist
-			if ((schule.schulnummerStatistik === null) || !schule.schulnummerStatistik.startsWith("1")) {
+			if ((schule.schulnummerStatistik === null) || !SchuldateiUtils.istSchulnummerSchuleNRW(schule.schulnummerStatistik)) {
 				continue;
 			}
 			if (this.getSchulform(schule) === schuleState.schulform) {

@@ -17523,14 +17523,15 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der GET-Methode getSchuldateiSchule für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}
+	 * Implementierung der GET-Methode getSchuldateiSchule für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : \d{6}}
 	 *
-	 * Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.
+	 * Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Organisationseinheit
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 400: Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).
 	 *   Code 404: Die Schule ist in der Schuldatei nicht vorhanden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -17539,7 +17540,7 @@ export class ApiServer extends BaseApi {
 	 * @returns Die Organisationseinheit
 	 */
 	public async getSchuldateiSchule(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
-		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}"
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : \\d{6}}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
 		const result: string = await super.getJSON(path);
@@ -17549,14 +17550,15 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der GET-Methode getSchuldateiBezirksregierung für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}/bezirksregierung
+	 * Implementierung der GET-Methode getSchuldateiBezirksregierung für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : \d{6}}/bezirksregierung
 	 *
-	 * Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.
+	 * Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Organisationseinheit
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 400: Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).
 	 *   Code 404: Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -17565,7 +17567,7 @@ export class ApiServer extends BaseApi {
 	 * @returns Die Organisationseinheit
 	 */
 	public async getSchuldateiBezirksregierung(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
-		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}/bezirksregierung"
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : \\d{6}}/bezirksregierung"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
 		const result: string = await super.getJSON(path);
@@ -17575,14 +17577,15 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der GET-Methode getSchuldateiSchulaufsicht für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}/schulaufsicht
+	 * Implementierung der GET-Methode getSchuldateiSchulaufsicht für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : \d{6}}/schulaufsicht
 	 *
-	 * Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.
+	 * Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Organisationseinheit
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 400: Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).
 	 *   Code 404: Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -17591,7 +17594,7 @@ export class ApiServer extends BaseApi {
 	 * @returns Die Organisationseinheit
 	 */
 	public async getSchuldateiSchulaufsicht(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
-		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}/schulaufsicht"
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : \\d{6}}/schulaufsicht"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
 		const result: string = await super.getJSON(path);
@@ -17601,14 +17604,15 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der GET-Methode getSchuldateiSchultraeger für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : 1\d{5}}/schultraeger
+	 * Implementierung der GET-Methode getSchuldateiSchultraeger für den Zugriff auf die URL https://{hostname}/db/{schema}/schuldatei/schule/{schulnummer : \d{6}}/schultraeger
 	 *
-	 * Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.
+	 * Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Organisationseinheit
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchuldateiOrganisationseinheit
+	 *   Code 400: Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule).
 	 *   Code 404: Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -17617,7 +17621,7 @@ export class ApiServer extends BaseApi {
 	 * @returns Die Organisationseinheit
 	 */
 	public async getSchuldateiSchultraeger(schema: string, schulnummer: string): Promise<SchuldateiOrganisationseinheit> {
-		const path = "/db/{schema}/schuldatei/schule/{schulnummer : 1\\d{5}}/schultraeger"
+		const path = "/db/{schema}/schuldatei/schule/{schulnummer : \\d{6}}/schultraeger"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{schulnummer\s*(:[^{}]+({[^{}]+})*)?}/g, schulnummer);
 		const result: string = await super.getJSON(path);

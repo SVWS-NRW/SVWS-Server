@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.core.data.kataloge.SchulEintrag;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -379,6 +381,44 @@ class DataSchulenTest {
 	}
 
 	@Test
+	@DisplayName("mapAttribute | updateSchulnummer | SVWS-Testschule wie interne Schule | Erfolg")
+	void mapAttributeTest_svwsTestschule() {
+		final var expectedDTO = new DTOSchuleNRW(1L, "1");
+
+		this.data.mapAttribute(expectedDTO, "schulnummerStatistik", "593001", null);
+
+		assertThat(expectedDTO)
+				.hasFieldOrPropertyWithValue("SchulNr", "593001")
+				.hasFieldOrPropertyWithValue("SchulNr_SIM", "593001");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "593019", "590200", "12345", "1234567", "98765", "9876543" })
+	@DisplayName("mapAttribute | updateSchulnummer | keine Schule in NRW und keine externe Schule")
+	void mapAttributeTest_keineSchuleNRW(final String schulnummer) {
+		final var expectedDTO = new DTOSchuleNRW(1L, "1");
+
+		final var throwable = catchThrowable(() -> this.data.mapAttribute(expectedDTO, "schulnummerStatistik", schulnummer, null));
+
+		assertThat(throwable)
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("map | SVWS-Testschule erhält die Schulform-ID aus dem Schulform-Katalog")
+	void mapSvwsTestschuleSchulform() {
+		final var dto = new DTOSchuleNRW(1L, "593001");
+		dto.SchulNr_SIM = "593001";
+		dto.SchulformNr = "02";
+		final Benutzer benutzer = mock(Benutzer.class);
+		when(benutzer.schuleGetSchuljahr()).thenReturn(2025);
+		when(this.conn.getUser()).thenReturn(benutzer);
+
+		assertThat(this.data.map(dto)).hasFieldOrPropertyWithValue("idSchulform", Schulform.G.daten(2025).id);
+	}
+
+	@Test
 	@DisplayName("mapAttribute | updateSchulnummer | externe Schule | Erfolg")
 	void mapAttributeTest_externeSchulnummer() {
 		final var expectedDTO = new DTOSchuleNRW(123L, "1");
@@ -399,7 +439,8 @@ class DataSchulenTest {
 
 		assertThat(throwable)
 				.isInstanceOf(ApiOperationException.class)
-				.hasMessage("Die Schulnummer 222333 ist ungültig. Gültige Schulnummern starten mit der Ziffer 1 (intern) oder 9 (extern).")
+				.hasMessage("Die Schulnummer 222333 ist ungültig. Gültige Schulnummern sind die einer Schule in NRW (sechsstellig, beginnend mit der Ziffer 1,"
+						+ " oder eine SVWS-Testschule) oder sind sechsstellig und starten mit der Ziffer 9 (extern).")
 				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
 	}
 

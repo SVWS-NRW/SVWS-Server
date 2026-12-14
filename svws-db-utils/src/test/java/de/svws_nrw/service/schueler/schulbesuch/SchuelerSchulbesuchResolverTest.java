@@ -10,6 +10,8 @@ import de.svws_nrw.data.schule.DataSchulen;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.utils.ApiOperationException;
 import jakarta.ws.rs.core.Response.Status;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -256,6 +258,35 @@ class SchuelerSchulbesuchResolverTest {
 			assertThat(entity.LSSchulNr).isEqualTo("100001");
 			assertThat(entity.LSSchulform).isEqualTo(KUERZEL_GY);
 			assertThat(entity.LSSchulformSIM).isEqualTo(KUERZEL_GY);
+		}
+
+		@Test
+		@DisplayName("SVWS-Testschule (593001), Schulform GY - wird wie eine NRW-Schule behandelt")
+		void svwsTestschule_schulformGY_wieNrwSchule() {
+			final var entity = new DTOSchueler(1L, "123", 0, true);
+			final var schule = schuleNRW("593001", ID_SCHULFORM_GY_NRW);
+			when(dataSchulen.getById(42L)).thenReturn(schule);
+
+			SchuelerSchulbesuchResolver.patchVorherigeSchuleAndSchulform(entity, 42L, dataSchulen);
+
+			assertThat(entity.LSSchulNr).isEqualTo("593001");
+			assertThat(entity.LSSchulform).isEqualTo(KUERZEL_GY);
+			assertThat(entity.LSSchulformSIM).isEqualTo(KUERZEL_GY);
+		}
+
+		@Test
+		@DisplayName("Schulnummer mit 1 am Anfang, aber nicht sechsstellig, oder Testschule außerhalb des Bereichs - wirft BAD_REQUEST")
+		void schulnummerNichtSechsstelligOderKeineSvwsTestschule_wirftBadRequest() {
+			for (final String schulnummer : List.of("12345", "1234567", "593019")) {
+				final var entity = new DTOSchueler(1L, "123", 0, true);
+				final var schule = schuleNRW(schulnummer, ID_SCHULFORM_GY_NRW);
+				when(dataSchulen.getById(42L)).thenReturn(schule);
+
+				assertThatException().as(schulnummer)
+						.isThrownBy(() -> SchuelerSchulbesuchResolver.patchVorherigeSchuleAndSchulform(entity, 42L, dataSchulen))
+						.isInstanceOf(ApiOperationException.class)
+						.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+			}
 		}
 
 		@Test

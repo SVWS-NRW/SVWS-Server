@@ -4,6 +4,7 @@ import { SchuelerSchulbesuchsdaten } from "@core/asd/data/schueler/SchuelerSchul
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { HerkunftBildungsgang } from "@core/asd/types/schueler/HerkunftBildungsgang";
 import { HerkunftSchulform } from "@core/asd/types/schueler/HerkunftSchulform";
+import { Schulform } from "@core/asd/types/schule/Schulform";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 
@@ -46,6 +47,28 @@ describe("SchuelerSchulbesuchModelProxy", () => {
 		model.vorherigeSchule.value = schulen.get(2) as SchulEintrag;
 		expect(patch).toHaveBeenLastCalledWith({ idVorherigeSchule: 2, idHerkunftSchulformVorherigeSchule: idSchulform("R") });
 		expect(model.herkunftSchulformVorherigeSchule.value?.kuerzel).toBe("R");
+	});
+
+	test("bei einer SVWS-Testschule ergibt sich die Schulform wie bei einer Schule in NRW aus dem Schulform-Katalog", () => {
+		schulen.set(3, Object.assign(new SchulEintrag(), { id: 3, schulnummerStatistik: "593001", name: "Testschule", idSchulform: Schulform.G.daten(2025)!.id }));
+		try {
+			const daten = Object.assign(new SchuelerSchulbesuchsdaten(), { id: 1, idVorherigeSchule: 3 });
+			model = new SchuelerSchulbesuchModelProxy(() => daten, () => 2025, patch);
+			expect(model.schulformVorherigeSchule.value).toBe(Schulform.G);
+		} finally {
+			schulen.delete(3);
+		}
+	});
+
+	test("eine nicht sechsstellige Schulnummer mit 9 am Anfang ist keine sonstige Schule und hat keine Schulform", () => {
+		schulen.set(4, schule(4, "90001", "GY"));
+		try {
+			const daten = Object.assign(new SchuelerSchulbesuchsdaten(), { id: 1, idVorherigeSchule: 4, idHerkunftSchulformVorherigeSchule: idSchulform("GY") });
+			model = new SchuelerSchulbesuchModelProxy(() => daten, () => 2025, patch);
+			expect(model.schulformVorherigeSchule.value).toBeNull();
+		} finally {
+			schulen.delete(4);
+		}
 	});
 
 	test("ohne Schule entfernt das Leeren der Schule die vorherige Tätigkeit, etwa beim Wechsel der Art der Herkunft", () => {

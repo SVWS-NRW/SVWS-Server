@@ -26,6 +26,19 @@ describe("HerkunftschulenStateImpl", () => {
 		expect(new HerkunftschulenStateImpl().getSchulform(schule("100001", Schulform.GY.daten(2025)!.id))).toBe(Schulform.GY);
 	});
 
+	test("bei einer SVWS-Testschule ist die ID wie bei einer Schule in NRW die der Schulform", () => {
+		expect(new HerkunftschulenStateImpl().getSchulform(schule("593001", Schulform.G.daten(2025)!.id))).toBe(Schulform.G);
+	});
+
+	test.each(["12345", "1234567", "593019"])("eine Schulnummer ohne Schule in NRW und ohne 9 am Anfang hat keine Schulform: %s", (schulnummer) => {
+		expect(new HerkunftschulenStateImpl().getSchulform(schule(schulnummer, Schulform.G.daten(2025)!.id))).toBeNull();
+	});
+
+	test.each(["90001", "9000001"])("eine nicht sechsstellige Schulnummer mit 9 am Anfang ist keine sonstige Schule: %s", (schulnummer) => {
+		const idHerkunftGymnasium = HerkunftSchulform.data().getWertByKuerzel("GY")!.daten(2025)!.id;
+		expect(new HerkunftschulenStateImpl().getSchulform(schule(schulnummer, idHerkunftGymnasium))).toBeNull();
+	});
+
 	test("bei einer sonstigen Schule ist die ID die der Herkunftsschulform, die Schulform ergibt sich aus deren Kürzel", () => {
 		const idHerkunftGymnasium = HerkunftSchulform.data().getWertByKuerzel("GY")!.daten(2025)!.id;
 		expect(new HerkunftschulenStateImpl().getSchulform(schule("900001", idHerkunftGymnasium))).toBe(Schulform.GY);
@@ -47,11 +60,13 @@ describe("HerkunftschulenStateImpl", () => {
 			Object.assign(schule("100002", Schulform.G.daten(2025)!.id), { id: 2 }),
 			// Bis 2022 stimmt die ID der Herkunftsschulform mit der Schulform-ID überein
 			Object.assign(schule("900003", idHerkunftGymnasium(2020)), { id: 3 }),
-			Object.assign(schule("900004", idHerkunftGymnasium(2025)), { id: 4 })
+			Object.assign(schule("900004", idHerkunftGymnasium(2025)), { id: 4 }),
+			Object.assign(schule("593012", Schulform.GY.daten(2025)!.id), { id: 5 }),
+			Object.assign(schule("1000001", Schulform.GY.daten(2025)!.id), { id: 6 })
 		));
 		const state = new HerkunftschulenStateImpl();
 		await state.init();
-		expect([...state.herkunftschulen.bySchulnummerStatistikFilteredByEigeneSchulform.keys()]).toEqual(["100001"]);
+		expect([...state.herkunftschulen.bySchulnummerStatistikFilteredByEigeneSchulform.keys()]).toEqual(["100001", "593012"]);
 	});
 
 });

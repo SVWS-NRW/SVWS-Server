@@ -601,7 +601,8 @@ class SchuldateiServiceTest {
 		final List<SchulenKatalogEintrag> katalog = SchuldateiService.getSchulenKatalogAusRessourcen();
 
 		assertThat(katalog).hasSizeGreaterThan(4000);
-		assertThat(katalog).extracting(e -> e.SchulNr).isSorted().doesNotHaveDuplicates().contains("100000").doesNotContain("143273");
+		assertThat(katalog).extracting(e -> e.SchulNr).isSorted().doesNotHaveDuplicates().contains("100000", "593001", "593018")
+				.doesNotContain("143273", "590200", "593000");
 		for (final SchulenKatalogEintrag eintrag : katalog) {
 			final SchulenKatalogEintrag gefunden = SchuldateiService.findSchulenKatalogEintrag(eintrag.SchulNr, schuljahr);
 			assertThat(gefunden).as("Schule %s", eintrag.SchulNr).isNotNull();
@@ -939,7 +940,7 @@ class SchuldateiServiceTest {
 		final List<SchulenKatalogEintrag> katalog = serviceAt("2025-11-27").getSchulenKatalog();
 
 		assertThat(katalog.size()).isBetween(5400, 5500);
-		assertThat(katalog).extracting(e -> e.SchulNr).isSorted().contains("100000").doesNotContain("100050", "100072", "2501");
+		assertThat(katalog).extracting(e -> e.SchulNr).isSorted().contains("100000", "593001").doesNotContain("100050", "100072", "2501", "590200");
 		assertThat(katalog).filteredOn(e -> e.SchulNr.equals("100000")).singleElement().satisfies(e -> {
 			assertThat(e.Ort).isEqualTo("Bochum");
 			assertThat(e.SF).isEqualTo("25");
@@ -958,6 +959,24 @@ class SchuldateiServiceTest {
 		final List<SchulenKatalogEintrag> katalog = service(newer, noFetch()).getSchulenKatalog();
 
 		assertThat(katalog).extracting(e -> e.SchulNr).containsExactly("100000");
+	}
+
+	@Test
+	@DisplayName("Mit Stand der Schule enthält der Schulen-Katalog aus der Datenbank auch die SVWS-Testschulen, aber keine anderen Testschulen (Art 15)")
+	void testSchulenKatalogFromDatabaseTestschulen() {
+		final Instant newer = resourceTime().plus(Duration.ofDays(1));
+		givenDb(dbState(newer));
+		final DTOSchuldateiOrganisationseinheit schule = new DTOSchuldateiOrganisationseinheit("100000", 1L, json100000);
+		final DTOSchuldateiOrganisationseinheit testschuleSVWS = new DTOSchuldateiOrganisationseinheit("593001", 15L,
+				SchuldateiResources.readOrganisationseinheit("593001"));
+		final DTOSchuldateiOrganisationseinheit testschuleDZP = new DTOSchuldateiOrganisationseinheit("590200", 15L,
+				SchuldateiResources.readOrganisationseinheit("590200"));
+		lenient().when(oeRepository.findByArt(1L)).thenReturn(List.of(schule));
+		lenient().when(oeRepository.findByArt(15L)).thenReturn(List.of(testschuleSVWS, testschuleDZP));
+
+		final List<SchulenKatalogEintrag> katalog = service(newer, noFetch()).getSchulenKatalog();
+
+		assertThat(katalog).extracting(e -> e.SchulNr).containsExactly("100000", "593001");
 	}
 
 	@Test
@@ -1036,12 +1055,12 @@ class SchuldateiServiceTest {
 	}
 
 	@Test
-	@DisplayName("Als Schule sind nur Schulnummern von 100000 bis 199999 zulässig")
+	@DisplayName("Als Schule sind nur Schulnummern von 100000 bis 199999 und die der SVWS-Testschulen zulässig")
 	void testSchuleOutOfRange() {
 		givenDb(null);
 		final SchuldateiService service = service(resourceTime(), noFetch());
 
-		for (final String schulnummer : List.of("99999", "200000", "2501", "1000000", "abc", "", "10 000", "../1000")) {
+		for (final String schulnummer : List.of("99999", "200000", "2501", "1000000", "abc", "", "10 000", "../1000", "593000", "593019", "590200")) {
 			assertStatus(() -> service.getJsonSchule(schulnummer), Status.BAD_REQUEST);
 			assertStatus(() -> service.getJsonSchultraeger(schulnummer), Status.BAD_REQUEST);
 			assertStatus(() -> service.getJsonSchulaufsicht(schulnummer), Status.BAD_REQUEST);
@@ -1050,6 +1069,11 @@ class SchuldateiServiceTest {
 		// Die Grenzen des Bereichs sind zulässig: Die Schule 100000 gibt es, die Schule 199999 nicht (404 statt 400)
 		assertThat(service.getJsonSchule("100000")).isNotNull();
 		assertStatus(() -> service.getJsonSchule("199999"), Status.NOT_FOUND);
+		// Die SVWS-Testschulen sind wie Schulen zulässig, einschließlich der Verweise auf Schulträger und Schulaufsicht
+		assertThat(service.getJsonSchule("593001")).contains("\"schulnummer\":\"593001\"");
+		assertThat(service.getJsonSchultraeger("593001")).isNotNull();
+		assertThat(service.getJsonSchulaufsicht("593001")).isNotNull();
+		assertThat(service.getJsonBezirksregierung("593001")).isNotNull();
 	}
 
 	@Test
@@ -1138,6 +1162,17 @@ class SchuldateiServiceTest {
 		assertThat(eintrag.SchulNr).isEqualTo("100000");
 		assertThat(eintrag.ABez1).isEqualTo("Studienkolleg des Ökumenischen");
 		assertThat(eintrag.SF).isEqualTo("25");
+	}
+
+	@Test
+	@DisplayName("Eine SVWS-Testschule hat wie eine Schule einen Eintrag, eine andere Testschule (Art 15) nicht")
+	void testFindSchulenKatalogEintragTestschule() {
+		final SchulenKatalogEintrag eintrag = SchuldateiService.findSchulenKatalogEintrag("593001", 2025);
+
+		assertThat(eintrag).isNotNull();
+		assertThat(eintrag.SchulNr).isEqualTo("593001");
+		assertThat(eintrag.SF).isEqualTo("02");
+		assertThat(SchuldateiService.findSchulenKatalogEintrag("590200", 2025)).isNull();
 	}
 
 	@Test

@@ -37,6 +37,7 @@ import type { Kindergarten } from "@core/core/data/schule/Kindergarten";
 import { DateUtils } from "@core/core/utils/DateUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { MultiModelProxy } from "@ui/model/MultiModelProxy";
 import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
@@ -197,11 +198,10 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 
 	/** Bestimmt die Art der Herkunft zu einer Schule anhand der Statistik-Schulnummer */
 	private static getHerkunftsart(schule: SchulEintrag | null): SchulbesuchHerkunftsart {
-		switch (schule?.schulnummerStatistik?.charAt(0)) {
-			case "1": return "SCHULE_IN_NRW";
-			case "9": return "SONSTIGE_SCHULE";
-			default: return "KEIN_SCHULBESUCH";
+		if (SchuldateiUtils.istSchulnummerSchuleNRW(schule?.schulnummerStatistik ?? null)) {
+			return "SCHULE_IN_NRW";
 		}
+		return SchuldateiUtils.istSchulnummerSonstigeSchule(schule?.schulnummerStatistik ?? null) ? "SONSTIGE_SCHULE" : "KEIN_SCHULBESUCH";
 	}
 
 	/** Bestimmt das Schuljahr, dessen Katalogeinträge verwendet werden */
