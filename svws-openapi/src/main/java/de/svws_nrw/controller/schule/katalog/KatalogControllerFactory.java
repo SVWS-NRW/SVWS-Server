@@ -23,6 +23,8 @@ import de.svws_nrw.controller.schule.katalog.floskelgruppe.FloskelgruppeControll
 import de.svws_nrw.controller.schule.katalog.haltestelle.HaltestelleController;
 import de.svws_nrw.controller.schule.katalog.haltestelle.HaltestelleControllerImpl;
 import de.svws_nrw.controller.schule.katalog.jahrgang.JahrgangController;
+import de.svws_nrw.controller.schule.katalog.kindergarten.KindergartenController;
+import de.svws_nrw.controller.schule.katalog.kindergarten.KindergartenControllerImpl;
 import de.svws_nrw.controller.schule.katalog.jahrgang.JahrgangControllerImpl;
 import de.svws_nrw.controller.schule.katalog.lernplattform.LernplattformController;
 import de.svws_nrw.controller.schule.katalog.lernplattform.LernplattformControllerImpl;
@@ -309,6 +311,15 @@ public final class KatalogControllerFactory {
 	 */
 	public FloskelgruppeController getFloskelgruppeController() {
 		return new FloskelgruppeControllerImpl(serviceFactory.getFloskelgruppeService());
+	}
+
+	/**
+	 * Erstellt einen neuen KindergartenController.
+	 *
+	 * @return {@link KindergartenController} - neu erzeugter Controller
+	 */
+	public KindergartenController getKindergartenController() {
+		return new KindergartenControllerImpl(serviceFactory.getKindergartenService());
 	}
 
 }

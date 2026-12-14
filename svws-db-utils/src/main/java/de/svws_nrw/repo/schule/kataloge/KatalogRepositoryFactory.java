@@ -33,6 +33,8 @@ import de.svws_nrw.repo.schule.kataloge.fahrschuelerart.FahrschuelerartRepositor
 import de.svws_nrw.repo.schule.kataloge.fahrschuelerart.FahrschuelerartRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.haltestelle.HaltestelleRepository;
 import de.svws_nrw.repo.schule.kataloge.haltestelle.HaltestelleRepositoryImpl;
+import de.svws_nrw.repo.schule.kataloge.kindergarten.KindergartenRepository;
+import de.svws_nrw.repo.schule.kataloge.kindergarten.KindergartenRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.lernplattform.LernplattformCredentialRepository;
 import de.svws_nrw.repo.schule.kataloge.lernplattform.LernplattformCredentialRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.lernplattform.LernplattformRepository;
@@ -333,5 +335,14 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 	 */
 	public TelefonartRepository getTelefonartRepository() {
 		return this.getOrCreate(TelefonartRepository.class, () -> new TelefonartRepositoryImpl(this.conn));
+	}
+
+	/**
+	 * Erstellt ein neues Repository für den Katalog der Kindergärten.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public KindergartenRepository getKindergartenRepository() {
+		return this.getOrCreate(KindergartenRepository.class, () -> new KindergartenRepositoryImpl(this.conn));
 	}
 }

@@ -25,7 +25,6 @@ import de.svws_nrw.data.benutzer.DBBenutzerUtils;
 import de.svws_nrw.data.kataloge.DataSchuelerSchwerpunkte;
 import de.svws_nrw.data.kataloge.DataStrassen;
 import de.svws_nrw.data.schueler.DataKatalogSchuelerFoerderschwerpunkte;
-import de.svws_nrw.data.schule.DataKindergaerten;
 import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.beschaeftigungsart.BeschaeftigungsartPatchRequest;
 import de.svws_nrw.service.schule.katalog.entlassgrund.EntlassgrundCreateRequest;
@@ -34,6 +33,8 @@ import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseEintragCreateRequ
 import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseEintragPatchRequest;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleCreateRequest;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestellePatchRequest;
+import de.svws_nrw.service.schule.katalog.kindergarten.KindergartenCreateRequest;
+import de.svws_nrw.service.schule.katalog.kindergarten.KindergartenPatchRequest;
 import de.svws_nrw.service.schule.katalog.merkmal.MerkmalCreateRequest;
 import de.svws_nrw.service.schule.katalog.merkmal.MerkmalPatchRequest;
 import de.svws_nrw.service.schule.katalog.ort.OrtCreateRequest;
@@ -566,10 +567,12 @@ public class APIKataloge {
 	@ApiResponse(responseCode = "200", description = "Eine Liste von Katalog-Einträgen",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Kindergarten.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response getKindergaerten(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataKindergaerten(conn).getAllAsResponse(),
-				request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+		return KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getKindergartenController()
+				.getAll();
 	}
 
 	/**
@@ -577,7 +580,7 @@ public class APIKataloge {
 	 *
 	 * @param schema       das Datenbankschema, in welchem der Kindergarten erstellt wird
 	 * @param request      die Informationen zur HTTP-Anfrage
-	 * @param is           das JSON-Objekt
+	 * @param input        die Daten des neuen Kindergartens
 	 *
 	 * @return die HTTP-Antwort mit neuem Kindergarten
 	 */
@@ -587,14 +590,18 @@ public class APIKataloge {
 			description = "Erstellt einen neuen Kindergarten, insofern die notwendigen Berechtigungen vorliegen")
 	@ApiResponse(responseCode = "201", description = "Kindergarten wurde erfolgreich angelegt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Kindergarten.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten des Kindergartens sind fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um einen Kindergarten anzulegen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addKindergarten(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten des zu erstellenden Kindergartens ohne ID, da diese automatisch generiert wird", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Kindergarten.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Kindergarten.class))) final KindergartenCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataKindergaerten(conn).addAsResponse(is),
-				request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getKindergartenController()
+				.create(input);
 	}
 
 	/**
@@ -602,7 +609,7 @@ public class APIKataloge {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die Datenbank-ID zur Identifikation des Kindergartens
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     die zu ändernden Felder
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das Ergebnis der Patch-Operation
@@ -611,26 +618,28 @@ public class APIKataloge {
 	@Path("/kindergarten/{id : \\d+}")
 	@Operation(summary = "Patched den Kindergarten mit der angegebenen ID.",
 			description = "Patched den Kindergarten mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Kindergarten-Daten integriert.")
+	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Kindergarten-Daten integriert.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Kindergarten.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Kindergarten-Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Kindergarten mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchKindergarten(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch eines Kindergartens", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Kindergarten.class))) final InputStream is,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Kindergarten.class))) final KindergartenPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataKindergaerten(conn).patchAsResponse(id, is),
-				request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return KatalogControllerFactory
+				.withWriteAccessStable(request)
+				.getKindergartenController()
+				.patch(id, patch);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer Kindergärten.
 	 *
 	 * @param schema       das Datenbankschema
-	 * @param is           die IDs der Kindergärten
+	 * @param ids          die IDs der Kindergärten
 	 * @param request      die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
@@ -641,15 +650,17 @@ public class APIKataloge {
 			description = "Entfernt mehrere Kindergärten, insofern die notwendigen Berechtigungen vorhanden sind.")
 	@ApiResponse(responseCode = "200", description = "Die Kindergärten wurden erfolgreich entfernt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der IDs ist null oder enthält null-Werte.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten.")
-	@ApiResponse(responseCode = "404", description = "Kindergärten nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteKindergaerten(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu löschenden Kindergärten", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataKindergaerten(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
-				request, ServerMode.STABLE, BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+		return KatalogControllerFactory
+				.withDeleteAccessStable(request)
+				.getKindergartenController()
+				.delete(ids);
 	}
 
 	/**

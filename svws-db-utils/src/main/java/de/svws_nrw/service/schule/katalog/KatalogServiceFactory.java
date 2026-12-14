@@ -15,6 +15,7 @@ import de.svws_nrw.mapper.schule.katalog.floskel.FloskelJahrgangZuordnungMapper;
 import de.svws_nrw.mapper.schule.katalog.floskelgruppe.FloskelgruppeMapper;
 import de.svws_nrw.mapper.schule.katalog.haltestelle.HaltestelleMapper;
 import de.svws_nrw.mapper.schule.katalog.jahrgang.JahrgangMapper;
+import de.svws_nrw.mapper.schule.katalog.kindergarten.KindergartenMapper;
 import de.svws_nrw.mapper.schule.katalog.lernplattform.LernplattformMapper;
 import de.svws_nrw.mapper.schule.katalog.merkmal.MerkmalMapper;
 import de.svws_nrw.mapper.schule.katalog.ort.OrtMapper;
@@ -50,6 +51,7 @@ import de.svws_nrw.service.schule.katalog.floskel.FloskelJahrgangZuordnungServic
 import de.svws_nrw.service.schule.katalog.floskelgruppe.FloskelgruppeService;
 import de.svws_nrw.service.schule.katalog.haltestelle.HaltestelleService;
 import de.svws_nrw.service.schule.katalog.jahrgang.JahrgangService;
+import de.svws_nrw.service.schule.katalog.kindergarten.KindergartenService;
 import de.svws_nrw.service.schule.katalog.lernplattform.LernplattformService;
 import de.svws_nrw.service.schule.katalog.merkmal.MerkmalService;
 import de.svws_nrw.service.schule.katalog.ort.OrtService;
@@ -384,6 +386,15 @@ public final class KatalogServiceFactory {
 	 */
 	public FloskelgruppeService getFloskelgruppeService() {
 		return new FloskelgruppeService(katalogRepositoryFactory.getFloskelgruppeRepository(), FloskelgruppeMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des KindergartenService.
+	 *
+	 * @return eine neue Instanz des KindergartenService
+	 */
+	public KindergartenService getKindergartenService() {
+		return new KindergartenService(katalogRepositoryFactory.getKindergartenRepository(), KindergartenMapper.INSTANCE);
 	}
 
 }

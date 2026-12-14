@@ -26,44 +26,44 @@ import de.svws_nrw.csv.converter.migration.MigrationBooleanPlusMinusDefaultMinus
 @Entity
 @Cacheable(DBEntityManager.use_db_caching)
 @Table(name = "K_Kindergarten")
-@JsonPropertyOrder({"ID", "Bezeichnung", "PLZ", "Ort", "Strasse", "Strassenname", "HausNr", "HausNrZusatz", "Tel", "Email", "Bemerkung", "Sichtbar", "Sortierung", "SchulnrEigner"})
+@JsonPropertyOrder({"id", "bezeichnung", "plz", "ort", "Strasse", "strassenname", "hausNr", "hausNrZusatz", "tel", "email", "bemerkung", "istSichtbar", "sortierung", "SchulnrEigner"})
 public final class MigrationDTOKindergarten {
 
 	/** Die Datenbankabfrage für alle DTOs */
 	public static final String QUERY_ALL = "SELECT e FROM MigrationDTOKindergarten e";
 
 	/** Die Datenbankabfrage für DTOs anhand der Primärschlüsselattribute */
-	public static final String QUERY_PK = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ID = ?1";
+	public static final String QUERY_PK = "SELECT e FROM MigrationDTOKindergarten e WHERE e.id = ?1";
 
 	/** Die Datenbankabfrage für DTOs anhand einer Liste von Primärschlüsselattributwerten */
-	public static final String QUERY_LIST_PK = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ID IN ?1";
+	public static final String QUERY_LIST_PK = "SELECT e FROM MigrationDTOKindergarten e WHERE e.id IN ?1";
 
 	/** Die Datenbankabfrage für alle DTOs im Rahmen der Migration, wobei die Einträge entfernt werden, die nicht der Primärschlüssel-Constraint entsprechen */
-	public static final String QUERY_MIGRATION_ALL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ID IS NOT NULL";
+	public static final String QUERY_MIGRATION_ALL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.id IS NOT NULL";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes ID */
-	public static final String QUERY_BY_ID = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ID = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes id */
+	public static final String QUERY_BY_ID = "SELECT e FROM MigrationDTOKindergarten e WHERE e.id = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes ID */
-	public static final String QUERY_LIST_BY_ID = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ID IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes id */
+	public static final String QUERY_LIST_BY_ID = "SELECT e FROM MigrationDTOKindergarten e WHERE e.id IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Bezeichnung */
-	public static final String QUERY_BY_BEZEICHNUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Bezeichnung = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes bezeichnung */
+	public static final String QUERY_BY_BEZEICHNUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.bezeichnung = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Bezeichnung */
-	public static final String QUERY_LIST_BY_BEZEICHNUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Bezeichnung IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes bezeichnung */
+	public static final String QUERY_LIST_BY_BEZEICHNUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.bezeichnung IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes PLZ */
-	public static final String QUERY_BY_PLZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.PLZ = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes plz */
+	public static final String QUERY_BY_PLZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.plz = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes PLZ */
-	public static final String QUERY_LIST_BY_PLZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.PLZ IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes plz */
+	public static final String QUERY_LIST_BY_PLZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.plz IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Ort */
-	public static final String QUERY_BY_ORT = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Ort = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes ort */
+	public static final String QUERY_BY_ORT = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ort = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Ort */
-	public static final String QUERY_LIST_BY_ORT = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Ort IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes ort */
+	public static final String QUERY_LIST_BY_ORT = "SELECT e FROM MigrationDTOKindergarten e WHERE e.ort IN ?1";
 
 	/** Die Datenbankabfrage für DTOs anhand des Attributes Strasse */
 	public static final String QUERY_BY_STRASSE = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Strasse = ?1";
@@ -71,53 +71,53 @@ public final class MigrationDTOKindergarten {
 	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Strasse */
 	public static final String QUERY_LIST_BY_STRASSE = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Strasse IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Strassenname */
-	public static final String QUERY_BY_STRASSENNAME = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Strassenname = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes strassenname */
+	public static final String QUERY_BY_STRASSENNAME = "SELECT e FROM MigrationDTOKindergarten e WHERE e.strassenname = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Strassenname */
-	public static final String QUERY_LIST_BY_STRASSENNAME = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Strassenname IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes strassenname */
+	public static final String QUERY_LIST_BY_STRASSENNAME = "SELECT e FROM MigrationDTOKindergarten e WHERE e.strassenname IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes HausNr */
-	public static final String QUERY_BY_HAUSNR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.HausNr = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes hausNr */
+	public static final String QUERY_BY_HAUSNR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.hausNr = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes HausNr */
-	public static final String QUERY_LIST_BY_HAUSNR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.HausNr IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes hausNr */
+	public static final String QUERY_LIST_BY_HAUSNR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.hausNr IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes HausNrZusatz */
-	public static final String QUERY_BY_HAUSNRZUSATZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.HausNrZusatz = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes hausNrZusatz */
+	public static final String QUERY_BY_HAUSNRZUSATZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.hausNrZusatz = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes HausNrZusatz */
-	public static final String QUERY_LIST_BY_HAUSNRZUSATZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.HausNrZusatz IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes hausNrZusatz */
+	public static final String QUERY_LIST_BY_HAUSNRZUSATZ = "SELECT e FROM MigrationDTOKindergarten e WHERE e.hausNrZusatz IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Tel */
-	public static final String QUERY_BY_TEL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Tel = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes tel */
+	public static final String QUERY_BY_TEL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.tel = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Tel */
-	public static final String QUERY_LIST_BY_TEL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Tel IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes tel */
+	public static final String QUERY_LIST_BY_TEL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.tel IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Email */
-	public static final String QUERY_BY_EMAIL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Email = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes email */
+	public static final String QUERY_BY_EMAIL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.email = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Email */
-	public static final String QUERY_LIST_BY_EMAIL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Email IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes email */
+	public static final String QUERY_LIST_BY_EMAIL = "SELECT e FROM MigrationDTOKindergarten e WHERE e.email IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Bemerkung */
-	public static final String QUERY_BY_BEMERKUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Bemerkung = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes bemerkung */
+	public static final String QUERY_BY_BEMERKUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.bemerkung = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Bemerkung */
-	public static final String QUERY_LIST_BY_BEMERKUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Bemerkung IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes bemerkung */
+	public static final String QUERY_LIST_BY_BEMERKUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.bemerkung IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Sichtbar */
-	public static final String QUERY_BY_SICHTBAR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Sichtbar = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes istSichtbar */
+	public static final String QUERY_BY_ISTSICHTBAR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.istSichtbar = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Sichtbar */
-	public static final String QUERY_LIST_BY_SICHTBAR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Sichtbar IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes istSichtbar */
+	public static final String QUERY_LIST_BY_ISTSICHTBAR = "SELECT e FROM MigrationDTOKindergarten e WHERE e.istSichtbar IN ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand des Attributes Sortierung */
-	public static final String QUERY_BY_SORTIERUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Sortierung = ?1";
+	/** Die Datenbankabfrage für DTOs anhand des Attributes sortierung */
+	public static final String QUERY_BY_SORTIERUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.sortierung = ?1";
 
-	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes Sortierung */
-	public static final String QUERY_LIST_BY_SORTIERUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.Sortierung IN ?1";
+	/** Die Datenbankabfrage für DTOs anhand einer Liste von Werten des Attributes sortierung */
+	public static final String QUERY_LIST_BY_SORTIERUNG = "SELECT e FROM MigrationDTOKindergarten e WHERE e.sortierung IN ?1";
 
 	/** Die Datenbankabfrage für DTOs anhand des Attributes SchulnrEigner */
 	public static final String QUERY_BY_SCHULNREIGNER = "SELECT e FROM MigrationDTOKindergarten e WHERE e.SchulnrEigner = ?1";
@@ -129,22 +129,22 @@ public final class MigrationDTOKindergarten {
 	@Id
 	@Column(name = "ID")
 	@JsonProperty
-	public Long ID;
+	public Long id;
 
 	/** Bezeichnung des Kindergartens */
 	@Column(name = "Bezeichnung")
 	@JsonProperty
-	public String Bezeichnung;
+	public String bezeichnung;
 
 	/** PLZ  des Kindergartens */
 	@Column(name = "PLZ")
 	@JsonProperty
-	public String PLZ;
+	public String plz;
 
 	/** Ort des Kindergartens */
 	@Column(name = "Ort")
 	@JsonProperty
-	public String Ort;
+	public String ort;
 
 	/** Straße des Kindergartens */
 	@Column(name = "Strasse")
@@ -154,32 +154,32 @@ public final class MigrationDTOKindergarten {
 	/** Strassenname des Kindergartens */
 	@Column(name = "Strassenname")
 	@JsonProperty
-	public String Strassenname;
+	public String strassenname;
 
 	/** Hausnummer des Kindergarten */
 	@Column(name = "HausNr")
 	@JsonProperty
-	public String HausNr;
+	public String hausNr;
 
 	/** Hausnumemrzusatz des Kindergartens */
 	@Column(name = "HausNrZusatz")
 	@JsonProperty
-	public String HausNrZusatz;
+	public String hausNrZusatz;
 
 	/** Telefonnummer des Kindergartens */
 	@Column(name = "Tel")
 	@JsonProperty
-	public String Tel;
+	public String tel;
 
 	/** E-Mail-Adresse des Kindergartens */
 	@Column(name = "Email")
 	@JsonProperty
-	public String Email;
+	public String email;
 
 	/** Bemerkung zum Kindergarten */
 	@Column(name = "Bemerkung")
 	@JsonProperty
-	public String Bemerkung;
+	public String bemerkung;
 
 	/** Sichbarkeit des Kindergartens */
 	@Column(name = "Sichtbar")
@@ -187,12 +187,12 @@ public final class MigrationDTOKindergarten {
 	@Convert(converter = MigrationBooleanPlusMinusDefaultMinusConverter.class)
 	@JsonSerialize(using = MigrationBooleanPlusMinusDefaultMinusConverterSerializer.class)
 	@JsonDeserialize(using = MigrationBooleanPlusMinusDefaultMinusConverterDeserializer.class)
-	public Boolean Sichtbar;
+	public Boolean istSichtbar;
 
 	/** Sortierung des Kindergartens */
 	@Column(name = "Sortierung")
 	@JsonProperty
-	public Integer Sortierung;
+	public Integer sortierung;
 
 	/** Die Schulnummer zu welcher der Datensatz gehört – wird benötigt, wenn mehrere Schulen in einem Schema der Datenbank gespeichert werden */
 	@Column(name = "SchulnrEigner")
@@ -208,13 +208,13 @@ public final class MigrationDTOKindergarten {
 
 	/**
 	 * Erstellt ein neues Objekt der Klasse MigrationDTOKindergarten ohne eine Initialisierung der Attribute.
-	 * @param ID   der Wert für das Attribut ID
+	 * @param id   der Wert für das Attribut id
 	 */
-	public MigrationDTOKindergarten(final Long ID) {
-		if (ID == null) {
-			throw new NullPointerException("ID must not be null");
+	public MigrationDTOKindergarten(final Long id) {
+		if (id == null) {
+			throw new NullPointerException("id must not be null");
 		}
-		this.ID = ID;
+		this.id = id;
 	}
 
 
@@ -230,11 +230,11 @@ public final class MigrationDTOKindergarten {
 			return false;
 		}
 		MigrationDTOKindergarten other = (MigrationDTOKindergarten) obj;
-		if (ID == null) {
-			if (other.ID != null) {
+		if (id == null) {
+			if (other.id != null) {
 				return false;
 			}
-		} else if (!ID.equals(other.ID)) {
+		} else if (!id.equals(other.id)) {
 			return false;
 		}
 		return true;
@@ -244,7 +244,7 @@ public final class MigrationDTOKindergarten {
 	public int hashCode() {
 		final int prime = 31;
 		int result = 1;
-		result = prime * result + ((ID == null) ? 0 : ID.hashCode());
+		result = prime * result + ((id == null) ? 0 : id.hashCode());
 		return result;
 	}
 
@@ -256,7 +256,7 @@ public final class MigrationDTOKindergarten {
 	 */
 	@Override
 	public String toString() {
-		return "MigrationDTOKindergarten(ID=" + this.ID + ", Bezeichnung=" + this.Bezeichnung + ", PLZ=" + this.PLZ + ", Ort=" + this.Ort + ", Strasse=" + this.Strasse + ", Strassenname=" + this.Strassenname + ", HausNr=" + this.HausNr + ", HausNrZusatz=" + this.HausNrZusatz + ", Tel=" + this.Tel + ", Email=" + this.Email + ", Bemerkung=" + this.Bemerkung + ", Sichtbar=" + this.Sichtbar + ", Sortierung=" + this.Sortierung + ", SchulnrEigner=" + this.SchulnrEigner + ")";
+		return "MigrationDTOKindergarten(id=" + this.id + ", bezeichnung=" + this.bezeichnung + ", plz=" + this.plz + ", ort=" + this.ort + ", Strasse=" + this.Strasse + ", strassenname=" + this.strassenname + ", hausNr=" + this.hausNr + ", hausNrZusatz=" + this.hausNrZusatz + ", tel=" + this.tel + ", email=" + this.email + ", bemerkung=" + this.bemerkung + ", istSichtbar=" + this.istSichtbar + ", sortierung=" + this.sortierung + ", SchulnrEigner=" + this.SchulnrEigner + ")";
 	}
 
 }

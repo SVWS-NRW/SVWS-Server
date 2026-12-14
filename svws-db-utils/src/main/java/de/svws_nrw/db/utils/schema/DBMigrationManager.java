@@ -2382,9 +2382,9 @@ public final class DBMigrationManager {
 			// Splitte die Strasseninformation in Name, Hausnummer und Zusatz
 			if (daten.Strasse != null) {
 				final String[] aufgeteilt = AdressenUtils.splitAndTrimStrasse(daten.Strasse);
-				daten.Strassenname = aufgeteilt[0];
-				daten.HausNr = aufgeteilt[1];
-				daten.HausNrZusatz = aufgeteilt[2];
+				daten.strassenname = aufgeteilt[0];
+				daten.hausNr = aufgeteilt[1];
+				daten.hausNrZusatz = aufgeteilt[2];
 			}
 		}
 		return true;

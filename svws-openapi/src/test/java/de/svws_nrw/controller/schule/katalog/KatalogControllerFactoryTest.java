@@ -316,4 +316,14 @@ class KatalogControllerFactoryTest {
 		assertNotNull(controller);
 	}
 
+	@Test
+	@DisplayName("getKindergartenController | gibt einen Controller zurück")
+	void getKindergartenController() {
+		final var controller = KatalogControllerFactory
+				.withReadAccessStable(request)
+				.getKindergartenController();
+
+		assertNotNull(controller);
+	}
+
 }

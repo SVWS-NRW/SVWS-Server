@@ -14,6 +14,7 @@ import de.svws_nrw.repo.schule.kataloge.floskelgruppe.FloskelgruppeRepository;
 import de.svws_nrw.repo.schule.kataloge.haltestelle.HaltestelleRepository;
 import de.svws_nrw.repo.schule.kataloge.fahrschuelerart.FahrschuelerartRepository;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
+import de.svws_nrw.repo.schule.kataloge.kindergarten.KindergartenRepository;
 import de.svws_nrw.repo.schule.kataloge.lernplattform.LernplattformRepository;
 import de.svws_nrw.repo.schule.kataloge.merkmal.MerkmalRepository;
 import de.svws_nrw.repo.schule.kataloge.ort.OrtRepository;
@@ -1112,6 +1113,46 @@ class KatalogServiceFactoryTest {
 			underTest.getFloskelgruppeService();
 
 			verify(katalogRepositoryFactory, atLeastOnce()).getFloskelgruppeRepository();
+		}
+	}
+
+	// -------------------------------------------------------------------------
+	// getKindergartenService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getKindergartenService()")
+	class GetKindergartenService {
+
+		@Mock
+		private KindergartenRepository kindergartenRepository;
+
+		@BeforeEach
+		void setUp() {
+			when(katalogRepositoryFactory.getKindergartenRepository())
+					.thenReturn(kindergartenRepository);
+		}
+
+		@Test
+		@DisplayName("getKindergartenService | gibt eine nicht-null Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getKindergartenService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("getKindergartenService | gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getKindergartenService()).isNotSameAs(underTest.getKindergartenService());
+		}
+
+		@Test
+		@DisplayName("getKindergartenService | ruft getKindergartenRepository() auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getKindergartenService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getKindergartenRepository();
 		}
 	}
 
