@@ -2,10 +2,6 @@ package de.svws_nrw.asd.validate.schueler;
 
 import java.util.function.Supplier;
 
-import de.svws_nrw.asd.data.schule.NationalitaetenKatalogEintrag;
-import de.svws_nrw.asd.data.schule.VerkehrsspracheKatalogEintrag;
-import de.svws_nrw.asd.types.schule.Nationalitaeten;
-import de.svws_nrw.asd.types.schule.Verkehrssprache;
 import de.svws_nrw.asd.validate.Validator;
 import de.svws_nrw.asd.validate.ValidatorKontext;
 import de.svws_nrw.transpiler.annotations.AllowNull;
@@ -36,39 +32,7 @@ public final class ValidatorSsmkSchuelerStammdatenMigrationshintergrundKombinati
 
 		super(kontext);
 
-		@NotNull String geburtsland;
-		@AllowNull NationalitaetenKatalogEintrag nationalitaetEintrag = Nationalitaeten.data().getEintragByID(idGeburtsland.get());
-		if (nationalitaetEintrag != null) {
-			geburtsland = nationalitaetEintrag.kuerzel;
-		} else {
-			geburtsland = "DEU";
-		}
-
-		@NotNull String geburtslandMutter;
-		nationalitaetEintrag = Nationalitaeten.data().getEintragByID(idGeburtslandMutter.get());
-		if (nationalitaetEintrag != null) {
-			geburtslandMutter = nationalitaetEintrag.kuerzel;
-		} else {
-			geburtslandMutter = "DEU";
-		}
-
-		@NotNull String geburtslandVater;
-		nationalitaetEintrag = Nationalitaeten.data().getEintragByID(idGeburtslandVater.get());
-		if (nationalitaetEintrag != null) {
-			geburtslandVater = nationalitaetEintrag.kuerzel;
-		} else {
-			geburtslandVater = "DEU";
-		}
-
-		@NotNull String verkehrsspracheFamilie;
-		@AllowNull VerkehrsspracheKatalogEintrag verkehrsspracheEintrag = Verkehrssprache.data().getEintragByID(idVerkehrsspracheFamilie.get());
-		if (verkehrsspracheEintrag != null) {
-			verkehrsspracheFamilie = verkehrsspracheEintrag.kuerzel;
-		} else {
-			verkehrsspracheFamilie = "de";
-		}
-
-		_validatoren.add(new ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination(() -> geburtsland, () -> geburtslandMutter, () -> geburtslandVater, () -> verkehrsspracheFamilie, hatMigrationshintergrund, kontext));
+		_validatoren.add(new ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination(idGeburtsland, idGeburtslandMutter, idGeburtslandVater, idVerkehrsspracheFamilie, hatMigrationshintergrund, kontext));
 		_validatoren.add(new ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination(idGeburtsland, idGeburtslandMutter, idGeburtslandVater, idVerkehrsspracheFamilie, hatMigrationshintergrund, kontext));
 
 	}

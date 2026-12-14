@@ -1,8 +1,4 @@
 import { ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination } from '../../../asd/validate/schueler/ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination';
-import { NationalitaetenKatalogEintrag } from '../../../asd/data/schule/NationalitaetenKatalogEintrag';
-import { Nationalitaeten } from '../../../asd/types/schule/Nationalitaeten';
-import { Verkehrssprache } from '../../../asd/types/schule/Verkehrssprache';
-import { VerkehrsspracheKatalogEintrag } from '../../../asd/data/schule/VerkehrsspracheKatalogEintrag';
 import type { Supplier } from '../../../java/util/function/Supplier';
 import { ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination } from '../../../asd/validate/schueler/ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination';
 import { Class } from '../../../java/lang/Class';
@@ -24,35 +20,7 @@ export class ValidatorSsmkSchuelerStammdatenMigrationshintergrundKombination ext
 	 */
 	public constructor(idGeburtsland: Supplier<number | null>, idGeburtslandMutter: Supplier<number | null>, idGeburtslandVater: Supplier<number | null>, idVerkehrsspracheFamilie: Supplier<number | null>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		let geburtsland: string;
-		let nationalitaetEintrag: NationalitaetenKatalogEintrag | null = Nationalitaeten.data().getEintragByID(idGeburtsland.get());
-		if (nationalitaetEintrag !== null) {
-			geburtsland = nationalitaetEintrag.kuerzel;
-		} else {
-			geburtsland = "DEU";
-		}
-		let geburtslandMutter: string;
-		nationalitaetEintrag = Nationalitaeten.data().getEintragByID(idGeburtslandMutter.get());
-		if (nationalitaetEintrag !== null) {
-			geburtslandMutter = nationalitaetEintrag.kuerzel;
-		} else {
-			geburtslandMutter = "DEU";
-		}
-		let geburtslandVater: string;
-		nationalitaetEintrag = Nationalitaeten.data().getEintragByID(idGeburtslandVater.get());
-		if (nationalitaetEintrag !== null) {
-			geburtslandVater = nationalitaetEintrag.kuerzel;
-		} else {
-			geburtslandVater = "DEU";
-		}
-		let verkehrsspracheFamilie: string;
-		let verkehrsspracheEintrag: VerkehrsspracheKatalogEintrag | null = Verkehrssprache.data().getEintragByID(idVerkehrsspracheFamilie.get());
-		if (verkehrsspracheEintrag !== null) {
-			verkehrsspracheFamilie = verkehrsspracheEintrag.kuerzel;
-		} else {
-			verkehrsspracheFamilie = "de";
-		}
-		this._validatoren.add(new ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination({ get: () => geburtsland }, { get: () => geburtslandMutter }, { get: () => geburtslandVater }, { get: () => verkehrsspracheFamilie }, hatMigrationshintergrund, kontext));
+		this._validatoren.add(new ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination(idGeburtsland, idGeburtslandMutter, idGeburtslandVater, idVerkehrsspracheFamilie, hatMigrationshintergrund, kontext));
 		this._validatoren.add(new ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination(idGeburtsland, idGeburtslandMutter, idGeburtslandVater, idVerkehrsspracheFamilie, hatMigrationshintergrund, kontext));
 	}
 

@@ -8,27 +8,27 @@ export class ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination e
 	/**
 	 * Geburtsland
 	 */
-	private readonly idGeburtsland: Supplier<number | null>;
+	private readonly _idGeburtsland: Supplier<number | null>;
 
 	/**
 	 * geburtslandMutter
 	 */
-	private readonly idGeburtslandMutter: Supplier<number | null>;
+	private readonly _idGeburtslandMutter: Supplier<number | null>;
 
 	/**
 	 * geburtslandVater
 	 */
-	private readonly idGeburtslandVater: Supplier<number | null>;
+	private readonly _idGeburtslandVater: Supplier<number | null>;
 
 	/**
 	 * verkehrssprache
 	 */
-	private readonly idVerkehrsspracheFamilie: Supplier<number | null>;
+	private readonly _idVerkehrsspracheFamilie: Supplier<number | null>;
 
 	/**
 	 * hat Migrationshintergrund
 	 */
-	private readonly hatMigrationshintergrund: Supplier<boolean | null>;
+	private readonly _hatMigrationshintergrund: Supplier<boolean | null>;
 
 
 	/**
@@ -43,17 +43,17 @@ export class ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination e
 	 */
 	public constructor(idGeburtsland: Supplier<number | null>, idGeburtslandMutter: Supplier<number | null>, idGeburtslandVater: Supplier<number | null>, idVerkehrsspracheFamilie: Supplier<number | null>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this.idGeburtsland = idGeburtsland;
-		this.idGeburtslandMutter = idGeburtslandMutter;
-		this.idGeburtslandVater = idGeburtslandVater;
-		this.idVerkehrsspracheFamilie = idVerkehrsspracheFamilie;
-		this.hatMigrationshintergrund = hatMigrationshintergrund;
+		this._idGeburtsland = idGeburtsland;
+		this._idGeburtslandMutter = idGeburtslandMutter;
+		this._idGeburtslandVater = idGeburtslandVater;
+		this._idVerkehrsspracheFamilie = idVerkehrsspracheFamilie;
+		this._hatMigrationshintergrund = hatMigrationshintergrund;
 	}
 
 	protected pruefe(): boolean {
-		const hatMigrationshintergrundZwisch: boolean | null = this.hatMigrationshintergrund.get();
+		const hatMigrationshintergrundZwisch: boolean | null = this._hatMigrationshintergrund.get();
 		const hatMigrationshintergrundBoolean: boolean = hatMigrationshintergrundZwisch === null ? false : hatMigrationshintergrundZwisch;
-		if (hatMigrationshintergrundBoolean && this.idGeburtsland.get() === null && this.idGeburtslandMutter.get() === null && this.idGeburtslandVater.get() === null && this.idVerkehrsspracheFamilie.get() === null) {
+		if (hatMigrationshintergrundBoolean && this._idGeburtsland.get() === null && this._idGeburtslandMutter.get() === null && this._idGeburtslandVater.get() === null && this._idVerkehrsspracheFamilie.get() === null) {
 			this.addFehler(0, "Migrationshintergrund des Schülers: Wenn ein Migrationshintergrund vorhanden ist, dürfen die Felder 'Geburtsland', 'Geburtsland Mutter', 'Geburtsland Vater' und 'Verkehrssprache' nicht allesamt leer sein.");
 			return false;
 		}

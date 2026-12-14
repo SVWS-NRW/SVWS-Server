@@ -1,3 +1,7 @@
+import { NationalitaetenKatalogEintrag } from '../../../asd/data/schule/NationalitaetenKatalogEintrag';
+import { Nationalitaeten } from '../../../asd/types/schule/Nationalitaeten';
+import { Verkehrssprache } from '../../../asd/types/schule/Verkehrssprache';
+import { VerkehrsspracheKatalogEintrag } from '../../../asd/data/schule/VerkehrsspracheKatalogEintrag';
 import type { Supplier } from '../../../java/util/function/Supplier';
 import { Class } from '../../../java/lang/Class';
 import { JavaString } from '../../../java/lang/JavaString';
@@ -9,22 +13,22 @@ export class ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination e
 	/**
 	 * Geburtsland
 	 */
-	private readonly _geburtsland: Supplier<string>;
+	private readonly _idGeburtsland: Supplier<number | null>;
 
 	/**
 	 * geburtslandMutter
 	 */
-	private readonly _geburtslandMutter: Supplier<string>;
+	private readonly _idGeburtslandMutter: Supplier<number | null>;
 
 	/**
 	 * geburtslandVater
 	 */
-	private readonly _geburtslandVater: Supplier<string>;
+	private readonly _idGeburtslandVater: Supplier<number | null>;
 
 	/**
 	 * verkehrssprache
 	 */
-	private readonly _verkehrsspracheFamilie: Supplier<string>;
+	private readonly _idVerkehrsspracheFamilie: Supplier<number | null>;
 
 	/**
 	 * hat Migrationshintergrund
@@ -35,27 +39,55 @@ export class ValidatorSsmk10SchuelerStammdatenMigrationshintergrundKombination e
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param geburtsland               das Geburtsland
-	 * @param geburtslandMutter         das Geburtsland der Mutter
-	 * @param geburtslandVater          das Geburtsland des Vaters
-	 * @param verkehrsspracheFamilie    die Verkehrssprache der Familie
-	 * @param hatMigrationshintergrund  Migrationshintergrund vorhanden
+	 * @param idGeburtsland             die ID des Geburtslandes
+	 * @param idGeburtslandMutter       die ID des Geburtslandes der Mutter
+	 * @param idGeburtslandVater        die ID des Geburtslandes des Vaters
+	 * @param idVerkehrsspracheFamilie  die Verkehrssprache der Familie
+	 * @param hatMigrationshintergrund  Gibt an, ob ein Migrationshintergrund vorhanden ist
 	 * @param kontext                   der Kontext des Validators
 	 */
-	public constructor(geburtsland: Supplier<string>, geburtslandMutter: Supplier<string>, geburtslandVater: Supplier<string>, verkehrsspracheFamilie: Supplier<string>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
+	public constructor(idGeburtsland: Supplier<number | null>, idGeburtslandMutter: Supplier<number | null>, idGeburtslandVater: Supplier<number | null>, idVerkehrsspracheFamilie: Supplier<number | null>, hatMigrationshintergrund: Supplier<boolean | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._geburtsland = geburtsland;
-		this._geburtslandMutter = geburtslandMutter;
-		this._geburtslandVater = geburtslandVater;
-		this._verkehrsspracheFamilie = verkehrsspracheFamilie;
+		this._idGeburtsland = idGeburtsland;
+		this._idGeburtslandMutter = idGeburtslandMutter;
+		this._idGeburtslandVater = idGeburtslandVater;
+		this._idVerkehrsspracheFamilie = idVerkehrsspracheFamilie;
 		this._hatMigrationshintergrund = hatMigrationshintergrund;
 	}
 
 	protected pruefe(): boolean {
 		const hatMigrationshintergrundZwisch: boolean | null = this._hatMigrationshintergrund.get();
 		const hatMigrationshintergrund: boolean = hatMigrationshintergrundZwisch === null ? false : hatMigrationshintergrundZwisch;
+		let geburtsland: string;
+		let nationalitaetEintrag: NationalitaetenKatalogEintrag | null = Nationalitaeten.data().getEintragByID(this._idGeburtsland.get());
+		if (nationalitaetEintrag !== null) {
+			geburtsland = nationalitaetEintrag.kuerzel;
+		} else {
+			geburtsland = "DEU";
+		}
+		let geburtslandMutter: string;
+		nationalitaetEintrag = Nationalitaeten.data().getEintragByID(this._idGeburtslandMutter.get());
+		if (nationalitaetEintrag !== null) {
+			geburtslandMutter = nationalitaetEintrag.kuerzel;
+		} else {
+			geburtslandMutter = "DEU";
+		}
+		let geburtslandVater: string;
+		nationalitaetEintrag = Nationalitaeten.data().getEintragByID(this._idGeburtslandVater.get());
+		if (nationalitaetEintrag !== null) {
+			geburtslandVater = nationalitaetEintrag.kuerzel;
+		} else {
+			geburtslandVater = "DEU";
+		}
+		let verkehrsspracheFamilie: string;
+		let verkehrsspracheEintrag: VerkehrsspracheKatalogEintrag | null = Verkehrssprache.data().getEintragByID(this._idVerkehrsspracheFamilie.get());
+		if (verkehrsspracheEintrag !== null) {
+			verkehrsspracheFamilie = verkehrsspracheEintrag.kuerzel;
+		} else {
+			verkehrsspracheFamilie = "de";
+		}
 		if (hatMigrationshintergrund) {
-			if (JavaString.equalsIgnoreCase("DEU", this._geburtsland.get()) && JavaString.equalsIgnoreCase("DEU", this._geburtslandMutter.get()) && JavaString.equalsIgnoreCase("DEU", this._geburtslandVater.get()) && JavaString.equalsIgnoreCase("de", this._verkehrsspracheFamilie.get())) {
+			if (JavaString.equalsIgnoreCase("DEU", geburtsland) && JavaString.equalsIgnoreCase("DEU", geburtslandMutter) && JavaString.equalsIgnoreCase("DEU", geburtslandVater) && JavaString.equalsIgnoreCase("de", verkehrsspracheFamilie)) {
 				this.addFehler(0, "Migrationshintergrund des Schülers: Wenn ein Migrationshintergrund vorhanden ist, dürfen die Felder 'Geburtsland', 'Geburtsland Mutter', 'Geburtsland Vater' und 'Verkehrssprache' nicht allesamt mit Deutschland bzw. Deutsch belegt sein.");
 				return false;
 			}

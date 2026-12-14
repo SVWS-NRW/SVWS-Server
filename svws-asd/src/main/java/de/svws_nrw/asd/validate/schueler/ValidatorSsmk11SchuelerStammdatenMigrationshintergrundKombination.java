@@ -13,15 +13,15 @@ import jakarta.validation.constraints.NotNull;
 public final class ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombination extends Validator {
 
 	/** Geburtsland */
-	private final @NotNull Supplier<@AllowNull Long> idGeburtsland;
+	private final @NotNull Supplier<@AllowNull Long> _idGeburtsland;
 	/** geburtslandMutter */
-	private final @NotNull Supplier<@AllowNull Long> idGeburtslandMutter;
+	private final @NotNull Supplier<@AllowNull Long> _idGeburtslandMutter;
 	/** geburtslandVater */
-	private final @NotNull Supplier<@AllowNull Long> idGeburtslandVater;
+	private final @NotNull Supplier<@AllowNull Long> _idGeburtslandVater;
 	/** verkehrssprache */
-	private final @NotNull Supplier<@AllowNull Long> idVerkehrsspracheFamilie;
+	private final @NotNull Supplier<@AllowNull Long> _idVerkehrsspracheFamilie;
 	/** hat Migrationshintergrund */
-	private final @NotNull Supplier<@AllowNull Boolean> hatMigrationshintergrund;
+	private final @NotNull Supplier<@AllowNull Boolean> _hatMigrationshintergrund;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
@@ -41,20 +41,20 @@ public final class ValidatorSsmk11SchuelerStammdatenMigrationshintergrundKombina
 			final @NotNull Supplier<@AllowNull Boolean> hatMigrationshintergrund,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		this.idGeburtsland = idGeburtsland;
-		this.idGeburtslandMutter = idGeburtslandMutter;
-		this.idGeburtslandVater = idGeburtslandVater;
-		this.idVerkehrsspracheFamilie = idVerkehrsspracheFamilie;
-		this.hatMigrationshintergrund = hatMigrationshintergrund;
+		_idGeburtsland = idGeburtsland;
+		_idGeburtslandMutter = idGeburtslandMutter;
+		_idGeburtslandVater = idGeburtslandVater;
+		_idVerkehrsspracheFamilie = idVerkehrsspracheFamilie;
+		_hatMigrationshintergrund = hatMigrationshintergrund;
 	}
 
 
 	@Override
 	protected boolean pruefe() {
-		final @AllowNull Boolean hatMigrationshintergrundZwisch = this.hatMigrationshintergrund.get();
+		final @AllowNull Boolean hatMigrationshintergrundZwisch = _hatMigrationshintergrund.get();
 		final @NotNull Boolean hatMigrationshintergrundBoolean = hatMigrationshintergrundZwisch == null ? false : hatMigrationshintergrundZwisch;
 
-		if (hatMigrationshintergrundBoolean && this.idGeburtsland.get() == null && this.idGeburtslandMutter.get() == null && this.idGeburtslandVater.get() == null && this.idVerkehrsspracheFamilie.get() == null) {
+		if (hatMigrationshintergrundBoolean && _idGeburtsland.get() == null && _idGeburtslandMutter.get() == null && _idGeburtslandVater.get() == null && _idVerkehrsspracheFamilie.get() == null) {
 			addFehler(0, "Migrationshintergrund des Schülers: Wenn ein Migrationshintergrund vorhanden ist, dürfen die Felder 'Geburtsland', 'Geburtsland Mutter', 'Geburtsland Vater' und 'Verkehrssprache' nicht allesamt leer sein.");
 			return false;
 		}
