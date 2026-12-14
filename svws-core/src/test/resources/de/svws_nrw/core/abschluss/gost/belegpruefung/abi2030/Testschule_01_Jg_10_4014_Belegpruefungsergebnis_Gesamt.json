@@ -1,0 +1,11 @@
+{
+  "erfolgreich": true,
+  "fehlercodes": [
+    {
+      "code": "GKL_Q_INFO",
+      "art": "HINWEIS",
+      "beschreibung": "Für die Qualifikationsphase sind in der Klausurplanung noch keine gleichwertigen komplexen Leistungsnachweise festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist deshalb unvollständig."
+    }
+  ],
+  "log": []
+}

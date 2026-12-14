@@ -603,6 +603,41 @@ public enum GostBelegungsfehler {
 			"Die Festlegung des gleichwertigen komplexen Leistungsnachweises in der Qualifikationsphase im mathematisch-naturwissenschaftlich-technischen Aufgabenfeld ist fehlerhaft. Korrigieren Sie die Festlegung zum Leistungsnachweis.",
 			null),
 
+	/** BelegungsfehlerArt GKL_Q_INFO */
+	GOST30_GKL_Q_INFO("GKL_Q_INFO", GostBelegungsfehlerArt.HINWEIS,
+			"Für die Qualifikationsphase sind in der Klausurplanung noch keine gleichwertigen komplexen Leistungsnachweise festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist deshalb unvollständig.",
+			null),
+
+	/** BelegungsfehlerArt GKL_Q_AF1_INFO */
+	GOST30_GKL_Q_AF1_INFO("GKL_Q_AF1_INFO", GostBelegungsfehlerArt.HINWEIS,
+			"Für die Qualifikationsphase sind in der Klausurplanung im sprachlich-literarisch-künstlerischen Aufgabenfeld noch keine gleichwertigen komplexen Leistungsnachweise festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig.",
+			null),
+
+	/** BelegungsfehlerArt GKL_Q_AF2_INFO */
+	GOST30_GKL_Q_AF2_INFO("GKL_Q_AF2_INFO", GostBelegungsfehlerArt.HINWEIS,
+			"Für die Qualifikationsphase sind in der Klausurplanung im gesellschaftswissenschaftlichen Aufgabenfeld noch keine gleichwertigen komplexen Leistungsnachweise festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig.",
+			null),
+
+	/** BelegungsfehlerArt GKL_Q_AF3_INFO */
+	GOST30_GKL_Q_AF3_INFO("GKL_Q_AF3_INFO", GostBelegungsfehlerArt.HINWEIS,
+			"Für die Qualifikationsphase sind in der Klausurplanung im mathematisch-naturwissenschaftlich-technischen Aufgabenfeld noch keine gleichwertigen komplexen Leistungsnachweise festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig.",
+			null),
+
+	/** BelegungsfehlerArt GKL_Q_AF1_INFO_2 */
+	GOST30_GKL_Q_AF1_INFO_2("GKL_Q_AF1_INFO_2", GostBelegungsfehlerArt.HINWEIS,
+			"Für mindestens ein in der Qualifikationsphase schriftlich belegtes Fach des sprachlich-literarisch-künstlerischen Aufgabenfeldes ist in der Klausurplanung kein gleichwertiger komplexer Leistungsnachweis festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig.",
+			null),
+
+	/** BelegungsfehlerArt GKL_Q_AF2_INFO_2 */
+	GOST30_GKL_Q_AF2_INFO_2("GKL_Q_AF2_INFO_2", GostBelegungsfehlerArt.HINWEIS,
+			"Für mindestens ein in der Qualifikationsphase schriftlich belegtes Fach des gesellschaftswissenschaftlichen Aufgabenfeldes ist in der Klausurplanung kein gleichwertiger komplexer Leistungsnachweis festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig.",
+			null),
+
+	/** BelegungsfehlerArt GKL_Q_AF3_INFO_2 */
+	GOST30_GKL_Q_AF3_INFO_2("GKL_Q_AF3_INFO_2", GostBelegungsfehlerArt.HINWEIS,
+			"Für mindestens ein in der Qualifikationsphase schriftlich belegtes Fach des mathematisch-naturwissenschaftlich-technischen Aufgabenfeldes ist in der Klausurplanung kein gleichwertiger komplexer Leistungsnachweis festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig.",
+			null),
+
 	// ------------------------------------ APO-Gost bis Abi 2029
 
 	/** BelegungsfehlerArt ABI_10: Unter den vier Abiturfächern müssen zwei der Fächer Deutsch, Mathematik oder Fremdsprache sein. */

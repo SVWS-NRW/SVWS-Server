@@ -55,6 +55,21 @@ export class Abi30BelegpruefungGKL extends GostBelegpruefung {
 	 */
 	private readonly mapGKLMoeglichQPhase: JavaMap<number, JavaSet<GostHalbjahr>> = new HashMap<number, JavaSet<GostHalbjahr>>();
 
+	/**
+	 * Gibt an, ob in der Klausurplanung für die Qualifikationsphase im Aufgabenfeld 1 eine GKL festgelegt ist
+	 */
+	private hatFestlegungQAF1: boolean = false;
+
+	/**
+	 * Gibt an, ob in der Klausurplanung für die Qualifikationsphase im Aufgabenfeld 2 (mit Religion) eine GKL festgelegt ist
+	 */
+	private hatFestlegungQAF2: boolean = false;
+
+	/**
+	 * Gibt an, ob in der Klausurplanung für die Qualifikationsphase im Aufgabenfeld 3 eine GKL festgelegt ist
+	 */
+	private hatFestlegungQAF3: boolean = false;
+
 
 	/**
 	 * Erstellt eine neue Belegprüfung für die gleichwertigen komplexen Leistungsnachweise (GKL).
@@ -80,6 +95,9 @@ export class Abi30BelegpruefungGKL extends GostBelegpruefung {
 				if (setHalbjahre !== null) {
 					setHalbjahre.add(vorgabe.getHalbjahr());
 				}
+				this.hatFestlegungQAF1 = this.hatFestlegungQAF1 || (GostFachbereich.SPRACHLICH_LITERARISCH_KUENSTLERISCH.hat(vorgabe.getFach()) && !GostFachbereich.LITERARISCH_KUENSTLERISCH_ERSATZ.hat(vorgabe.getFach()));
+				this.hatFestlegungQAF2 = this.hatFestlegungQAF2 || GostFachbereich.GESELLSCHAFTSWISSENSCHAFTLICH_MIT_RELIGION.hat(vorgabe.getFach());
+				this.hatFestlegungQAF3 = this.hatFestlegungQAF3 || GostFachbereich.MATHEMATISCH_NATURWISSENSCHAFTLICH.hat(vorgabe.getFach());
 			}
 		}
 	}
@@ -164,6 +182,33 @@ export class Abi30BelegpruefungGKL extends GostBelegpruefung {
 		return false;
 	}
 
+	private static hatSchriftlicheGKBelegungInQ(belegungen: List<AbiturFachbelegung>): boolean {
+		for (const bel of belegungen) {
+			for (const halbjahr of Abi30BelegpruefungGKL.gklHalbjahreQ) {
+				const belHj: AbiturFachbelegungHalbjahr | null = bel.belegungen[halbjahr.id];
+				if ((belHj !== null) && (GostKursart.fromKuerzel(belHj.kursartKuerzel) as unknown === GostKursart.GK as unknown) && belHj.schriftlich) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private hatSchriftlicheGKBelegungInQOhneFestlegung(belegungen: List<AbiturFachbelegung>): boolean {
+		for (const bel of belegungen) {
+			if (this.mapGKLMoeglichQPhase.containsKey(bel.fachID)) {
+				continue;
+			}
+			for (const halbjahr of Abi30BelegpruefungGKL.gklHalbjahreQ) {
+				const belHj: AbiturFachbelegungHalbjahr | null = bel.belegungen[halbjahr.id];
+				if ((belHj !== null) && (GostKursart.fromKuerzel(belHj.kursartKuerzel) as unknown === GostKursart.GK as unknown) && belHj.schriftlich) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	private pruefeGKLQualifikationsphaseAF1(): void {
 		if (this.gklWahlen.idKlausurvorgabeQ_Sprachen === null) {
 			if (this.hatSchriftlicheGKBelegungInQMitGKLMoeglich(this.belegungenAF1)) {
@@ -194,6 +239,51 @@ export class Abi30BelegpruefungGKL extends GostBelegpruefung {
 		}
 	}
 
+	/**
+	 * Gibt Hinweise aus, wenn in der Klausurplanung für die Qualifikationsphase noch keine GKL festgelegt sind und die Prüfung
+	 * deshalb unvollständig ist: einen Gesamthinweis, wenn gar keine Festlegung vorhanden ist, und sonst je Aufgabenfeld ohne
+	 * Festlegung einen Hinweis. Gibt es im Aufgabenfeld Festlegungen, aber für mindestens ein in der Qualifikationsphase schriftlich
+	 * belegtes Fach in keinem Halbjahr der Qualifikationsphase, so wird ebenfalls ein Hinweis für das Aufgabenfeld ausgegeben.
+	 * Ein Aufgabenfeld, in dem der Schüler bereits eine GKL gewählt hat, wird über die Wahl geprüft. Ein Aufgabenfeld, in dem
+	 * der Schüler in der Qualifikationsphase keinen schriftlichen Grundkurs belegt hat, wird nicht berücksichtigt, da dort keine
+	 * GKL gewählt werden muss.
+	 */
+	private pruefeGKLQualifikationsphaseFestlegungen(): void {
+		const ohneWahlAF1: boolean = (this.gklWahlen.idKlausurvorgabeQ_Sprachen === null) && Abi30BelegpruefungGKL.hatSchriftlicheGKBelegungInQ(this.belegungenAF1);
+		const ohneWahlAF2: boolean = (this.gklWahlen.idKlausurvorgabeQ_GW === null) && Abi30BelegpruefungGKL.hatSchriftlicheGKBelegungInQ(this.belegungenAF2);
+		const ohneWahlAF3: boolean = (this.gklWahlen.idKlausurvorgabeQ_NW === null) && Abi30BelegpruefungGKL.hatSchriftlicheGKBelegungInQ(this.belegungenAF3);
+		if (!this.hatFestlegungQAF1 && !this.hatFestlegungQAF2 && !this.hatFestlegungQAF3) {
+			if (ohneWahlAF1 || ohneWahlAF2 || ohneWahlAF3) {
+				this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_INFO);
+			}
+			return;
+		}
+		if (ohneWahlAF1) {
+			if (!this.hatFestlegungQAF1) {
+				this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_AF1_INFO);
+			} else
+				if (this.hatSchriftlicheGKBelegungInQOhneFestlegung(this.belegungenAF1)) {
+					this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_AF1_INFO_2);
+				}
+		}
+		if (ohneWahlAF2) {
+			if (!this.hatFestlegungQAF2) {
+				this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_AF2_INFO);
+			} else
+				if (this.hatSchriftlicheGKBelegungInQOhneFestlegung(this.belegungenAF2)) {
+					this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_AF2_INFO_2);
+				}
+		}
+		if (ohneWahlAF3) {
+			if (!this.hatFestlegungQAF3) {
+				this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_AF3_INFO);
+			} else
+				if (this.hatSchriftlicheGKBelegungInQOhneFestlegung(this.belegungenAF3)) {
+					this.addFehler(GostBelegungsfehler.GOST30_GKL_Q_AF3_INFO_2);
+				}
+		}
+	}
+
 	protected pruefeGesamt(): void {
 		this.pruefeGKLEinfuehrungsphaseAF1();
 		this.pruefeGKLEinfuehrungsphaseAF2();
@@ -201,6 +291,7 @@ export class Abi30BelegpruefungGKL extends GostBelegpruefung {
 		this.pruefeGKLQualifikationsphaseAF1();
 		this.pruefeGKLQualifikationsphaseAF2();
 		this.pruefeGKLQualifikationsphaseAF3();
+		this.pruefeGKLQualifikationsphaseFestlegungen();
 	}
 
 	transpilerCanonicalName(): string {

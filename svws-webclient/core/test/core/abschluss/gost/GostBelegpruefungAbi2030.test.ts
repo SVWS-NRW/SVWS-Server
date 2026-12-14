@@ -110,6 +110,7 @@ describe("Laufbahnplanung Tests", () => {
 				const lpDaten = await loadLpDaten(file);
 				setzeVorgaben(name, lpDaten);
 				const manager = new AbiturdatenManager(lpDaten.getAbiturdaten(), lpDaten.getGostJahrgangsdaten(), lpDaten.getFaecherManager(), GostBelegpruefungsArt.GESAMT);
+				manager.pruefeGKL(lpDaten.getGklWahlen(), lpDaten.getMapKlausurvorgaben());
 				const ergebnis = manager.getBelegpruefungErgebnis();
 				expect(expected.erfolgreich).toBe(ergebnis.erfolgreich);
 				const fehlercodes_expected = expected.fehlercodes

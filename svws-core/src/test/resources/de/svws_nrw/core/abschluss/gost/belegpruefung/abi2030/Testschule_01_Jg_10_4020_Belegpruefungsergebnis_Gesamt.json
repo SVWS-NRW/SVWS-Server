@@ -1,0 +1,11 @@
+{
+  "erfolgreich": false,
+  "fehlercodes": [
+    {
+      "code": "GKL2_Q_AF3",
+      "art": "SCHRIFTLICHKEIT",
+      "beschreibung": "Die Festlegung des gleichwertigen komplexen Leistungsnachweises in der Qualifikationsphase im mathematisch-naturwissenschaftlich-technischen Aufgabenfeld ist fehlerhaft. Korrigieren Sie die Festlegung zum Leistungsnachweis."
+    }
+  ],
+  "log": []
+}

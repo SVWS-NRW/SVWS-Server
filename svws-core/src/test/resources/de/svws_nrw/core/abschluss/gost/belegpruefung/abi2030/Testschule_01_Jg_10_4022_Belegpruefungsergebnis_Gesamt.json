@@ -1,0 +1,16 @@
+{
+  "erfolgreich": false,
+  "fehlercodes": [
+    {
+      "code": "GKL_Q_AF3",
+      "art": "SCHRIFTLICHKEIT",
+      "beschreibung": "In der Qualifikationsphase muss ein schriftliches Fach des mathematisch-naturwissenschaftlich-technischen Aufgabenfeldes zur Erbringung eines gleichwertigen komplexen Leistungsnachweises festgelegt werden."
+    },
+    {
+      "code": "GKL_Q_AF3_INFO_2",
+      "art": "HINWEIS",
+      "beschreibung": "Für mindestens ein in der Qualifikationsphase schriftlich belegtes Fach des mathematisch-naturwissenschaftlich-technischen Aufgabenfeldes ist in der Klausurplanung kein gleichwertiger komplexer Leistungsnachweis festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig."
+    }
+  ],
+  "log": []
+}

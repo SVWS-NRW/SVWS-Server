@@ -1,0 +1,11 @@
+{
+  "erfolgreich": true,
+  "fehlercodes": [
+    {
+      "code": "GKL_Q_AF3_INFO_2",
+      "art": "HINWEIS",
+      "beschreibung": "Für mindestens ein in der Qualifikationsphase schriftlich belegtes Fach des mathematisch-naturwissenschaftlich-technischen Aufgabenfeldes ist in der Klausurplanung kein gleichwertiger komplexer Leistungsnachweis festgelegt. Die Prüfung der gleichwertigen komplexen Leistungsnachweise ist für dieses Aufgabenfeld deshalb unvollständig."
+    }
+  ],
+  "log": []
+}
