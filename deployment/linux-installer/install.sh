@@ -214,17 +214,18 @@ if [[ "$1" == "--update" ]]; then
 	ln -sf "$CONF_PATH/svwsconfig.json" "$APP_PATH/svwsconfig.json"
 
 	# Starten des Services
-	systemctl start svws.service
-	start_result=$?
-	if [ $start_result -eq 0 ]; then
+	# Ein fehlgeschlagenes systemctl start gilt wie ein Absturz (2)
+	if systemctl start svws.service; then
 		wait_for_service
 		start_result=$?
+	else
+		start_result=2
 	fi
 
 	# Überprüfen des Status des Services
 	systemctl status svws.service --no-pager
 
-	if [ $start_result -ne 0 ] && [ $start_result -ne 1 ]; then
+	if [ $start_result -eq 2 ]; then
 		# Der Server startet mit der neuen Version nicht: Rückkehr zur bisherigen Version
 		systemctl stop svws.service
 		rollback_update "Der SVWS-Server konnte nach dem Update nicht gestartet werden. Details: journalctl -u svws"
@@ -588,6 +589,8 @@ start_result=$?
 systemctl status svws.service --no-pager
 
 if [ $start_result -eq 2 ]; then
+	# Stoppen, sonst startet systemd den Dienst (Restart=on-failure) weiter neu und ein erneuter Lauf bricht evtl. mit "bereits gestartet" ab
+	systemctl stop svws.service
 	abort_install "Der SVWS-Server ist nach dem Start abgestürzt. Details: journalctl -u svws"
 elif [ $start_result -eq 1 ]; then
 	echo "WARNUNG: Der Server war nach 60 s noch nicht erreichbar. Beim ersten Start können Datenbankmigrationen länger dauern."
