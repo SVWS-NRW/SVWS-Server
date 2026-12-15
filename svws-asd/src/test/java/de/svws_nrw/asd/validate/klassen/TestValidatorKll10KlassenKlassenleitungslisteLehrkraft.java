@@ -1,5 +1,6 @@
 package de.svws_nrw.asd.validate.klassen;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.types.schule.Schulform;
@@ -103,5 +105,28 @@ class TestValidatorKll10KlassenKlassenleitungslisteLehrkraft {
 		assertEquals(result, validator.pruefe());
 	}
 
+	/**
+	 * Prüft, dass eine Klassenleitung auch dann als Lehrkraft gefunden wird, wenn die ID außerhalb des Long-Caches (-128 bis 127)
+	 * liegt. Die IDs in beiden Listen sind gleich, aber unterschiedliche Long-Instanzen, wie es bei Daten aus der Datenbank der Fall ist.
+	 *
+	 * @param id   die ID der Klassenleitung und der Lehrkraft
+	 */
+	@DisplayName("pruefe: Klassenleitung mit gültiger Lehrer-ID wird unabhängig von der Größe der ID gefunden")
+	@ParameterizedTest
+	@ValueSource(longs = { 1L, 127L, 128L, 1000L })
+	void pruefe_klassenleitungIdMatchesLehrerId_returnsTrue(final long id) {
+		final List<Long> listKlassenleitungen = new ArrayList<>();
+		listKlassenleitungen.add(id);
+		final List<Long> listLehrer = new ArrayList<>();
+		listLehrer.add(id);
+		final ValidatorKontext kontext =
+				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
+						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
+		final var validator = new ValidatorKll10KlassenKlassenleitungslisteLehrkraft(() -> listKlassenleitungen, () -> listLehrer, kontext);
+
+		final var result = validator.pruefe();
+
+		assertThat(result).isTrue();
+	}
 
 }

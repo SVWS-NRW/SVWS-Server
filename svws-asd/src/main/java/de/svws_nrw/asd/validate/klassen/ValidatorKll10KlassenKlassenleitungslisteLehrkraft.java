@@ -45,13 +45,7 @@ public final class ValidatorKll10KlassenKlassenleitungslisteLehrkraft extends Va
 //		}
 
 		for (final Long klassenleitung : klassenLeitungen) {
-			boolean gefunden = false;
-			for (final Long idLehrer : listLehrer) {
-				if (klassenleitung == idLehrer) {
-					gefunden = true;
-				}
-			}
-			if (!gefunden) {
+			if (!listLehrer.contains(klassenleitung)) {
 				addFehler(0,
 						"Leitung der Klasse: Die id des Eintrages muss einer gültigen Lehrer ID zuordenbar sein.");
 				return false;

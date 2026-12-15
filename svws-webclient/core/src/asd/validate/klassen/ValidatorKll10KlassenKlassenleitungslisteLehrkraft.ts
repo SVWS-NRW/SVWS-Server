@@ -31,13 +31,7 @@ export class ValidatorKll10KlassenKlassenleitungslisteLehrkraft extends Validato
 		const klassenLeitungen: List<number | null> = this._klassenLeitungen.get();
 		const listLehrer: List<number> = this._listLehrer.get();
 		for (const klassenleitung of klassenLeitungen) {
-			let gefunden: boolean = false;
-			for (const idLehrer of listLehrer) {
-				if (klassenleitung as unknown === idLehrer as unknown) {
-					gefunden = true;
-				}
-			}
-			if (!gefunden) {
+			if (!listLehrer.contains(klassenleitung)) {
 				this.addFehler(0, "Leitung der Klasse: Die id des Eintrages muss einer gültigen Lehrer ID zuordenbar sein.");
 				return false;
 			}
