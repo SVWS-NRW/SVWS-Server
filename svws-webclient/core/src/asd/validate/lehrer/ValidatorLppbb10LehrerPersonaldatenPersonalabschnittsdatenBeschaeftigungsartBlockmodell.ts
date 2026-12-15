@@ -82,7 +82,7 @@ export class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeft
 			return true;
 		}
 		const ba: LehrerBeschaeftigungsart | null = this.beschaeftigungsart.get();
-		if (ba === null) {
+		if (ba === null || ba as unknown !== LehrerBeschaeftigungsart.TS as unknown) {
 			return true;
 		}
 		const es: LehrerEinsatzstatus | null = this.einsatzstatus.get();

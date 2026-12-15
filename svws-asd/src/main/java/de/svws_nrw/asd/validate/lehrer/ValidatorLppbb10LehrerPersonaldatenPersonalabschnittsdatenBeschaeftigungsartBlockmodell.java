@@ -103,7 +103,8 @@ public final class ValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBes
 		}
 
 		final LehrerBeschaeftigungsart ba = beschaeftigungsart.get();
-		if (ba == null) {
+		if (ba == null
+				|| ba != LehrerBeschaeftigungsart.TS) {
 			return true;
 		}
 

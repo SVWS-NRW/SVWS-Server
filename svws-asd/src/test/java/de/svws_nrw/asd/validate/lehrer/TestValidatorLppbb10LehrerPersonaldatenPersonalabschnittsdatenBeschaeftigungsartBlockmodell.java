@@ -40,6 +40,7 @@ class TestValidatorLppbb10LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigu
 		12.0, 'TS', 'DEFAULT', 240, true
 		12.0, 'TS', 'DEFAULT', 290, true
 		15.0, 'TS', 'A'      , 999, false
+		15.0, 'T',  'A'      , 999, true
 		0.0 , 'TS', 'DEFAULT', 999, true
 		18.0, 'TS', 'B'      , 999, true
 		18.0, 'T' , 'DEFAULT', 999, true
