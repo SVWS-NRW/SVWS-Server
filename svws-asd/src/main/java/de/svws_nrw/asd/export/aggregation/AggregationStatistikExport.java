@@ -266,6 +266,11 @@ public class AggregationStatistikExport {
 				new AggregationAnsprechpartnerStatistikExport(statistikGesamt, statistikExport);
 		erfolg &= aggregationAnsprechpartnerStatistikExport.run();
 
+		//InternatsplaetzeStatistikExport
+		final AggregationInternatsplaetzeStatistikExport aggregationInternatsplaetzeStatistikExport =
+				new AggregationInternatsplaetzeStatistikExport(statistikGesamt, statistikExport);
+		erfolg &= aggregationInternatsplaetzeStatistikExport.run();
+
 		return erfolg;
 	}
 

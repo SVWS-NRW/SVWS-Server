@@ -77,22 +77,22 @@ public class AggregationKlinikschuleStatistikExport {
 	 */
 	private void erstellenKlinikschuleStatistikExport() {
 		statistikExport.klinikschuleStatistikExport.allgemeinbildendInsgesamt =
-				AggregationUtils.getDoubleOrZero(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleAllgemeinbildendInsgesamt);
+				AggregationUtils.getValueOrDefault(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleAllgemeinbildendInsgesamt, 0.0);
 
 		statistikExport.klinikschuleStatistikExport.allgemeinbildendSchwerstbehindert =
-				AggregationUtils.getDoubleOrZero(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleAllgemeinbildendSchwerstbehinderte);
+				AggregationUtils.getValueOrDefault(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleAllgemeinbildendSchwerstbehinderte, 0.0);
 
 		statistikExport.klinikschuleStatistikExport.berufsbildendTeilzeitInsgesamt =
-				AggregationUtils.getDoubleOrZero(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendTeilzeitInsgesamt);
+				AggregationUtils.getValueOrDefault(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendTeilzeitInsgesamt, 0.0);
 
 		statistikExport.klinikschuleStatistikExport.berufsbildendTeilzeitSchwerstbehindert =
-				AggregationUtils.getDoubleOrZero(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendTeilzeitSchwerstbehinderte);
+				AggregationUtils.getValueOrDefault(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendTeilzeitSchwerstbehinderte, 0.0);
 
 		statistikExport.klinikschuleStatistikExport.berufsbildendVollzeitInsgesamt =
-				AggregationUtils.getDoubleOrZero(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendVollzeitInsgesamt);
+				AggregationUtils.getValueOrDefault(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendVollzeitInsgesamt, 0.0);
 
 		statistikExport.klinikschuleStatistikExport.berufsbildendVollzeitSchwerstbehindert =
-				AggregationUtils.getDoubleOrZero(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendVollzeitSchwerstbehinderte);
+				AggregationUtils.getValueOrDefault(statistikGesamt.zusatzerhebungen.durchschnittKlinikschuleBerufsbildendVollzeitSchwerstbehinderte, 0.0);
 
 	}
 

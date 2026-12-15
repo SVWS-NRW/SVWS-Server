@@ -334,15 +334,16 @@ public final class AggregationUtils {
 
 
 	/**
-	 * Wandelt einen Double-Wert in einen primitiven double-Wert um.
-	 * Ist der übergebene Wert null, wird stattdessen 0.0 zurückgegeben,
-	 * um eine NullPointerException beim Unboxing zu vermeiden.
+	 * Gibt den übergebenen numerischen Wert zurück.
+	 * Ist der Wert null, wird stattdessen der übergebene Standardwert
+	 * zurückgegeben, um eine NullPointerException beim Unboxing zu vermeiden.
 	 *
-	 * @param wert der umzuwandelnde Double-Wert, welcher auch null sein kann
-	 * @return der übergebene Wert als double oder 0.0, falls dieser null ist
+	 * @param <T> der numerische Datentyp
+	 * @param wert der numerische Wert, welcher auch null sein kann
+	 * @param standardwert der zurückzugebende Wert, falls wert null ist
+	 * @return der übergebene Wert oder der Standardwert, falls wert null ist
 	 */
-	public static double getDoubleOrZero(final Double wert) {
-		return wert == null ? 0.0 : wert;
+	public static <T extends Number> T getValueOrDefault(final T wert, final T standardwert) {
+		return wert == null ? standardwert : wert;
 	}
-
 }
