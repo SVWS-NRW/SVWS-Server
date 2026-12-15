@@ -12,6 +12,7 @@ import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.asd.utils.json.JsonReader;
 import de.svws_nrw.asd.validate.ValidatorKontext;
+import de.svws_nrw.transpiler.annotations.AllowNull;
 
 /**
  * <p> Testklasse für die Validatoren
@@ -31,7 +32,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorSbg02SchuelerSchulbesuchsdatenUebergangsempfehlung {
 
 	private static final String TESTDATEN = """
-			null  , false
+			null  , true
 			1     , true
 			2     , true
 			999   , false
@@ -56,13 +57,15 @@ class TestValidatorSbg02SchuelerSchulbesuchsdatenUebergangsempfehlung {
 	 *
 	 * CoreType: SchuelerSchulbesuchsdaten
 	 *
-	 * @param idUebergangsempfehlungGrundschule    die ID der Übergangsempfehlung Grundschule des Schülers
-	 * @param result                               gibt an, welches Ergebnis bei den Testdaten erwartet wird
+	 * @param idUebergangsempfehlungGrundschule   die ID der Übergangsempfehlung Grundschule des Schülers
+	 * @param result                              gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorSbg02SchuelerSchulbesuchsdatenUebergangsempfehlung")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorSbg02SchuelerSchulbesuchsdatenUebergangsempfehlung(final Long idUebergangsempfehlungGrundschule, final boolean result) {
+	void testValidatorSbg02SchuelerSchulbesuchsdatenUebergangsempfehlung(
+			final @AllowNull Long idUebergangsempfehlungGrundschule,
+			final boolean result) {
 
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =

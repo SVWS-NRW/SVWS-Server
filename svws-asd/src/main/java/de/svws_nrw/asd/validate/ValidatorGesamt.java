@@ -78,6 +78,9 @@ public final class ValidatorGesamt extends Validator {
 	/** Eine Map zur Umwandlung der Foerderschwerpunkt ID des schulinternen Kataloges auf die zugehörige ID des Core-Types */
 	private final @NotNull Map<Long, Long> mapFoerderschwerpunkte = new HashMap<>();
 
+	/** Eine Map zur Umwandlung der Jahrgang-ID des schulinternen Kataloges auf die zugehörige ID des Core-Types */
+	private final @NotNull Map<Long, Long> mapJahrgaenge = new HashMap<>();
+
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
@@ -152,7 +155,7 @@ public final class ValidatorGesamt extends Validator {
 						() -> gesamt.schule.idSchuljahresabschnitt,
 						() -> lehraemter.idKatalogLehramt,
 						() -> lehraemter.fachrichtungen,
-							this.kontext()));
+						this.kontext()));
 			}
 
 			// Füge diese in die allgemeine Liste für die Ausführung ein und in die Map für den Lehrer
@@ -172,7 +175,7 @@ public final class ValidatorGesamt extends Validator {
 
 		// Id-Liste der Jahrgänge
 		final @NotNull List<Long> idListJahrgaenge = new ArrayList<>();
-		for (final  JahrgaengeStatistikGesamt jahrgang : gesamt.jahrgaenge) {
+		for (final JahrgaengeStatistikGesamt jahrgang : gesamt.jahrgaenge) {
 			idListJahrgaenge.add(jahrgang.id);
 		}
 
@@ -186,9 +189,21 @@ public final class ValidatorGesamt extends Validator {
 		for (final SchuelerStatistikGesamt schueler : gesamt.schueler) {
 			// Erzeuge die Liste der Subvalidatoren für den Schüler
 			final @NotNull List<Validator> list = new ArrayList<>();
+
+			// Ermittle die ASD-Katalog-ID des Jahrgangs aus dem aktuellen Lernabschnitt des Schülers
+			Long idJahrgangKatalog = null;
+			for (final SchuelerLernabschnittStatistikGesamt lernabschnitt : schueler.lernabschnitte) {
+				if ((lernabschnitt.idSchuljahresabschnitt == gesamt.schule.idSchuljahresabschnitt) && (lernabschnitt.idJahrgang != null)) {
+					idJahrgangKatalog = this.mapJahrgaenge.get(lernabschnitt.idJahrgang);
+					break;
+				}
+			}
+			final Long idJahrgang = idJahrgangKatalog;
 			list.add(new ValidatorSbSchuelerSchulbesuchsdaten(
 					() -> schueler.idKuerzelGrundschuleUebergangsempfehlung,
+					() -> idJahrgang,
 					this.kontext()));
+
 			list.add(new ValidatorSsSchuelerStammdaten(
 					() -> schueler.idSchuljahresabschnitt,
 					() -> schueler.geschlecht,
@@ -321,7 +336,7 @@ public final class ValidatorGesamt extends Validator {
 					() -> (double) kurs.wochenstunden,
 					this.kontext()));
 			// ID-Liste der weiteren Lehrer
-			final @NotNull List<Long> idsWeitereLehrer  = new ArrayList<>();
+			final @NotNull List<Long> idsWeitereLehrer = new ArrayList<>();
 			for (final KursLehrer idWeitererlehrer : kurs.weitereLehrer) {
 				idsWeitereLehrer.add(idWeitererlehrer.idLehrer);
 			}
@@ -386,7 +401,7 @@ public final class ValidatorGesamt extends Validator {
 	 * @param gesamt   die Statistikdaten mit dem Katalog der Fächer
 	 */
 	private void addSubvalidatorenKatalogFaecher(final @NotNull StatistikGesamt gesamt) {
-		for (final  FachStatistikGesamt fach : gesamt.faecher) {
+		for (final FachStatistikGesamt fach : gesamt.faecher) {
 			_validatoren.add(new ValidatorIaaIntKatalogFaecherAsdKatalog(
 					() -> fach.kuerzelStatistik,
 					this.kontext()));
@@ -597,6 +612,15 @@ public final class ValidatorGesamt extends Validator {
 		}
 	}
 
+	private void buildMapJahrgaenge(final @NotNull StatistikGesamt gesamt) {
+		this.mapJahrgaenge.clear();
+		for (final @NotNull JahrgaengeStatistikGesamt jahrgang : gesamt.jahrgaenge) {
+			if (jahrgang.idKatalog != null) {
+				this.mapJahrgaenge.put(jahrgang.id, jahrgang.idKatalog);
+			}
+		}
+	}
+
 	@Override
 	protected boolean pruefe() {
 		_validatoren.clear();
@@ -605,6 +629,7 @@ public final class ValidatorGesamt extends Validator {
 		final @NotNull StatistikGesamt gesamt = daten.get();
 
 		buildMapFoerderschwerpunkte(gesamt);
+		buildMapJahrgaenge(gesamt);
 
 		// Erzeuge dynamisch Subvalidatoren anhand der übergebenen Daten zur späteren Ausführung in diesem Validator
 		this.addSubvalidatorenLehrer(gesamt);

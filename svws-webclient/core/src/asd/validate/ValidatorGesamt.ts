@@ -76,6 +76,11 @@ export class ValidatorGesamt extends Validator {
 	 */
 	private readonly mapFoerderschwerpunkte: JavaMap<number, number> = new HashMap<number, number>();
 
+	/**
+	 * Eine Map zur Umwandlung der Jahrgang-ID des schulinternen Kataloges auf die zugehörige ID des Core-Types
+	 */
+	private readonly mapJahrgaenge: JavaMap<number, number> = new HashMap<number, number>();
+
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
@@ -133,7 +138,15 @@ export class ValidatorGesamt extends Validator {
 		this.mapValidatorenSchueler.put(-1, allgemein);
 		for (const schueler of gesamt.schueler) {
 			const list: List<Validator> = new ArrayList<Validator>();
-			list.add(new ValidatorSbSchuelerSchulbesuchsdaten({ get: () => schueler.idKuerzelGrundschuleUebergangsempfehlung }, this.kontext()));
+			let idJahrgangKatalog: number | null = null;
+			for (const lernabschnitt of schueler.lernabschnitte) {
+				if ((lernabschnitt.idSchuljahresabschnitt === gesamt.schule.idSchuljahresabschnitt) && (lernabschnitt.idJahrgang !== null)) {
+					idJahrgangKatalog = this.mapJahrgaenge.get(lernabschnitt.idJahrgang);
+					break;
+				}
+			}
+			const idJahrgang: number | null = idJahrgangKatalog;
+			list.add(new ValidatorSbSchuelerSchulbesuchsdaten({ get: () => schueler.idKuerzelGrundschuleUebergangsempfehlung }, { get: () => idJahrgang }, this.kontext()));
 			list.add(new ValidatorSsSchuelerStammdaten({ get: () => schueler.idSchuljahresabschnitt }, { get: () => schueler.geschlecht }, { get: () => schueler.geburtsdatum }, { get: () => schueler.idGeburtsland }, { get: () => schueler.idGeburtslandMutter }, { get: () => schueler.idGeburtslandVater }, { get: () => schueler.hatMigrationshintergrund }, { get: () => schueler.idStaatsangehoerigkeit }, { get: () => schueler.idStaatsangehoerigkeit2 }, { get: () => schueler.idVerkehrspracheFamilie }, { get: () => schueler.zuzugsjahr }, this.kontext()));
 			for (const lernabschnitt of schueler.lernabschnitte) {
 				list.add(new ValidatorSlSchuelerLernabschnittsdaten({ get: () => lernabschnitt.idOrganisationsform }, { get: () => lernabschnitt.idSchulgliederung }, { get: () => lernabschnitt.idFachklasse }, { get: () => lernabschnitt.hatSchwerbehinderungsNachweis }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt1) }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt2) }, { get: () => lernabschnitt.idSchuljahresabschnitt }, { get: () => lernabschnitt.idKlassenart }, { get: () => lernabschnitt.idEpJahre }, { get: () => lernabschnitt.idJahrgang }, { get: () => idListJahrgaenge }, this.kontext()));
@@ -421,11 +434,21 @@ export class ValidatorGesamt extends Validator {
 		}
 	}
 
+	private buildMapJahrgaenge(gesamt: StatistikGesamt): void {
+		this.mapJahrgaenge.clear();
+		for (const jahrgang of gesamt.jahrgaenge) {
+			if (jahrgang.idKatalog !== null) {
+				this.mapJahrgaenge.put(jahrgang.id, jahrgang.idKatalog);
+			}
+		}
+	}
+
 	protected pruefe(): boolean {
 		this._validatoren.clear();
 		this._validatoren.addAll(this.validatoren);
 		const gesamt: StatistikGesamt = this.daten.get();
 		this.buildMapFoerderschwerpunkte(gesamt);
+		this.buildMapJahrgaenge(gesamt);
 		this.addSubvalidatorenLehrer(gesamt);
 		this.addSubvalidatorenSchueler(gesamt);
 		this.addSubvalidatorenKlassen(gesamt);

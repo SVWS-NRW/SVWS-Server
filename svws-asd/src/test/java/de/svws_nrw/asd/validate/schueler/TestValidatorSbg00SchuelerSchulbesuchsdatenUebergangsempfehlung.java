@@ -8,10 +8,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
+import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.asd.utils.json.JsonReader;
 import de.svws_nrw.asd.validate.ValidatorKontext;
+import de.svws_nrw.transpiler.annotations.AllowNull;
 
 /**
  * <p> Testklasse für die Validatoren
@@ -19,21 +21,19 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
  *   <li> {@link ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung}
  * </ul>
  * </p>
- *
- *
- * Die Testdaten sind fehlerfrei und werden mit Jackson in die entsprechende statische Datenstruktur eingelesen.
- *
- * Für jeden Testfall ist eine Methode vorgesehen, in der mittels setzeTestdaten(...) die zugehörigen Testfälle erzeugt werden.
- *
- * CoreType: SchuelerSchulbesuchsdaten
  */
 @DisplayName("Tests ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung")
 class TestValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung {
 
 	private static final String TESTDATEN = """
-			null  , false
-			5     , true
-			-1    , true
+			idUebergangsempfehlungGrundschule , jahrgang    , result
+			null                              , JAHRGANG_05 , false
+			null                              , JAHRGANG_06 , false
+			null                              , JAHRGANG_07 , true
+			null                              , null        , true
+			null                              , UNBEKANNT   , true
+			5                                 , JAHRGANG_05 , true
+			-1                                , JAHRGANG_06 , true
 		""";
 
 	/** Stammdaten der Schule */
@@ -53,22 +53,33 @@ class TestValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung {
 	/**
 	 * Test von ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung
 	 *
-	 * CoreType: SchuelerSchulbesuchsdaten
-	 *
-	 * @param idUebergangsempfehlungGrundschule    die ID der Übergangsempfehlung Grundschule des Schülers
-	 * @param result                               gibt an, welches Ergebnis bei den Testdaten erwartet wird
+	 * @param idUebergangsempfehlungGrundschule   die ID der Übergangsempfehlung Grundschule des Schülers
+	 * @param jahrgangBezeichner                  der Bezeichner des Jahrgangs (oder null / UNBEKANNT)
+	 * @param result                              gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
 	@DisplayName("Tests für ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
-	void testValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung(final Long idUebergangsempfehlungGrundschule, final boolean result) {
+	@CsvSource(useHeadersInDisplayName = true, textBlock = TESTDATEN, nullValues = { "null" })
+	void testValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung(
+			final @AllowNull Long idUebergangsempfehlungGrundschule,
+			final @AllowNull String jahrgangBezeichner,
+			final boolean result) {
+
+		final @AllowNull Long idJahrgang;
+		if (jahrgangBezeichner == null) {
+			idJahrgang = null;
+		} else if ("UNBEKANNT".equals(jahrgangBezeichner)) {
+			idJahrgang = -1L;
+		} else {
+			idJahrgang = Jahrgaenge.data().getHistorieByWert(Jahrgaenge.valueOf(jahrgangBezeichner)).get(0).id;
+		}
 
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 		final ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung validator =
-				new ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung(() -> idUebergangsempfehlungGrundschule, kontext);
+				new ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung(() -> idUebergangsempfehlungGrundschule, () -> idJahrgang, kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

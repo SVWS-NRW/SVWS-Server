@@ -14,16 +14,19 @@ import jakarta.validation.constraints.NotNull;
 public final class ValidatorSbSchuelerSchulbesuchsdaten extends Validator {
 
 	/**
-	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
+	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
-	 * @param idKuerzelGrundschuleUebergangsempfehlung    GrundschuleUebergangsempfehlung ID
-	 * @param kontext        				              der Kontext des Validators
+	 * @param idKuerzelGrundschuleUebergangsempfehlung   GrundschuleUebergangsempfehlung ID
+	 * @param idJahrgang                                 die ASD-Katalog-ID des Jahrgangs des Schülers
+	 * @param kontext                                    der Kontext des Validators
 	 */
 	public ValidatorSbSchuelerSchulbesuchsdaten(
 			final @NotNull Supplier<@AllowNull Long> idKuerzelGrundschuleUebergangsempfehlung,
+			final @NotNull Supplier<@AllowNull Long> idJahrgang,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		_validatoren.add(new ValidatorSbgSchuelerSchulbesuchsdatenUebergangsempfehlung(idKuerzelGrundschuleUebergangsempfehlung, kontext));
+		_validatoren.add(new ValidatorSbgSchuelerSchulbesuchsdatenUebergangsempfehlung(
+				idKuerzelGrundschuleUebergangsempfehlung, idJahrgang, kontext));
 	}
 
 	@Override

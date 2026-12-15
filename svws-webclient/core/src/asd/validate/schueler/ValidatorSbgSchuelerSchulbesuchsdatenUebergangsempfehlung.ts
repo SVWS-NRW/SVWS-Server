@@ -8,14 +8,15 @@ export class ValidatorSbgSchuelerSchulbesuchsdatenUebergangsempfehlung extends V
 
 
 	/**
-	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
+	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
-	 * @param idUebergangsempfehlungGrundschule    die ID der Übergangsempfehlung Grundschule des Schülers
-	 * @param kontext                              der Kontext des Validators
+	 * @param idUebergangsempfehlungGrundschule   die ID der Übergangsempfehlung Grundschule des Schülers
+	 * @param idJahrgang                          die ASD-Katalog-ID des Jahrgangs des Schülers
+	 * @param kontext                             der Kontext des Validators
 	 */
-	public constructor(idUebergangsempfehlungGrundschule: Supplier<number | null>, kontext: ValidatorKontext) {
+	public constructor(idUebergangsempfehlungGrundschule: Supplier<number | null>, idJahrgang: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._validatoren.add(new ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung(idUebergangsempfehlungGrundschule, kontext));
+		this._validatoren.add(new ValidatorSbg00SchuelerSchulbesuchsdatenUebergangsempfehlung(idUebergangsempfehlungGrundschule, idJahrgang, kontext));
 	}
 
 	protected pruefe(): boolean {

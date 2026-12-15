@@ -9,22 +9,26 @@ export class ValidatorSbg02SchuelerSchulbesuchsdatenUebergangsempfehlung extends
 	/**
 	 * Die Übergangsempfehlung-Grundschule-ID des Schülers
 	 */
-	private readonly _idUebergangsempfehlungGrundschule: Supplier<number>;
+	private readonly _idUebergangsempfehlungGrundschule: Supplier<number | null>;
 
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem Kontext.
 	 *
-	 * @param idUebergangsempfehlungGrundschule    die ID der Übergangsempfehlung Grundschule des Schülers
-	 * @param kontext                              der Kontext des Validators
+	 * @param idUebergangsempfehlungGrundschule   die ID der Übergangsempfehlung Grundschule des Schülers
+	 * @param kontext                             der Kontext des Validators
 	 */
-	public constructor(idUebergangsempfehlungGrundschule: Supplier<number>, kontext: ValidatorKontext) {
+	public constructor(idUebergangsempfehlungGrundschule: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
 		this._idUebergangsempfehlungGrundschule = idUebergangsempfehlungGrundschule;
 	}
 
 	protected pruefe(): boolean {
-		if (!Uebergangsempfehlung.data().isGueltig(this._idUebergangsempfehlungGrundschule.get(), this.kontext().getSchuljahr())) {
+		const idUebergangsempfehlungGrundschule: number | null = this._idUebergangsempfehlungGrundschule.get();
+		if (idUebergangsempfehlungGrundschule === null) {
+			return true;
+		}
+		if (!Uebergangsempfehlung.data().isGueltig(idUebergangsempfehlungGrundschule, this.kontext().getSchuljahr())) {
 			this.addFehler(0, "Übergangsempfehlung des Schülers: Der eingetragene Wert für das Feld 'Übergangsempfehlung Jg. 5' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
