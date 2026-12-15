@@ -18,6 +18,7 @@ import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.reporting.ReportingEMailDaten;
 import de.svws_nrw.core.data.reporting.ReportingReportvorlageParameter;
 import de.svws_nrw.core.data.reporting.ReportingReportvorlageParameterGruppe;
+import de.svws_nrw.core.data.reporting.ReportingSortierungDefinitionGruppe;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.reporting.reportvorlagekonfiguration.ReportingReportvorlageSchulformen;
 import org.junit.jupiter.api.BeforeAll;
@@ -416,6 +417,41 @@ class TestReportingReportvorlage {
 			}
 		}
 		return fail("Keine Reportvorlage " + (mitSchulformen ? "mit" : "ohne") + " genannte Schulformen vorhanden");
+	}
+
+	/**
+	 * Die detaillierte Leistungsübersicht unter Schüler gibt jeden Schüler für sich aus: Sie steht nur im Bereich Schüler und nur im ServerMode DEV
+	 * zur Verfügung, bietet dieselben Inhaltsoptionen wie die klassenweise Vorlage ohne den Seitenumbruch nach jedem Schüler und lässt die
+	 * Schüler nach Name oder nach Klasse sortieren.
+	 */
+	@Test
+	void testLeistungsuebersichtDetailliertUnterSchueler() {
+		final ReportingReportvorlage schueler = ReportingReportvorlage.SCHUELER_V_LEISTUNGSUEBERSICHT_DETAILLIERT;
+		final ReportingReportvorlage klassen = ReportingReportvorlage.KLASSEN_V_LISTE_SCHUELER_LEISTUNGSDATEN_DETAILLIERT;
+		assertEquals(List.of(ReportingReportvorlageUiNutzung.SCHUELER), schueler.getUiNutzungen());
+		assertEquals(ServerMode.DEV, schueler.getErforderlicherServerMode());
+
+		final List<String> erwarteteInhaltsoptionen = new ArrayList<>(parameterNamen(klassen, "Inhaltsoptionen"));
+		assertTrue(erwarteteInhaltsoptionen.remove("mitSeitenumbruch"));
+		assertEquals(erwarteteInhaltsoptionen, parameterNamen(schueler, "Inhaltsoptionen"));
+
+		final List<String> gruppen = new ArrayList<>();
+		for (final ReportingSortierungDefinitionGruppe gruppe : schueler.getReportingParameter().sortierungDefinitionenGruppen) {
+			gruppen.add(gruppe.bezeichnung + ":" + gruppe.sortierungDefinitionenOptionen.size());
+		}
+		assertEquals(List.of("Schülersortierung:2", "Leistungsdatensortierung:3"), gruppen);
+	}
+
+	private static List<String> parameterNamen(final ReportingReportvorlage reportvorlage, final String gruppenname) {
+		final List<String> namen = new ArrayList<>();
+		for (final ReportingReportvorlageParameterGruppe gruppe : reportvorlage.getReportingParameter().reportvorlageParameterGruppen) {
+			if (gruppe.name.equals(gruppenname)) {
+				for (final ReportingReportvorlageParameter parameter : gruppe.reportvorlageParameter) {
+					namen.add(parameter.name);
+				}
+			}
+		}
+		return namen;
 	}
 
 	private static String normalize(final String value) {

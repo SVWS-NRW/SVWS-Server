@@ -1,0 +1,6 @@
+{
+	"beschreibung": "Schüler - detaillierte Leistungsübersicht je Schüler (zwei Klassen, Sortierung nach Klasse)",
+	"schema": "ReportingGymAbi",
+	"pruefeDateinamen": true,
+	"pruefeDefaults": true
+}

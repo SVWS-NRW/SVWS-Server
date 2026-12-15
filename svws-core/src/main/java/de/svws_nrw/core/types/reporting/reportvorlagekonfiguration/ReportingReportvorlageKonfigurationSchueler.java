@@ -10,8 +10,10 @@ import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.types.reporting.ReportingAusgabeformat;
 import de.svws_nrw.core.types.reporting.ReportingEMailEmpfaengerTyp;
+import de.svws_nrw.core.types.reporting.ReportingFilterVerknuepfung;
 import de.svws_nrw.core.types.reporting.ReportingReportvorlageParameterTyp;
 import de.svws_nrw.core.types.reporting.ReportingUIKomponentenTyp;
+import de.svws_nrw.core.utils.reporting.ReportingFilterDefinitionFactory;
 import de.svws_nrw.core.utils.reporting.ReportingReportvorlageUtils;
 import de.svws_nrw.core.utils.reporting.ReportingSortierungDefinitionFactory;
 import jakarta.validation.constraints.NotNull;
@@ -387,5 +389,69 @@ public final class ReportingReportvorlageKonfigurationSchueler {
 												"vornamen")))
 				)),
 				new ArrayList<>(), false, true);
+	}
+
+	/**
+	 * Erstellt die Reportparamater für die Vorlage SchuelerVLeistungsuebersichtDetailliert.
+	 *
+	 * @return Ein ReportingParameter-Objekt mit den entsprechenden Parametern
+	 */
+	public static @NotNull ReportingParameter getSchuelerVLeistungsuebersichtDetailliert() {
+		return ReportingReportvorlageUtils.erzeugeReportingParameter(List.of(ReportingAusgabeformat.HTML.getId(), ReportingAusgabeformat.PDF.getId()),
+				List.of(ReportingReportvorlageUtils.erzeugeReportingvorlageParameterGruppe("Inhaltsoptionen",
+						"Die folgenden Optionen definieren in Teilen die Inhalte sowie deren Darstellung in der zu erzeugenden Ausgabedatei.", true, 2,
+						Arrays.asList(
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitIndividuellerKursart", "mit individueller Kursart",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + true, true, ReportingUIKomponentenTyp.CHECKBOX, 2),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitPunktenStattNoten", "Punkte statt Noten ausgeben",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 2),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitGesamtfehlstunden", "mit Gesamtfehlstunden",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + true, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitFachbezogenenFehlstunden", "mit fachbezogenen Fehlstunden",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitFachbezogenenBemerkungen", "mit fachbezogenen Bemerkungen",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 2),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitAnkreuzkompetenzen", "mit Ankreuzkompetenzen",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 2),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitFoerderschwerpunkt", "mit Angaben zum Förderschwerpunkt",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitLernentwicklung", "mit Angabe zur Lernentwicklung",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitASVBemerkung", "mit ASV-Bemerkungen",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitAUEBemerkung", "mit AUE-Bemerkungen",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitZeugnisbemerkung", "mit Zeugnisbemerkungen",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 2),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitVersetzungAbschluss", "mit Versetzung und Abschluss",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitVersetzungsentscheidung", "mit Text zur Versetzungsentscheidung",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 1),
+								ReportingReportvorlageUtils.erzeugeVorlageParameter("mitUebergangsempfehlung", "mit Übergangsempfehlung",
+										ReportingReportvorlageParameterTyp.BOOLEAN, "" + false, true, ReportingUIKomponentenTyp.CHECKBOX, 2)))),
+				new ReportingEMailDaten(),
+				List.of(ReportingReportvorlageUtils.erzeugeSortierungDefinitionGruppe("Schülersortierung", "ReportingSchueler", true,
+						ReportingSortierungDefinitionFactory.definitionen(
+								ReportingSortierungDefinitionFactory.standard("Sortierung nach Name und Vorname (Standard)", "ReportingSchueler"),
+								ReportingSortierungDefinitionFactory.definition("Sortierung nach Klasse, Name, Vorname", "ReportingSchueler", false,
+										List.of("auswahlLernabschnitt.klasse.sortierungEintrag", "auswahlLernabschnitt.klasse.kuerzel", "nachname", "vorname",
+												"vornamen"))
+				)), ReportingReportvorlageUtils.erzeugeSortierungDefinitionGruppe("Leistungsdatensortierung", "ReportingSchuelerLeistungsdaten", true,
+						ReportingSortierungDefinitionFactory.definitionen(
+								ReportingSortierungDefinitionFactory.standard("Gemäß Fächersortierung", "ReportingSchuelerLeistungsdaten"),
+								ReportingSortierungDefinitionFactory.definition("Gemäß GOSt-Fach-Sortierung", "ReportingSchuelerLeistungsdaten", false,
+										List.of("fach.gostSortierung")),
+								ReportingSortierungDefinitionFactory.definition("Gemäß Fachkürzeln", "ReportingSchuelerLeistungsdaten", false,
+										List.of("fach.kuerzel")))
+				)),
+				List.of(ReportingReportvorlageUtils.erzeugeFilterDefinitionGruppe("Leistungsdatenfilter", "ReportingSchuelerLeistungsdaten", true, true,
+						ReportingFilterVerknuepfung.AND,
+						ReportingFilterDefinitionFactory.definitionen(
+								ReportingFilterDefinitionFactory.definition("Nur zeugnisrelevante Einträge", "ReportingSchuelerLeistungsdaten",
+										ReportingFilterDefinitionFactory.and(ReportingFilterDefinitionFactory.eq("aufZeugnis", "true"))),
+								ReportingFilterDefinitionFactory.definition(
+										"Nur Einträge mit prüfungsordnungsrelevanten Fächern", "ReportingSchuelerLeistungsdaten",
+										ReportingFilterDefinitionFactory.and(ReportingFilterDefinitionFactory.eq("fach.istPruefungsordnungsRelevant", "true"))))
+				), ReportingReportvorlageUtils.erzeugeSchuelerStatusfilterGruppe()), true, true);
 	}
 }

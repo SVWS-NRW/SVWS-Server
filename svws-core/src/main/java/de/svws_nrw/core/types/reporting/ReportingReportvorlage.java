@@ -343,6 +343,18 @@ public enum ReportingReportvorlage {
 			.setBenutzerKompetenzen(List.of(BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN))
 			.setReportingParameter(ReportingReportvorlageKonfigurationSchueler.getSchuelerVListeKontaktdatenerzieher())),
 
+	/** Report-Vorlage: Schüler - Leistungsübersicht - Detailliert */
+	SCHUELER_V_LEISTUNGSUEBERSICHT_DETAILLIERT(new ReportingReportvorlageDefinition("Schueler-Leistungsuebersicht-Detailliert")
+			.setUiTitel("Leistungsübersicht (detailliert)")
+			.setUiBeschreibung("Eine detaillierte Übersicht der Leistungsdaten je Schülerin und Schüler erzeugen.")
+			.setUiNutzungen(List.of(ReportingReportvorlageUiNutzung.SCHUELER))
+			.setDatenContext(ReportingReportvorlageDatenContext.SCHUELER)
+			.setPfadHtmlTemplate("schueler/leistungsdaten/SchuelerLeistungsuebersichtDetailliert.html")
+			.setDateiname("Schueler-Leistungsuebersicht-Detailliert")
+			.setBenutzerKompetenzen(List.of(BenutzerKompetenz.NOTENMODUL_NOTEN_ANSEHEN_ALLGEMEIN))
+			.setErforderlicherServerMode(ServerMode.DEV)
+			.setReportingParameter(ReportingReportvorlageKonfigurationSchueler.getSchuelerVLeistungsuebersichtDetailliert())),
+
 	/** Report-Vorlage: Stundenplanung - Fach - Stundenplan */
 	STUNDENPLANUNG_V_FACH_STUNDENPLAN(new ReportingReportvorlageDefinition("Stundenplanung-FachStundenplan")
 			.setUiTitel("Fach-Stundenplan")

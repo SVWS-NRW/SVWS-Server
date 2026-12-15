@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org"
+	  th:with="istDruckausgabe = ${Parameter.istDruckausgabe()}, duplex = ${Parameter.duplexdruck}">
+    <!--/* @thymesVar id="#convert" type="de.svws_nrw.module.reporting.html.dialects.ConvertExpressionHelper" */-->
+	<!--/* @thymesVar id="#icon" type="de.svws_nrw.module.reporting.html.dialects.IconExpressionHelper" */-->
+	<head th:replace="~{fragments/reportHtmlHead :: htmlHead(
+			title='Schülerliste mit Leistungsdaten - detailliert',
+			htmlTemplatePfad=${Parameter.reportVorlage().getPfadHtmlTemplate()},
+			namePageCSS='reporting-A4-hoch' + (${duplex} ? '-duplex' : '') + '.css')}">
+		<title></title>
+	</head>
+
+	<body th:with="abschnitt = ${Schule.auswahlSchuljahresabschnitt()},
+				   schuljahr = ${abschnitt != null ? abschnitt.schuljahr() : 0},
+				   mitPunktenStattNoten = ${VorlageParameter.get('mitPunktenStattNoten')},
+				   mitIndividuellerKursart = ${VorlageParameter.get('mitIndividuellerKursart')},
+				   mitExternerSchuleKuerzel = ${VorlageParameter.get('mitExternerSchuleKuerzel')},
+				   mitGesamtfehlstunden = ${VorlageParameter.get('mitGesamtfehlstunden')},
+				   mitFachbezogenenFehlstunden = ${VorlageParameter.get('mitFachbezogenenFehlstunden')},
+				   mitFachbezogenenBemerkungen = ${VorlageParameter.get('mitFachbezogenenBemerkungen')},
+				   mitAnkreuzkompetenzen = ${VorlageParameter.get('mitAnkreuzkompetenzen')},
+				   mitFoerderschwerpunkt = ${VorlageParameter.get('mitFoerderschwerpunkt')},
+				   mitLernentwicklung = ${VorlageParameter.get('mitLernentwicklung')},
+				   mitASVBemerkung = ${VorlageParameter.get('mitASVBemerkung')},
+				   mitAUEBemerkung = ${VorlageParameter.get('mitAUEBemerkung')},
+				   mitZeugnisbemerkung = ${VorlageParameter.get('mitZeugnisbemerkung')},
+				   mitVersetzungAbschluss = ${VorlageParameter.get('mitVersetzungAbschluss')},
+				   mitVersetzungsentscheidung = ${VorlageParameter.get('mitVersetzungsentscheidung')},
+				   mitUebergangsempfehlung = ${VorlageParameter.get('mitUebergangsempfehlung')}">
+
+	<div class="reset-page-counter start-new-page" th:each="schueler : ${Schueler}"
+		 th:with="lernabschnitt = ${schueler.auswahlLernabschnitt()},
+				  klasse = ${(lernabschnitt != null) ? lernabschnitt.klasse() : null},
+				  klassenkuerzel = ${(klasse != null) ? klasse.kuerzel() : '---'},
+				  klassenleitung = ${(klasse != null && klasse.auflistungKlassenlehrerkuerzel() != '') ? klasse.auflistungKlassenlehrerkuerzel() : '---'}">
+
+		<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
+		<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
+		<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
+				headerRight='Leistungsübersicht (detailliert)<br/>Klasse: ' + ${klassenkuerzel} + '<br/>Klassenleitung: ' + ${klassenleitung},
+				footerCenter='Epochaler Unterricht wird durch Halbkreise gekennzeichnet.')}">
+		</th:block>
+		<!--Ende: Definition Seitenköpfe und Seitenfüße -->
+
+		<!-- Umschlag-Tabelle pro Schüler: Der Name liegt im thead und wird so auf Folgeseiten wiederholt. -->
+		<table class="fixed-100 mp-0">
+			<thead>
+				<tr>
+					<th scope="row" class="ta-lb f-bold icon-text" style="font-size: 13pt;"
+						th:utext="${schueler.nachnameVorname() + #icon.getExtern(10, schueler, mitExternerSchuleKuerzel, ' ', '')}">Mustermann, Max</th>
+					<th scope="row" class="ta-rb"
+						th:text="${'Klasse ' + klassenkuerzel + ' - Schuljahr ' + (abschnitt != null ? abschnitt.textSchuljahresabschnittLang() : '')}">Klasse 10a - Schuljahr</th>
+				</tr>
+				<tr><th scope="col" colspan="2" class="bo-t-grey" style="height: 2mm"></th></tr>
+			</thead>
+			<tbody>
+			<tr style="page-break-inside: auto;"><td colspan="2" style="page-break-inside: auto;">
+
+		<th:block th:replace="~{fragments/reportSchuelerLeistungsdatenDetailliert :: leistungsdatenDetailliert(${schueler}, ${lernabschnitt})}"></th:block>
+
+			</td></tr>
+			</tbody>
+		</table>
+		<!-- Ende Umschlag-Tabelle pro Schüler -->
+
+	</div>
+	</body>
+</html>
