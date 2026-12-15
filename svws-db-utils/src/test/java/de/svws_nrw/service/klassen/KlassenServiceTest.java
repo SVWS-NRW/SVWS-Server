@@ -59,6 +59,7 @@ import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
+import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.dto.current.schild.schule.DTOTeilstandorte;
 import de.svws_nrw.db.utils.ApiOperationException;
@@ -931,7 +932,7 @@ class KlassenServiceTest {
 		void setUpKlasse() {
 			klasse = createStandardKlasse();
 			lenient().when(klassenRepository.findById(ID_KLASSE)).thenReturn(Optional.of(klasse));
-			lenient().when(schuljahresabschnittService.getById(ID_ABSCHNITT_1)).thenReturn(createStandardAbschnitt());
+			stubAbschnitt(ID_ABSCHNITT_1, 1, ID_ABSCHNITT_VORHER, ID_ABSCHNITT_2);
 			lenient().doAnswer(invocation -> Map.of(ID_KLASSE,
 					new KlassenMappingContext(eigeneSchuleService.getSchulform(), createStandardAbschnitt(), null, null, null, null)))
 					.when(kontextLoader).load(anyList(), eq(true));
@@ -1176,7 +1177,7 @@ class KlassenServiceTest {
 		@Test
 		@DisplayName("Ohne vorigen Schuljahresabschnitt führt eine Vorgängerklasse zu 400")
 		void vorgaengerklasseOhneVorigenAbschnitt() {
-			when(schuljahresabschnittService.getById(ID_ABSCHNITT_1)).thenReturn(createAbschnitt(ID_ABSCHNITT_1, 1, null, ID_ABSCHNITT_2));
+			stubAbschnitt(ID_ABSCHNITT_1, 1, null, ID_ABSCHNITT_2);
 			when(klassenRepository.findById(20L)).thenReturn(Optional.of(new DTOKlassen(20L, ID_ABSCHNITT_VORHER, "04a", false, false)));
 			final var request = new KlassenPatchRequest();
 			request.idVorgaengerklasse = JsonNullable.of(20L);
@@ -1286,6 +1287,176 @@ class KlassenServiceTest {
 			verify(lernabschnittRepository, never()).updateKlassenartByKlassen(any(), any());
 			verify(lernabschnittRepository, never()).updateOrganisationsformByKlassen(any(), any());
 			verify(lernabschnittRepository, never()).updateReformpaedagogikByKlassen(any(), any());
+			verify(lernabschnittRepository, never()).updatePruefungsordnungByKlassen(any(), any());
+		}
+	}
+
+	@Nested
+	@DisplayName("Prüfungsordnung")
+	class Pruefungsordnung {
+
+		private static final String MELDUNG_UNZULAESSIG = "Die Prüfungsordnung %s ist im Schuljahr 2024/25 für die Schulform, die Schulgliederung "
+				+ "und den Jahrgang der Klasse %s nicht zulässig.";
+
+		private static final String MELDUNG_UNZULAESSIG_SCHUELER = "Die Prüfungsordnung %s ist im Schuljahr 2024/25 für die Schulgliederung "
+				+ "oder den Jahrgang von %d Schüler(n) der Klasse %s nicht zulässig.";
+
+		private DTOKlassen klasse;
+
+		@BeforeEach
+		void setUpPatch() {
+			klasse = createStandardKlasse();
+			lenient().when(klassenRepository.findById(ID_KLASSE)).thenReturn(Optional.of(klasse));
+			stubAbschnitt(ID_ABSCHNITT_1, 1, null, null);
+			lenient().when(jahrgangRepository.findById(ID_JAHRGANG)).thenReturn(Optional.of(createJahrgang("05")));
+			lenient().when(jahrgangRepository.findMapByIds(Set.of(ID_JAHRGANG))).thenReturn(Map.of(ID_JAHRGANG, createJahrgang("05")));
+		}
+
+		private static KlassenPatchRequest patchPruefungsordnung(final String kuerzel) {
+			final var request = new KlassenPatchRequest();
+			request.pruefungsordnung = JsonNullable.of(kuerzel);
+			return request;
+		}
+
+		@Test
+		@DisplayName("Eine zulässige Prüfungsordnung wird gesetzt und in die Lernabschnitte übernommen")
+		void zulaessig() {
+			service.patch(ID_KLASSE, patchPruefungsordnung("GY/APO-SI05/5-10"));
+
+			assertThat(klasse.PruefOrdnung).isEqualTo("GY/APO-SI05/5-10");
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), "GY/APO-SI05/5-10");
+		}
+
+		@Test
+		@DisplayName("Eine Prüfungsordnung einer anderen Schulform wird mit 400 abgelehnt")
+		void unzulaessig() {
+			assertApiError(() -> service.patch(ID_KLASSE, patchPruefungsordnung("GE/APO-SI20/5-10")), Response.Status.BAD_REQUEST,
+					MELDUNG_UNZULAESSIG.formatted("GE/APO-SI20/5-10", "05a"));
+
+			verify(klassenRepository, never()).update(ArgumentMatchers.<List<DTOKlassen>>any());
+			verify(lernabschnittRepository, never()).updatePruefungsordnungByKlassen(any(), any());
+		}
+
+		@Test
+		@DisplayName("Die Prüfung berücksichtigt einen im selben Patch geänderten Jahrgang")
+		void geaenderterJahrgang() {
+			final var jahrgang = new DTOJahrgang(5L);
+			jahrgang.ASDJahrgang = "EF";
+			when(jahrgangRepository.findById(5L)).thenReturn(Optional.of(jahrgang));
+			final var request = patchPruefungsordnung("APO-GOSt(B)10/G8");
+			request.idJahrgang = JsonNullable.of(5L);
+
+			service.patch(ID_KLASSE, request);
+
+			assertThat(klasse.PruefOrdnung).isEqualTo("APO-GOSt(B)10/G8");
+		}
+
+		@Test
+		@DisplayName("Ein unveränderter, unzulässiger Bestandswert wird weder geprüft noch übernommen")
+		void unveraendert() {
+			klasse.PruefOrdnung = "XYZ";
+
+			service.patch(ID_KLASSE, patchPruefungsordnung("XYZ"));
+
+			verify(lernabschnittRepository, never()).updatePruefungsordnungByKlassen(any(), any());
+		}
+
+		@Test
+		@DisplayName("Eine entfernte Prüfungsordnung wird auch bei den Schülern entfernt")
+		void entfernt() {
+			klasse.PruefOrdnung = "GY/APO-SI05/5-10";
+
+			service.patch(ID_KLASSE, patchPruefungsordnung(null));
+
+			assertThat(klasse.PruefOrdnung).isNull();
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), null);
+		}
+
+		private static DTOSchuelerLernabschnittsdaten createLernabschnitt(final long idSchueler, final String asdJahrgang) {
+			final var lernabschnitt = new DTOSchuelerLernabschnittsdaten(idSchueler + 1000, idSchueler, ID_ABSCHNITT_1, false, false, 1L);
+			lernabschnitt.Klassen_ID = ID_KLASSE;
+			lernabschnitt.WechselNr = 0;
+			lernabschnitt.ASDJahrgang = asdJahrgang;
+			return lernabschnitt;
+		}
+
+		@Test
+		@DisplayName("Jahrgangsübergreifende Klasse: Eine für einen Schüler unzulässige Prüfungsordnung wird mit 400 abgelehnt")
+		void jahrgangsuebergreifendUnzulaessig() {
+			klasse.Jahrgang_ID = null;
+			when(lernabschnittRepository.findListAktuellByKlassen(List.of(ID_KLASSE)))
+					.thenReturn(List.of(createLernabschnitt(100L, "05"), createLernabschnitt(101L, "EF")));
+
+			assertApiError(() -> service.patch(ID_KLASSE, patchPruefungsordnung("GY/APO-SI05/5-10")), Response.Status.BAD_REQUEST,
+					MELDUNG_UNZULAESSIG_SCHUELER.formatted("GY/APO-SI05/5-10", 1, "05a"));
+
+			verify(klassenRepository, never()).update(ArgumentMatchers.<List<DTOKlassen>>any());
+			verify(lernabschnittRepository, never()).updatePruefungsordnungByKlassen(any(), any());
+		}
+
+		@Test
+		@DisplayName("Jahrgangsübergreifende Klasse: Eine für alle Schüler zulässige Prüfungsordnung wird übernommen")
+		void jahrgangsuebergreifendZulaessig() {
+			klasse.Jahrgang_ID = null;
+			when(lernabschnittRepository.findListAktuellByKlassen(List.of(ID_KLASSE)))
+					.thenReturn(List.of(createLernabschnitt(100L, "05"), createLernabschnitt(101L, "06")));
+
+			service.patch(ID_KLASSE, patchPruefungsordnung("GY/APO-SI05/5-10"));
+
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), "GY/APO-SI05/5-10");
+		}
+
+		@Test
+		@DisplayName("Klasse mit Jahrgang: Ein Lernabschnitt mit abweichendem, unpassendem Jahrgang führt zu 400")
+		void abweichenderJahrgangDesLernabschnitts() {
+			when(lernabschnittRepository.findListAktuellByKlassen(List.of(ID_KLASSE)))
+					.thenReturn(List.of(createLernabschnitt(100L, "05"), createLernabschnitt(101L, "EF"), createLernabschnitt(102L, "Q1")));
+
+			assertApiError(() -> service.patch(ID_KLASSE, patchPruefungsordnung("GY/APO-SI05/5-10")), Response.Status.BAD_REQUEST,
+					MELDUNG_UNZULAESSIG_SCHUELER.formatted("GY/APO-SI05/5-10", 2, "05a"));
+
+			verify(lernabschnittRepository, never()).updatePruefungsordnungByKlassen(any(), any());
+		}
+
+		@Test
+		@DisplayName("Ein im selben Patch geänderter Jahrgang der Klasse wird für die Lernabschnitte berücksichtigt")
+		void uebernommenerJahrgang() {
+			klasse.Jahrgang_ID = null;
+			when(jahrgangRepository.findById(ID_JAHRGANG)).thenReturn(Optional.of(createJahrgang("05")));
+			when(lernabschnittRepository.findListAktuellByKlassen(List.of(ID_KLASSE))).thenReturn(List.of(createLernabschnitt(100L, "EF")));
+			final var request = patchPruefungsordnung("GY/APO-SI05/5-10");
+			request.idJahrgang = JsonNullable.of(ID_JAHRGANG);
+
+			service.patch(ID_KLASSE, request);
+
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), "GY/APO-SI05/5-10");
+		}
+
+		@Test
+		@DisplayName("Ohne geänderte Prüfungsordnung werden die Lernabschnitte nicht geladen")
+		void ohneAenderungKeineAbfrage() {
+			klasse.PruefOrdnung = "GY/APO-SI05/5-10";
+			final var request = patchPruefungsordnung("GY/APO-SI05/5-10");
+			request.beschreibung = JsonNullable.of("neu");
+
+			service.patch(ID_KLASSE, request);
+
+			verify(lernabschnittRepository, never()).findListAktuellByKlassen(any());
+		}
+
+		@Test
+		@DisplayName("Beim Anlegen wird eine zulässige Prüfungsordnung übernommen und eine unzulässige mit 400 abgelehnt")
+		void anlegen() {
+			stubCreate();
+			stubJahrgang("05");
+			final var request = createRequest();
+			request.pruefungsordnung = "GE/APO-SI20/5-10";
+
+			assertApiError(() -> service.create(request), Response.Status.BAD_REQUEST, MELDUNG_UNZULAESSIG.formatted("GE/APO-SI20/5-10", "05a"));
+			verify(klassenRepository, never()).create(any(DTOKlassen.class));
+
+			request.pruefungsordnung = "GY/APO-SI05/5-10";
+			assertThat(createAndCapture(request).PruefOrdnung).isEqualTo("GY/APO-SI05/5-10");
 		}
 	}
 
@@ -1337,6 +1508,23 @@ class KlassenServiceTest {
 			verify(teilstandortRepository, times(1)).existsById("B");
 			verify(klassenleitungService).replace(Map.of(ID_KLASSE, List.of(11L), ID_KLASSE_2, List.of(12L)));
 			verify(lernabschnittRepository).updateJahrgangByKlassen(List.of(ID_KLASSE_2, ID_KLASSE), 5L, "06");
+		}
+
+		@Test
+		@DisplayName("Prüfungsordnung: Schuljahresabschnitte, Jahrgänge und Lernabschnitte werden für alle Klassen gemeinsam bzw. nur einmal geladen")
+		void pruefungsordnungZugriffe() {
+			klasse2.Jahrgang_ID = ID_JAHRGANG;
+			when(jahrgangRepository.findMapByIds(Set.of(ID_JAHRGANG))).thenReturn(Map.of(ID_JAHRGANG, createJahrgang("05")));
+			final var requests = List.of(createBatchRequest(ID_KLASSE), createBatchRequest(ID_KLASSE_2));
+			requests.forEach(request -> request.pruefungsordnung = JsonNullable.of("GY/APO-SI05/5-10"));
+
+			service.patchMultiple(requests);
+
+			assertThat(List.of(klasse1, klasse2)).allSatisfy(klasse -> assertThat(klasse.PruefOrdnung).isEqualTo("GY/APO-SI05/5-10"));
+			verify(schuljahresabschnittService, never()).getById(any());
+			verify(jahrgangRepository, times(1)).findMapByIds(Set.of(ID_JAHRGANG));
+			verify(jahrgangRepository, never()).findById(any());
+			verify(lernabschnittRepository, times(1)).findListAktuellByKlassen(anyCollection());
 		}
 
 		@Test

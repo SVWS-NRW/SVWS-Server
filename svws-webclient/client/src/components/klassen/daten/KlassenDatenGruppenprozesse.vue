@@ -34,6 +34,13 @@
 					<div v-if="istBerufskolleg && !model.hasCommonSchulgliederung" class="col-span-full">
 						Eine Fachklasse kann erst gewählt werden, wenn alle Klassen dieselbe Schulgliederung haben.
 					</div>
+					<ui-gruppenprozesse-wrapper :model attribute-name="pruefungsordnung">
+						<ui-select label="Prüfungsordnung" v-model="pruefungsordnung" :manager="pruefungsordnungManager" :validation="() => model.getFehler('pruefungsordnung')"
+							:removable="false" :disabled="model.pruefungsordnungen.value.length === 0" searchable />
+					</ui-gruppenprozesse-wrapper>
+					<div v-if="model.pruefungsordnungen.value.length === 0" class="col-span-full">
+						Für die Schulgliederungen und Jahrgänge der Klassen gibt es keine gemeinsame Prüfungsordnung.
+					</div>
 					<ui-gruppenprozesse-wrapper v-if="schulform.istAllgemeinbildend() || schulform.istWeiterbildung()" :model attribute-name="idKlassenart" :nullable="false">
 						<ui-select label="Klassenart" v-model="klassenart" :manager="klassenartManager" :removable="false" searchable />
 					</ui-gruppenprozesse-wrapper>
@@ -106,7 +113,7 @@
 	// Die Bindungen werden auf oberster Ebene benötigt, damit sie im Template automatisch entpackt werden
 	const { beschreibung, sortierung, jahrgang, parallelitaet, teilstandort, schulgliederung, fachklasse, klassenart, organisationsformAllgemeinbildend,
 		organisationsformBerufsbildend, organisationsformWeiterbildend, istJva, istReformpaedagogik, noteneingabeGesperrt, verwendungAnkreuzkompetenzen,
-		beginnSommersemester } = model;
+		beginnSommersemester, pruefungsordnung } = model;
 
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN));
 
@@ -141,6 +148,12 @@
 		options: model.fachklassen,
 		optionDisplayText: f => model.displayText("idFachklasse", f.id),
 		selectionDisplayText: f => model.displayText("idFachklasse", f.id),
+	});
+
+	const pruefungsordnungManager = new SelectManager<string>({
+		options: model.pruefungsordnungen,
+		optionDisplayText: kuerzel => model.displayText("pruefungsordnung", kuerzel),
+		selectionDisplayText: kuerzel => model.displayText("pruefungsordnung", kuerzel),
 	});
 
 	/** Die Optionen, die für alle Auswahlfelder zu Katalogen der Statistik gelten. Maßgeblich ist das Schuljahr, in dem die Klassen definiert sind */

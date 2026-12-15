@@ -73,6 +73,15 @@ public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerL
 	Map<Long, List<Long>> getMapKlassenSchuelerAktuell(Collection<Long> idsKlassen);
 
 	/**
+	 * Gibt die aktuellen Lernabschnitte (WechselNr = 0) der Schüler der übergebenen Klassen zurück.
+	 *
+	 * @param idsKlassen   die IDs der Klassen
+	 *
+	 * @return die Lernabschnitte, eine leere Liste bei leerer Eingabe
+	 */
+	List<DTOSchuelerLernabschnittsdaten> findListAktuellByKlassen(Collection<Long> idsKlassen);
+
+	/**
 	 * Bestimmt die Anzahl der nicht gelöschten Schüler je Klasse für die Klassen mit den übergebenen IDs. Berücksichtigt werden nur die
 	 * aktuellen Lernabschnitte der Schüler (WechselNr = 0). Ein Schüler zählt je Klasse nur einmal. Als gelöscht gilt ein Schüler mit
 	 * Löschvermerk.
@@ -220,5 +229,13 @@ public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerL
 	 * @param istReformpaedagogik   gibt an, ob reformpädagogisch unterrichtet wird
 	 */
 	void updateReformpaedagogikByKlassen(Collection<Long> idsKlassen, Boolean istReformpaedagogik);
+
+	/**
+	 * Setzt die Prüfungsordnung in allen aktuellen Lernabschnitten (Wechsel-Nr. 0) der Klassen.
+	 *
+	 * @param idsKlassen         die IDs der Klassen
+	 * @param pruefungsordnung   das Kürzel der Prüfungsordnung oder null
+	 */
+	void updatePruefungsordnungByKlassen(Collection<Long> idsKlassen, String pruefungsordnung);
 
 }

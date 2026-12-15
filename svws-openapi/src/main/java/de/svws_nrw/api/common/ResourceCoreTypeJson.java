@@ -77,6 +77,7 @@ public final class ResourceCoreTypeJson {
 			Map.entry("Termin", "de/svws_nrw/asd/types/schule/Termin.json"),
 			Map.entry("Betreuungsart", "de/svws_nrw/asd/types/schueler/Betreuungsart.json"),
 			Map.entry("FormOffenerGanztag", "de/svws_nrw/asd/types/schule/FormOffenerGanztag.json"),
+			Map.entry("Pruefungsordnung", "de/svws_nrw/asd/types/schule/Pruefungsordnung.json"),
 			Map.entry("LehrerAnrechnungsgrund", "de/svws_nrw/asd/types/lehrer/LehrerAnrechnungsgrund.json"),
 			Map.entry("LehrerMehrleistungsarten", "de/svws_nrw/asd/types/lehrer/LehrerMehrleistungsarten.json"),
 			Map.entry("LehrerMinderleistungsarten", "de/svws_nrw/asd/types/lehrer/LehrerMinderleistungsarten.json"),

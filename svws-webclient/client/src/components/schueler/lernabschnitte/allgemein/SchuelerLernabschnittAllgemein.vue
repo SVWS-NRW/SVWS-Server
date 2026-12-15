@@ -52,10 +52,11 @@
 						:manager="gliederungManager"
 						:validation="() => model.getFehler('idSchulgliederung')"
 						:readonly="!hatUpdateKompetenz" statistics required :removable="false" />
-					<svws-ui-text-input placeholder="Prüfungsordnung"
+					<ui-select label="Prüfungsordnung"
 						v-model="model.proxy.pruefungsOrdnung"
+						:manager="pruefungsordnungManager"
 						:validation="() => model.getFehler('pruefungsOrdnung')"
-						:readonly="!hatUpdateKompetenz" required :max-len="20" />
+						:readonly="!hatUpdateKompetenz" required :removable="false" />
 					<ui-select label="Organisationsform"
 						v-model="model.organisationsform.value"
 						:manager="organisationsformManager"
@@ -143,7 +144,7 @@
 		return (jahrgang !== Jahrgaenge.JAHRGANG_01) && (jahrgang !== Jahrgaenge.JAHRGANG_02);
 	});
 	const epJahreReadonly = computed(() => !hatUpdateKompetenz.value || epJahreSchreibgeschuetzt.value);
-	const schuljahr = computed<number>(() => schuleState.abschnitt.schuljahr);
+	const schuljahr = computed<number>(() => lernabschnitte.schuljahr);
 	const klassen = computed<Iterable<KlassenDaten>>(() => lernabschnitte.klassen);
 	const jahrgaenge = computed<Iterable<JahrgangsDaten>>(() => lernabschnitte.jahrgaenge);
 	const lehrer = computed<Iterable<LehrerListeEintrag>>(() => lernabschnitte.lehrer);
@@ -228,6 +229,12 @@
 		schulformen: schulform,
 		optionDisplayText: "kuerzelText",
 		selectionDisplayText: "kuerzelText",
+	});
+
+	const pruefungsordnungManager = new SelectManager<string>({
+		options: model.pruefungsordnungen,
+		optionDisplayText: kuerzel => model.getPruefungsordnungText(kuerzel),
+		selectionDisplayText: kuerzel => model.getPruefungsordnungText(kuerzel),
 	});
 
 	const klassenartManager = new CoreTypeSelectManager({

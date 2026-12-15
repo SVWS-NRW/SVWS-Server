@@ -76,7 +76,17 @@ public final class SchuelerLernabschnittEpJahre {
 		if (!schulform.hatPrimarbereich() || !hasLaufbahnChange) {
 			return;
 		}
-		final var lernabschnitte = loadLernabschnitteMitAktuellemStand(geaendert);
+		propagate(loadLernabschnitteMitAktuellemStand(geaendert));
+	}
+
+	/**
+	 * Schreibt die EP-Jahre wie {@link #propagate(DTOSchuelerLernabschnittsdaten, Schulform, boolean)} auf die bereits geladenen
+	 * Lernabschnitte eines Schülers fort. Damit können mehrere Änderungen nacheinander auf denselben Lernabschnitten erfolgen,
+	 * ohne diese jeweils neu zu laden. Ob eine Fortschreibung erforderlich ist, prüft der Aufrufer.
+	 *
+	 * @param lernabschnitte   alle Lernabschnitte des Schülers mit ihrem aktuellen Stand
+	 */
+	public void propagate(final List<DTOSchuelerLernabschnittsdaten> lernabschnitte) {
 		determineMaxEpJahreEingangsphase(lernabschnitte)
 				.ifPresent(maximum -> setEpJahreInFolgeabschnitten(lernabschnitte, maximum));
 	}

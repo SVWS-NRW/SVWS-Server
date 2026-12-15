@@ -386,6 +386,7 @@ class SchuelerLernabschnittRepositoryImplTest {
 		repository.updateKlassenartByKlassen(ids, "RK");
 		repository.updateOrganisationsformByKlassen(ids, "V");
 		repository.updateReformpaedagogikByKlassen(ids, true);
+		repository.updatePruefungsordnungByKlassen(ids, "GY/APO-SI05/5-10");
 
 		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Jahrgang_ID = ?1, e.ASDJahrgang = ?2 WHERE e.Klassen_ID IN ?3 AND e.WechselNr = 0", 5L, "06", ids);
 		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Schulgliederung = ?1" + where, "A01", ids);
@@ -393,6 +394,7 @@ class SchuelerLernabschnittRepositoryImplTest {
 		verify(conn).transactionExecuteUpdateOrThrow(update + "e.Klassenart = ?1" + where, "RK", ids);
 		verify(conn).transactionExecuteUpdateOrThrow(update + "e.OrgFormKrz = ?1" + where, "V", ids);
 		verify(conn).transactionExecuteUpdateOrThrow(update + "e.RefPaed = ?1" + where, true, ids);
+		verify(conn).transactionExecuteUpdateOrThrow(update + "e.PruefOrdnung = ?1" + where, "GY/APO-SI05/5-10", ids);
 	}
 
 	@Test
@@ -404,6 +406,7 @@ class SchuelerLernabschnittRepositoryImplTest {
 		repository.updateKlassenartByKlassen(List.of(), "RK");
 		repository.updateOrganisationsformByKlassen(List.of(), "V");
 		repository.updateReformpaedagogikByKlassen(List.of(), true);
+		repository.updatePruefungsordnungByKlassen(List.of(), "GY/APO-SI05/5-10");
 
 		verifyNoInteractions(conn);
 	}

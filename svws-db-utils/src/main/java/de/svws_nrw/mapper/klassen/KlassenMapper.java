@@ -388,6 +388,9 @@ public interface KlassenMapper {
 		if (request.istReformpaedagogik != null) {
 			dto.istReformpaedagogik = request.istReformpaedagogik;
 		}
+		if (request.pruefungsordnung != null) {
+			dto.PruefOrdnung = request.pruefungsordnung;
+		}
 	}
 
 	/**
@@ -422,6 +425,9 @@ public interface KlassenMapper {
 		}
 		if (request.istReformpaedagogik.isPresent()) {
 			dto.istReformpaedagogik = request.istReformpaedagogik.get();
+		}
+		if (request.pruefungsordnung.isPresent()) {
+			dto.PruefOrdnung = request.pruefungsordnung.get();
 		}
 	}
 

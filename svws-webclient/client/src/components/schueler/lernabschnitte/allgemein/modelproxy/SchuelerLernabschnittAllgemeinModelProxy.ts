@@ -9,25 +9,29 @@ import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/Schuel
 import type { OrganisationsformKatalogEintrag } from "@core/asd/data/schule/OrganisationsformKatalogEintrag";
 import type { SchulgliederungKatalogEintrag } from "@core/asd/data/schule/SchulgliederungKatalogEintrag";
 import { BilingualeSprache } from "@core/asd/types/fach/BilingualeSprache";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { PrimarstufeSchuleingangsphaseBesuchsjahre } from "@core/asd/types/jahrgang/PrimarstufeSchuleingangsphaseBesuchsjahre";
 import { Klassenart } from "@core/asd/types/klassen/Klassenart";
 import { Note } from "@core/asd/types/Note";
 import { Betreuungsart } from "@core/asd/types/schueler/Betreuungsart";
 import { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
 import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
+import { Fachklasse } from "@core/asd/types/schule/Fachklasse";
+import { Pruefungsordnung } from "@core/asd/types/schule/Pruefungsordnung";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
+import { PruefungsordnungUtils } from "@core/core/utils/schule/PruefungsordnungUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
+import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useSchuleState } from "@ui/states/SchuleState";
 import { ValidatorDateStartEnd } from "@ui/validation/common/ValidatorDateStartEnd";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
-import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
-import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
+import { ValidatorPruefungsordnung } from "@ui/validation/ValidatorPruefungsordnung";
 
 import { ValidatorSchuelerLernabschnittKlasseUndJahrgang } from "~/components/schueler/lernabschnitte/allgemein/modelproxy/validation/ValidatorSchuelerLernabschnittKlasseUndJahrgang";
 
@@ -38,6 +42,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	private readonly jahrgaenge: () => JahrgangsDaten[];
 	private readonly foerderschwerpunkte: () => FoerderschwerpunktEintrag[];
 	private readonly schuleState = useSchuleState();
+	private readonly abschnittState = useAbschnittState();
 
 	constructor(
 		data: () => SchuelerLernabschnittsdaten,
@@ -54,7 +59,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 			"bilingualerZweig", "foerderschwerpunkt1ID", "foerderschwerpunkt2ID",
 			"hatAOSF", "hatAutismus", "hatSchwerbehinderungsNachweis",
 			"hatZieldifferentenUnterricht", "datumAnfang", "datumEnde", "idEpJahre",
-			"noteLernbereichNW", "noteLernbereichGSbzwAL", "idBetreuung",
+			"noteLernbereichNW", "noteLernbereichGSbzwAL", "idBetreuung", "pruefungsOrdnung",
 		];
 		super({ data, patch, listOfAutopatchProps, listOfDisabledPropValidations });
 		this.lehrer = lehrer;
@@ -91,8 +96,8 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idEpJahre), "idEpJahre");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idSchulgliederung), "idSchulgliederung");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.pruefungsOrdnung), "pruefungsOrdnung");
-		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.pruefungsOrdnung, StringPattern.NO_WHITESPACES), "pruefungsOrdnung");
-		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.pruefungsOrdnung, null, 20), "pruefungsOrdnung");
+		this.addValidator(new ValidatorPruefungsordnung(() => this.proxy.pruefungsOrdnung, () => this.schuljahr,
+			() => this.schuleState.schulform, () => this.statistikGliederung.value, () => this.statistikJahrgang.value), "pruefungsOrdnung");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idOrganisationsform), "idOrganisationsform");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idKlassenart), "idKlassenart");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.noteLernbereichNW, 0, null), "noteLernbereichNW");
@@ -100,6 +105,55 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenGrenzwert, 0, null), "fehlstundenGrenzwert");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenGesamt, 0, null), "fehlstundenGesamt");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenUnentschuldigt, 0, null), "fehlstundenUnentschuldigt");
+	}
+
+	/**
+	 * Das Schuljahr des Lernabschnitts. Ist dessen Schuljahresabschnitt nicht bekannt, so wird das aktuelle Schuljahr der Schule verwendet.
+	 *
+	 * @returns das Schuljahr
+	 */
+	public get schuljahr(): number {
+		return this.abschnittState.getOrNull(this.proxy.schuljahresabschnitt)?.schuljahr ?? this.schuleState.abschnitt.schuljahr;
+	}
+
+	/** Die Schulgliederung des Lernabschnitts als Core-Type-Wert. */
+	private readonly statistikGliederung = computed<Schulgliederung | null>(() => Schulgliederung.data().getWertByIDOrNull(this.proxy.idSchulgliederung));
+
+	/** Der Statistik-Jahrgang des Jahrgangs des Lernabschnitts als Core-Type-Wert. */
+	private readonly statistikJahrgang = computed<Jahrgaenge | null>(() => {
+		const idJahrgangStatistik = this.jahrgaenge().find(j => j.id === this.proxy.jahrgangID)?.idJahrgangStatistik ?? null;
+		return Jahrgaenge.data().getWertByIDOrNull(idJahrgangStatistik);
+	});
+
+	/**
+	 * Die Kürzel der Prüfungsordnungen für die Auswahl, passend zu Schulform, Schulgliederung, Jahrgang, Klassenart und Fachklasse
+	 * des Lernabschnitts (siehe PruefungsordnungUtils.getAuswahl). Ein davon abweichender Bestandswert wird ergänzt, damit er
+	 * angezeigt werden kann. Er wird von der Validierung als unzulässig markiert.
+	 */
+	pruefungsordnungen = computed<string[]>(() => {
+		const schuljahr = this.schuljahr;
+		const klassenart = Klassenart.data().getWertByIDOrNull(this.proxy.idKlassenart);
+		const fachklasse = Fachklasse.data().getWertByIDOrNull(this.proxy.idFachklasseStatistik)?.daten(schuljahr) ?? null;
+		const result = [...PruefungsordnungUtils.getAuswahl(schuljahr, this.schuleState.schulform, this.statistikGliederung.value,
+			this.statistikJahrgang.value, klassenart, fachklasse)];
+		const aktuell = this.proxy.pruefungsOrdnung;
+		if ((aktuell !== "") && !result.includes(aktuell)) {
+			result.push(aktuell);
+		}
+		return result;
+	});
+
+	/**
+	 * Gibt den Anzeigetext zu dem Kürzel einer Prüfungsordnung zurück: das Kürzel und, sofern es einem Eintrag des Core-Types
+	 * zugeordnet werden kann, dessen Text.
+	 *
+	 * @param kuerzel   das Kürzel der Prüfungsordnung
+	 *
+	 * @returns der Anzeigetext
+	 */
+	public getPruefungsordnungText(kuerzel: string): string {
+		const text = Pruefungsordnung.getEintragByKuerzelSchild(kuerzel)?.text;
+		return (text === undefined) ? kuerzel : `${kuerzel} (${text})`;
 	}
 
 	klasse = computed<KlassenDaten | null>({
@@ -115,7 +169,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	epJahre = computed<PrimarstufeSchuleingangsphaseBesuchsjahreKatalogEintrag | null>({
 		get: () => (this.proxy.idEpJahre === null) ?
 			null
-			: PrimarstufeSchuleingangsphaseBesuchsjahre.data().getWertByIDOrNull(this.proxy.idEpJahre)?.daten(this.schuleState.abschnitt.schuljahr) ?? null,
+			: PrimarstufeSchuleingangsphaseBesuchsjahre.data().getWertByIDOrNull(this.proxy.idEpJahre)?.daten(this.schuljahr) ?? null,
 		set: (v: PrimarstufeSchuleingangsphaseBesuchsjahreKatalogEintrag | null) => this.proxy.idEpJahre = v?.id ?? null,
 	});
 
@@ -142,10 +196,10 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	klassenart = computed<KlassenartKatalogEintrag | null>({
 		get: () => {
 			const klassenart = Klassenart.data().getWertByIDOrNull(this.proxy.idKlassenart);
-			if (klassenart?.hatSchulform(this.schuleState.abschnitt.schuljahr, this.schuleState.schulform) !== true) {
+			if (klassenart?.hatSchulform(this.schuljahr, this.schuleState.schulform) !== true) {
 				return null;
 			}
-			return Klassenart.data().getEintragBySchuljahrUndWert(this.schuleState.abschnitt.schuljahr, klassenart);
+			return Klassenart.data().getEintragBySchuljahrUndWert(this.schuljahr, klassenart);
 		},
 		set: (v: KlassenartKatalogEintrag | null) => this.proxy.idKlassenart = v?.id ?? null,
 	});
@@ -153,10 +207,10 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	gliederung = computed<SchulgliederungKatalogEintrag | null>({
 		get: () => {
 			const schulgliederung = Schulgliederung.data().getWertByIDOrNull(this.proxy.idSchulgliederung);
-			if (schulgliederung?.hatSchulform(this.schuleState.abschnitt.schuljahr, this.schuleState.schulform) !== true) {
+			if (schulgliederung?.hatSchulform(this.schuljahr, this.schuleState.schulform) !== true) {
 				return null;
 			}
-			return Schulgliederung.data().getEintragBySchuljahrUndWert(this.schuleState.abschnitt.schuljahr, schulgliederung);
+			return Schulgliederung.data().getEintragBySchuljahrUndWert(this.schuljahr, schulgliederung);
 		},
 		set: (v: SchulgliederungKatalogEintrag | null) => this.proxy.idSchulgliederung = v?.id ?? null,
 	});
@@ -175,12 +229,12 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 				return null;
 			}
 			if (this.schuleState.schulform === Schulform.WB) {
-				return WeiterbildungskollegOrganisationsformen.data().getWertByIDOrNull(idOrga)?.daten(this.schuleState.abschnitt.schuljahr) ?? null;
+				return WeiterbildungskollegOrganisationsformen.data().getWertByIDOrNull(idOrga)?.daten(this.schuljahr) ?? null;
 			}
 			if ((this.schuleState.schulform === Schulform.BK) || (this.schuleState.schulform === Schulform.SB)) {
-				return BerufskollegOrganisationsformen.data().getWertByIDOrNull(idOrga)?.daten(this.schuleState.abschnitt.schuljahr) ?? null;
+				return BerufskollegOrganisationsformen.data().getWertByIDOrNull(idOrga)?.daten(this.schuljahr) ?? null;
 			}
-			return AllgemeinbildendOrganisationsformen.data().getWertByIDOrNull(idOrga)?.daten(this.schuleState.abschnitt.schuljahr) ?? null;
+			return AllgemeinbildendOrganisationsformen.data().getWertByIDOrNull(idOrga)?.daten(this.schuljahr) ?? null;
 		},
 		set: (v: OrganisationsformKatalogEintrag | null) => this.proxy.idOrganisationsform = v?.id ?? null,
 	});
@@ -188,35 +242,35 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	bilingualerZweig = computed<BilingualeSpracheKatalogEintrag | null>({
 		get: () => {
 			const sprache = BilingualeSprache.data().getWertByKuerzel(this.proxy.bilingualerZweig ?? "");
-			if (sprache?.hatSchulform(this.schuleState.abschnitt.schuljahr, this.schuleState.schulform) !== true) {
+			if (sprache?.hatSchulform(this.schuljahr, this.schuleState.schulform) !== true) {
 				return null;
 			}
-			return BilingualeSprache.data().getEintragBySchuljahrUndWert(this.schuleState.abschnitt.schuljahr, sprache);
+			return BilingualeSprache.data().getEintragBySchuljahrUndWert(this.schuljahr, sprache);
 		},
 		set: (v: BilingualeSpracheKatalogEintrag | null) => this.proxy.bilingualerZweig = v?.kuerzel ?? null,
 	});
 
 	betreuungsarten = computed<Iterable<BetreuungsartKatalogEintrag>>(() => {
 		return [...Betreuungsart.data().getWerteBySchulform(this.schuleState.schulform)]
-			.map(e => e.daten(this.schuleState.abschnitt.schuljahr))
+			.map(e => e.daten(this.schuljahr))
 			.filter(e => e !== null);
 	});
 
 	organisationsformen = computed<Iterable<OrganisationsformKatalogEintrag>>(() => {
 		if (this.schuleState.schulform === Schulform.WB) {
 			return [...WeiterbildungskollegOrganisationsformen.data().getWerteBySchulform(this.schuleState.schulform)]
-				.map(e => e.daten(this.schuleState.abschnitt.schuljahr))
+				.map(e => e.daten(this.schuljahr))
 				.filter(e => e !== null);
 		}
 
 		if ((this.schuleState.schulform === Schulform.BK) || (this.schuleState.schulform === Schulform.SB)) {
 			return [...BerufskollegOrganisationsformen.data().getWerteBySchulform(this.schuleState.schulform)]
-				.map(e => e.daten(this.schuleState.abschnitt.schuljahr))
+				.map(e => e.daten(this.schuljahr))
 				.filter(e => e !== null);
 		}
 
 		return [...AllgemeinbildendOrganisationsformen.data().getWerteBySchulform(this.schuleState.schulform)]
-			.map(e => e.daten(this.schuleState.abschnitt.schuljahr))
+			.map(e => e.daten(this.schuljahr))
 			.filter(e => e !== null);
 	});
 
@@ -225,7 +279,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 			const note = Note.fromNoteSekI(this.proxy.noteLernbereichGSbzwAL);
 			return ((note === null) || (note === Note.KEINE)) ? undefined : note;
 		},
-		set: (value: Note | undefined) => this.proxy.noteLernbereichGSbzwAL = value?.getNoteSekI(this.schuleState.abschnitt.schuljahr) ?? null,
+		set: (value: Note | undefined) => this.proxy.noteLernbereichGSbzwAL = value?.getNoteSekI(this.schuljahr) ?? null,
 	});
 
 	lernbereichsnoteNW = computed<Note | undefined>({
@@ -233,7 +287,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 			const note = Note.fromNoteSekI(this.proxy.noteLernbereichNW);
 			return ((note === null) || (note === Note.KEINE)) ? undefined : note;
 		},
-		set: (value: Note | undefined) => this.proxy.noteLernbereichNW = value?.getNoteSekI(this.schuleState.abschnitt.schuljahr) ?? null,
+		set: (value: Note | undefined) => this.proxy.noteLernbereichNW = value?.getNoteSekI(this.schuljahr) ?? null,
 	});
 
 }

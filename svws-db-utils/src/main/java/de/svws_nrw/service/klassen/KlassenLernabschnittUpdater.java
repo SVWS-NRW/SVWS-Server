@@ -31,12 +31,14 @@ final class KlassenLernabschnittUpdater {
 	 * @param klassenart            das Kürzel der Klassenart
 	 * @param organisationsform     das Kürzel der Organisationsform
 	 * @param istReformpaedagogik   gibt an, ob reformpädagogisch unterrichtet wird
+	 * @param pruefungsordnung      das Kürzel der Prüfungsordnung
 	 */
-	record Values(Long idJahrgang, String schulgliederung, Long idFachklasse, String klassenart, String organisationsform, Boolean istReformpaedagogik) {
+	record Values(Long idJahrgang, String schulgliederung, Long idFachklasse, String klassenart, String organisationsform, Boolean istReformpaedagogik,
+			String pruefungsordnung) {
 
 		private static Values of(final DTOKlassen klasse) {
 			return new Values(klasse.Jahrgang_ID, klasse.ASDSchulformNr, klasse.Fachklasse_ID, klasse.Klassenart, klasse.OrgFormKrz,
-					klasse.istReformpaedagogik);
+					klasse.istReformpaedagogik, klasse.PruefOrdnung);
 		}
 	}
 
@@ -79,6 +81,7 @@ final class KlassenLernabschnittUpdater {
 		updateChanged(klassen, valuesBefore, Values::klassenart, lernabschnittRepository::updateKlassenartByKlassen);
 		updateChanged(klassen, valuesBefore, Values::organisationsform, lernabschnittRepository::updateOrganisationsformByKlassen);
 		updateChanged(klassen, valuesBefore, Values::istReformpaedagogik, lernabschnittRepository::updateReformpaedagogikByKlassen);
+		updateChanged(klassen, valuesBefore, Values::pruefungsordnung, lernabschnittRepository::updatePruefungsordnungByKlassen);
 	}
 
 	private static <V> void updateChanged(final List<DTOKlassen> klassen, final Map<Long, Values> valuesBefore, final Function<Values, V> getValue,

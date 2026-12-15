@@ -14,7 +14,7 @@ import org.openapitools.jackson.nullable.JsonNullable;
  * Enthält die Attribute, die beim Patchen von Schülerlernabschnittsdaten über den
  * {@link SchuelerLernabschnittService} geändert werden können.
  */
-public final class SchuelerLernabschnittsdatenPatchRequest {
+public class SchuelerLernabschnittsdatenPatchRequest {
 
 	/** Das Datum, wann der Lernabschnitt beginnt. */
 	@Schema(description = "Das Datum, wann der Lernabschnitt beginnt, oder null, um es zu entfernen.", example = "2024-08-01")

@@ -177,7 +177,6 @@ import { OperationResponse } from '../core/data/OperationResponse';
 import { OrganisationsformKatalogEintrag } from '../asd/data/schule/OrganisationsformKatalogEintrag';
 import { OrtKatalogEintrag } from '../core/data/kataloge/OrtKatalogEintrag';
 import { OrtsteilKatalogEintrag } from '../core/data/kataloge/OrtsteilKatalogEintrag';
-import { PruefungsordnungKatalogEintrag } from '../core/data/schule/PruefungsordnungKatalogEintrag';
 import { Raum } from '../core/data/schule/Raum';
 import { ReligionEintrag } from '../core/data/schule/ReligionEintrag';
 import { ReportingParameter } from '../core/data/reporting/ReportingParameter';
@@ -9827,7 +9826,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der PATCH-Methode patchKlassen für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/
 	 *
-	 * Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der Schüler der Klassen übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
+	 * Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die aktuellen Lernabschnitte der Schüler der Klassen übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Klassen.
@@ -9888,7 +9887,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der PATCH-Methode patchKlasse für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/{id : \d+}
 	 *
-	 * Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der Schüler der Klasse übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
+	 * Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die aktuellen Lernabschnitte der Schüler der Klasse übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Patch wurde erfolgreich integriert. Die Daten der geänderten Klasse werden zurückgegeben.
@@ -16389,6 +16388,40 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der PATCH-Methode patchSchuelerLernabschnittsdatenMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/lernabschnittsdaten
+	 *
+	 * Passt die Schülerlernabschnittsdaten mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerlernabschnittsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Patches wurden erfolgreich integriert. Die Antwort enthält die geänderten Schülerlernabschnittsdaten.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerLernabschnittsdaten>
+	 *   Code 400: Ein Patch ist fehlerhaft aufgebaut.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Kein Eintrag zu einer der angegebenen IDs gefunden
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
+	 *
+	 * @param {List<Partial<SchuelerLernabschnittsdaten>>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Patches wurden erfolgreich integriert. Die Antwort enthält die geänderten Schülerlernabschnittsdaten.
+	 */
+	public async patchSchuelerLernabschnittsdatenMultiple(data: List<Partial<SchuelerLernabschnittsdaten>>, schema: string): Promise<List<SchuelerLernabschnittsdaten>> {
+		const path = "/db/{schema}/schueler/lernabschnittsdaten"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<SchuelerLernabschnittsdaten>).map(d => SchuelerLernabschnittsdaten.transpilerToJSONPatch(d)).join() + "]";
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerLernabschnittsdaten>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerLernabschnittsdaten.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
 	 * Implementierung der GET-Methode getSchuelerLernabschnittsdatenByID für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/lernabschnittsdaten/{abschnitt : \d+}
 	 *
 	 * Liest die Schüler-Lernabschnittsdaten zu der angegebenen ID aus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
@@ -18242,36 +18275,6 @@ export class ApiServer extends BaseApi {
 		obj.forEach((elem: any) => {
 			const text: string = JSON.stringify(elem);
 			ret.add(OrganisationsformKatalogEintrag.transpilerFromJSON(text));
-		});
-		return ret;
-	}
-
-
-	/**
-	 * Implementierung der GET-Methode getPruefungsordnungen für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/allgemein/pruefungsordnungen
-	 *
-	 * Erstellt eine Liste aller in dem Katalog vorhanden Ausbildungs- und Prüfungsordnungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.
-	 *
-	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Eine Liste von Katalog-Einträgen
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: List<PruefungsordnungKatalogEintrag>
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.
-	 *   Code 404: Keine Katalog-Einträge gefunden
-	 *
-	 * @param {string} schema - der Pfad-Parameter schema
-	 *
-	 * @returns Eine Liste von Katalog-Einträgen
-	 */
-	public async getPruefungsordnungen(schema: string): Promise<List<PruefungsordnungKatalogEintrag>> {
-		const path = "/db/{schema}/schule/allgemein/pruefungsordnungen"
-			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
-		const result: string = await super.getJSON(path);
-		const obj = JSON.parse(result);
-		const ret = new ArrayList<PruefungsordnungKatalogEintrag>();
-		obj.forEach((elem: any) => {
-			const text: string = JSON.stringify(elem);
-			ret.add(PruefungsordnungKatalogEintrag.transpilerFromJSON(text));
 		});
 		return ret;
 	}

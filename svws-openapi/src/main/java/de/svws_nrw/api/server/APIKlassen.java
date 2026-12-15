@@ -208,7 +208,7 @@ public class APIKlassen {
 	@Path("/{id : \\d+}")
 	@Operation(summary = "Passt die Daten der Klasse mit der angebenen ID an.",
 			description = "Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. "
-					+ "Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die "
+					+ "Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die "
 					+ "aktuellen Lernabschnitte der Schüler der Klasse übernommen. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich integriert. Die Daten der geänderten Klasse werden zurückgegeben.",
@@ -243,7 +243,7 @@ public class APIKlassen {
 	@Path("/")
 	@Operation(summary = "Passt die Daten mehrerer Klassen an.",
 			description = "Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. "
-					+ "Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die "
+					+ "Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die "
 					+ "aktuellen Lernabschnitte der Schüler der Klassen übernommen. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Patches wurden erfolgreich integriert. Die Antwort enthält die Daten der geänderten Klassen.",

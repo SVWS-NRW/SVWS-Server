@@ -3,7 +3,10 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
 import { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
 import { Schueler } from "@core/asd/data/schueler/Schueler";
+import { Schulform } from "@core/asd/types/schule/Schulform";
+import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
+import { PruefungsordnungUtils } from "@core/core/utils/schule/PruefungsordnungUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
 
 import { GenericGruppenprozessState } from "~/states/GenericGruppenprozessState";
@@ -13,6 +16,8 @@ import { KlassenFolgeaenderungenQuery } from "~/states/klassen/KlassenFolgeaende
 const server = vi.hoisted(() => ({ getKlassenMultiple: vi.fn(), patchKlassen: vi.fn() }));
 
 vi.mock("~/router/Api", () => ({ api: { server, schema: "test" } }));
+vi.mock("@ui/states/SchuleState", () => ({ useSchuleState: () => ({ schulform: Schulform.BK }) }));
+vi.mock("@ui/states/AbschnittState", () => ({ useAbschnittState: () => ({ auswahl: { schuljahr: 2025 } }) }));
 vi.mock("@ui/states/ApiStatusState", () => ({ useApiStatusState: () => ({ call: async <T>(f: () => Promise<T>) => await f() }) }));
 vi.mock("~/states/klassen/KlassenAuswahlState", () => {
 	const katalog = { get: (id: number) => ({ id, kuerzel: "K" + id, bezeichnung: "B" + id, vorname: "V", nachname: "N" }) };
@@ -159,6 +164,45 @@ describe("KlassenDatenBereich", () => {
 		expect(state.patchHinweise).toEqual(["Fachklasse: Die Fachklasse passt nicht zur Schulgliederung der Klassen."]);
 		bereich.model.setPending("idFachklasse", null);
 		expect(state.isPatchAllowed).toBe(true);
+	});
+
+	describe("Prüfungsordnung", () => {
+
+		/** Die Auswahl zu einer Schulgliederung am Berufskolleg ohne Einschränkung nach Jahrgang, Klassenart und Fachklasse */
+		function getAuswahl(kuerzelGliederung: string): string[] {
+			return [...PruefungsordnungUtils.getAuswahl(2025, Schulform.BK, Schulgliederung.data().getWertByKuerzel(kuerzelGliederung), null, null, null)];
+		}
+
+		test("zur Auswahl stehen nur die Prüfungsordnungen, die für alle Klassen zulässig sind", () => {
+			// A12 und A01 haben keine gemeinsame Prüfungsordnung (A-AV bzw. A-FK der APO-BK)
+			expect(getAuswahl("A12").filter(kuerzel => getAuswahl("A01").includes(kuerzel))).toEqual([]);
+			expect(bereich.model.pruefungsordnungen.value).toEqual([]);
+			bereich.model.setPending("idSchulgliederung", ID_GLIEDERUNG_2);
+			expect(bereich.model.pruefungsordnungen.value).toEqual(getAuswahl("A01"));
+			expect(bereich.model.pruefungsordnungen.value).not.toEqual([]);
+		});
+
+		test("eine für eine der Klassen unzulässige Prüfungsordnung sperrt das Speichern", () => {
+			bereich.model.setPending("pruefungsordnung", getAuswahl("A01")[0]);
+			expect(state.isPatchAllowed).toBe(false);
+			expect(bereich.model.getFehlerDetails("pruefungsordnung").length).toBe(1);
+			bereich.model.setPending("idSchulgliederung", ID_GLIEDERUNG_2);
+			expect(state.isPatchAllowed).toBe(true);
+		});
+
+		test("eine abweichende Schulgliederung macht eine unveränderte Prüfungsordnung nicht ungültig", () => {
+			klassen[0].pruefungsordnung = "XYZ";
+			bereich.model.setPending("idSchulgliederung", ID_GLIEDERUNG_2);
+			expect(state.isPatchAllowed).toBe(true);
+		});
+
+		test("die Anzeige ergänzt das Kürzel um den Text des Core-Types", () => {
+			const kuerzel = getAuswahl("A01")[0];
+			const text: string = bereich.model.displayText("pruefungsordnung", kuerzel);
+			expect(text.startsWith(`${kuerzel} (`) && text.endsWith(")")).toBe(true);
+			expect(bereich.model.attributBezeichnung("pruefungsordnung")).toBe("Prüfungsordnung");
+		});
+
 	});
 
 	test("die Anzeigetexte entsprechen der Einzelansicht", () => {

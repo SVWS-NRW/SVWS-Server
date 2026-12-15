@@ -45,7 +45,6 @@ import de.svws_nrw.core.data.schule.Floskel;
 import de.svws_nrw.core.data.schule.Floskelgruppe;
 import de.svws_nrw.core.data.schule.Lernplattform;
 import de.svws_nrw.core.data.schule.Logo;
-import de.svws_nrw.core.data.schule.PruefungsordnungKatalogEintrag;
 import de.svws_nrw.core.data.schule.Raum;
 import de.svws_nrw.core.data.schule.ReligionEintrag;
 import de.svws_nrw.core.data.schule.SchulenKatalogEintrag;
@@ -81,7 +80,6 @@ import de.svws_nrw.data.schule.DataKatalogKindergartenbesuch;
 import de.svws_nrw.data.schule.DataKatalogNationalitaeten;
 import de.svws_nrw.data.schule.DataKatalogNoten;
 import de.svws_nrw.data.schule.DataKatalogOrganisationsformen;
-import de.svws_nrw.data.schule.DataKatalogPruefungsordnungen;
 import de.svws_nrw.data.schule.DataKatalogSchulabschluesseAllgemeinbildend;
 import de.svws_nrw.data.schule.DataKatalogSchulabschluesseBerufsbildend;
 import de.svws_nrw.data.schule.DataKatalogSchulformen;
@@ -490,30 +488,6 @@ public class APISchule {
 	@ApiResponse(responseCode = "404", description = "Kein Berufskolleg-Fachklassen-Katalog gefunden")
 	public Response getBerufskollegFachklassen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithTransaction(conn -> new DataKatalogBerufskollegFachklassen(null).getList(),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KEINE);
-	}
-
-
-	/**
-	 * Die OpenAPI-Methode für die Abfrage des Kataloges der Ausbildungs- und Prüfungsordnungen.
-	 *
-	 * @param schema    das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
-	 * @param request   die Informationen zur HTTP-Anfrage
-	 *
-	 * @return die Liste mit dem Katalog der Ausbildungs- und Prüfungsordnungen
-	 */
-	@GET
-	@Path("/allgemein/pruefungsordnungen")
-	@Operation(summary = "Gibt den Katalog der Ausbildungs- und Prüfungsordnungen zurück.",
-			description = "Erstellt eine Liste aller in dem Katalog vorhanden Ausbildungs- und Prüfungsordnungen. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.")
-	@ApiResponse(responseCode = "200", description = "Eine Liste von Katalog-Einträgen",
-			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = PruefungsordnungKatalogEintrag.class))))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
-	public Response getPruefungsordnungen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataKatalogPruefungsordnungen(null).getList(),
 				request, ServerMode.STABLE,
 				BenutzerKompetenz.KEINE);
 	}

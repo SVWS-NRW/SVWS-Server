@@ -39,6 +39,7 @@ describe("KlassenFolgeaenderungenQuery", () => {
 		["Organisationsform", { idBerufsbildendOrganisationsform: 1 }],
 		["Organisationsform", { idWeiterbildungOrganisationsform: 1 }],
 		["Reformpädagogik", { istReformpaedagogik: true }],
+		["Prüfungsordnung", { pruefungsordnung: "GY/APO-SI05/5-10" }],
 	])("Abfrage bei Änderung: %s %o", async (bezeichnung, patch) => {
 		const result = query.confirm([klasse(1, [100])], patch);
 		expect(query.info).toEqual({ attribute: [bezeichnung], countKlassen: 1, countSchueler: 1 });

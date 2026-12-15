@@ -5,20 +5,27 @@ import type { KlassenartKatalogEintrag } from "@core/asd/data/klassen/Klassenart
 import type { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
 import type { OrganisationsformKatalogEintrag } from "@core/asd/data/schule/OrganisationsformKatalogEintrag";
 import type { SchulgliederungKatalogEintrag } from "@core/asd/data/schule/SchulgliederungKatalogEintrag";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { Klassenart } from "@core/asd/types/klassen/Klassenart";
 import { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
 import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
+import { Fachklasse } from "@core/asd/types/schule/Fachklasse";
+import { Pruefungsordnung } from "@core/asd/types/schule/Pruefungsordnung";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
+import { PruefungsordnungUtils } from "@core/core/utils/schule/PruefungsordnungUtils";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { MultiModelProxy } from "@ui/model/MultiModelProxy";
 import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
+import { useAbschnittState } from "@ui/states/AbschnittState";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
+import { ValidatorPruefungsordnung } from "@ui/validation/ValidatorPruefungsordnung";
 
 import { useKlassenAuswahlState } from "./KlassenAuswahlState";
 
@@ -27,6 +34,9 @@ import { useKlassenAuswahlState } from "./KlassenAuswahlState";
  * nicht enthalten.
  */
 export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
+
+	/** Der Zugriff auf die Daten der Klassen der Mehrfachauswahl */
+	private readonly data: () => Iterable<KlassenDaten>;
 
 	/** Die Mapper für Attribute, die eine individuelle Aufbereitung in der UI benötigen */
 	private static readonly DISPLAY_MAPPERS = new Map<keyof KlassenDaten, (value: any) => any>([
@@ -44,6 +54,7 @@ export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
 		["noteneingabeGesperrt", MultiModelProxy.booleanDisplayMapper],
 		["verwendungAnkreuzkompetenzen", MultiModelProxy.booleanDisplayMapper],
 		["beginnSommersemester", MultiModelProxy.booleanDisplayMapper],
+		["pruefungsordnung", (kuerzel: string) => KlassenMultiModelProxy.getPruefungsordnungText(kuerzel)],
 	]);
 
 	/** Ohne Jahrgang ist eine Klasse jahrgangsübergreifend, angezeigt wird dies wie in der Einzelansicht */
@@ -53,6 +64,7 @@ export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
 	private static readonly ATTRIBUT_BEZEICHNUNGEN = new Map<keyof KlassenDaten, string>([
 		["beschreibung", "Beschreibung"],
 		["sortierung", "Sortierung"],
+		["pruefungsordnung", "Prüfungsordnung"],
 	]);
 
 	/** Bestimmt den Anzeigetext zu einem Jahrgang wie in der Einzelansicht, die Jahrgänge E1 und E2 heißen bei Klassen 1E und 2E */
@@ -74,6 +86,37 @@ export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
 		return (eintrag === null) ? "Keine Daten" : `${eintrag.kuerzel} - ${eintrag.text}`;
 	}
 
+	/** Bestimmt den Anzeigetext zu dem Kürzel einer Prüfungsordnung: das Kürzel und, sofern zugeordnet, der Text des Core-Types */
+	private static getPruefungsordnungText(kuerzel: string): string {
+		const eintrag = Pruefungsordnung.getEintragByKuerzelSchild(kuerzel);
+		return (eintrag === null) ? kuerzel : `${kuerzel} (${eintrag.text})`;
+	}
+
+	/** Bestimmt den Statistik-Jahrgang zu der ID eines Jahrgangs der Schule oder null, z.B. bei einer jahrgangsübergreifenden Klasse */
+	private static getStatistikJahrgang(idJahrgang: number | null): Jahrgaenge | null {
+		const idJahrgangStatistik = (idJahrgang === null) ? null : (useKlassenAuswahlState().jahrgaenge.get(idJahrgang)?.idJahrgangStatistik ?? null);
+		return Jahrgaenge.data().getWertByIDOrNull(idJahrgangStatistik);
+	}
+
+	/**
+	 * Bestimmt die Auswahl der Prüfungsordnungen zu einer Klasse (siehe PruefungsordnungUtils.getAuswahl).
+	 *
+	 * @param idSchulgliederung   die ID der Schulgliederung der Klasse
+	 * @param idJahrgang          die ID des Jahrgangs der Klasse oder null bei einer jahrgangsübergreifenden Klasse
+	 * @param idKlassenart        die ID der Klassenart der Klasse
+	 * @param idFachklasse        die ID der Fachklasse der Klasse aus dem Fachklassen-Katalog der Schule
+	 *
+	 * @returns die Kürzel der Prüfungsordnungen
+	 */
+	private static getAuswahlPruefungsordnungen(idSchulgliederung: number | null, idJahrgang: number | null, idKlassenart: number | null,
+		idFachklasse: number | null): string[] {
+		const schuljahr = useAbschnittState().auswahl.schuljahr;
+		const idFachklasseStatistik = (idFachklasse === null) ? null : (useKlassenAuswahlState().fachklassen.get(idFachklasse)?.idFachklasse ?? null);
+		return [...PruefungsordnungUtils.getAuswahl(schuljahr, useSchuleState().schulform, Schulgliederung.data().getWertByIDOrNull(idSchulgliederung),
+			KlassenMultiModelProxy.getStatistikJahrgang(idJahrgang), Klassenart.data().getWertByIDOrNull(idKlassenart),
+			Fachklasse.data().getWertByIDOrNull(idFachklasseStatistik)?.daten(schuljahr) ?? null)];
+	}
+
 	/** Bestimmt das Kürzel zu der ID einer Schulgliederung. Verglichen wird über das Kürzel, da die Historieneinträge abweichen können */
 	private static getKuerzelSchulgliederung(id: number | null): string | null {
 		return (id === null) ? null : (Schulgliederung.data().getEintragByID(id)?.kuerzel ?? null);
@@ -86,13 +129,38 @@ export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
 	 */
 	public constructor(config: MultiModelProxyConfiguration<KlassenDaten>) {
 		super({ ...config, displayMappers: KlassenMultiModelProxy.DISPLAY_MAPPERS, nullTexts: KlassenMultiModelProxy.NULL_TEXTS, attributBezeichnungen: KlassenMultiModelProxy.ATTRIBUT_BEZEICHNUNGEN });
+		this.data = config.data;
 	}
 
 	protected override addValidatoren(record: MultiModelProxyRecord<KlassenDaten>): void {
 		record.addBlockingValidator(new ValidatorStringLength(() => record.proxy.beschreibung, null, 150), "beschreibung");
 		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.sortierung), "sortierung");
 		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.sortierung, 0, JavaInteger.MAX_VALUE), "sortierung");
+		// Geprüft wird nur eine ausstehende Prüfungsordnung, auch wenn sich danach Schulgliederung oder Jahrgang ändern. Ein unveränderter
+		// Bestandswert wird wie beim Server nicht geprüft.
+		record.addConfiguredValidator(new ValidatorPruefungsordnung(() => this.isPending("pruefungsordnung") ? record.proxy.pruefungsordnung : null,
+			() => useAbschnittState().auswahl.schuljahr, () => useSchuleState().schulform,
+			() => Schulgliederung.data().getWertByIDOrNull(record.proxy.idSchulgliederung),
+			() => KlassenMultiModelProxy.getStatistikJahrgang(record.proxy.idJahrgang)),
+		{ isBlocking: true, props: ["pruefungsordnung", "idSchulgliederung", "idJahrgang"] });
 	}
+
+	/**
+	 * Die Prüfungsordnungen zur Auswahl: die für alle Klassen unter Berücksichtigung der ausstehenden Änderungen zulässigen
+	 * Kürzel (siehe PruefungsordnungUtils.getAuswahl), in der Reihenfolge der ersten Klasse.
+	 */
+	public readonly pruefungsordnungen: ComputedRef<string[]> = computed(() => {
+		let result: string[] | null = null;
+		// Der Wert einer Klasse unter Berücksichtigung der ausstehenden Änderung
+		const wert = (klasse: KlassenDaten, attr: "idSchulgliederung" | "idJahrgang" | "idKlassenart" | "idFachklasse"): number | null =>
+			(this.isPending(attr) ? this.pending[attr] : klasse[attr]) ?? null;
+		for (const klasse of this.data()) {
+			const auswahl = KlassenMultiModelProxy.getAuswahlPruefungsordnungen(wert(klasse, "idSchulgliederung"), wert(klasse, "idJahrgang"),
+				wert(klasse, "idKlassenart"), wert(klasse, "idFachklasse"));
+			result = (result === null) ? auswahl : result.filter(kuerzel => auswahl.includes(kuerzel));
+		}
+		return result ?? [];
+	});
 
 	/** Das Kürzel der Schulgliederung, die alle Klassen unter Berücksichtigung der ausstehenden Änderung haben, oder null bei verschiedenen */
 	private readonly _kuerzelSchulgliederung: ComputedRef<string | null> = computed(() => {
@@ -199,5 +267,7 @@ export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
 	public verwendungAnkreuzkompetenzen = this.attribute({ attr: "verwendungAnkreuzkompetenzen", defaultValue: false });
 
 	public beginnSommersemester = this.attribute({ attr: "beginnSommersemester", defaultValue: false });
+
+	public pruefungsordnung = this.attribute({ attr: "pruefungsordnung", defaultValue: null });
 
 }

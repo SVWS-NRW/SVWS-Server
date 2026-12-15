@@ -116,6 +116,8 @@ import { BetreuungsartKatalogEintrag } from "../data/schueler/BetreuungsartKatal
 import { Betreuungsart } from "../types/schueler/Betreuungsart";
 import { FormOffenerGanztag } from "../types/schule/FormOffenerGanztag";
 import { FormOffenerGanztagKatalogEintrag } from "../data/schule/FormOffenerGanztagKatalogEintrag";
+import { Pruefungsordnung } from "../types/schule/Pruefungsordnung";
+import { PruefungsordnungKatalogEintrag } from "../data/schule/PruefungsordnungKatalogEintrag";
 import { Floskelgruppenart } from "../types/schule/Floskelgruppenart";
 import { FloskelgruppenartKatalogEintrag } from "../data/schule/FloskelgruppenartKatalogEintrag";
 import { Einwilligungsschluessel } from "../types/schule/Einwilligungsschluessel";
@@ -224,6 +226,7 @@ export class JsonCoreTypeReader {
 		{ key: "Termin", entry: TerminKatalogEintrag, type: Termin },
 		{ key: "Betreuungsart", entry: BetreuungsartKatalogEintrag, type: Betreuungsart },
 		{ key: "FormOffenerGanztag", entry: FormOffenerGanztagKatalogEintrag, type: FormOffenerGanztag },
+		{ key: "Pruefungsordnung", entry: PruefungsordnungKatalogEintrag, type: Pruefungsordnung },
 		{ key: "LehrerAnrechnungsgrund", entry: LehrerAnrechnungsgrundKatalogEintrag, type: LehrerAnrechnungsgrund, simple: true },
 		{ key: "LehrerMehrleistungsarten", entry: LehrerMehrleistungsartKatalogEintrag, type: LehrerMehrleistungsarten, simple: true },
 		{ key: "LehrerMinderleistungsarten", entry: LehrerMinderleistungsartKatalogEintrag, type: LehrerMinderleistungsarten, simple: true },

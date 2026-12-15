@@ -15,10 +15,14 @@ import org.openapitools.jackson.nullable.JsonNullable;
 
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
 import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
+import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.schule.Schulform;
+import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.utils.schule.PruefungsordnungUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
+import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.klassen.KlassenMapper;
@@ -58,6 +62,10 @@ public final class KlassenService {
 	private static final String KEIN_TEILSTANDORT = "Es ist kein Teilstandort definiert, es muss mindestens ein Teilstandort hinterlegt sein.";
 	private static final String TEILSTANDORT_NICHT_GEFUNDEN = "Der Teilstandort %s wurde nicht gefunden.";
 	private static final String FACHKLASSE_NICHT_GEFUNDEN = "Es konnte keine Fachklasse für die ID %d gefunden werden.";
+	private static final String PRUEFUNGSORDNUNG_UNZULAESSIG = "Die Prüfungsordnung %s ist im Schuljahr %d/%02d für die Schulform, die Schulgliederung "
+			+ "und den Jahrgang der Klasse %s nicht zulässig.";
+	private static final String PRUEFUNGSORDNUNG_UNZULAESSIG_SCHUELER = "Die Prüfungsordnung %s ist im Schuljahr %d/%02d für die Schulgliederung "
+			+ "oder den Jahrgang von %d Schüler(n) der Klasse %s nicht zulässig.";
 	private static final String VORGAENGERKLASSE_NICHT_GEFUNDEN = "Die Vorgängerklasse mit der ID %d wurde nicht gefunden.";
 	private static final String FOLGEKLASSE_NICHT_GEFUNDEN = "Die Folgeklasse mit der ID %d wurde nicht gefunden.";
 	private static final String VORGAENGERKLASSE_FALSCHER_ABSCHNITT =
@@ -188,7 +196,7 @@ public final class KlassenService {
 
 	/**
 	 * Ändert die Attribute einer Klasse. Nur die im Request gesetzten Attribute werden geändert. Geänderte Werte für Jahrgang,
-	 * Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der
+	 * Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die aktuellen Lernabschnitte der
 	 * Schüler der Klasse übernommen.
 	 *
 	 * @param id        die ID der Klasse
@@ -319,6 +327,7 @@ public final class KlassenService {
 		final var adrMerkmal = getAdrMerkmalDefault();
 
 		final var dto = klassenMapper.toDomain(request, abschnitt, schulform, jahrgang, adrMerkmal);
+		validatePruefungsordnung(dto, abschnitt.schuljahr, schulform, jahrgang);
 		dto.VKlasse = loadKuerzelVorgaengerklasse(request.idVorgaengerklasse, abschnitt);
 		dto.FKlasse = loadKuerzelFolgeklasse(request.idFolgeklasse, abschnitt);
 
@@ -349,13 +358,18 @@ public final class KlassenService {
 				.distinct()
 				.toList();
 		final var valuesBefore = KlassenLernabschnittUpdater.getValues(klassen);
+		final var abschnitte = schuljahresabschnittService.getMapByIds(klassen.stream()
+				.map(klasse -> klasse.Schuljahresabschnitts_ID)
+				.distinct()
+				.toList());
 
 		final var schulform = eigeneSchuleService.getSchulform();
 		final var idsLehrerByIdKlasse = new LinkedHashMap<Long, List<Long>>();
 		for (final var patch : patches) {
-			applyPatch(patch.klasse(), schulform, patch.request(), jahrgaenge);
+			applyPatch(patch.klasse(), abschnitte.get(patch.klasse().Schuljahresabschnitts_ID), schulform, patch.request(), jahrgaenge);
 			patch.request().klassenLeitungen.ifPresent(idsLehrer -> idsLehrerByIdKlasse.put(patch.klasse().ID, idsLehrer));
 		}
+		validateGeaendertePruefungsordnungen(klassen, valuesBefore, abschnitte, schulform, jahrgaenge);
 		if (!idsLehrerByIdKlasse.isEmpty()) {
 			klassenleitungService.replace(idsLehrerByIdKlasse);
 		}
@@ -365,8 +379,8 @@ public final class KlassenService {
 		lernabschnittUpdater.update(klassen, valuesBefore, jahrgaenge);
 	}
 
-	private void applyPatch(final DTOKlassen dto, final Schulform schulform, final KlassenPatchRequest request, final Map<Long, DTOJahrgang> jahrgaenge) {
-		final var abschnitt = schuljahresabschnittService.getById(dto.Schuljahresabschnitts_ID);
+	private void applyPatch(final DTOKlassen dto, final Schuljahresabschnitt abschnitt, final Schulform schulform, final KlassenPatchRequest request,
+			final Map<Long, DTOJahrgang> jahrgaenge) {
 		klassenMapper.patch(request, dto, abschnitt, schulform);
 
 		request.idJahrgang.ifPresent(idJahrgang -> klassenMapper.applyJahrgang(dto, jahrgaenge.get(idJahrgang)));
@@ -380,6 +394,101 @@ public final class KlassenService {
 		return values.stream()
 				.distinct()
 				.toList();
+	}
+
+	/**
+	 * Prüft die Prüfungsordnungen der Klassen, die sich durch die Patches geändert haben (siehe
+	 * {@link #validatePruefungsordnung(DTOKlassen, int, Schulform, DTOJahrgang)}). Unveränderte Bestandswerte werden nicht geprüft.
+	 *
+	 * @param klassen        die bereits geänderten Klassen
+	 * @param valuesBefore   die Werte der Klassen vor der Änderung
+	 * @param abschnitte     die Schuljahresabschnitte der Klassen, zugeordnet zu ihrer ID
+	 * @param schulform      die Schulform der Schule
+	 * @param jahrgaenge     die in den Patches gesetzten Jahrgänge, zugeordnet zu ihrer ID. Die übrigen Jahrgänge der Klassen
+	 *                       werden mit einer Abfrage geladen.
+	 */
+	private void validateGeaendertePruefungsordnungen(final List<DTOKlassen> klassen, final Map<Long, KlassenLernabschnittUpdater.Values> valuesBefore,
+			final Map<Long, Schuljahresabschnitt> abschnitte, final Schulform schulform, final Map<Long, DTOJahrgang> jahrgaenge) {
+		final var geaendert = klassen.stream()
+				.filter(klasse -> (klasse.PruefOrdnung != null) && !Objects.equals(klasse.PruefOrdnung, valuesBefore.get(klasse.ID).pruefungsordnung()))
+				.toList();
+		final var idsWeitereJahrgaenge = geaendert.stream()
+				.map(klasse -> klasse.Jahrgang_ID)
+				.filter(id -> (id != null) && !jahrgaenge.containsKey(id))
+				.collect(Collectors.toSet());
+		final var weitereJahrgaenge = jahrgangRepository.findMapByIds(idsWeitereJahrgaenge);
+		idsWeitereJahrgaenge.stream()
+				.filter(id -> !weitereJahrgaenge.containsKey(id))
+				.findFirst()
+				.ifPresent(id -> {
+					throw new ApiOperationException(Response.Status.NOT_FOUND, JAHRGANG_NICHT_GEFUNDEN.formatted(id));
+				});
+		final Map<Long, List<DTOSchuelerLernabschnittsdaten>> lernabschnitteByKlasse = geaendert.isEmpty() ? Map.of()
+				: lernabschnittRepository.findListAktuellByKlassen(geaendert.stream().map(klasse -> klasse.ID).toList()).stream()
+						.collect(Collectors.groupingBy(lernabschnitt -> lernabschnitt.Klassen_ID));
+		for (final var klasse : geaendert) {
+			final var jahrgang = jahrgaenge.containsKey(klasse.Jahrgang_ID) ? jahrgaenge.get(klasse.Jahrgang_ID) : weitereJahrgaenge.get(klasse.Jahrgang_ID);
+			final int schuljahr = abschnitte.get(klasse.Schuljahresabschnitts_ID).schuljahr;
+			validatePruefungsordnung(klasse, schuljahr, schulform, jahrgang);
+			validatePruefungsordnungLernabschnitte(klasse, valuesBefore.get(klasse.ID), lernabschnitteByKlasse.getOrDefault(klasse.ID, List.of()),
+					schuljahr, schulform, jahrgang);
+		}
+	}
+
+	/**
+	 * Prüft, ob die Prüfungsordnung der Klasse nach der Übernahme in die aktuellen Lernabschnitte (Wechsel-Nr. 0) für jeden dieser
+	 * Lernabschnitte zulässig ist, mit derselben Regel wie beim Ändern eines Lernabschnitts. Übernimmt die Änderung auch die
+	 * Schulgliederung oder den Jahrgang der Klasse, so werden diese Werte berücksichtigt, sonst die des Lernabschnitts. So wird
+	 * z.B. bei einer jahrgangsübergreifenden Klasse der Jahrgang jedes Schülers geprüft.
+	 *
+	 * @param klasse           die Klasse mit der neuen Prüfungsordnung
+	 * @param valuesBefore     die Werte der Klasse vor der Änderung
+	 * @param lernabschnitte   die aktuellen Lernabschnitte der Schüler der Klasse
+	 * @param schuljahr        das Schuljahr der Klasse
+	 * @param schulform        die Schulform der Schule
+	 * @param jahrgang         der Jahrgang der Klasse oder null
+	 */
+	private static void validatePruefungsordnungLernabschnitte(final DTOKlassen klasse, final KlassenLernabschnittUpdater.Values valuesBefore,
+			final List<DTOSchuelerLernabschnittsdaten> lernabschnitte, final int schuljahr, final Schulform schulform, final DTOJahrgang jahrgang) {
+		final boolean jahrgangUebernommen = (jahrgang != null) && !Objects.equals(klasse.Jahrgang_ID, valuesBefore.idJahrgang());
+		final boolean gliederungUebernommen = !Objects.equals(klasse.ASDSchulformNr, valuesBefore.schulgliederung());
+		final long anzahlSchueler = lernabschnitte.stream()
+				.filter(lernabschnitt -> {
+					final String kuerzelGliederung = gliederungUebernommen ? klasse.ASDSchulformNr : lernabschnitt.Schulgliederung;
+					final String kuerzelJahrgang = jahrgangUebernommen ? jahrgang.ASDJahrgang : lernabschnitt.ASDJahrgang;
+					final var gliederung = (kuerzelGliederung == null) ? null : Schulgliederung.data().getWertByKuerzel(kuerzelGliederung);
+					final var asdJahrgang = (kuerzelJahrgang == null) ? null : Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang);
+					return !PruefungsordnungUtils.istZulaessig(klasse.PruefOrdnung, schuljahr, schulform, gliederung, asdJahrgang);
+				})
+				.map(lernabschnitt -> lernabschnitt.Schueler_ID)
+				.distinct()
+				.count();
+		if (anzahlSchueler > 0) {
+			throw new ApiOperationException(Response.Status.BAD_REQUEST, PRUEFUNGSORDNUNG_UNZULAESSIG_SCHUELER.formatted(klasse.PruefOrdnung, schuljahr,
+					(schuljahr + 1) % 100, anzahlSchueler, klasse.Klasse));
+		}
+	}
+
+	/**
+	 * Prüft, ob die Prüfungsordnung der Klasse bei der Schulform sowie der Schulgliederung und dem Jahrgang der Klasse im Schuljahr
+	 * zulässig ist (siehe {@link PruefungsordnungUtils#istZulaessig}). Bei einer jahrgangsübergreifenden Klasse wird nicht nach dem
+	 * Jahrgang eingeschränkt. Ist keine Prüfungsordnung gesetzt, so wird nichts geprüft.
+	 *
+	 * @param klasse      die Klasse mit der neuen Prüfungsordnung
+	 * @param schuljahr   das Schuljahr der Klasse
+	 * @param schulform   die Schulform der Schule
+	 * @param jahrgang    der Jahrgang der Klasse oder null
+	 */
+	private static void validatePruefungsordnung(final DTOKlassen klasse, final int schuljahr, final Schulform schulform, final DTOJahrgang jahrgang) {
+		if (klasse.PruefOrdnung == null) {
+			return;
+		}
+		final var gliederung = (klasse.ASDSchulformNr == null) ? null : Schulgliederung.data().getWertByKuerzel(klasse.ASDSchulformNr);
+		final var asdJahrgang = ((jahrgang == null) || (jahrgang.ASDJahrgang == null)) ? null : Jahrgaenge.data().getWertByKuerzel(jahrgang.ASDJahrgang);
+		if (!PruefungsordnungUtils.istZulaessig(klasse.PruefOrdnung, schuljahr, schulform, gliederung, asdJahrgang)) {
+			throw new ApiOperationException(Response.Status.BAD_REQUEST, PRUEFUNGSORDNUNG_UNZULAESSIG.formatted(klasse.PruefOrdnung, schuljahr,
+					(schuljahr + 1) % 100, klasse.Klasse));
+		}
 	}
 
 	private void validateKuerzelCreate(final String kuerzel, final long idAbschnitt) {

@@ -122,6 +122,14 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 	}
 
 	@Override
+	public List<DTOSchuelerLernabschnittsdaten> findListAktuellByKlassen(final Collection<Long> idsKlassen) {
+		if ((idsKlassen == null) || (idsKlassen.isEmpty())) {
+			return Collections.emptyList();
+		}
+		return conn.queryList(QUERY_LIST_AKTUELL_BY_KLASSEN_IDS, DTOSchuelerLernabschnittsdaten.class, idsKlassen);
+	}
+
+	@Override
 	public Map<Long, Long> getMapAnzahlSchuelerAktuell(final Collection<Long> idsKlassen) {
 		if ((idsKlassen == null) || (idsKlassen.isEmpty())) {
 			return Collections.emptyMap();
@@ -298,6 +306,15 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 			conn.transactionExecuteUpdateOrThrow(
 					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.RefPaed = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
 					istReformpaedagogik, idsKlassen);
+		}
+	}
+
+	@Override
+	public void updatePruefungsordnungByKlassen(final Collection<Long> idsKlassen, final String pruefungsordnung) {
+		if (!idsKlassen.isEmpty()) {
+			conn.transactionExecuteUpdateOrThrow(
+					"UPDATE DTOSchuelerLernabschnittsdaten e SET e.PruefOrdnung = ?1 WHERE e.Klassen_ID IN ?2 AND e.WechselNr = 0",
+					pruefungsordnung, idsKlassen);
 		}
 	}
 

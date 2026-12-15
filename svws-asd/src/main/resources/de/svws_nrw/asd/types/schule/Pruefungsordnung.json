@@ -1,0 +1,476 @@
+{
+	"version": 1,
+	"daten": [ {
+		"bezeichner": "APO_BK",
+		"idStatistik": "1",
+		"historie": [ {
+			"id": 1000,
+			"schluessel": "APO-BK-99",
+			"kuerzel": "APO-BK-99",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Berufskollegs (Ausbildungs- und Prüfungsordnung Berufskolleg - APO-BK)",
+			"schulformen": [
+				"BK",
+				"SB"
+			],
+			"gueltigVon": 1999,
+			"gueltigBis": 2002,
+			"auslaufdauer": 6,
+			"gvJahr": 1999,
+			"gvNr": "26",
+			"gvSeiten": "240-384 (ber. 2000 Nr. 40 S. 563 und 2001 Nr. 36 S. 766)",
+			"link": "https://recht.nrw.de/gvnrw/1999-s240"
+		}, {
+			"id": 1001,
+			"schluessel": "APO-BK-03",
+			"kuerzel": "APO-BK-03",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Berufskollegs (Ausbildungs- und Prüfungsordnung Berufskolleg - APO-BK)",
+			"schulformen": [
+				"BK",
+				"HI",
+				"SB"
+			],
+			"gueltigVon": 2003,
+			"gueltigBis": 2010,
+			"auslaufdauer": 6,
+			"gvJahr": 2003,
+			"gvNr": "32",
+			"gvSeiten": "358",
+			"link": "https://recht.nrw.de/gvnrw/2003-s358"
+		}, {
+			"id": 1002,
+			"schluessel": "APO-BK-11",
+			"kuerzel": "APO-BK-11",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Berufskollegs (Ausbildungs- und Prüfungsordnung Berufskolleg - APO-BK)",
+			"schulformen": [
+				"BK",
+				"HI",
+				"SB"
+			],
+			"gueltigVon": 2011,
+			"gueltigBis": 2011,
+			"auslaufdauer": 6,
+			"gvJahr": 2011,
+			"gvNr": "17",
+			"gvSeiten": "365-370",
+			"link": "https://recht.nrw.de/gvnrw/2011-s365"
+		}, {
+			"id": 1003,
+			"schluessel": "APO-BK-13",
+			"kuerzel": "APO-BK-13",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Berufskollegs (Ausbildungs- und Prüfungsordnung Berufskolleg - APO-BK)",
+			"schulformen": [
+				"BK",
+				"HI",
+				"SB"
+			],
+			"gueltigVon": 2012,
+			"gueltigBis": 2014,
+			"auslaufdauer": 6,
+			"gvJahr": 2012,
+			"gvNr": "23",
+			"gvSeiten": "429-431",
+			"link": "https://recht.nrw.de/gvnrw/2012-s429"
+		}, {
+			"id": 1004,
+			"schluessel": "APO-BK-15",
+			"kuerzel": "APO-BK-15",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Berufskollegs (Ausbildungs- und Prüfungsordnung Berufskolleg - APO-BK)",
+			"schulformen": [
+				"BK",
+				"HI",
+				"SB"
+			],
+			"gueltigVon": 2015,
+			"gueltigBis": null,
+			"auslaufdauer": 6,
+			"gvJahr": 2015,
+			"gvNr": "2",
+			"gvSeiten": "14-38",
+			"link": "https://bass.schule.nrw/3129.htm"
+		} ]
+	}, {
+		"bezeichner": "APO_GOST",
+		"idStatistik": "2",
+		"historie": [ {
+			"id": 2000,
+			"schluessel": "APO-OStG",
+			"kuerzel": "APO-OStG",
+			"text": "Verordnung über den Bildungsgang und die Abiturprüfung in der Oberstufe des Gymnasiums (Ausbildungs- und Prüfungsordnung gemäß §26b SchVG – APO – OStG)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"SG"
+			],
+			"gueltigVon": 1979,
+			"gueltigBis": 1998,
+			"auslaufdauer": 5,
+			"gvJahr": 1979,
+			"gvNr": "20",
+			"gvSeiten": "248-259",
+			"link": "https://recht.nrw.de/gvnrw/1979-20"
+		}, {
+			"id": 2001,
+			"schluessel": "APO-GOSt01",
+			"kuerzel": "APO-GOSt01",
+			"text": "Verordnung über den Bildungsgang und die Abiturprüfung in der gymnasialen Oberstufe (Ausbildungs- und Prüfungsordnung gemäß § 26 b SchVG - APO-GOSt)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"SG"
+			],
+			"gueltigVon": 1999,
+			"gueltigBis": 2001,
+			"auslaufdauer": 5,
+			"gvJahr": 1998,
+			"gvNr": "43",
+			"gvSeiten": "593-608",
+			"link": "https://recht.nrw.de/gvnrw/1998-s426"
+		}, {
+			"id": 2002,
+			"schluessel": "APO-GOSt02",
+			"kuerzel": "APO-GOSt02",
+			"text": "Verordnung über den Bildungsgang und die Abiturprüfung in der gymnasialen Oberstufe (Ausbildungs- und Prüfungsordnung gemäß § 26 b SchVG - APO-GOSt)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"SG"
+			],
+			"gueltigVon": 2002,
+			"gueltigBis": 2009,
+			"auslaufdauer": 5,
+			"gvJahr": 2001,
+			"gvNr": "7",
+			"gvSeiten": "66 (ber. Nr. 39 S. 798)",
+			"link": "https://recht.nrw.de/gvnrw/2001-s66-0"
+		}, {
+			"id": 2004,
+			"schluessel": "APO-GOSt(B)10",
+			"kuerzel": "APO-GOSt(B)10",
+			"text": "Verordnung über den Bildungsgang und die Abiturprüfung in der gymnasialen Oberstufe (APO-GOSt)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"SG"
+			],
+			"gueltigVon": 2010,
+			"gueltigBis": 2026,
+			"auslaufdauer": 5,
+			"gvJahr": 2009,
+			"gvNr": "8",
+			"gvSeiten": "178-182 (ber. Nr. 26 S. 535)",
+			"link": "https://bass.schule.nrw/9607.htm"
+		}, {
+			"id": 2005,
+			"schluessel": "APO-GOSt(2027)",
+			"kuerzel": "APO-GOSt(2027)",
+			"text": "Ausbildungs- und Prüfungsordnung für die gymnasiale Oberstufe und das Abitur (APO-GOSt)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"SG"
+			],
+			"gueltigVon": 2027,
+			"gueltigBis": null,
+			"auslaufdauer": 5,
+			"gvJahr": 2026,
+			"gvNr": "21",
+			"gvSeiten": "457",
+			"link": "https://bass.schule.nrw/20319.htm"
+		} ]
+	}, {
+		"bezeichner": "APO_GOST_C10",
+		"idStatistik": "3",
+		"historie": [ {
+			"id": 2003,
+			"schluessel": "APO-GOSt(C)10",
+			"kuerzel": "APO-GOSt(C)10",
+			"text": "Verordnung über den Bildungsgang und die Abiturprüfung in der gymnasialen Oberstufe (APO-GOSt)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"SG"
+			],
+			"gueltigVon": 2010,
+			"gueltigBis": 2010,
+			"auslaufdauer": 5,
+			"gvJahr": 2009,
+			"gvNr": "8",
+			"gvSeiten": "178-182 (ber. Nr. 26 S. 535)",
+			"link": "https://recht.nrw.de/gvnrw/2009-s178-1"
+		} ]
+	}, {
+		"bezeichner": "APO_WBK",
+		"idStatistik": "4",
+		"historie": [ {
+			"id": 3000,
+			"schluessel": "APO-WbK-00",
+			"kuerzel": "APO-WbK-00",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Weiterbildungskollegs (Ausbildungs- und Prüfungsordnung Weiterbildungskolleg - APO-WbK)",
+			"schulformen": [
+				"HI",
+				"WB"
+			],
+			"gueltigVon": 2000,
+			"gueltigBis": 2009,
+			"auslaufdauer": 7,
+			"gvJahr": 2000,
+			"gvNr": "19",
+			"gvSeiten": "290-308",
+			"link": "https://recht.nrw.de/gvnrw/2000-s290"
+		}, {
+			"id": 3001,
+			"schluessel": "APO-WBK10",
+			"kuerzel": "APO-WBK10",
+			"text": "Verordnung über die Ausbildung und Prüfung in den Bildungsgängen des Weiterbildungskollegs (Ausbildungs- und Prüfungsordnung Weiterbildungskolleg - APO-WbK)",
+			"schulformen": [
+				"HI",
+				"WB"
+			],
+			"gueltigVon": 2010,
+			"gueltigBis": null,
+			"auslaufdauer": 7,
+			"gvJahr": 2010,
+			"gvNr": "8",
+			"gvSeiten": "149",
+			"link": "https://bass.schule.nrw/3693.htm"
+		} ]
+	}, {
+		"bezeichner": "AO_GS",
+		"idStatistik": "5",
+		"historie": [ {
+			"id": 4000,
+			"schluessel": "AO-GS00",
+			"kuerzel": "AO-GS00",
+			"text": "Verordnung über den Bildungsgang in der Grundschule (Ausbildungsordnung gemäß §26b SchVG - AO-GS)",
+			"schulformen": [
+				"G",
+				"V"
+			],
+			"gueltigVon": 1979,
+			"gueltigBis": 2004,
+			"auslaufdauer": 0,
+			"gvJahr": 1979,
+			"gvNr": "34",
+			"gvSeiten": "465-467 (Neubek. 1996 S. 478)",
+			"link": "https://recht.nrw.de/gvnrw/1979-34"
+		}, {
+			"id": 4001,
+			"schluessel": "AO-GS05",
+			"kuerzel": "AO-GS05",
+			"text": "Verordnung über den Bildungsgang in der Grundschule (Ausbildungsordnung Grundschule - AO-GS)",
+			"schulformen": [
+				"G",
+				"PS",
+				"V"
+			],
+			"gueltigVon": 2005,
+			"gueltigBis": null,
+			"auslaufdauer": 4,
+			"gvJahr": 2005,
+			"gvNr": "16",
+			"gvSeiten": "269-271",
+			"link": "https://bass.schule.nrw/6181.htm"
+		} ]
+	}, {
+		"bezeichner": "AO_SI",
+		"idStatistik": "6",
+		"historie": [ {
+			"id": 5000,
+			"schluessel": "AO-SI99",
+			"kuerzel": "AO-SI99",
+			"text": "Verordnung über die Ausbildung in der Sekundarstufe I (Ausbildungsordnung Sekundarstufe I - AO-S I)",
+			"schulformen": [
+				"GE",
+				"S"
+			],
+			"gueltigVon": 1999,
+			"gueltigBis": 2004,
+			"auslaufdauer": 8,
+			"gvJahr": 1998,
+			"gvNr": "45",
+			"gvSeiten": "632-644",
+			"link": "https://recht.nrw.de/gvnrw/1998-s632"
+		} ]
+	}, {
+		"bezeichner": "APO_SI",
+		"idStatistik": "7",
+		"historie": [ {
+			"id": 6000,
+			"schluessel": "APO-SI05",
+			"kuerzel": "APO-SI05",
+			"text": "Verordnung über die Ausbildung und die Abschlussprüfungen in der Sekundarstufe I (Ausbildungs- und Prüfungsordnung Sekundarstufe I – APO-S I)",
+			"schulformen": [
+				"GE",
+				"GY",
+				"H",
+				"R",
+				"S",
+				"SG",
+				"SR",
+				"V"
+			],
+			"gueltigVon": 2005,
+			"gueltigBis": 2012,
+			"auslaufdauer": 0,
+			"gvJahr": 2005,
+			"gvNr": "24",
+			"gvSeiten": "546-563",
+			"link": "https://recht.nrw.de/gvnrw/2005-s546"
+		}, {
+			"id": 6001,
+			"schluessel": "APO-SI05",
+			"kuerzel": "APO-SI05",
+			"text": "Verordnung über die Ausbildung und die Abschlussprüfungen in der Sekundarstufe I (Ausbildungs- und Prüfungsordnung Sekundarstufe I – APO-S I)",
+			"schulformen": [
+				"GE",
+				"GM",
+				"GY",
+				"H",
+				"PS",
+				"R",
+				"S",
+				"SG",
+				"SK",
+				"SR",
+				"V"
+			],
+			"gueltigVon": 2013,
+			"gueltigBis": 2018,
+			"auslaufdauer": 8,
+			"gvJahr": 2012,
+			"gvNr": "27",
+			"gvSeiten": "488-506",
+			"link": "https://bass.schule.nrw/12691.htm"
+		}, {
+			"id": 6003,
+			"schluessel": "APO-SI05",
+			"kuerzel": "APO-SI05",
+			"text": "Verordnung über die Ausbildung und die Abschlussprüfungen in der Sekundarstufe I (Ausbildungs- und Prüfungsordnung Sekundarstufe I – APO-S I)",
+			"schulformen": [
+				"GY",
+				"H",
+				"R",
+				"S",
+				"SG",
+				"SR",
+				"V"
+			],
+			"gueltigVon": 2019,
+			"gueltigBis": null,
+			"auslaufdauer": 8,
+			"gvJahr": 2012,
+			"gvNr": "27",
+			"gvSeiten": "488-506",
+			"link": "https://bass.schule.nrw/12691.htm"
+		} ]
+	}, {
+		"bezeichner": "APO_SI20",
+		"idStatistik": "8",
+		"historie": [ {
+			"id": 6002,
+			"schluessel": "APO-SI20",
+			"kuerzel": "APO-SI20",
+			"text": "Verordnung über die Ausbildung und die Abschlussprüfungen in der Sekundarstufe I (Ausbildungs- und Prüfungsordnung Sekundarstufe I – APO-S I) in der Fassung der Vierten Verordnung zur Änderung der Ausbildungs- und Prüfungsordnung Sekundarstufe I vom 23. Juni 2019",
+			"schulformen": [
+				"GE",
+				"PS",
+				"SK"
+			],
+			"gueltigVon": 2019,
+			"gueltigBis": null,
+			"auslaufdauer": 8,
+			"gvJahr": 2019,
+			"gvNr": "13",
+			"gvSeiten": "265",
+			"link": "https://bass.schule.nrw/12691.htm"
+		} ]
+	}, {
+		"bezeichner": "AO_LB",
+		"idStatistik": "9",
+		"historie": [ {
+			"id": 7000,
+			"schluessel": "AO-LB86",
+			"kuerzel": "AO-LB86",
+			"text": "Bildungsgang Schule für Lernbehinderte (bis AO-SF 2005)",
+			"schulformen": [
+				"S"
+			],
+			"gueltigVon": 1986,
+			"gueltigBis": 2006,
+			"auslaufdauer": 5,
+			"gvJahr": null,
+			"gvNr": "",
+			"gvSeiten": "",
+			"link": ""
+		} ]
+	}, {
+		"bezeichner": "AOSF",
+		"idStatistik": "10",
+		"historie": [ {
+			"id": 8000,
+			"schluessel": "AOSF-SI05",
+			"kuerzel": "AOSF-SI05",
+			"text": "Verordnung über die sonderpädagogische Förderung, den Hausunterricht und die Schule für Kranke (Ausbildungsordnung gemäß § 52 SchulG - AO-SF)",
+			"schulformen": [
+				"G",
+				"GE",
+				"GY",
+				"H",
+				"KS",
+				"PS",
+				"R",
+				"S",
+				"SG",
+				"SK",
+				"SR",
+				"V"
+			],
+			"gueltigVon": 2005,
+			"gueltigBis": null,
+			"auslaufdauer": 11,
+			"gvJahr": 2005,
+			"gvNr": "24",
+			"gvSeiten": "538-545",
+			"link": "https://bass.schule.nrw/6225.htm"
+		} ]
+	}, {
+		"bezeichner": "PO_WALDORF_SI",
+		"idStatistik": "11",
+		"historie": [ {
+			"id": 9000,
+			"schluessel": "PO-Waldorf-SI",
+			"kuerzel": "PO-Waldorf-SI",
+			"text": "Verordnung über den Erwerb von Abschlüssen der Sekundarstufe I an Waldorfschulen (PO-Waldorf-S I)",
+			"schulformen": [
+				"FW",
+				"WF"
+			],
+			"gueltigVon": 2008,
+			"gueltigBis": null,
+			"auslaufdauer": 0,
+			"gvJahr": 2008,
+			"gvNr": "23",
+			"gvSeiten": "533",
+			"link": "https://bass.schule.nrw/9115.htm"
+		} ]
+	}, {
+		"bezeichner": "PO_WALDORF",
+		"idStatistik": "12",
+		"historie": [ {
+			"id": 9100,
+			"schluessel": "PO-Waldorf",
+			"kuerzel": "PO-Waldorf",
+			"text": "Verordnung über die Abiturprüfung für Schülerinnen und Schüler an Waldorfschulen (PO-Waldorf)",
+			"schulformen": [
+				"FW"
+			],
+			"gueltigVon": 2000,
+			"gueltigBis": null,
+			"auslaufdauer": 0,
+			"gvJahr": 2000,
+			"gvNr": "11",
+			"gvSeiten": "145",
+			"link": "https://bass.schule.nrw/3791.htm"
+		} ]
+	} ]
+}

@@ -1,9 +1,12 @@
 package de.svws_nrw.controller.schueler.lernabschnitt;
 
+import java.util.List;
+
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittService;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittBemerkungenPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittCreateRequest;
+import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenBatchPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenPatchRequest;
 import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
@@ -52,5 +55,11 @@ public final class SchuelerLernabschnittControllerImpl implements SchuelerLernab
 		BeanValidator.validate(dto);
 		service.patchBemerkungen(id, dto);
 		return Responses.noContent();
+	}
+
+	@Override
+	public Response patchMultiple(final List<SchuelerLernabschnittsdatenBatchPatchRequest> requests) {
+		requests.forEach(BeanValidator::validate);
+		return Responses.ok(service.patchMultiple(requests));
 	}
 }

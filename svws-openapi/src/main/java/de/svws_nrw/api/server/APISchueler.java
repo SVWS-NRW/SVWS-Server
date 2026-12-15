@@ -52,6 +52,7 @@ import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenCreateR
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittBemerkungenPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittCreateRequest;
+import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenBatchPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenPatchRequest;
 import de.svws_nrw.service.schueler.lernplattform.SchuelerLernplattformPatchRequest;
 import de.svws_nrw.service.schueler.schulbesuch.SchuelerBisherigeSchuleCreateRequest;
@@ -899,6 +900,37 @@ public class APISchueler {
 		return SchuelerControllerFactory.withLeistungsdatenWriteAccess(request)
 				.getSchuelerLernabschnittController()
 				.patch(abschnitt, dto);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Patchen mehrerer Schülerlernabschnittsdaten.
+	 *
+	 * @param schema          das Datenbankschema, auf welches der Patch ausgeführt werden soll
+	 * @param patchRequests   die zu ändernden Felder der Schülerlernabschnittsdaten mit den IDs der Lernabschnitte
+	 * @param request         die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den geänderten Schülerlernabschnittsdaten
+	 */
+	@PATCH
+	@Path("/lernabschnittsdaten")
+	@Operation(summary = "Passt mehrere Schülerlernabschnittsdaten an.",
+			description = "Passt die Schülerlernabschnittsdaten mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerlernabschnittsdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Patches wurden erfolgreich integriert. Die Antwort enthält die geänderten Schülerlernabschnittsdaten.",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerLernabschnittsdaten.class))))
+	@ApiResponse(responseCode = "400", description = "Ein Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Kein Eintrag zu einer der angegebenen IDs gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
+	public Response patchSchuelerLernabschnittsdatenMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Patches für die Schülerlernabschnittsdaten", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = SchuelerLernabschnittsdaten.class)))) final List<SchuelerLernabschnittsdatenBatchPatchRequest> patchRequests,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory.withLeistungsdatenWriteAccess(request)
+				.getSchuelerLernabschnittController()
+				.patchMultiple(patchRequests);
 	}
 
 

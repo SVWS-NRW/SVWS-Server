@@ -1,7 +1,10 @@
 package de.svws_nrw.controller.schueler.lernabschnitt;
 
+import java.util.List;
+
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittBemerkungenPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittCreateRequest;
+import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenBatchPatchRequest;
 import de.svws_nrw.service.schueler.lernabschnitt.SchuelerLernabschnittsdatenPatchRequest;
 import jakarta.ws.rs.core.Response;
 
@@ -58,4 +61,13 @@ public interface SchuelerLernabschnittController {
 	 * @return die Response (204 No Content)
 	 */
 	Response patchBemerkungen(long id, SchuelerLernabschnittBemerkungenPatchRequest dto);
+
+	/**
+	 * Aktualisiert mehrere Schülerlernabschnittsdaten in einer Transaktion.
+	 *
+	 * @param requests   die Patch-Requests mit den IDs der Lernabschnitte
+	 *
+	 * @return die Response (200 OK) mit den geänderten Schülerlernabschnittsdaten
+	 */
+	Response patchMultiple(List<SchuelerLernabschnittsdatenBatchPatchRequest> requests);
 }

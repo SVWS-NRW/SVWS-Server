@@ -1,11 +1,16 @@
 package de.svws_nrw.service.schueler.lernabschnitt;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdaten;
@@ -13,7 +18,9 @@ import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOFachklassen;
+import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuelerSchwerpunkt;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
+import de.svws_nrw.db.dto.current.schild.schueler.DTOFoerderschwerpunkt;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerPSFachBemerkungen;
@@ -61,11 +68,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -127,6 +137,14 @@ class SchuelerLernabschnittServiceTest {
 	private DTOSchuelerLernabschnittsdaten entity;
 	private SchuelerLernabschnittsdaten apiModel;
 
+	/** Die vorhandenen Lehrer, Klassen, Jahrgänge usw., aus denen die gesammelten Abfragen der gemockten Repositories liefern */
+	private final Set<Long> existingLehrer = new HashSet<>();
+	private final Map<Long, DTOKlassen> existingKlassen = new HashMap<>();
+	private final Map<Long, DTOJahrgang> existingJahrgaenge = new HashMap<>();
+	private final Set<Long> existingFoerderschwerpunkte = new HashSet<>();
+	private final Set<Long> existingSchuelerschwerpunkte = new HashSet<>();
+	private final Set<Long> existingFachklassen = new HashSet<>();
+
 	@BeforeAll
 	static void init() {
 		ASDCoreTypeUtils.initAll();
@@ -156,6 +174,25 @@ class SchuelerLernabschnittServiceTest {
 			ids.forEach(id -> result.put(id, new ArrayList<>()));
 			return result;
 		});
+		// wie die echten Repositories: nur die vorhandenen der übergebenen IDs
+		lenient().when(lehrerRepository.existsByIds(anyCollection())).thenAnswer(invocation -> filter(invocation.getArgument(0),
+				existingLehrer::contains, id -> id).keySet());
+		lenient().when(klassenRepository.findMapByIds(anyCollection())).thenAnswer(invocation -> filter(invocation.getArgument(0),
+				existingKlassen::containsKey, existingKlassen::get));
+		lenient().when(jahrgangRepository.findMapByIds(anyCollection())).thenAnswer(invocation -> filter(invocation.getArgument(0),
+				existingJahrgaenge::containsKey, existingJahrgaenge::get));
+		lenient().when(foerderschwerpunktRepository.findMapByIds(anyCollection())).thenAnswer(invocation -> filter(invocation.getArgument(0),
+				existingFoerderschwerpunkte::contains, id -> new DTOFoerderschwerpunkt(id, "FS")));
+		lenient().when(schuelerschwerpunktRepository.findMapByIds(anyCollection())).thenAnswer(invocation -> filter(invocation.getArgument(0),
+				existingSchuelerschwerpunkte::contains, id -> new DTOSchuelerSchwerpunkt(id, "SP")));
+		lenient().when(fachklasseRepository.findMapByIds(anyCollection())).thenAnswer(invocation -> filter(invocation.getArgument(0),
+				existingFachklassen::contains, DTOFachklassen::new));
+	}
+
+	private static <T> Map<Long, T> filter(final Collection<Long> ids, final Predicate<Long> exists, final Function<Long, T> get) {
+		final Map<Long, T> result = new HashMap<>();
+		ids.stream().filter(exists).forEach(id -> result.put(id, get.apply(id)));
+		return result;
 	}
 
 	// -------------------------------------------------------------------------
@@ -220,8 +257,7 @@ class SchuelerLernabschnittServiceTest {
 	}
 
 	private void stubJahrgang(final long id, final String asdJahrgang) {
-		lenient().when(jahrgangRepository.existsById(id)).thenReturn(true);
-		lenient().when(jahrgangRepository.findById(id)).thenReturn(Optional.of(createJahrgang(id, asdJahrgang)));
+		existingJahrgaenge.put(id, createJahrgang(id, asdJahrgang));
 	}
 
 	// -------------------------------------------------------------------------
@@ -468,11 +504,19 @@ class SchuelerLernabschnittServiceTest {
 		}
 
 		@Test
+		@DisplayName("Schuljahr und Schulform werden nur einmal geladen und auch für die Rückgabe verwendet")
+		void patch_schuljahrUndSchulformEinmal() {
+			service.patch(ID_LERNABSCHNITT, new SchuelerLernabschnittsdatenPatchRequest());
+
+			verify(schuljahresabschnitteRepo).findListByIds(anyCollection());
+			verify(eigeneSchuleService).getSchulform();
+		}
+
+		@Test
 		@DisplayName("Jahrgang mit der ID existiert nicht - BAD_REQUEST")
 		void patch_jahrgangNichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.jahrgangID = JsonNullable.of(99L);
-			when(jahrgangRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -487,8 +531,7 @@ class SchuelerLernabschnittServiceTest {
 			dto.jahrgangID = JsonNullable.of(18L);
 			entity.Jahrgang_ID = 17L;
 			entity.ASDJahrgang = "05";
-			when(jahrgangRepository.existsById(18L)).thenReturn(true);
-			when(jahrgangRepository.findById(18L)).thenReturn(Optional.of(createJahrgang(18L, "06")));
+			existingJahrgaenge.put(18L, createJahrgang(18L, "06"));
 			stubMapperPatchJahrgang();
 
 			service.patch(ID_LERNABSCHNITT, dto);
@@ -510,7 +553,6 @@ class SchuelerLernabschnittServiceTest {
 
 			assertThat(entity.Jahrgang_ID).isNull();
 			assertThat(entity.ASDJahrgang).isNull();
-			verifyNoInteractions(jahrgangRepository);
 		}
 
 		@Test
@@ -518,8 +560,7 @@ class SchuelerLernabschnittServiceTest {
 		void patch_klasseAndererSchuljahresabschnitt() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.klassenID = JsonNullable.of(46L);
-			when(klassenRepository.existsById(46L)).thenReturn(true);
-			when(klassenRepository.findById(46L)).thenReturn(Optional.of(createKlasse(46L, 21L, null)));
+			existingKlassen.put(46L, createKlasse(46L, 21L, null));
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -533,10 +574,9 @@ class SchuelerLernabschnittServiceTest {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.jahrgangID = JsonNullable.of(18L);
 			entity.Klassen_ID = 46L;
-			when(jahrgangRepository.existsById(18L)).thenReturn(true);
-			when(jahrgangRepository.findById(18L)).thenReturn(Optional.of(createJahrgang(18L, "06")));
-			when(klassenRepository.findById(46L)).thenReturn(Optional.of(createKlasse(46L, ID_SCHULJAHRESABSCHNITT, 17L)));
-			when(jahrgangRepository.findById(17L)).thenReturn(Optional.of(createJahrgang(17L, "05")));
+			existingJahrgaenge.put(18L, createJahrgang(18L, "06"));
+			existingKlassen.put(46L, createKlasse(46L, ID_SCHULJAHRESABSCHNITT, 17L));
+			existingJahrgaenge.put(17L, createJahrgang(17L, "05"));
 			stubMapperPatchJahrgang();
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
@@ -551,9 +591,8 @@ class SchuelerLernabschnittServiceTest {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.jahrgangID = JsonNullable.of(18L);
 			entity.Klassen_ID = 46L;
-			when(jahrgangRepository.existsById(18L)).thenReturn(true);
-			when(jahrgangRepository.findById(18L)).thenReturn(Optional.of(createJahrgang(18L, "06")));
-			when(klassenRepository.findById(46L)).thenReturn(Optional.of(createKlasse(46L, ID_SCHULJAHRESABSCHNITT, null)));
+			existingJahrgaenge.put(18L, createJahrgang(18L, "06"));
+			existingKlassen.put(46L, createKlasse(46L, ID_SCHULJAHRESABSCHNITT, null));
 			stubMapperPatchJahrgang();
 
 			service.patch(ID_LERNABSCHNITT, dto);
@@ -571,10 +610,9 @@ class SchuelerLernabschnittServiceTest {
 			entity.Jahrgang_ID = 17L;
 			entity.ASDJahrgang = "07";
 			// anderer Jahrgang der Klasse, aber im Katalog mit demselben ASD-Jahrgang wie der Jahrgang des Lernabschnitts
-			when(klassenRepository.existsById(47L)).thenReturn(true);
-			when(klassenRepository.findById(47L)).thenReturn(Optional.of(createKlasse(47L, ID_SCHULJAHRESABSCHNITT, 16L)));
-			when(jahrgangRepository.findById(16L)).thenReturn(Optional.of(createJahrgang(16L, "08")));
-			when(jahrgangRepository.findById(17L)).thenReturn(Optional.of(createJahrgang(17L, "08")));
+			existingKlassen.put(47L, createKlasse(47L, ID_SCHULJAHRESABSCHNITT, 16L));
+			existingJahrgaenge.put(16L, createJahrgang(16L, "08"));
+			existingJahrgaenge.put(17L, createJahrgang(17L, "08"));
 			stubMapperPatchKlasse();
 
 			service.patch(ID_LERNABSCHNITT, dto);
@@ -584,20 +622,18 @@ class SchuelerLernabschnittServiceTest {
 		}
 
 		@Test
-		@DisplayName("Klassenwechsel bei gleichem Jahrgang - kompatibel ohne Abfrage des Jahrgangskatalogs")
+		@DisplayName("Klassenwechsel bei gleichem Jahrgang - kompatibel auch ohne ASD-Jahrgang im Katalog")
 		void patch_klassenwechselGleicherJahrgangOhneKatalog() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.klassenID = JsonNullable.of(47L);
 			entity.Klassen_ID = 46L;
 			entity.Jahrgang_ID = 17L;
-			when(klassenRepository.existsById(47L)).thenReturn(true);
-			when(klassenRepository.findById(47L)).thenReturn(Optional.of(createKlasse(47L, ID_SCHULJAHRESABSCHNITT, 17L)));
+			existingKlassen.put(47L, createKlasse(47L, ID_SCHULJAHRESABSCHNITT, 17L));
 			stubMapperPatchKlasse();
 
 			service.patch(ID_LERNABSCHNITT, dto);
 
 			assertThat(entity.Klassen_ID).isEqualTo(47L);
-			verifyNoInteractions(jahrgangRepository);
 		}
 
 		@Test
@@ -605,7 +641,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_schwerpunktNichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.schwerpunktID = JsonNullable.of(99L);
-			when(schuelerschwerpunktRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -619,7 +654,7 @@ class SchuelerLernabschnittServiceTest {
 		void patch_schwerpunktVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.schwerpunktID = JsonNullable.of(2L);
-			when(schuelerschwerpunktRepository.existsById(2L)).thenReturn(true);
+			existingSchuelerschwerpunkte.add(2L);
 
 			service.patch(ID_LERNABSCHNITT, dto);
 
@@ -634,7 +669,8 @@ class SchuelerLernabschnittServiceTest {
 
 			service.patch(ID_LERNABSCHNITT, dto);
 
-			verifyNoInteractions(schuelerschwerpunktRepository);
+			// Der entfernte Wert wird nicht abgefragt, das Repository erhält keine ID
+			verify(schuelerschwerpunktRepository).findMapByIds(Set.of());
 			verify(mapper).patch(any(), any(), anyInt(), any());
 		}
 
@@ -643,7 +679,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_tutorNichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.tutorID = JsonNullable.of(99L);
-			when(lehrerRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -657,7 +692,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_sonderpaedagogeNichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.sonderpaedagogeID = JsonNullable.of(99L);
-			when(lehrerRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -671,7 +705,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_folgeklasseNichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.folgeklassenID = JsonNullable.of(99L);
-			when(klassenRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -685,7 +718,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_foerderschwerpunkt1NichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.foerderschwerpunkt1ID = JsonNullable.of(99L);
-			when(foerderschwerpunktRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -699,7 +731,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_foerderschwerpunkt2NichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.foerderschwerpunkt2ID = JsonNullable.of(99L);
-			when(foerderschwerpunktRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -713,7 +744,6 @@ class SchuelerLernabschnittServiceTest {
 		void patch_fachklasseNichtVorhanden() {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.fachklasseID = JsonNullable.of(99L);
-			when(fachklasseRepository.existsById(99L)).thenReturn(false);
 
 			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
 					.isInstanceOf(ApiOperationException.class)
@@ -965,8 +995,7 @@ class SchuelerLernabschnittServiceTest {
 			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 			dto.klassenID = JsonNullable.of(47L);
 			entity.Klassen_ID = 46L;
-			when(klassenRepository.existsById(47L)).thenReturn(true);
-			when(klassenRepository.findById(47L)).thenReturn(Optional.of(createKlasse(47L, ID_SCHULJAHRESABSCHNITT, null)));
+			existingKlassen.put(47L, createKlasse(47L, ID_SCHULJAHRESABSCHNITT, null));
 
 			service.patch(ID_LERNABSCHNITT, dto);
 
@@ -1161,11 +1190,9 @@ class SchuelerLernabschnittServiceTest {
 		@Test
 		@DisplayName("Mit Klasse und Jahrgang - Lernabschnitt wird mit Defaults und ASDJahrgang angelegt")
 		void create_mitKlasseUndJahrgang() {
-			when(klassenRepository.existsById(46L)).thenReturn(true);
-			when(klassenRepository.findById(46L)).thenReturn(Optional.of(createKlasse(46L, ID_SCHULJAHRESABSCHNITT, 17L)));
-			when(jahrgangRepository.existsById(18L)).thenReturn(true);
-			when(jahrgangRepository.findById(18L)).thenReturn(Optional.of(createJahrgang(18L, "05")));
-			when(jahrgangRepository.findById(17L)).thenReturn(Optional.of(createJahrgang(17L, "05")));
+			existingKlassen.put(46L, createKlasse(46L, ID_SCHULJAHRESABSCHNITT, 17L));
+			existingJahrgaenge.put(18L, createJahrgang(18L, "05"));
+			existingJahrgaenge.put(17L, createJahrgang(17L, "05"));
 			stubMapper();
 			final var dto = createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT);
 			dto.klassenID = 46L;
@@ -1194,9 +1221,20 @@ class SchuelerLernabschnittServiceTest {
 		}
 
 		@Test
+		@DisplayName("Schuljahr und Schulform werden nur einmal geladen und auch für die Rückgabe verwendet")
+		void create_schuljahrUndSchulformEinmal() {
+			stubMapper();
+
+			service.create(createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT));
+
+			verify(schuljahresabschnitteRepo).findListByIds(anyCollection());
+			verify(eigeneSchuleService).getSchulform();
+		}
+
+		@Test
 		@DisplayName("Mit weiteren Feldern des Create-Requests - die Felder werden übernommen, die übrigen behalten ihre Defaults")
 		void create_mitWeiterenFeldern() {
-			when(lehrerRepository.existsById(12L)).thenReturn(true);
+			existingLehrer.add(12L);
 			stubMapper();
 			final var dto = createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT);
 			dto.datumAnfang = "2024-08-01";
@@ -1299,8 +1337,7 @@ class SchuelerLernabschnittServiceTest {
 		@Test
 		@DisplayName("Klasse gehört zu einem anderen Schuljahresabschnitt - BAD_REQUEST")
 		void create_klasseAndererSchuljahresabschnitt() {
-			when(klassenRepository.existsById(46L)).thenReturn(true);
-			when(klassenRepository.findById(46L)).thenReturn(Optional.of(createKlasse(46L, 21L, null)));
+			existingKlassen.put(46L, createKlasse(46L, 21L, null));
 			final var dto = createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT);
 			dto.klassenID = 46L;
 
@@ -1314,11 +1351,9 @@ class SchuelerLernabschnittServiceTest {
 		@Test
 		@DisplayName("Jahrgang passt nicht zum Jahrgang der Klasse - BAD_REQUEST")
 		void create_jahrgangNichtKompatibelZurKlasse() {
-			when(klassenRepository.existsById(46L)).thenReturn(true);
-			when(klassenRepository.findById(46L)).thenReturn(Optional.of(createKlasse(46L, ID_SCHULJAHRESABSCHNITT, 17L)));
-			when(jahrgangRepository.existsById(18L)).thenReturn(true);
-			when(jahrgangRepository.findById(18L)).thenReturn(Optional.of(createJahrgang(18L, "06")));
-			when(jahrgangRepository.findById(17L)).thenReturn(Optional.of(createJahrgang(17L, "05")));
+			existingKlassen.put(46L, createKlasse(46L, ID_SCHULJAHRESABSCHNITT, 17L));
+			existingJahrgaenge.put(18L, createJahrgang(18L, "06"));
+			existingJahrgaenge.put(17L, createJahrgang(17L, "05"));
 			stubMapper();
 			final var dto = createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT);
 			dto.klassenID = 46L;
@@ -1334,7 +1369,6 @@ class SchuelerLernabschnittServiceTest {
 		@Test
 		@DisplayName("Tutor existiert nicht - BAD_REQUEST, es wird nichts angelegt")
 		void create_tutorNichtVorhanden() {
-			when(lehrerRepository.existsById(99L)).thenReturn(false);
 			final var dto = createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT);
 			dto.tutorID = 99L;
 
@@ -1841,6 +1875,262 @@ class SchuelerLernabschnittServiceTest {
 			service.create(dto);
 
 			assertThat(List.of(jg3, jg4)).extracting(lernabschnitt -> lernabschnitt.EPJahre).containsOnly(3);
+		}
+	}
+	// -------------------------------------------------------------------------
+	// Prüfungsordnung (patch, create) und patchMultiple
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("Prüfungsordnung und patchMultiple")
+	class PruefungsordnungUndPatchMultiple {
+
+		private static final String MELDUNG_UNZULAESSIG = "Die Prüfungsordnung %s ist im Schuljahr 2024/25 für die Schulform, die Schulgliederung "
+				+ "und den Jahrgang des Lernabschnitts nicht zulässig.";
+
+		private MockedStatic<TransactionSupport> transactionSupport;
+
+		@BeforeEach
+		void setUp() {
+			// führt den Task direkt aus, ohne echte Datenbank-Transaktion
+			transactionSupport = mockStatic(TransactionSupport.class);
+			transactionSupport.when(() -> TransactionSupport.transactional(ArgumentMatchers.<Supplier<Object>>any()))
+					.thenAnswer(invocation -> invocation.getArgument(0, Supplier.class).get());
+			lenient().when(repository.findById(ID_LERNABSCHNITT)).thenReturn(Optional.of(entity));
+			lenient().when(schuljahresabschnitteRepo.findListByIds(anyCollection()))
+					.thenReturn(List.of(createSchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)));
+			lenient().when(mapper.toApi(any(DTOSchuelerLernabschnittsdaten.class), anyInt(), any(Schulform.class),
+					any(SchuelerLernabschnittsdatenMappingContext.class)))
+					.thenAnswer(invocation -> createApiModel(invocation.getArgument(0, DTOSchuelerLernabschnittsdaten.class).ID));
+			entity.ASDJahrgang = "07";
+			entity.Schulgliederung = "***";
+		}
+
+		@AfterEach
+		void tearDown() {
+			transactionSupport.close();
+		}
+
+		private static SchuelerLernabschnittsdatenPatchRequest patchPruefungsordnung(final String kuerzel) {
+			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
+			dto.pruefungsOrdnung = JsonNullable.of(kuerzel);
+			return dto;
+		}
+
+		private static SchuelerLernabschnittsdatenBatchPatchRequest batchPatchPruefungsordnung(final long id, final String kuerzel) {
+			final var dto = new SchuelerLernabschnittsdatenBatchPatchRequest();
+			dto.id = id;
+			dto.pruefungsOrdnung = JsonNullable.of(kuerzel);
+			return dto;
+		}
+
+		@Test
+		@DisplayName("patch: zulässige Prüfungsordnung zum Jahrgang des Lernabschnitts wird akzeptiert")
+		void patch_pruefungsordnungZulaessig() {
+			assertThatCode(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("GY/APO-SI05/5-10"))).doesNotThrowAnyException();
+			verify(mapper).patch(any(), any(), anyInt(), any());
+		}
+
+		@Test
+		@DisplayName("patch: Prüfungsordnung der gymnasialen Oberstufe im Jahrgang EF wird akzeptiert")
+		void patch_pruefungsordnungOberstufe() {
+			entity.ASDJahrgang = "EF";
+
+			assertThatCode(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("APO-GOSt(B)10/G8"))).doesNotThrowAnyException();
+		}
+
+		@Test
+		@DisplayName("patch: Prüfungsordnung einer anderen Schulform - BAD_REQUEST")
+		void patch_pruefungsordnungUnzulaessig() {
+			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("GE/APO-SI20/5-10")))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage(MELDUNG_UNZULAESSIG.formatted("GE/APO-SI20/5-10"));
+		}
+
+		@Test
+		@DisplayName("patch: Prüfungsordnung der Oberstufe im Jahrgang 7 - BAD_REQUEST")
+		void patch_pruefungsordnungFalscherJahrgang() {
+			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("APO-GOSt(B)10/G8")))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+		}
+
+		@Test
+		@DisplayName("patch: ein unveränderter, unzulässiger Bestandswert wird nicht geprüft")
+		void patch_pruefungsordnungUnveraendert() {
+			entity.PruefOrdnung = "XYZ";
+
+			assertThatCode(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("XYZ"))).doesNotThrowAnyException();
+		}
+
+		@Test
+		@DisplayName("patch: die Prüfungsordnung kann entfernt werden")
+		void patch_pruefungsordnungEntfernen() {
+			entity.PruefOrdnung = "XYZ";
+
+			assertThatCode(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung(null))).doesNotThrowAnyException();
+		}
+
+		@Test
+		@DisplayName("create: unzulässige Prüfungsordnung - BAD_REQUEST, zulässige wird übernommen")
+		void create_pruefungsordnung() {
+			when(schuelerRepository.existsById(ID_SCHUELER)).thenReturn(true);
+			when(mapper.toDomain(any(SchuelerLernabschnittCreateRequest.class), anyInt(), any(Schulform.class)))
+					.thenAnswer(invocation -> SchuelerLernabschnittsdatenMapper.INSTANCE.toDomain(invocation.getArgument(0),
+							invocation.getArgument(1, Integer.class), invocation.getArgument(2, Schulform.class)));
+			lenient().when(repository.create(any(DTOSchuelerLernabschnittsdaten.class))).thenAnswer(invocation -> invocation.getArgument(0));
+			stubJahrgang(18L, "07");
+			final var dto = new SchuelerLernabschnittCreateRequest();
+			dto.schuelerID = ID_SCHUELER;
+			dto.schuljahresabschnitt = ID_SCHULJAHRESABSCHNITT;
+			dto.jahrgangID = 18L;
+			dto.pruefungsOrdnung = "GE/APO-SI20/5-10";
+
+			assertThatThrownBy(() -> service.create(dto))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage(MELDUNG_UNZULAESSIG.formatted("GE/APO-SI20/5-10"));
+			verify(repository, never()).create(any(DTOSchuelerLernabschnittsdaten.class));
+
+			dto.pruefungsOrdnung = "GY/APO-SI05/5-10";
+			service.create(dto);
+
+			final ArgumentCaptor<DTOSchuelerLernabschnittsdaten> captor = ArgumentCaptor.forClass(DTOSchuelerLernabschnittsdaten.class);
+			verify(repository).create(captor.capture());
+			assertThat(captor.getValue().PruefOrdnung).isEqualTo("GY/APO-SI05/5-10");
+		}
+
+		/**
+		 * Liefert die Lernabschnitte wie das echte Repository: nur die zu den angefragten IDs vorhandenen.
+		 *
+		 * @param lernabschnitte   die vorhandenen Lernabschnitte
+		 */
+		private void stubLernabschnitte(final DTOSchuelerLernabschnittsdaten... lernabschnitte) {
+			when(repository.findListByIds(anyCollection())).thenAnswer(invocation -> {
+				final Collection<Long> ids = invocation.getArgument(0);
+				return Arrays.stream(lernabschnitte).filter(l -> ids.contains(l.ID)).toList();
+			});
+		}
+
+		private SchuelerLernabschnittsdatenBatchPatchRequest batchPatchKlasseUndJahrgang(final long id) {
+			final var dto = batchPatchPruefungsordnung(id, "GY/APO-SI05/5-10");
+			dto.tutorID = JsonNullable.of(5L);
+			dto.klassenID = JsonNullable.of(7L);
+			dto.jahrgangID = JsonNullable.of(18L);
+			return dto;
+		}
+
+		@Test
+		@DisplayName("patchMultiple: Lernabschnitte, Schuljahre und Referenzen werden unabhängig von der Anzahl der Requests je Typ mit einer Abfrage geladen")
+		void patchMultiple_zugriffeJeWert() {
+			final var lernabschnitte = List.of(entity, createLernabschnitt(2L, "07", null), createLernabschnitt(3L, "07", null));
+			for (final var lernabschnitt : lernabschnitte) {
+				lernabschnitt.Klassen_ID = 7L;
+				lernabschnitt.Jahrgang_ID = 18L;
+				lernabschnitt.Schulgliederung = "***";
+			}
+			stubLernabschnitte(lernabschnitte.toArray(DTOSchuelerLernabschnittsdaten[]::new));
+			existingLehrer.add(5L);
+			// Die Klasse hat einen anderen Jahrgang mit demselben ASD-Jahrgang, der mit den übrigen Jahrgängen geladen wird
+			existingKlassen.put(7L, createKlasse(7L, ID_SCHULJAHRESABSCHNITT, 19L));
+			stubJahrgang(18L, "07");
+			stubJahrgang(19L, "07");
+
+			final var result = service.patchMultiple(List.of(batchPatchKlasseUndJahrgang(ID_LERNABSCHNITT), batchPatchKlasseUndJahrgang(2L),
+					batchPatchKlasseUndJahrgang(3L)));
+
+			assertThat(result).extracting(daten -> daten.id).containsExactly(ID_LERNABSCHNITT, 2L, 3L);
+			verify(repository, never()).findById(anyLong());
+			verify(repository).findListByIds(anyCollection());
+			verify(schuljahresabschnitteRepo).findListByIds(anyCollection());
+			verify(eigeneSchuleService).getSchulform();
+			verify(lehrerRepository).existsByIds(Set.of(5L));
+			verify(klassenRepository).findMapByIds(Set.of(7L));
+			verify(jahrgangRepository).findMapByIds(Set.of(18L, 19L));
+			verify(lehrerRepository, never()).existsById(anyLong());
+			verify(klassenRepository, never()).existsById(anyLong());
+			verify(klassenRepository, never()).findById(anyLong());
+			verify(jahrgangRepository, never()).existsById(anyLong());
+			verify(jahrgangRepository, never()).findById(anyLong());
+		}
+
+		@Test
+		@DisplayName("patchMultiple: die Lernabschnitte für die Fortschreibung der EP-Jahre werden einmal geladen, Änderungen wirken auf Folgerequests")
+		void patchMultiple_epJahreEinmalGeladen() {
+			when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.G);
+			final var jahrgang1 = createLernabschnitt(ID_LERNABSCHNITT, "01", 1);
+			final var jahrgang3 = createLernabschnitt(2L, "03", null);
+			stubLernabschnitte(jahrgang1, jahrgang3);
+			when(repository.findListBySchuelerIDs(anyCollection())).thenReturn(List.of(createLernabschnitt(ID_LERNABSCHNITT, "01", 1),
+					createLernabschnitt(2L, "03", null)));
+			stubJahrgang(18L, "01");
+			stubJahrgang(19L, "03");
+			final var request1 = new SchuelerLernabschnittsdatenBatchPatchRequest();
+			request1.id = ID_LERNABSCHNITT;
+			request1.jahrgangID = JsonNullable.of(18L);
+			request1.idEpJahre = JsonNullable.of(2L);
+			final var request2 = new SchuelerLernabschnittsdatenBatchPatchRequest();
+			request2.id = 2L;
+			request2.jahrgangID = JsonNullable.of(19L);
+			doAnswer(invocation -> {
+				final SchuelerLernabschnittsdatenPatchRequest dto = invocation.getArgument(0);
+				final DTOSchuelerLernabschnittsdaten ziel = invocation.getArgument(1);
+				dto.jahrgangID.ifPresent(id -> ziel.Jahrgang_ID = id);
+				dto.idEpJahre.ifPresent(id -> ziel.EPJahre = id.intValue());
+				return null;
+			}).when(mapper).patch(any(), any(), anyInt(), any());
+
+			service.patchMultiple(List.of(request1, request2));
+
+			verify(repository).findListBySchuelerIDs(anyCollection());
+			assertThat(jahrgang3.EPJahre).isEqualTo(2);
+		}
+
+		@Test
+		@DisplayName("patchMultiple: alle Lernabschnitte werden geändert und in der Reihenfolge der Requests zurückgegeben")
+		void patchMultiple_aendertAlle() {
+			final var zweiter = createLernabschnitt(2L, "08", null);
+			stubLernabschnitte(entity, zweiter);
+
+			final var result = service.patchMultiple(List.of(batchPatchPruefungsordnung(2L, "GY/APO-SI05/5-10"),
+					batchPatchPruefungsordnung(ID_LERNABSCHNITT, "GY/APO-SI05/5-10")));
+
+			assertThat(result).extracting(daten -> daten.id).containsExactly(2L, ID_LERNABSCHNITT);
+			verify(mapper).patch(any(), same(zweiter), anyInt(), any());
+			verify(mapper).patch(any(), same(entity), anyInt(), any());
+			verify(benutzerKompetenzService, times(2)).pruefeKompetenzLeistungsdatenAendernKlassen((Long) null);
+		}
+
+		@Test
+		@DisplayName("patchMultiple: ist ein Request unzulässig, so wird eine Exception geworfen")
+		void patchMultiple_einRequestUnzulaessig() {
+			final var zweiter = createLernabschnitt(2L, "08", null);
+			stubLernabschnitte(entity, zweiter);
+
+			assertThatThrownBy(() -> service.patchMultiple(List.of(batchPatchPruefungsordnung(ID_LERNABSCHNITT, "GY/APO-SI05/5-10"),
+					batchPatchPruefungsordnung(2L, "GE/APO-SI20/5-10"))))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage(MELDUNG_UNZULAESSIG.formatted("GE/APO-SI20/5-10"));
+		}
+
+		@Test
+		@DisplayName("patchMultiple: Lernabschnitt mit der ID nicht gefunden - NOT_FOUND")
+		void patchMultiple_nichtGefunden() {
+			stubLernabschnitte(entity);
+
+			assertThatThrownBy(() -> service.patchMultiple(List.of(batchPatchPruefungsordnung(ID_LERNABSCHNITT, "GY/APO-SI05/5-10"), batchPatchPruefungsordnung(99L, "GY/APO-SI05/5-10"))))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.NOT_FOUND)
+					.hasMessage("Keine Lernabschnittsdaten zur Abschnitt-ID 99 gefunden.");
+		}
+
+		@Test
+		@DisplayName("patchMultiple: leere Liste - keine Änderung")
+		void patchMultiple_leer() {
+			assertThat(service.patchMultiple(List.of())).isEmpty();
+			verifyNoInteractions(repository);
 		}
 	}
 }

@@ -10,10 +10,13 @@ import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { Klassenart } from "@core/asd/types/klassen/Klassenart";
 import { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
 import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
+import { Fachklasse } from "@core/asd/types/schule/Fachklasse";
+import { Pruefungsordnung } from "@core/asd/types/schule/Pruefungsordnung";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 import { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
+import { PruefungsordnungUtils } from "@core/core/utils/schule/PruefungsordnungUtils";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
@@ -26,6 +29,7 @@ import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequ
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 import { ValidatorKlassenKuerzel } from "@ui/validation/ValidatorKlassenKuerzel";
+import { ValidatorPruefungsordnung } from "@ui/validation/ValidatorPruefungsordnung";
 
 import type { KlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
@@ -62,13 +66,15 @@ export class KlassenDatenModelProxy extends ModelProxy<KlassenDaten> {
 		this.addValidator(new ValidatorStringLength(() => this.proxy.beschreibung, 1, 150), "beschreibung");
 		this.addBlockingValidator(new ValidatorInputRequired((): number => this.proxy.sortierung), "sortierung");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.sortierung, 0, JavaInteger.MAX_VALUE), "sortierung");
+		this.addValidator(new ValidatorPruefungsordnung(() => this.proxy.pruefungsordnung, () => this.abschnittState.auswahl.schuljahr,
+			() => this.schuleState.schulform, () => this.statistikGliederung.value, () => this.statistikJahrgang.value), "pruefungsordnung");
 		this.validate();
 	}
 
 	// Nimmt die Änderungen zurück, deren Übernahme in die Lernabschnitte abgelehnt wurde. Andere ausstehende Änderungen bleiben erhalten
 	private discardFolgeaenderungen(): void {
 		const { idJahrgang, idSchulgliederung, idFachklasse, idKlassenart, idAllgemeinbildendOrganisationsform, idBerufsbildendOrganisationsform,
-			idWeiterbildungOrganisationsform, istReformpaedagogik, ...pending } = this.pending;
+			idWeiterbildungOrganisationsform, istReformpaedagogik, pruefungsordnung, ...pending } = this.pending;
 		this.pending = pending;
 	}
 
@@ -109,6 +115,48 @@ export class KlassenDatenModelProxy extends ModelProxy<KlassenDaten> {
 		}
 		return result;
 	});
+
+	/** Die Schulgliederung der Klasse als Core-Type-Wert */
+	private readonly statistikGliederung = computed<Schulgliederung | null>(() => Schulgliederung.data().getWertByIDOrNull(this.proxy.idSchulgliederung));
+
+	/** Der Statistik-Jahrgang des Jahrgangs der Klasse als Core-Type-Wert oder null bei einer jahrgangsübergreifenden Klasse */
+	private readonly statistikJahrgang = computed<Jahrgaenge | null>(() => {
+		const id = this.proxy.idJahrgang;
+		const idJahrgangStatistik = (id === null) ? null : (this.klassenState.jahrgaenge.get(id)?.idJahrgangStatistik ?? null);
+		return Jahrgaenge.data().getWertByIDOrNull(idJahrgangStatistik);
+	});
+
+	/**
+	 * Die Kürzel der Prüfungsordnungen für die Auswahl, passend zu Schulform, Schulgliederung, Jahrgang, Klassenart und Fachklasse
+	 * der Klasse (siehe PruefungsordnungUtils.getAuswahl). Ein davon abweichender Bestandswert wird ergänzt, damit er angezeigt
+	 * werden kann. Er wird von der Validierung als unzulässig markiert.
+	 */
+	pruefungsordnungen = computed<string[]>(() => {
+		const schuljahr = this.abschnittState.auswahl.schuljahr;
+		const klassenart = Klassenart.data().getWertByIDOrNull(this.proxy.idKlassenart);
+		const idFachklasseStatistik = (this.proxy.idFachklasse === null) ? null : (this.klassenState.fachklassen.get(this.proxy.idFachklasse)?.idFachklasse ?? null);
+		const fachklasse = Fachklasse.data().getWertByIDOrNull(idFachklasseStatistik)?.daten(schuljahr) ?? null;
+		const result = [...PruefungsordnungUtils.getAuswahl(schuljahr, this.schuleState.schulform, this.statistikGliederung.value,
+			this.statistikJahrgang.value, klassenart, fachklasse)];
+		const aktuell = this.proxy.pruefungsordnung;
+		if ((aktuell !== null) && !result.includes(aktuell)) {
+			result.push(aktuell);
+		}
+		return result;
+	});
+
+	/**
+	 * Gibt den Anzeigetext zu dem Kürzel einer Prüfungsordnung zurück: das Kürzel und, sofern es einem Eintrag des Core-Types
+	 * zugeordnet werden kann, dessen Text.
+	 *
+	 * @param kuerzel   das Kürzel der Prüfungsordnung
+	 *
+	 * @returns der Anzeigetext
+	 */
+	public getPruefungsordnungText(kuerzel: string): string {
+		const eintrag = Pruefungsordnung.getEintragByKuerzelSchild(kuerzel);
+		return (eintrag === null) ? kuerzel : `${kuerzel} (${eintrag.text})`;
+	}
 
 	klassenart = computed<KlassenartKatalogEintrag | null>({
 		get: () => Klassenart.data().getEintragByID(this.proxy.idKlassenart),

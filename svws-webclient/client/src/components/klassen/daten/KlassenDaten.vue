@@ -43,8 +43,8 @@
 						:manager="schulgliederungManager" :disabled="!hatKompetenzUpdate" :removable="false" />
 					<ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" label="Fachklasse" v-model="modelProxy.fachklasse.value"
 						:manager="fachklasseManager" :disabled="!hatKompetenzUpdate" />
-					<svws-ui-text-input placeholder="Prüfungsordnung" :model-value="modelProxy.proxy.pruefungsordnung ?? '—'" @change="modelProxy.patch"
-						disabled />
+					<ui-select label="Prüfungsordnung" v-model="modelProxy.proxy.pruefungsordnung" :manager="pruefungsordnungManager"
+						:validation="() => modelProxy.getFehler('pruefungsordnung')" :disabled="!hatKompetenzUpdate" :removable="false" />
 					<ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" label="Klassenart" v-model="modelProxy.klassenart.value"
 						:manager="klassenartManager" :disabled="!hatKompetenzUpdate" :removable="false" />
 					<ui-select v-if="schuleState.schulform.istAllgemeinbildend()" label="Organisationsform" v-model="modelProxy.organisationsformAllgemeinbildend.value"
@@ -190,7 +190,7 @@
 	const listOfAutopatchProps: Iterable<keyof KlassenDaten> = ["idJahrgang", "parallelitaet", "teilstandort", "idVorgaengerklasse",
 		"idFolgeklasse", "idSchulgliederung", "idFachklasse", "idKlassenart", "idBerufsbildendOrganisationsform", "idAllgemeinbildendOrganisationsform",
 		"idWeiterbildungOrganisationsform", "noteneingabeGesperrt", "verwendungAnkreuzkompetenzen", "beginnSommersemester",
-		"istReformpaedagogik", "istJva"];
+		"istReformpaedagogik", "istJva", "pruefungsordnung"];
 	const modelProxy = new KlassenDatenModelProxy(
 		() => dataNotPatched(),
 		() => listAndereKlassen.value,
@@ -271,6 +271,12 @@
 	};
 
 	const schulgliederungManager = new CoreTypeSelectManager({ clazz: Schulgliederung.class, ...katalogOptionen });
+	const pruefungsordnungManager = new SelectManager<string>({
+		options: modelProxy.pruefungsordnungen,
+		optionDisplayText: kuerzel => modelProxy.getPruefungsordnungText(kuerzel),
+		selectionDisplayText: kuerzel => modelProxy.getPruefungsordnungText(kuerzel),
+	});
+
 	const klassenartManager = new CoreTypeSelectManager({ clazz: Klassenart.class, ...katalogOptionen });
 	const organisationsformAllgemeinbildendManager = new CoreTypeSelectManager({ clazz: AllgemeinbildendOrganisationsformen.class, ...katalogOptionen });
 	const organisationsformBerufsbildendManager = new CoreTypeSelectManager({ clazz: BerufskollegOrganisationsformen.class, ...katalogOptionen });

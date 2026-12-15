@@ -5,7 +5,7 @@ import type { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
 
 /** Die Attribute einer Klasse, deren Änderung der Server auch in die Lernabschnitte der Schüler übernimmt */
 type KlassenFolgeaenderungAttribut = "idJahrgang" | "idSchulgliederung" | "idFachklasse" | "idKlassenart" | "idAllgemeinbildendOrganisationsform"
-	| "idBerufsbildendOrganisationsform" | "idWeiterbildungOrganisationsform" | "istReformpaedagogik";
+	| "idBerufsbildendOrganisationsform" | "idWeiterbildungOrganisationsform" | "istReformpaedagogik" | "pruefungsordnung";
 
 /** Die Angaben zu den Folgeänderungen, die das Modal anzeigt */
 export interface KlassenFolgeaenderungenInfo {
@@ -32,7 +32,7 @@ export class KlassenFolgeaenderungenQuery {
 		{ attr: "idJahrgang", bezeichnung: "Jahrgang" }, { attr: "idSchulgliederung", bezeichnung: "Schulgliederung" }, { attr: "idFachklasse", bezeichnung: "Fachklasse" },
 		{ attr: "idKlassenart", bezeichnung: "Klassenart" }, { attr: "idAllgemeinbildendOrganisationsform", bezeichnung: "Organisationsform" },
 		{ attr: "idBerufsbildendOrganisationsform", bezeichnung: "Organisationsform" }, { attr: "idWeiterbildungOrganisationsform", bezeichnung: "Organisationsform" },
-		{ attr: "istReformpaedagogik", bezeichnung: "Reformpädagogik" },
+		{ attr: "istReformpaedagogik", bezeichnung: "Reformpädagogik" }, { attr: "pruefungsordnung", bezeichnung: "Prüfungsordnung" },
 	];
 
 	/** Die Angaben der offenen Abfrage oder null, wenn keine Abfrage offen ist */

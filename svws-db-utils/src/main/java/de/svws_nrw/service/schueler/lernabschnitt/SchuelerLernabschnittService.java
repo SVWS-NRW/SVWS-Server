@@ -5,12 +5,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.function.LongPredicate;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdaten;
 import de.svws_nrw.asd.types.fach.BilingualeSprache;
+import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
 import de.svws_nrw.asd.types.klassen.Klassenart;
 import de.svws_nrw.asd.types.schueler.Betreuungsart;
@@ -18,6 +20,7 @@ import de.svws_nrw.asd.types.schueler.Versetzungsvermerk;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.core.utils.CollectionUtils;
+import de.svws_nrw.core.utils.schule.PruefungsordnungUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerPSFachBemerkungen;
@@ -159,10 +162,12 @@ public final class SchuelerLernabschnittService {
 			checkKompetenz(dto);
 			validateSchuelerOhneLernabschnitt(dto.schuelerID, dto.schuljahresabschnitt);
 			final var schulform = eigeneSchuleService.getSchulform();
-			validateCreateRequest(dto, schuljahr, schulform);
-			final var neu = createLernabschnitt(dto, schuljahr, schulform);
+			final var context = SchuelerLernabschnittBulkValidationContext.load(dto, lehrerRepository, klassenRepository,
+					foerderschwerpunktRepository, schuelerschwerpunktRepository, fachklasseRepository, jahrgangRepository);
+			validateCreateRequest(dto, schuljahr, schulform, context);
+			final var neu = createLernabschnitt(dto, schuljahr, schulform, context);
 			epJahre.propagate(neu, schulform, hasLaufbahnChange(dto));
-			return toApi(neu);
+			return toApi(neu, schuljahr, schulform);
 		});
 	}
 
@@ -178,13 +183,124 @@ public final class SchuelerLernabschnittService {
 	public SchuelerLernabschnittsdaten patch(final long id, final SchuelerLernabschnittsdatenPatchRequest dto) {
 		return TransactionSupport.transactional(() -> {
 			final var entity = loadLernabschnitt(id);
-			checkKompetenz(dto, entity);
-			final int schuljahr = loadSchuljahr(entity.Schuljahresabschnitts_ID);
 			final var schulform = eigeneSchuleService.getSchulform();
-			validatePatchRequest(dto, schuljahr, schulform, entity);
-			applyPatch(dto, entity, schuljahr, schulform);
+			final int schuljahr = loadSchuljahr(entity.Schuljahresabschnitts_ID);
+			final var context = loadValidationContext(List.of(dto), List.of(entity));
+			patchLernabschnitt(entity, dto, schuljahr, schulform, context);
 			epJahre.propagate(entity, schulform, hasLaufbahnChange(dto));
-			return toApi(entity);
+			return toApi(entity, schuljahr, schulform);
+		});
+	}
+
+	/**
+	 * Aktualisiert mehrere {@link SchuelerLernabschnittsdaten} wie {@link #patch(long, SchuelerLernabschnittsdatenPatchRequest)}.
+	 * Die Operation läuft in einer Transaktion: Ist ein Request ungültig, so wird kein Lernabschnitt geändert.
+	 * Mehrere Requests zu demselben Lernabschnitt werden nacheinander angewendet. Die Lernabschnitte, ihre Schuljahre und ggf.
+	 * die Lernabschnitte für die Fortschreibung der EP-Jahre sowie die Referenzen (siehe {@link SchuelerLernabschnittBulkValidationContext})
+	 * werden gesammelt geladen, sodass die Anzahl der Datenbankzugriffe nicht von der Anzahl der Requests abhängt.
+	 *
+	 * @param requests   die Requests mit den IDs der Lernabschnitte und den zu ändernden Feldern
+	 *
+	 * @return die aktualisierten {@link SchuelerLernabschnittsdaten} in der Reihenfolge der Requests, wobei jeder
+	 *         Lernabschnitt nur einmal enthalten ist
+	 */
+	public List<SchuelerLernabschnittsdaten> patchMultiple(final List<SchuelerLernabschnittsdatenBatchPatchRequest> requests) {
+		if (requests.isEmpty()) {
+			return Collections.emptyList();
+		}
+		return TransactionSupport.transactional(() -> {
+			final var entitiesById = loadLernabschnitte(requests);
+			final var schuljahrByIdAbschnitt = loadSchuljahrByIdAbschnitt(entitiesById.values().stream()
+					.map(entity -> entity.Schuljahresabschnitts_ID)
+					.toList());
+			final var schulform = eigeneSchuleService.getSchulform();
+			final var lernabschnitteBySchueler = loadLernabschnitteFuerEpJahre(requests, entitiesById, schulform);
+			final var context = loadValidationContext(requests, entitiesById.values());
+			for (final var request : requests) {
+				final var entity = entitiesById.get(request.id);
+				patchLernabschnitt(entity, request, schuljahrByIdAbschnitt.get(entity.Schuljahresabschnitts_ID), schulform, context);
+				if (hasLaufbahnChange(request) && lernabschnitteBySchueler.containsKey(entity.Schueler_ID)) {
+					epJahre.propagate(lernabschnitteBySchueler.get(entity.Schueler_ID));
+				}
+			}
+			final List<DTOSchuelerLernabschnittsdaten> entities = requests.stream()
+					.map(request -> entitiesById.get(request.id))
+					.distinct()
+					.toList();
+			return toApi(entities, schuljahrByIdAbschnitt, schulform, true);
+		});
+	}
+
+	private SchuelerLernabschnittBulkValidationContext loadValidationContext(final List<? extends SchuelerLernabschnittsdatenPatchRequest> dtos,
+			final Collection<DTOSchuelerLernabschnittsdaten> entities) {
+		return SchuelerLernabschnittBulkValidationContext.load(dtos, entities, lehrerRepository, klassenRepository, foerderschwerpunktRepository,
+				schuelerschwerpunktRepository, fachklasseRepository, jahrgangRepository);
+	}
+
+	/**
+	 * Lädt die Lernabschnitte zu den Requests mit einer Abfrage.
+	 *
+	 * @param requests   die Requests
+	 *
+	 * @return die Lernabschnitte, zugeordnet zu ihrer ID
+	 *
+	 * @throws ApiOperationException (NOT_FOUND), wenn zu einer ID kein Lernabschnitt existiert (die erste in der Reihenfolge der Requests)
+	 */
+	private Map<Long, DTOSchuelerLernabschnittsdaten> loadLernabschnitte(final List<SchuelerLernabschnittsdatenBatchPatchRequest> requests) {
+		final var ids = requests.stream()
+				.map(request -> request.id)
+				.distinct()
+				.toList();
+		final var entitiesById = repository.findListByIds(ids).stream()
+				.collect(Collectors.toMap(entity -> entity.ID, Function.identity()));
+		ids.stream()
+				.filter(id -> !entitiesById.containsKey(id))
+				.findFirst()
+				.ifPresent(id -> {
+					throw new ApiOperationException(Status.NOT_FOUND, DATEN_NOT_FOUND_BY_ID.formatted(id));
+				});
+		return entitiesById;
+	}
+
+	/**
+	 * Lädt für die Fortschreibung der EP-Jahre alle Lernabschnitte der Schüler, deren Laufbahn durch einen Request geändert wird,
+	 * mit einer Abfrage. Die zu ändernden Lernabschnitte werden durch die bereits geladenen Objekte ersetzt, damit die Fortschreibung
+	 * den aktuellen Stand berücksichtigt und auf nachfolgende Requests wirkt. Ohne Primarbereich wird nichts fortgeschrieben.
+	 *
+	 * @param requests       die Requests
+	 * @param entitiesById   die zu ändernden Lernabschnitte, zugeordnet zu ihrer ID
+	 * @param schulform      die Schulform der eigenen Schule
+	 *
+	 * @return die Lernabschnitte zugeordnet zur ID des Schülers, leer wenn nichts fortzuschreiben ist
+	 */
+	private Map<Long, List<DTOSchuelerLernabschnittsdaten>> loadLernabschnitteFuerEpJahre(final List<SchuelerLernabschnittsdatenBatchPatchRequest> requests,
+			final Map<Long, DTOSchuelerLernabschnittsdaten> entitiesById, final Schulform schulform) {
+		if (!schulform.hatPrimarbereich()) {
+			return Collections.emptyMap();
+		}
+		final var idsSchueler = requests.stream()
+				.filter(SchuelerLernabschnittService::hasLaufbahnChange)
+				.map(request -> entitiesById.get(request.id).Schueler_ID)
+				.distinct()
+				.toList();
+		if (idsSchueler.isEmpty()) {
+			return Collections.emptyMap();
+		}
+		return repository.findListBySchuelerIDs(idsSchueler).stream()
+				.map(lernabschnitt -> entitiesById.getOrDefault(lernabschnitt.ID, lernabschnitt))
+				.collect(Collectors.groupingBy(lernabschnitt -> lernabschnitt.Schueler_ID));
+	}
+
+	private void patchLernabschnitt(final DTOSchuelerLernabschnittsdaten entity, final SchuelerLernabschnittsdatenPatchRequest dto, final int schuljahr,
+			final Schulform schulform, final SchuelerLernabschnittBulkValidationContext context) {
+		checkKompetenz(dto, entity);
+		validatePatchRequest(dto, schuljahr, schulform, entity, context);
+		final String pruefungsordnungVorher = entity.PruefOrdnung;
+		applyPatch(dto, entity, schuljahr, schulform, context);
+		dto.pruefungsOrdnung.ifPresent(kuerzel -> {
+			if (!Objects.equals(kuerzel, pruefungsordnungVorher)) {
+				validatePruefungsordnung(kuerzel, entity, schuljahr, schulform);
+			}
 		});
 	}
 
@@ -214,16 +330,17 @@ public final class SchuelerLernabschnittService {
 	}
 
 	private DTOSchuelerLernabschnittsdaten createLernabschnitt(final SchuelerLernabschnittCreateRequest dto, final int schuljahr,
-			final Schulform schulform) {
+			final Schulform schulform, final SchuelerLernabschnittBulkValidationContext context) {
 		final var entity = mapper.toDomain(dto, schuljahr, schulform);
-		validateAndResolveJahrgang(entity, isKlasseOderJahrgangGesetzt(dto), dto.jahrgangID != null);
+		validateAndResolveJahrgang(entity, isKlasseOderJahrgangGesetzt(dto), dto.jahrgangID != null, context);
+		validatePruefungsordnung(dto.pruefungsOrdnung, entity, schuljahr, schulform);
 		return repository.create(entity);
 	}
 
 	private void applyPatch(final SchuelerLernabschnittsdatenPatchRequest dto, final DTOSchuelerLernabschnittsdaten entity,
-			final int schuljahr, final Schulform schulform) {
+			final int schuljahr, final Schulform schulform, final SchuelerLernabschnittBulkValidationContext context) {
 		mapper.patch(dto, entity, schuljahr, schulform);
-		validateAndResolveJahrgang(entity, isKlasseOderJahrgangGesetzt(dto), dto.jahrgangID.isPresent());
+		validateAndResolveJahrgang(entity, isKlasseOderJahrgangGesetzt(dto), dto.jahrgangID.isPresent(), context);
 	}
 
 	private void checkKompetenz(final SchuelerLernabschnittCreateRequest dto) {
@@ -268,52 +385,54 @@ public final class SchuelerLernabschnittService {
 
 	// Request-spezifische Einstiege: lesen nur aus, welche Felder gesetzt sind, und delegieren an die gemeinsamen Prüfungen
 
-	private void validateCreateRequest(final SchuelerLernabschnittCreateRequest dto, final int schuljahr, final Schulform schulform) {
-		validateReferenzen(dto, schuljahr, schulform);
-		validateKlasseImSchuljahresabschnitt(dto.klassenID, dto.schuljahresabschnitt);
-		validateEpJahreAenderbar(dto, schulform);
+	private void validateCreateRequest(final SchuelerLernabschnittCreateRequest dto, final int schuljahr, final Schulform schulform,
+			final SchuelerLernabschnittBulkValidationContext context) {
+		validateReferenzen(dto, schuljahr, schulform, context);
+		validateKlasseImSchuljahresabschnitt(dto.klassenID, dto.schuljahresabschnitt, context);
+		validateEpJahreAenderbar(dto, schulform, context);
 		validateDatumEndeNichtVorAnfang(dto.datumAnfang, dto.datumEnde);
 		validateFehlstundenUnentschuldigtNichtUeberGesamt(dto.fehlstundenGesamt, dto.fehlstundenUnentschuldigt);
 	}
 
-	private void validateEpJahreAenderbar(final SchuelerLernabschnittCreateRequest dto, final Schulform schulform) {
+	private void validateEpJahreAenderbar(final SchuelerLernabschnittCreateRequest dto, final Schulform schulform, final SchuelerLernabschnittBulkValidationContext context) {
 		if (dto.idEpJahre != null) {
-			epJahre.validateAenderbar(dto.idEpJahre, null, schulform, () -> getASDJahrgang(dto.jahrgangID));
+			epJahre.validateAenderbar(dto.idEpJahre, null, schulform, () -> context.getASDJahrgang(dto.jahrgangID));
 		}
 	}
 
-	private void validateReferenzen(final SchuelerLernabschnittCreateRequest dto, final int schuljahr, final Schulform schulform) {
-		validateIdLehrer(dto.tutorID);
-		validateIdLehrer(dto.sonderpaedagogeID);
-		validateIdKlasse(dto.folgeklassenID);
-		validateIdKlasse(dto.klassenID);
-		validateIdFoerderschwerpunkt(dto.foerderschwerpunkt1ID);
-		validateIdFoerderschwerpunkt(dto.foerderschwerpunkt2ID);
-		validateIdSchuelerschwerpunkt(dto.schwerpunktID);
+	private void validateReferenzen(final SchuelerLernabschnittCreateRequest dto, final int schuljahr, final Schulform schulform,
+			final SchuelerLernabschnittBulkValidationContext context) {
+		validateIdLehrer(dto.tutorID, context);
+		validateIdLehrer(dto.sonderpaedagogeID, context);
+		validateIdKlasse(dto.folgeklassenID, context);
+		validateIdKlasse(dto.klassenID, context);
+		validateIdFoerderschwerpunkt(dto.foerderschwerpunkt1ID, context);
+		validateIdFoerderschwerpunkt(dto.foerderschwerpunkt2ID, context);
+		validateIdSchuelerschwerpunkt(dto.schwerpunktID, context);
 		validateIdKlassenart(dto.idKlassenart);
 		validateIdBetreuung(dto.idBetreuung);
 		validateIdSchulgliederung(dto.idSchulgliederung);
 		validateIdOrganisationsform(dto.idOrganisationsform, schulform);
 		validateIdEpJahre(dto.idEpJahre);
-		validateIdFachklasse(dto.fachklasseID);
+		validateIdFachklasse(dto.fachklasseID, context);
 		validateIdVersetzungsvermerk(dto.idVersetzungsvermerk, schuljahr, schulform);
 		validateBilingualerZweig(dto.bilingualerZweig, schuljahr, schulform);
-		validateIdJahrgang(dto.jahrgangID);
+		validateIdJahrgang(dto.jahrgangID, context);
 	}
 
 	private void validatePatchRequest(final SchuelerLernabschnittsdatenPatchRequest dto, final int schuljahr, final Schulform schulform,
-			final DTOSchuelerLernabschnittsdaten entity) {
-		validateReferenzen(dto, schuljahr, schulform);
-		dto.klassenID.ifPresent(idKlasse -> validateKlasseImSchuljahresabschnitt(idKlasse, entity.Schuljahresabschnitts_ID));
-		validateEpJahreAenderbar(dto, schulform, entity);
+			final DTOSchuelerLernabschnittsdaten entity, final SchuelerLernabschnittBulkValidationContext context) {
+		validateReferenzen(dto, schuljahr, schulform, context);
+		dto.klassenID.ifPresent(idKlasse -> validateKlasseImSchuljahresabschnitt(idKlasse, entity.Schuljahresabschnitts_ID, context));
+		validateEpJahreAenderbar(dto, schulform, entity, context);
 		validateDatum(dto, entity);
 		validateFehlstunden(dto, entity);
 	}
 
 	private void validateEpJahreAenderbar(final SchuelerLernabschnittsdatenPatchRequest dto, final Schulform schulform,
-			final DTOSchuelerLernabschnittsdaten entity) {
+			final DTOSchuelerLernabschnittsdaten entity, final SchuelerLernabschnittBulkValidationContext context) {
 		dto.idEpJahre.ifPresent(idEpJahre -> epJahre.validateAenderbar(idEpJahre, entity.EPJahre, schulform,
-				() -> getASDJahrgangNachPatch(dto, entity)));
+				() -> getASDJahrgangNachPatch(dto, entity, context)));
 	}
 
 	private static void validateDatum(final SchuelerLernabschnittsdatenPatchRequest dto, final DTOSchuelerLernabschnittsdaten entity) {
@@ -329,27 +448,29 @@ public final class SchuelerLernabschnittService {
 		}
 	}
 
-	private void validateReferenzen(final SchuelerLernabschnittsdatenPatchRequest dto, final int schuljahr, final Schulform schulform) {
-		dto.tutorID.ifPresent(this::validateIdLehrer);
-		dto.sonderpaedagogeID.ifPresent(this::validateIdLehrer);
-		dto.folgeklassenID.ifPresent(this::validateIdKlasse);
-		dto.klassenID.ifPresent(this::validateIdKlasse);
-		dto.foerderschwerpunkt1ID.ifPresent(this::validateIdFoerderschwerpunkt);
-		dto.foerderschwerpunkt2ID.ifPresent(this::validateIdFoerderschwerpunkt);
-		dto.schwerpunktID.ifPresent(this::validateIdSchuelerschwerpunkt);
+	private void validateReferenzen(final SchuelerLernabschnittsdatenPatchRequest dto, final int schuljahr, final Schulform schulform,
+			final SchuelerLernabschnittBulkValidationContext context) {
+		dto.tutorID.ifPresent(id -> validateIdLehrer(id, context));
+		dto.sonderpaedagogeID.ifPresent(id -> validateIdLehrer(id, context));
+		dto.folgeklassenID.ifPresent(id -> validateIdKlasse(id, context));
+		dto.klassenID.ifPresent(id -> validateIdKlasse(id, context));
+		dto.foerderschwerpunkt1ID.ifPresent(id -> validateIdFoerderschwerpunkt(id, context));
+		dto.foerderschwerpunkt2ID.ifPresent(id -> validateIdFoerderschwerpunkt(id, context));
+		dto.schwerpunktID.ifPresent(id -> validateIdSchuelerschwerpunkt(id, context));
 		dto.idKlassenart.ifPresent(SchuelerLernabschnittService::validateIdKlassenart);
 		dto.idBetreuung.ifPresent(SchuelerLernabschnittService::validateIdBetreuung);
 		dto.idSchulgliederung.ifPresent(SchuelerLernabschnittService::validateIdSchulgliederung);
 		dto.idOrganisationsform.ifPresent(id -> validateIdOrganisationsform(id, schulform));
 		dto.idEpJahre.ifPresent(SchuelerLernabschnittService::validateIdEpJahre);
-		dto.fachklasseID.ifPresent(this::validateIdFachklasse);
+		dto.fachklasseID.ifPresent(id -> validateIdFachklasse(id, context));
 		dto.idVersetzungsvermerk.ifPresent(id -> validateIdVersetzungsvermerk(id, schuljahr, schulform));
 		dto.bilingualerZweig.ifPresent(kuerzel -> validateBilingualerZweig(kuerzel, schuljahr, schulform));
-		dto.jahrgangID.ifPresent(this::validateIdJahrgang);
+		dto.jahrgangID.ifPresent(id -> validateIdJahrgang(id, context));
 	}
 
-	private String getASDJahrgangNachPatch(final SchuelerLernabschnittsdatenPatchRequest dto, final DTOSchuelerLernabschnittsdaten entity) {
-		return dto.jahrgangID.isPresent() ? getASDJahrgang(dto.jahrgangID.get()) : entity.ASDJahrgang;
+	private static String getASDJahrgangNachPatch(final SchuelerLernabschnittsdatenPatchRequest dto, final DTOSchuelerLernabschnittsdaten entity,
+			final SchuelerLernabschnittBulkValidationContext context) {
+		return dto.jahrgangID.isPresent() ? context.getASDJahrgang(dto.jahrgangID.get()) : entity.ASDJahrgang;
 	}
 
 	private static boolean isKlasseOderJahrgangGesetzt(final SchuelerLernabschnittCreateRequest dto) {
@@ -391,11 +512,11 @@ public final class SchuelerLernabschnittService {
 		}
 	}
 
-	private void validateKlasseImSchuljahresabschnitt(final Long idKlasse, final Long idSchuljahresabschnitt) {
+	private static void validateKlasseImSchuljahresabschnitt(final Long idKlasse, final Long idSchuljahresabschnitt, final SchuelerLernabschnittBulkValidationContext context) {
 		if (idKlasse == null) {
 			return;
 		}
-		klassenRepository.findById(idKlasse)
+		context.findKlasse(idKlasse)
 				.filter(klasse -> klasse.Schuljahresabschnitts_ID != idSchuljahresabschnitt)
 				.ifPresent(klasse -> {
 					throw new ApiOperationException(Status.BAD_REQUEST,
@@ -410,22 +531,46 @@ public final class SchuelerLernabschnittService {
 	 * @param entity                       der Lernabschnitt nach der Anwendung des Requests
 	 * @param isKlasseOderJahrgangGesetzt  gibt an, ob der Request die Klasse oder den Jahrgang enthält
 	 * @param isJahrgangGesetzt            gibt an, ob der Request den Jahrgang enthält
+	 * @param context                      die gesammelt geladenen Daten für die Prüfung der Referenzen
 	 */
-	private void validateAndResolveJahrgang(final DTOSchuelerLernabschnittsdaten entity, final boolean isKlasseOderJahrgangGesetzt,
-			final boolean isJahrgangGesetzt) {
+	private static void validateAndResolveJahrgang(final DTOSchuelerLernabschnittsdaten entity, final boolean isKlasseOderJahrgangGesetzt,
+			final boolean isJahrgangGesetzt, final SchuelerLernabschnittBulkValidationContext context) {
 		if (isKlasseOderJahrgangGesetzt) {
-			validateKlasseUndJahrgangKompatibel(entity);
+			validateKlasseUndJahrgangKompatibel(entity, context);
 		}
 		if (isJahrgangGesetzt) {
-			entity.ASDJahrgang = getASDJahrgang(entity.Jahrgang_ID);
+			entity.ASDJahrgang = context.getASDJahrgang(entity.Jahrgang_ID);
 		}
 	}
 
-	private void validateKlasseUndJahrgangKompatibel(final DTOSchuelerLernabschnittsdaten entity) {
+	/**
+	 * Prüft, ob die Prüfungsordnung bei der Schulform sowie der Schulgliederung und dem ASD-Jahrgang des Lernabschnitts
+	 * im Schuljahr zulässig ist (siehe {@link PruefungsordnungUtils#istZulaessig}). Klassenart und Fachklasse werden
+	 * dabei nicht berücksichtigt. Ist keine Prüfungsordnung angegeben, so wird nichts geprüft.
+	 *
+	 * @param kuerzel     das Kürzel der Prüfungsordnung oder null
+	 * @param entity      der Lernabschnitt nach der Anwendung des Requests
+	 * @param schuljahr   das Schuljahr des Lernabschnitts
+	 * @param schulform   die Schulform der Schule
+	 */
+	private static void validatePruefungsordnung(final String kuerzel, final DTOSchuelerLernabschnittsdaten entity, final int schuljahr,
+			final Schulform schulform) {
+		if (kuerzel == null) {
+			return;
+		}
+		final Schulgliederung gliederung = (entity.Schulgliederung == null) ? null : Schulgliederung.data().getWertByKuerzel(entity.Schulgliederung);
+		final Jahrgaenge jahrgang = (entity.ASDJahrgang == null) ? null : Jahrgaenge.data().getWertByKuerzel(entity.ASDJahrgang);
+		if (!PruefungsordnungUtils.istZulaessig(kuerzel, schuljahr, schulform, gliederung, jahrgang)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, ("Die Prüfungsordnung %s ist im Schuljahr %d/%02d für die Schulform, "
+					+ "die Schulgliederung und den Jahrgang des Lernabschnitts nicht zulässig.").formatted(kuerzel, schuljahr, (schuljahr + 1) % 100));
+		}
+	}
+
+	private static void validateKlasseUndJahrgangKompatibel(final DTOSchuelerLernabschnittsdaten entity, final SchuelerLernabschnittBulkValidationContext context) {
 		if ((entity.Klassen_ID == null) || (entity.Jahrgang_ID == null)) {
 			return;
 		}
-		final var klasse = klassenRepository.findById(entity.Klassen_ID).orElse(null);
+		final var klasse = context.findKlasse(entity.Klassen_ID).orElse(null);
 		if ((klasse == null) || (klasse.Jahrgang_ID == null)) {
 			return;
 		}
@@ -433,45 +578,36 @@ public final class SchuelerLernabschnittService {
 		if (Objects.equals(klasse.Jahrgang_ID, entity.Jahrgang_ID)) {
 			return;
 		}
-		final var asdJahrgangKlasse = getASDJahrgang(klasse.Jahrgang_ID);
-		final var asdJahrgangLernabschnitt = getASDJahrgang(entity.Jahrgang_ID);
+		final var asdJahrgangKlasse = context.getASDJahrgang(klasse.Jahrgang_ID);
+		final var asdJahrgangLernabschnitt = context.getASDJahrgang(entity.Jahrgang_ID);
 		if (!Objects.equals(asdJahrgangKlasse, asdJahrgangLernabschnitt)) {
 			throw new ApiOperationException(Status.BAD_REQUEST,
 					"Der Jahrgang mit der ID %d ist für die Klasse mit der ID %d nicht zulässig.".formatted(entity.Jahrgang_ID, entity.Klassen_ID));
 		}
 	}
 
-	private String getASDJahrgang(final Long idJahrgang) {
-		if (idJahrgang == null) {
-			return null;
-		}
-		return jahrgangRepository.findById(idJahrgang)
-				.map(jahrgang -> jahrgang.ASDJahrgang)
-				.orElse(null);
+	private static void validateIdLehrer(final Long idLehrer, final SchuelerLernabschnittBulkValidationContext context) {
+		validateExists(idLehrer, context.existingLehrerIds()::contains, "kein Lehrer");
 	}
 
-	private void validateIdLehrer(final Long idLehrer) {
-		validateExists(idLehrer, lehrerRepository::existsById, "kein Lehrer");
+	private static void validateIdKlasse(final Long idKlasse, final SchuelerLernabschnittBulkValidationContext context) {
+		validateExists(idKlasse, context.klasseById()::containsKey, "keine Klasse");
 	}
 
-	private void validateIdKlasse(final Long idKlasse) {
-		validateExists(idKlasse, klassenRepository::existsById, "keine Klasse");
+	private static void validateIdFoerderschwerpunkt(final Long idFoerderschwerpunkt, final SchuelerLernabschnittBulkValidationContext context) {
+		validateExists(idFoerderschwerpunkt, context.existingFoerderschwerpunktIds()::contains, "kein Förderschwerpunkt");
 	}
 
-	private void validateIdFoerderschwerpunkt(final Long idFoerderschwerpunkt) {
-		validateExists(idFoerderschwerpunkt, foerderschwerpunktRepository::existsById, "kein Förderschwerpunkt");
+	private static void validateIdSchuelerschwerpunkt(final Long idSchuelerschwerpunkt, final SchuelerLernabschnittBulkValidationContext context) {
+		validateExists(idSchuelerschwerpunkt, context.existingSchuelerschwerpunktIds()::contains, "kein Schülerschwerpunkt");
 	}
 
-	private void validateIdSchuelerschwerpunkt(final Long idSchuelerschwerpunkt) {
-		validateExists(idSchuelerschwerpunkt, schuelerschwerpunktRepository::existsById, "kein Schülerschwerpunkt");
+	private static void validateIdFachklasse(final Long idFachklasse, final SchuelerLernabschnittBulkValidationContext context) {
+		validateExists(idFachklasse, context.existingFachklasseIds()::contains, "keine Fachklasse");
 	}
 
-	private void validateIdFachklasse(final Long idFachklasse) {
-		validateExists(idFachklasse, fachklasseRepository::existsById, "keine Fachklasse");
-	}
-
-	private void validateIdJahrgang(final Long idJahrgang) {
-		validateExists(idJahrgang, jahrgangRepository::existsById, "kein Jahrgang");
+	private static void validateIdJahrgang(final Long idJahrgang, final SchuelerLernabschnittBulkValidationContext context) {
+		validateExists(idJahrgang, context.jahrgangById()::containsKey, "kein Jahrgang");
 	}
 
 	private static void validateIdKlassenart(final Long idKlassenart) {
@@ -611,6 +747,19 @@ public final class SchuelerLernabschnittService {
 	}
 
 	/**
+	 * Wandelt einen Lernabschnitt in das API-Modell um, wobei Schuljahr und Schulform bereits bekannt sind.
+	 *
+	 * @param entity      der Lernabschnitt
+	 * @param schuljahr   das Schuljahr des Lernabschnitts
+	 * @param schulform   die Schulform der Schule
+	 *
+	 * @return das API-Modell
+	 */
+	private SchuelerLernabschnittsdaten toApi(final DTOSchuelerLernabschnittsdaten entity, final int schuljahr, final Schulform schulform) {
+		return toApi(List.of(entity), Map.of(entity.Schuljahresabschnitts_ID, schuljahr), schulform, true).getFirst();
+	}
+
+	/**
 	 * Wandelt eine Liste von Entities in API-Modelle um. Schuljahre, Schulform und Zusatzdaten werden dabei gebündelt
 	 * für alle Entities geladen, um einzelne Datenbankabfragen pro Lernabschnitt zu vermeiden.
 	 *
@@ -627,8 +776,22 @@ public final class SchuelerLernabschnittService {
 		final var idsSchuljahresabschnitte = entities.stream()
 				.map(entity -> entity.Schuljahresabschnitts_ID)
 				.toList();
-		final var schuljahrByIdAbschnitt = loadSchuljahrByIdAbschnitt(idsSchuljahresabschnitte);
-		final var schulform = eigeneSchuleService.getSchulform();
+		return toApi(entities, loadSchuljahrByIdAbschnitt(idsSchuljahresabschnitte), eigeneSchuleService.getSchulform(), mitLeistungsdaten);
+	}
+
+	/**
+	 * Wandelt eine Liste von Entities wie {@link #toApi(List, boolean)} in API-Modelle um, wobei die Schuljahre und die Schulform
+	 * bereits geladen sind.
+	 *
+	 * @param entities                 die Entities der Lernabschnitte
+	 * @param schuljahrByIdAbschnitt   die Schuljahre zu den IDs der Schuljahresabschnitte, mindestens zu denen der Entities
+	 * @param schulform                die Schulform der Schule
+	 * @param mitLeistungsdaten        gibt an, ob die Leistungsdaten geladen werden sollen
+	 *
+	 * @return die API-Modelle in der Reihenfolge der Entities
+	 */
+	private List<SchuelerLernabschnittsdaten> toApi(final List<DTOSchuelerLernabschnittsdaten> entities, final Map<Long, Integer> schuljahrByIdAbschnitt,
+			final Schulform schulform, final boolean mitLeistungsdaten) {
 		final var kontextById = kontextLoader.load(entities, schuljahrByIdAbschnitt, mitLeistungsdaten);
 
 		return entities.stream()

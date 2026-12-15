@@ -86,6 +86,11 @@ public final class KlassenCreateRequest {
 	@Schema(description = "die ID der Fachklasse aus dem Fachklassen-Katalog", example = "100")
 	public Long idFachklasse;
 
+	/** Das Kürzel der Prüfungsordnung (kompatibel zu den Kürzeln in Schild 3). */
+	@Schema(description = "das Kürzel der Prüfungsordnung", example = "GE/APO-SI20/5-10")
+	@Size(max = 20)
+	public String pruefungsordnung;
+
 	/** Gibt an, ob die Noteneingabe für die Klasse gesperrt ist. */
 	@Schema(description = "gibt an, ob die Noteneingabe gesperrt ist", example = "false")
 	public Boolean noteneingabeGesperrt;

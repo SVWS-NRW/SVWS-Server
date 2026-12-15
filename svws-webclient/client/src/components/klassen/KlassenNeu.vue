@@ -27,7 +27,8 @@
 						:manager="schulgliederungManager" :removable="false" />
 					<ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" label="Fachklasse" v-model="modelProxy.fachklasse.value"
 						:manager="fachklasseManager" />
-					<svws-ui-text-input placeholder="Prüfungsordnung" v-model="modelProxy.proxy.pruefungsordnung" disabled />
+					<ui-select label="Prüfungsordnung" v-model="modelProxy.proxy.pruefungsordnung" :manager="pruefungsordnungManager"
+						:validation="() => modelProxy.getFehler('pruefungsordnung')" />
 					<ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" label="Klassenart" v-model="modelProxy.klassenart.value"
 						:manager="klassenartManager" :removable="false" />
 					<ui-select v-if="schuleState.schulform.istAllgemeinbildend()" label="Organisationsform" v-model="modelProxy.organisationsformAllgemeinbildend.value"
@@ -149,6 +150,12 @@
 		schulformen: computed(() => schuleState.schulform),
 		filters: [new CoreTypeSchulformSelectFilter("schulform", () => schuleState.schulform)],
 	};
+
+	const pruefungsordnungManager = new SelectManager<string>({
+		options: modelProxy.pruefungsordnungen,
+		optionDisplayText: kuerzel => modelProxy.getPruefungsordnungText(kuerzel),
+		selectionDisplayText: kuerzel => modelProxy.getPruefungsordnungText(kuerzel),
+	});
 
 	const schulgliederungManager = new CoreTypeSelectManager({ clazz: Schulgliederung.class, ...katalogOptionen });
 	const klassenartManager = new CoreTypeSelectManager({ clazz: Klassenart.class, ...katalogOptionen });
