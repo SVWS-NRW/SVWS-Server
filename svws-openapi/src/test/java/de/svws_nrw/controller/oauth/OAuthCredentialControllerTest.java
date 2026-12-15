@@ -216,6 +216,88 @@ class OAuthCredentialControllerTest {
 
 
 	@Nested
+	@DisplayName("Domaene schulbewerbung.de")
+	class Schulbewerbung {
+
+		private OAuthCredentialController controllerFuerBenutzer(final boolean hatSchulbewerbungKompetenz) {
+			final var benutzer = mock(Benutzer.class);
+			lenient().when(benutzer.istAdmin()).thenReturn(false);
+			lenient().when(benutzer.pruefeKompetenz(Set.of(BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE))).thenReturn(hatSchulbewerbungKompetenz);
+			return new OAuthCredentialController(service, mapper, new OAuthDomainBerechtigung(benutzer));
+		}
+
+		@Test
+		@DisplayName("create | 201 fuer Benutzer mit der Kompetenz IMPORT_EXPORT_SCHULBEWERBUNG_DE")
+		void createMitKompetenz() {
+			final var input = createCredentialFor("SCHULBEWERBUNG");
+			final var credentials = buildCredentials(OAuthDomain.SCHULBEWERBUNG);
+			when(mapper.toInternal(input)).thenReturn(credentials);
+			when(service.create(credentials)).thenReturn(credentials);
+			when(mapper.fromInternal(credentials)).thenReturn(buildApiCredentials());
+
+			final Response response = controllerFuerBenutzer(true).create(input);
+
+			assertThat(response.getStatus()).isEqualTo(CREATED.getStatusCode());
+			verify(service).create(credentials);
+		}
+
+		@Test
+		@DisplayName("create | FORBIDDEN fuer Benutzer ohne die Kompetenz IMPORT_EXPORT_SCHULBEWERBUNG_DE")
+		void createOhneKompetenz() {
+			final var input = createCredentialFor("SCHULBEWERBUNG");
+			when(mapper.toInternal(input)).thenReturn(buildCredentials(OAuthDomain.SCHULBEWERBUNG));
+			final var controller = controllerFuerBenutzer(false);
+
+			assertThatThrownBy(() -> controller.create(input))
+					.isInstanceOf(ApiOperationException.class)
+					.extracting("status")
+					.isEqualTo(FORBIDDEN);
+
+			verifyNoInteractions(service);
+		}
+
+		@Test
+		@DisplayName("delete | 200 fuer Benutzer mit der Kompetenz IMPORT_EXPORT_SCHULBEWERBUNG_DE")
+		void deleteMitKompetenz() {
+			final LongIdOperationResponse log = LongIdOperationResponse.ofSuccess(3L);
+			when(service.get(3L)).thenReturn(Optional.of(buildCredentials(OAuthDomain.SCHULBEWERBUNG)));
+			when(service.delete(3L)).thenReturn(log);
+
+			final Response response = controllerFuerBenutzer(true).delete(3L);
+
+			assertThat(response.getStatus()).isEqualTo(OK.getStatusCode());
+			verify(service).delete(3L);
+		}
+
+		@Test
+		@DisplayName("delete | FORBIDDEN und kein Loeschen fuer Benutzer ohne die Kompetenz IMPORT_EXPORT_SCHULBEWERBUNG_DE")
+		void deleteOhneKompetenz() {
+			when(service.get(4L)).thenReturn(Optional.of(buildCredentials(OAuthDomain.SCHULBEWERBUNG)));
+			final var controller = controllerFuerBenutzer(false);
+
+			assertThatThrownBy(() -> controller.delete(4L))
+					.isInstanceOf(ApiOperationException.class)
+					.extracting("status")
+					.isEqualTo(FORBIDDEN);
+
+			verify(service, never()).delete(4L);
+		}
+
+		@Test
+		@DisplayName("getAll | liefert die Credentials von schulbewerbung.de nur mit der Kompetenz IMPORT_EXPORT_SCHULBEWERBUNG_DE")
+		void getAllNurMitKompetenz() {
+			final var schulbewerbung = buildCredentials(OAuthDomain.SCHULBEWERBUNG);
+			final var external = buildApiCredentials();
+			when(service.getAll()).thenReturn(List.of(schulbewerbung));
+			when(mapper.fromInternal(schulbewerbung)).thenReturn(external);
+
+			assertThat(controllerFuerBenutzer(true).getAll().getEntity()).isEqualTo(List.of(external));
+			assertThat(controllerFuerBenutzer(false).getAll().getEntity()).isEqualTo(List.of());
+		}
+	}
+
+
+	@Nested
 	@DisplayName("getAll")
 	class GetAll {
 

@@ -13,7 +13,7 @@ export class RouteEinstellungenSerververbindungen extends RouteNode<any, RouteAp
 
 	public constructor() {
 		super(Schulform.values(),
-			[BenutzerKompetenz.ADMIN, BenutzerKompetenz.IT_NRW_ADMINISTRIEREN],
+			[BenutzerKompetenz.ADMIN, BenutzerKompetenz.IT_NRW_ADMINISTRIEREN, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE],
 			"einstellungen.serververbindungen",
 			"einstellungen/serververbindungen",
 			SerververbindungenApp);

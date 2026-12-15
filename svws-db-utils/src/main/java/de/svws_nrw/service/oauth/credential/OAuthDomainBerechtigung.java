@@ -22,7 +22,7 @@ public final class OAuthDomainBerechtigung {
 
 	private static final Map<OAuthDomain, Set<BenutzerKompetenz>> DOMAIN_KOMPETENZEN = Map.of(
 			OAuthDomain.IT_NRW, Set.of(BenutzerKompetenz.IT_NRW_ADMINISTRIEREN),
-			OAuthDomain.SCHULBEWERBUNG, Set.of(),
+			OAuthDomain.SCHULBEWERBUNG, Set.of(BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE),
 			OAuthDomain.WENOM, Set.of());
 
 	private final Benutzer benutzer;
