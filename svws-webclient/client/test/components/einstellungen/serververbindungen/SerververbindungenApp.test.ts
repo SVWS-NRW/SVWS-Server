@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { OAuthCredentials } from "@core/core/data/oauth2/OAuthCredentials";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { OAuthServiceDomain } from "@core/core/types/oauth2/OAuthServiceDomain";
+import { ServerMode } from "@core/core/types/ServerMode";
 
 import CardSerververbindung from "~/components/einstellungen/serververbindungen/CardSerververbindung.vue";
 import SerververbindungenApp from "~/components/einstellungen/serververbindungen/SerververbindungenApp.vue";
@@ -20,6 +21,12 @@ const notificationsState = vi.hoisted(() => ({
 
 const benutzer = vi.hoisted(() => ({
 	benutzerHatKompetenz: vi.fn<(kompetenz: BenutzerKompetenz) => boolean>(),
+}));
+
+const serverState = vi.hoisted(() => ({ mode: null as unknown as ServerMode }));
+
+vi.mock("@ui/states/ServerState", () => ({
+	useServerState: () => serverState,
 }));
 
 vi.mock("@ui/states/BenutzerState", () => ({
@@ -51,7 +58,8 @@ describe("SerververbindungenApp", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		setKompetenzen(BenutzerKompetenz.IT_NRW_ADMINISTRIEREN, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE);
+		setKompetenzen(BenutzerKompetenz.IT_NRW_ADMINISTRIEREN, BenutzerKompetenz.ADMIN);
+		serverState.mode = ServerMode.DEV;
 	});
 
 	test("zeigt die Überschrift und die Verbindungen zu IT.NRW und schulbewerbung.de an", () => {
@@ -61,7 +69,7 @@ describe("SerververbindungenApp", () => {
 		expect(wrapper.findAll(".content-card--headline").map(h => h.text())).toEqual(["IT.NRW", "schulbewerbung.de"]);
 	});
 
-	test("blendet schulbewerbung.de für Benutzer ohne die Kompetenz IMPORT_EXPORT_SCHULBEWERBUNG_DE aus", () => {
+	test("blendet schulbewerbung.de für Benutzer ohne die Kompetenz ADMIN aus", () => {
 		setKompetenzen(BenutzerKompetenz.IT_NRW_ADMINISTRIEREN);
 
 		const wrapper = mountView();
@@ -70,11 +78,20 @@ describe("SerververbindungenApp", () => {
 	});
 
 	test("blendet IT.NRW für Benutzer ohne die Kompetenz IT_NRW_ADMINISTRIEREN aus", () => {
-		setKompetenzen(BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE);
+		setKompetenzen(BenutzerKompetenz.ADMIN);
 
 		const wrapper = mountView();
 
 		expect(wrapper.findAll(".content-card--headline").map(h => h.text())).toEqual(["schulbewerbung.de"]);
+	});
+
+	test.each([ServerMode.STABLE, ServerMode.BETA, ServerMode.ALPHA])("blendet die Verbindungen im Server-Modus %s aus, da sie erst ab DEV angeboten werden", (mode: ServerMode) => {
+		serverState.mode = mode;
+
+		const wrapper = mountView();
+
+		expect(wrapper.findAllComponents(CardSerververbindung)).toHaveLength(0);
+		expect(wrapper.find(".content-card--headline").text()).toBe("Keine administrierbaren Serververbindungen vorhanden");
 	});
 
 	test("zeigt Benutzern ohne passende Kompetenz keine Verbindung an", () => {

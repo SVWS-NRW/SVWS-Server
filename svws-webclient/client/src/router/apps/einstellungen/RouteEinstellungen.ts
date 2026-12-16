@@ -15,7 +15,7 @@ import { routeEinstellungenBenutzer } from "./benutzer/RouteEinstellungenBenutze
 export class RouteEinstellungen extends RouteNode<any, RouteApp> {
 
 	public constructor() {
-		super(Schulform.values(), [BenutzerKompetenz.ADMIN, BenutzerKompetenz.IT_NRW_ADMINISTRIEREN, BenutzerKompetenz.IMPORT_EXPORT_SCHULBEWERBUNG_DE], "einstellungen", "einstellungen");
+		super(Schulform.values(), [BenutzerKompetenz.ADMIN, BenutzerKompetenz.IT_NRW_ADMINISTRIEREN], "einstellungen", "einstellungen");
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getNoProps(route);
 		super.text = "Einstellungen";
