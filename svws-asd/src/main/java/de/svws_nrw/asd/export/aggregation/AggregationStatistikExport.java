@@ -271,6 +271,11 @@ public class AggregationStatistikExport {
 				new AggregationInternatsplaetzeStatistikExport(statistikGesamt, statistikExport);
 		erfolg &= aggregationInternatsplaetzeStatistikExport.run();
 
+		//VomSchulbesuchZurueckgestelltStatistikExport
+		final AggregationVomSchulbesuchZurueckgestelltStatistikExport aggregationVomSchulbesuchZurueckgestelltStatistikExport =
+				new AggregationVomSchulbesuchZurueckgestelltStatistikExport(statistikGesamt, statistikExport);
+		erfolg &= aggregationVomSchulbesuchZurueckgestelltStatistikExport.run();
+
 		return erfolg;
 	}
 
