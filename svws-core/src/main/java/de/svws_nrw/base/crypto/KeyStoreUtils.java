@@ -10,6 +10,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileAttribute;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.Key;
 import java.security.KeyFactory;
 import java.security.KeyStore;
@@ -27,6 +30,7 @@ import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 import java.util.Objects;
+import java.util.Set;
 
 import javax.crypto.SecretKey;
 
@@ -37,6 +41,8 @@ import org.apache.commons.lang3.StringUtils;
  * Diese Klasse stellt Methoden für den Umgang mit dem Java-Keystore, Zertifikaten, etc. zur Verfügung
  */
 public final class KeyStoreUtils {
+
+	private static final Set<PosixFilePermission> OWNER_ONLY = Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
 
 	private KeyStoreUtils() {
 		throw new IllegalStateException("Instantiation not allowed");
@@ -406,6 +412,10 @@ public final class KeyStoreUtils {
 	 * Speichert den Keystore unter dem angegebenen Pfad. Der Keystore wird zunächst in eine temporäre Datei im
 	 * Zielverzeichnis geschrieben und diese anschließend atomar an den Zielpfad verschoben, so dass nie eine
 	 * unvollständige Keystore-Datei entsteht. Das Zielverzeichnis muss existieren.
+	 * Auf POSIX-Dateisystemen wird die temporäre Datei von Anfang an mit den Rechten {@code rw-------} angelegt,
+	 * so dass die gespeicherte Datei unabhängig vom Zielverzeichnis nur vom Dienstbenutzer gelesen und geschrieben
+	 * werden kann. Auf anderen Dateisystemen (z. B. NTFS) werden die Rechte nicht verändert, es gelten die Rechte
+	 * des Zielverzeichnisses.
 	 *
 	 * @param keystore   der Keystore (darf nicht null sein)
 	 * @param location   der Pfad der Keystore-Datei (darf nicht null sein)
@@ -423,7 +433,7 @@ public final class KeyStoreUtils {
 		final Path target = Path.of(location).toAbsolutePath();
 		Path tmp = null;
 		try {
-			tmp = Files.createTempFile(target.getParent(), "keystore", ".tmp");
+			tmp = Files.createTempFile(target.getParent(), "keystore", ".tmp", getOwnerOnlyAttributes(target));
 			try (OutputStream os = Files.newOutputStream(tmp)) {
 				keystore.store(os, password.toCharArray());
 			}
@@ -433,6 +443,22 @@ public final class KeyStoreUtils {
 			deleteTempFile(tmp, ex);
 			throw ex;
 		}
+	}
+
+
+	/**
+	 * Liefert die Dateiattribute für eine neue Keystore-Datei: auf POSIX-Dateisystemen {@code rw-------}, sonst keine,
+	 * da andere Dateisysteme (z. B. NTFS) POSIX-Rechte als Anfangsattribut ablehnen.
+	 *
+	 * @param target   der Zielpfad, dessen Dateisystem maßgeblich ist
+	 *
+	 * @return die Dateiattribute, ggf. ein leeres Array
+	 */
+	private static FileAttribute<?>[] getOwnerOnlyAttributes(final Path target) {
+		if (!target.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+			return new FileAttribute<?>[0];
+		}
+		return new FileAttribute<?>[] { PosixFilePermissions.asFileAttribute(OWNER_ONLY) };
 	}
 
 

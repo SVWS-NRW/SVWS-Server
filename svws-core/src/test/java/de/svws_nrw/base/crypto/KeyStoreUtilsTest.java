@@ -2,6 +2,7 @@ package de.svws_nrw.base.crypto;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -14,6 +15,8 @@ import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -142,6 +145,21 @@ class KeyStoreUtilsTest {
 		assertThatThrownBy(() -> KeyStoreUtils.setSecretKey(keystore, "alias", null, "pw"))
 				.isInstanceOf(KeyStoreException.class)
 				.hasMessageContaining("Für das Hinzufügen muss ein symmetrischer Schlüssel angegeben werden.");
+	}
+
+	@Test
+	@DisabledOnOs(OS.WINDOWS)
+	@DisplayName("storeKeystore | POSIX: neue und überschriebene Datei haben genau rw-------")
+	void storeKeystore_Posix_NurBesitzer() throws Exception {
+		final KeyStore keystore = KeyStoreUtils.newKeystore();
+		final Path location = tempDir.resolve("secrets.keystore");
+
+		KeyStoreUtils.storeKeystore(keystore, location.toString(), "pw");
+		assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(location))).isEqualTo("rw-------");
+
+		Files.setPosixFilePermissions(location, PosixFilePermissions.fromString("rw-rw-r--"));
+		KeyStoreUtils.storeKeystore(keystore, location.toString(), "pw");
+		assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(location))).isEqualTo("rw-------");
 	}
 
 	@Test

@@ -3,9 +3,11 @@ package de.svws_nrw.service.crypto.secret;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +27,8 @@ import de.svws_nrw.db.utils.ApiOperationException;
 import jakarta.ws.rs.core.Response.Status;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 @DisplayName("KeyStoreSecretKeyProvider")
@@ -35,6 +39,7 @@ class KeyStoreSecretKeyProviderTest {
 
 	private static final String ALIAS = "oauth-credentials";
 	private static final String PASSWORD = "svwskeystore";
+	private static final String NUR_BESITZER = "rw-------";
 
 	@TempDir
 	private Path tempDir;
@@ -184,6 +189,34 @@ class KeyStoreSecretKeyProviderTest {
 		}
 		try (Stream<Path> files = Files.list(tempDir)) {
 			assertThat(files.map(p -> p.getFileName().toString()).toList()).isEqualTo(List.of("secrets.keystore"));
+		}
+	}
+
+	@Test
+	@DisabledOnOs(OS.WINDOWS)
+	@DisplayName("getKey | POSIX: neu angelegte Datei hat genau rw-------")
+	void getKey_Posix_NeueDateiNurBesitzer() throws Exception {
+		new KeyStoreSecretKeyProvider(getKeystoreFile(), PASSWORD, ALIAS).getKey();
+
+		assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(getKeystoreFile()))).isEqualTo(NUR_BESITZER);
+		assertThat(dateinamen()).containsExactly("secrets.keystore");
+	}
+
+	@Test
+	@DisabledOnOs(OS.WINDOWS)
+	@DisplayName("getKey | POSIX: Lesen ändert die Rechte einer bestehenden Datei nicht")
+	void getKey_Posix_LesenAendertRechteNicht() throws Exception {
+		new KeyStoreSecretKeyProvider(getKeystoreFile(), PASSWORD, ALIAS).getKey();
+		Files.setPosixFilePermissions(getKeystoreFile(), PosixFilePermissions.fromString("rw-r--r--"));
+
+		new KeyStoreSecretKeyProvider(getKeystoreFile(), PASSWORD, ALIAS).getKey();
+
+		assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(getKeystoreFile()))).isEqualTo("rw-r--r--");
+	}
+
+	private List<String> dateinamen() throws IOException {
+		try (Stream<Path> files = Files.list(tempDir)) {
+			return files.map(p -> p.getFileName().toString()).toList();
 		}
 	}
 
