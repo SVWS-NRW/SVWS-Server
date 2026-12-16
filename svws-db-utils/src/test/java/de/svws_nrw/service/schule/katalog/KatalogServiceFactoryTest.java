@@ -1156,4 +1156,38 @@ class KatalogServiceFactoryTest {
 		}
 	}
 
+	// -------------------------------------------------------------------------
+	// getFloskelService()
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("getFloskelService()")
+	class GetFloskelService {
+
+		@Test
+		@DisplayName("getFloskelService | gibt eine nicht-null Instanz zurück")
+		void shouldReturnNonNullService() {
+			final var service = underTest.getFloskelService();
+
+			assertThat(service).isNotNull();
+		}
+
+		@Test
+		@DisplayName("getFloskelService | gibt eine neue Instanz bei jedem Aufruf zurück")
+		void shouldReturnNewInstanceOnEachCall() {
+			assertThat(underTest.getFloskelService()).isNotSameAs(underTest.getFloskelService());
+		}
+
+		@Test
+		@DisplayName("getFloskelService | ruft die benötigten Repositories auf der KatalogRepositoryFactory auf")
+		void shouldDelegateToRepositoryFactory() {
+			underTest.getFloskelService();
+
+			verify(katalogRepositoryFactory, atLeastOnce()).getFloskelRepository();
+			verify(katalogRepositoryFactory, atLeastOnce()).getFloskelJahrgangRepository();
+			verify(katalogRepositoryFactory, atLeastOnce()).getFloskelgruppeRepository();
+			verify(katalogRepositoryFactory, atLeastOnce()).getFachRepository();
+		}
+	}
+
 }

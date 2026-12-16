@@ -19721,23 +19721,28 @@ export class ApiServer extends BaseApi {
 	 * Patched die Floskeln mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
+	 *   Code 200: Der Patch wurde erfolgreich integriert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Floskel
 	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
-	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
-	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
+	 *   Code 404: Keine Floskel, Floskelgruppe, kein Fach oder Jahrgang mit der angegebenen ID gefunden
 	 *   Code 500: Unspezifizierter Fehler (z. B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<Floskel>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Der Patch wurde erfolgreich integriert.
 	 */
-	public async patchFloskeln(data: Partial<Floskel>, schema: string, id: number): Promise<void> {
+	public async patchFloskeln(data: Partial<Floskel>, schema: string, id: number): Promise<Floskel> {
 		const path = "/db/{schema}/schule/floskeln/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = Floskel.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Floskel.transpilerFromJSON(text);
 	}
 
 
@@ -19750,7 +19755,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 201: Die Floskel wurde erfolgreich hinzugefügt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: Floskel
+	 *   Code 400: Die Daten der Floskel sind fehlerhaft.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Floskeln anzulegen.
+	 *   Code 404: Keine Floskelgruppe, kein Fach oder Jahrgang mit der angegebenen ID gefunden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<Floskel>} data - der Request-Body für die HTTP-Methode
@@ -19777,8 +19784,8 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Floskeln zu entfernen.
-	 *   Code 404: Floskeln nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode

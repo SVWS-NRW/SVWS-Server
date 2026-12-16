@@ -670,8 +670,8 @@ public final class EnmV2GetService {
 	private static void addFloskel(final DTOFloskeln floskel, final ENMv2Floskelgruppe enmFloskelGruppe, final Long idJahrgang,
 			final ENMv2Fach fach, final Long niveau) {
 		final ENMv2Floskel enmFl = new ENMv2Floskel();
-		enmFl.kuerzel = floskel.Kuerzel;
-		enmFl.text = floskel.Text;
+		enmFl.kuerzel = floskel.kuerzel;
+		enmFl.text = floskel.text;
 		enmFl.fachID = (fach == null) ? null : fach.id;
 		enmFl.niveau = niveau;
 		enmFl.jahrgangID = idJahrgang;
@@ -690,24 +690,24 @@ public final class EnmV2GetService {
 		// Durchwandere die Floskel und füge diese den jeweiligen Floskelgruppen zu
 		for (final DTOFloskeln floskel : kontext.getFloskeln()) {
 			// Prüfe, ob die Floskel eine Gruppe zugeordnet hat - Wenn keine zugeordnet ist, wird die Floskel ignoriert
-			final ENMv2Floskelgruppe enmFloskelGruppe = mapFloskelgruppen.get(floskel.Gruppe_ID);
+			final ENMv2Floskelgruppe enmFloskelGruppe = mapFloskelgruppen.get(floskel.idFloskelgruppe);
 			if (enmFloskelGruppe == null) {
 				continue;
 			}
 
 			// Bestimme Fach und Niveau der Floskel
 			ENMv2Fach fach = null;
-			if (floskel.Fach_ID != null) {
-				fach = kontext.manager.getFach(floskel.Fach_ID);
+			if (floskel.idFach != null) {
+				fach = kontext.manager.getFach(floskel.idFach);
 				if (fach == null) {
 					// Wurde das Fach nicht hinzugefügt, so braucht die Floskel im Client auch nicht zur Verfügung stehen
 					continue;
 				}
 			}
-			final Long niveau = (floskel.Niveau == null) ? null : floskel.Niveau.longValue();
+			final Long niveau = (floskel.niveau == null) ? null : floskel.niveau.longValue();
 
 			// Füge die Floskel entweder allgemein (idJahrgang = null) oder für alle Jahrgänge hinzu
-			final List<Long> idsJahrgaenge = kontext.getFloskelJahrgaenge(floskel.ID);
+			final List<Long> idsJahrgaenge = kontext.getFloskelJahrgaenge(floskel.id);
 			if (idsJahrgaenge.isEmpty()) {
 				addFloskel(floskel, enmFloskelGruppe, null, fach, niveau);
 			} else {

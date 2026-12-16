@@ -18,38 +18,46 @@ public class Tabelle_Katalog_Floskeln extends SchemaTabelle {
 
 	/** Die Definition der Tabellenspalte ID */
 	public SchemaTabelleSpalte col_ID = add("ID", SchemaDatentypen.BIGINT, true)
+			.setJavaName("id")
 			.setNotNull()
 			.setJavaComment("ID der Floskel (generiert)");
 
 	/** Die Definition der Tabellenspalte Kuerzel */
 	public SchemaTabelleSpalte col_Kuerzel = add("Kuerzel", SchemaDatentypen.VARCHAR, false).setDatenlaenge(10)
+			.setJavaName("kuerzel")
 			.setNotNull()
 			.setJavaComment("Kürzel für die Floskel");
 
 	/** Die Definition der Tabellenspalte Text */
 	public SchemaTabelleSpalte col_Text = add("Text", SchemaDatentypen.TEXT, false)
+			.setJavaName("text")
 			.setNotNull()
 			.setJavaComment("Text der Floskel");
 
 	/** Die Definition der Tabellenspalte Gruppe_ID */
 	public SchemaTabelleSpalte col_Gruppe_ID = add("Gruppe_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idFloskelgruppe")
 			.setJavaComment("Die ID der Floskelgruppe, welcher die Floskel zugeordnet ist");
 
 	/** Die Definition der Tabellenspalte Fach_ID */
 	public SchemaTabelleSpalte col_Fach_ID = add("Fach_ID", SchemaDatentypen.BIGINT, false)
+			.setJavaName("idFach")
 			.setJavaComment("Die ID des Faches bei Floskeln für fachbezogene Bemerkungen, sonst null");
 
 	/** Die Definition der Tabellenspalte Niveau */
 	public SchemaTabelleSpalte col_Niveau = add("Niveau", SchemaDatentypen.INT, false)
+			.setJavaName("niveau")
 			.setJavaComment("Die ID des Niveaus bei Floskeln für fachbezogene Bemerkungen, sonst null");
 
 	/** Die Definition der Tabellenspalte Sortierung */
 	public SchemaTabelleSpalte col_Sortierung = add("Sortierung", SchemaDatentypen.INT, false)
+			.setJavaName("sortierung")
 			.setDefault("32000")
 			.setJavaComment("Sortierung der Floskel");
 
 	/** Die Definition der Tabellenspalte Sichtbar */
 	public SchemaTabelleSpalte col_Sichtbar = add("Sichtbar", SchemaDatentypen.VARCHAR, false).setDatenlaenge(1)
+			.setJavaName("istSichtbar")
 			.setDefault("+")
 			.setConverter(BooleanPlusMinusDefaultPlusConverter.class)
 			.setJavaComment("Sichbarkeit der Floskel");

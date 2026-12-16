@@ -15,7 +15,7 @@ import de.svws_nrw.repo.RepositoryImpl;
 public final class FloskelgruppeRepositoryImpl extends RepositoryImpl<DTOFloskelgruppen> implements FloskelgruppeRepository {
 
 	/** Die Datenbankabfrage für die IDs der Floskelgruppen, die von Floskeln referenziert werden. */
-	private static final String QUERY_REFERENCED_IDS = "SELECT DISTINCT f.Gruppe_ID FROM DTOFloskeln f WHERE f.Gruppe_ID IN :ids";
+	private static final String QUERY_REFERENCED_IDS = "SELECT DISTINCT f.idFloskelgruppe FROM DTOFloskeln f WHERE f.idFloskelgruppe IN :ids";
 
 	/** Die Datenbankabfrage, ob eine Floskelgruppe mit dem Kürzel existiert (ohne Beachtung der Groß-/Kleinschreibung). */
 	private static final String QUERY_KUERZEL_EXISTS = "SELECT g FROM DTOFloskelgruppen g WHERE LOWER(g.kuerzel) = LOWER(?1)";
