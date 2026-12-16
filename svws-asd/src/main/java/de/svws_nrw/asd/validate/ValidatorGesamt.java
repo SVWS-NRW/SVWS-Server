@@ -265,6 +265,7 @@ public final class ValidatorGesamt extends Validator {
 		final @NotNull List<Validator> allgemein = new ArrayList<>();
 		allgemein.add(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet(
 				() -> gesamt.klassen,
+				() -> null,
 				this.kontext()));
 		_validatoren.addAll(allgemein);
 		mapValidatorenKlassen.put(-1L, allgemein);

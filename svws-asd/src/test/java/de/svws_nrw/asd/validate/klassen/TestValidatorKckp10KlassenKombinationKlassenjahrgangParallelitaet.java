@@ -64,8 +64,90 @@ class TestValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet {
 		final ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet validator =
 				new ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet(
 						() -> listKlassenStatistikGesamt,
+						() -> null,
 						kontext);
 
 		assertEquals(expected, validator.pruefe());
+	}
+
+	@DisplayName("pruefe: mit angegebener Klasse wird nur eine Dopplung der Kombination dieser Klasse gemeldet")
+	@ParameterizedTest
+	@CsvSource(useHeadersInDisplayName = true, textBlock = """
+			ID_KLASSE,  EXPECTED
+			1        ,  true
+			2        ,  false
+			3        ,  false
+			4        ,  true
+			5        ,  false
+			6        ,  false
+			99       ,  true
+		""")
+	void pruefe_withIdKlasse_reportsOnlyDuplicateOfKlasse(final long idKlasse, final boolean expected) {
+		final List<KlassenStatistikGesamt> listKlassenStatistikGesamt = List.of(
+				createKlasse(1, 5L, "a"),
+				createKlasse(2, 5L, "b"),
+				createKlasse(3, 5L, "b"),
+				createKlasse(4, null, "b"),
+				createKlasse(5, 6L, null),
+				createKlasse(6, 6L, ""));
+
+		final var validator = createValidator(listKlassenStatistikGesamt, idKlasse);
+
+		assertEquals(expected, validator.pruefe());
+	}
+
+	@DisplayName("pruefe: alle Klassen werden gegeneinander geprüft, Klassen ohne Jahrgang werden ausgelassen")
+	@ParameterizedTest
+	@CsvSource(useHeadersInDisplayName = true, nullValues = "null", textBlock = """
+			PARALL1,  PARALL2,  EXPECTED
+			a      ,  b      ,  true
+			a      ,  a      ,  false
+			null   ,  null   ,  false
+			null   ,  ''     ,  false
+			null   ,  a      ,  true
+		""")
+	void pruefe_withoutIdKlasse_skipsKlassenWithoutJahrgang(final String parallelitaet1, final String parallelitaet2, final boolean expected) {
+		final List<KlassenStatistikGesamt> listKlassenStatistikGesamt = List.of(
+				createKlasse(1, null, "a"),
+				createKlasse(2, 5L, parallelitaet1),
+				createKlasse(3, 5L, parallelitaet2));
+
+		final var validator = createValidator(listKlassenStatistikGesamt, null);
+
+		assertEquals(expected, validator.pruefe());
+	}
+
+	@DisplayName("pruefe: die Fehlermeldung unterscheidet die Prüfung aller Klassen von der Prüfung einer Klasse")
+	@ParameterizedTest
+	@CsvSource(useHeadersInDisplayName = true, nullValues = "null", delimiter = ';', textBlock = """
+			ID_KLASSE;  FEHLERMELDUNG
+			null     ;  Es existieren mehrere Klassen mit derselben Kombination von Klassenjahrgang und Parallelitaet.
+			2        ;  Die Kombination von Klassenjahrgang und Parallelitaet existiert bereits.
+		""")
+	void pruefe_duplicate_reportsFehlermeldungDependingOnIdKlasse(final Long idKlasse, final String fehlermeldung) {
+		final List<KlassenStatistikGesamt> listKlassenStatistikGesamt = List.of(
+				createKlasse(1, 5L, "a"),
+				createKlasse(2, 5L, "a"));
+		final var validator = createValidator(listKlassenStatistikGesamt, idKlasse);
+
+		validator.pruefe();
+
+		assertEquals(fehlermeldung, validator.getFehler().get(0).getFehlermeldung());
+	}
+
+	private static ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet createValidator(final List<KlassenStatistikGesamt> klassen,
+			final Long idKlasse) {
+		final ValidatorKontext kontext =
+				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
+						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
+		return new ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet(() -> klassen, () -> idKlasse, kontext);
+	}
+
+	private static KlassenStatistikGesamt createKlasse(final long id, final Long idJahrgang, final String parallelitaet) {
+		final KlassenStatistikGesamt klasse = new KlassenStatistikGesamt();
+		klasse.id = id;
+		klasse.idJahrgang = idJahrgang;
+		klasse.parallelitaet = parallelitaet;
+		return klasse;
 	}
 }

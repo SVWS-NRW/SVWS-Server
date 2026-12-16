@@ -172,7 +172,7 @@ export class ValidatorGesamt extends Validator {
 			klassenKuerzelListe.add(klasse.kuerzel);
 		}
 		const allgemein: List<Validator> = new ArrayList<Validator>();
-		allgemein.add(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet({ get: () => gesamt.klassen }, this.kontext()));
+		allgemein.add(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet({ get: () => gesamt.klassen }, { get: () => null }, this.kontext()));
 		this._validatoren.addAll(allgemein);
 		this.mapValidatorenKlassen.put(-1, allgemein);
 		for (const klasse of gesamt.klassen) {

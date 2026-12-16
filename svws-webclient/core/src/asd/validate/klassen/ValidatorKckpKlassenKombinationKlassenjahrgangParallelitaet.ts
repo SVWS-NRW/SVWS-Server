@@ -13,11 +13,13 @@ export class ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet extends
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
 	 * @param listKlassenDaten   ein Supplier für die Klassendaten, die geprüft werden sollen
+	 * @param idKlasse           ein Supplier für die ID der Klasse, deren Kombination aus Jahrgang und Parallelität geprüft
+	 *                           wird, oder für null, wenn alle Klassen gegeneinander geprüft werden
 	 * @param kontext            der Kontext des Validators
 	 */
-	public constructor(listKlassenDaten: Supplier<List<KlassenStatistikGesamt>>, kontext: ValidatorKontext) {
+	public constructor(listKlassenDaten: Supplier<List<KlassenStatistikGesamt>>, idKlasse: Supplier<number | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this._validatoren.add(new ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet(listKlassenDaten, kontext));
+		this._validatoren.add(new ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet(listKlassenDaten, idKlasse, kontext));
 	}
 
 	protected pruefe(): boolean {
