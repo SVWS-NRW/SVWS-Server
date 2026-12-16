@@ -267,10 +267,8 @@ public interface KlassenMapper {
 	@Named("mapIdSchulgliederung")
 	default long mapIdSchulgliederung(final String schluessel, @Context final KlassenMappingContext ctx) {
 		final int schuljahr = ctx.schuljahr();
-		return Optional.ofNullable(Schulgliederung.getBySchuljahrAndSchulformAndSchluessel(schuljahr, ctx.schulform(), schluessel))
-				.or(() -> Optional.ofNullable(Schulgliederung.getDefault(ctx.schulform())))
-				.map(gliederung -> gliederung.daten(schuljahr).id)
-				.orElse(KEINE_SCHULGLIEDERUNG);
+		final Schulgliederung gliederung = Schulgliederung.getBySchuljahrAndSchulformAndSchluesselOrDefault(schuljahr, ctx.schulform(), schluessel);
+		return (gliederung == null) ? KEINE_SCHULGLIEDERUNG : gliederung.daten(schuljahr).id;
 	}
 
 	/**

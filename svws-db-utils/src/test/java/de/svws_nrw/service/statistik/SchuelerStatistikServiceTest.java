@@ -56,6 +56,7 @@ class SchuelerStatistikServiceTest {
 	private static final long ID_ABSCHNITT_VORHER = 13L;
 
 	private DTOSchueler schueler;
+	private DTOSchuelerLernabschnittsdaten lernabschnitt;
 
 	@Mock
 	private BenutzerAllgemeinRepository benutzerRepository;
@@ -102,7 +103,7 @@ class SchuelerStatistikServiceTest {
 		schueler = new DTOSchueler(1L, "GU-1", 2, false);
 		schueler.Geschlecht = Geschlecht.M;
 		schueler.Schuljahresabschnitts_ID = ID_ABSCHNITT;
-		final var lernabschnitt = new DTOSchuelerLernabschnittsdaten(10L, 1L, ID_ABSCHNITT, true, false, idBetreuung);
+		lernabschnitt = new DTOSchuelerLernabschnittsdaten(10L, 1L, ID_ABSCHNITT, true, false, idBetreuung);
 		lernabschnitt.Klassenart = "PK";
 		when(schuelerRepository.getMapByStatusAndSchuljahresabschnitt(anyLong(), anyCollection())).thenReturn(Map.of(1L, schueler));
 		when(lernabschnittRepository.getMapBySchuelerIDsAndSchuljahreabschnitt(anyCollection(), eq(ID_ABSCHNITT))).thenReturn(Map.of(1L, lernabschnitt));
@@ -220,6 +221,25 @@ class SchuelerStatistikServiceTest {
 		final var result = service.getList();
 
 		assertThat(result.getFirst().schluesselAbschlussartAllgemeinbildendVorherigeSchule).isEqualTo(allgemeinbildend);
+	}
+
+	@ParameterizedTest(name = "Schulform {0}, Schulgliederung {1} -> ID {2}")
+	@CsvSource(nullValues = "null", value = {
+		"GY, null, 0",
+		"GY, ***, 0",
+		"GY, A01, 0",
+		"BK, A01, 1001000",
+		"BK, null, null"
+	})
+	@DisplayName("getList: Eine fehlende oder unzulässige Schulgliederung im Lernabschnitt wird wie bei den Klassen durch die Standard-Schulgliederung der Schulform ersetzt")
+	void testGetListMapsSchulgliederungWithDefault(final String schulform, final String schulgliederung, final Long expected) {
+		final var service = createService(1L, null);
+		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.valueOf(schulform));
+		lernabschnitt.Schulgliederung = schulgliederung;
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().lernabschnitte.getFirst().idSchulgliederung).isEqualTo(expected);
 	}
 
 }

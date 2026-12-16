@@ -3,7 +3,6 @@ package de.svws_nrw.service.statistik;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import de.svws_nrw.asd.data.statistik.KlassenStatistikGesamt;
 import de.svws_nrw.asd.types.schule.Schulform;
@@ -68,7 +67,8 @@ public final class KlassenStatistikService {
 		daten.kuerzel = dtoKlasse.Klasse;
 		daten.idJahrgang = dtoKlasse.Jahrgang_ID;
 		daten.parallelitaet = ((dtoKlasse.ASDKlasse == null) || (dtoKlasse.ASDKlasse.length() < 3)) ? null : dtoKlasse.ASDKlasse.substring(2);
-		daten.idSchulgliederung = mapIdSchulgliederung(dtoKlasse.ASDSchulformNr, schulform, schuljahr);
+		final Schulgliederung gliederung = Schulgliederung.getBySchuljahrAndSchulformAndSchluesselOrDefault(schuljahr, schulform, dtoKlasse.ASDSchulformNr);
+		daten.idSchulgliederung = (gliederung == null) ? null : gliederung.daten(schuljahr).id;
 		daten.sortierung = dtoKlasse.Sortierung;
 		daten.teilstandort = Objects.toString(dtoKlasse.AdrMerkmal, "");
 		daten.istJva = Boolean.TRUE.equals(dtoKlasse.istJva);
@@ -107,27 +107,6 @@ public final class KlassenStatistikService {
 		return listKlassen.stream().map(dtoKlasse -> map(dtoKlasse,
 				mapKlassenleitungen.getOrDefault(dtoKlasse.ID, Collections.emptyList()),
 				mapKlassenSchueler.getOrDefault(dtoKlasse.ID, Collections.emptyList()), schulform, schuljahr)).toList();
-	}
-
-	/**
-	 * Bestimmt die ID der Schulgliederung anhand des Schlüssels aus der Klasse. Wird dazu keine Schulgliederung
-	 * gefunden, so wird die Default-Schulgliederung der Schulform verwendet. Gibt es auch diese nicht,
-	 * so ist das Ergebnis null.
-	 *
-	 * @param schluessel   der Schlüssel der Schulgliederung (ASD-Schulform-Nr.) aus der Klasse, kann null sein
-	 * @param schulform    die Schulform der Schule
-	 * @param schuljahr    das Schuljahr des aktuellen Schuljahresabschnitts
-	 *
-	 * @return die ID der Schulgliederung oder null
-	 */
-	private static Long mapIdSchulgliederung(final String schluessel,
-			final Schulform schulform, final int schuljahr) {
-		return Optional.ofNullable(
-				Schulgliederung.getBySchuljahrAndSchulformAndSchluessel(
-						schuljahr, schulform, schluessel))
-				.or(() -> Optional.ofNullable(Schulgliederung.getDefault(schulform)))
-				.map(gliederung -> gliederung.daten(schuljahr).id)
-				.orElse(null);
 	}
 
 }

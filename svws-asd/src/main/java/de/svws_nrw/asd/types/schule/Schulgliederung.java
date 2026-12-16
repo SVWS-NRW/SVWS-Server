@@ -723,6 +723,24 @@ public enum Schulgliederung implements @NotNull CoreType<SchulgliederungKatalogE
 	}
 
 	/**
+	 * Liefert die Schulgliederung für die angegebene Schulform in dem angegebenen Schuljahr und dem angegebenen Schlüssel.
+	 * Ist kein Schlüssel angegeben oder ist zu dem Schlüssel keine bei der Schulform in dem Schuljahr zulässige Schulgliederung
+	 * vorhanden, so wird die Standard-Gliederung der Schulform zurückgegeben (siehe {@link #getDefault(Schulform)}).
+	 *
+	 * @param schuljahr   das Schuljahr
+	 * @param schulform   die Schulform
+	 * @param schluessel  der Schlüssel für die Schulgliederung oder null
+	 *
+	 * @return die zugehörige Schulgliederung, sonst die Standard-Gliederung der Schulform oder null, falls die Schulform keine
+	 *         Standard-Gliederung hat
+	 */
+	public static Schulgliederung getBySchuljahrAndSchulformAndSchluesselOrDefault(final int schuljahr, final @NotNull Schulform schulform,
+			final String schluessel) {
+		final Schulgliederung gliederung = (schluessel == null) ? null : getBySchuljahrAndSchulformAndSchluessel(schuljahr, schulform, schluessel);
+		return (gliederung == null) ? getDefault(schulform) : gliederung;
+	}
+
+	/**
 	 * Liefert die zulässigen Schulgliederungen für den angegebenen bkIndex in dem angegebenen Schuljahr
 	 *
 	 * @param schuljahr das Schuljahr

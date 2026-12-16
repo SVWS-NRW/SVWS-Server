@@ -134,14 +134,14 @@ public final class SchuelerStatistikService {
 		daten.id = dto.ID;
 		daten.idSchuljahresabschnitt = dto.Schuljahresabschnitts_ID;
 		daten.idKlasse = dto.Klassen_ID;
-		daten.idSchulgliederung = Schulgliederung.data().getIDByWertAndSchuljahr(Schulgliederung.data().getWertBySchluessel(dto.Schulgliederung),
-				schuljahr);
+		final Schulform schulform = benutzerRepository.getAktuellerBenutzer().schuleGetSchulform();
+		final Schulgliederung gliederung = Schulgliederung.getBySchuljahrAndSchulformAndSchluesselOrDefault(schuljahr, schulform, dto.Schulgliederung);
+		daten.idSchulgliederung = (gliederung == null) ? null : gliederung.daten(schuljahr).id;
 		daten.idJahrgang = dto.Jahrgang_ID;
 		final long epJahreIdAusInteger = dto.EPJahre == null ? 0L : Long.valueOf(dto.EPJahre);
 		daten.idEpJahre = PrimarstufeSchuleingangsphaseBesuchsjahre.data()
 				.getIDByWertAndSchuljahr(PrimarstufeSchuleingangsphaseBesuchsjahre.data().getWertByIDOrNull(epJahreIdAusInteger), schuljahr);
 		daten.idFachklasse = dto.Fachklasse_ID;
-		final Schulform schulform = benutzerRepository.getAktuellerBenutzer().schuleGetSchulform();
 
 		if (Schulform.WB == schulform) {
 			daten.idOrganisationsform = WeiterbildungskollegOrganisationsformen.data().getIDByWertAndSchuljahr(
