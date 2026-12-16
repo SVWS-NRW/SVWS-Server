@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 
 import de.svws_nrw.asd.types.lehrer.LehrerLeitungsfunktion;
 import de.svws_nrw.asd.types.schule.Schulform;
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.core.data.benutzer.BenutzerAllgemeinCredentials;
 import de.svws_nrw.core.data.benutzer.BenutzerDaten;
@@ -984,7 +984,7 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 				if ((dtoMail != null) && (dtoMail.SMTPPassword != null) && (!dtoMail.SMTPPassword.isBlank())) {
 					conn.transactionFlush();
 					final byte[] smtpPassword = conn.getUser().getAES().decryptBase64(dtoMail.SMTPPassword);
-					final AES aesneu = Benutzer.getAESInstance(conn.getUser().getUsername(), password);
+					final AESCBC aesneu = Benutzer.getAESInstance(conn.getUser().getUsername(), password);
 					dtoMail.SMTPPassword = aesneu.encryptBase64(smtpPassword);
 					conn.transactionPersist(dtoMail);
 				}

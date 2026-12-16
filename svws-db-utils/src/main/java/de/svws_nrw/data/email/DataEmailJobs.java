@@ -1,6 +1,6 @@
 package de.svws_nrw.data.email;
 
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.base.email.EmailJob;
 import de.svws_nrw.base.email.EmailJobContext;
@@ -192,7 +192,7 @@ public class DataEmailJobs {
 	 */
 	public static @NotNull MailSmtpSessionConfig getSMTPConfig(final DBEntityManager conn) throws ApiOperationException {
 		try {
-			final AES aes = conn.getUser().getAES();
+			final AESCBC aes = conn.getUser().getAES();
 			final SMTPServerKonfiguration daten = DataEmailSMTPServerKonfiguration.getOrCreateSMTPServerKonfiguration(conn);
 			final DTOBenutzerMail benutzerDaten = DataBenutzerEMailDaten.getOrCreateDTO(conn);
 			final String decodedPassword = new String(aes.decryptBase64(benutzerDaten.SMTPPassword));

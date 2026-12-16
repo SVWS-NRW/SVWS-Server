@@ -12,7 +12,7 @@ import java.util.Set;
 import javax.crypto.SecretKey;
 
 import de.svws_nrw.base.crypto.AES;
-import de.svws_nrw.base.crypto.AESAlgo;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.exceptions.DeveloperNotificationException;
@@ -40,7 +40,7 @@ public final class Benutzer {
 	private String _password;
 
 	/** Das AES-Objekt, passend zum angemeldeten Benutzer. */
-	private AES _aes;
+	private AESCBC _aes;
 
 	/** Enthält bei einem Open-API-Zugriff die Datenbank-ID des zugehörigen SVWS-Benutzers. */
 	private Long _id = null;
@@ -353,7 +353,7 @@ public final class Benutzer {
 	 *
 	 * @return das AES-Verschlüsselungsobjekt
 	 */
-	public AES getAES() {
+	public AESCBC getAES() {
 		return _aes;
 	}
 
@@ -374,7 +374,7 @@ public final class Benutzer {
 	 *
 	 * @param aes   das AES-Objekt
 	 */
-	public void setAES(final AES aes) {
+	public void setAES(final AESCBC aes) {
 		this._aes = aes;
 	}
 
@@ -388,10 +388,10 @@ public final class Benutzer {
 	 *
 	 * @return das AES-Verschlüsselungsobjekt
 	 */
-	public static AES getAESInstance(final String username, final String password) {
+	public static AESCBC getAESInstance(final String username, final String password) {
 		try {
 			final SecretKey key = AES.getKey256(password, username);
-			return new AES(AESAlgo.CBC_PKCS5PADDING, key);
+			return new AESCBC(key);
 		} catch (@SuppressWarnings("unused") final AESException e) {
 			return null;
 		}

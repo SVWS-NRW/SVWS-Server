@@ -1,135 +1,36 @@
 package de.svws_nrw.base.crypto;
 
+import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.security.spec.KeySpec;
+import java.util.Arrays;
 import java.util.Base64;
 
-import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Diese Klasse stellt Methoden zum Ver- und Entschlüsseln
- * von Daten mithilfe des AES-Standards zur Verfügung.
- * Der Initialisierungsvektor (IV) wird dabei den verschlüsselten
- * Daten vorangestellt.
+ * Diese Klasse stellt Hilfsmethoden für die AES-Verfahren {@link AESCBC} und {@link AESGCM} zur Verfügung:
+ * das Erzeugen und Prüfen von AES-Schlüsseln, das Erzeugen eines Initialisierungsvektors (IV) und dessen
+ * Voranstellen vor das Chiffrat sowie das Kodieren und Dekodieren mit Base64.
  */
-public class AES {
+public final class AES {
 
-	/** Ein Zufallszahlen-Generator für kryptographisch starke Zufallszahlen (RNG). */
-	private static final SecureRandom random = new SecureRandom();
+	private static final String FEHLER_SCHLUESSELLAENGE = "Der AES-Schlüssel muss eine Länge von 256 Bit haben.";
+	private static final String FEHLER_EINGABE_ZU_KURZ = "Das übergebene Array ist zu klein für die Daten des Verfahrens.";
 
+	/** Die Länge eines AES-256-Schlüssels in Byte */
+	private static final int KEY_LENGTH_256_BYTES = 32;
 
-	/** Das zu verwendende AES-Verfahren */
-	private final AESAlgo algo;
-
-	/** Der zu verwendende AES-Schlüssel */
-	private final SecretKey key;
-
-
-	/**
-	 * Erstellt ein neues AES-Objekt zum Ver- und entschlüsseln von Daten.
-	 *
-	 * @param algo   das zu verwendende AES-Verfahren
-	 * @param key    der zu verwendende AES-Schlüssel
-	 */
-	public AES(final AESAlgo algo, final SecretKey key) {
-		this.algo = algo;
-		this.key = key;
-	}
+	/** Der Zufallszahlengenerator für die Initialisierungsvektoren */
+	private static final SecureRandom RANDOM = new SecureRandom();
 
 
-	/**
-	 * Verschlüsselt das übergebene Byte-Array. Der Initialisierungs-
-	 * Vektor (IV) wird dabei den Daten vorangestellt.
-	 *
-	 * @param input   das zu verschlüsselnde Byte-Array
-	 *
-	 * @return das verschlüsselte Byte-Array
-	 *
-	 * @throws AESException   eine Exception, falls ein Fehler beim Verschlüsseln auftritt
-	 */
-	public byte[] encrypt(final byte[] input) throws AESException {
-		try {
-			final IvParameterSpec iv = AES.getRandomIV();
-			final Cipher cipher = Cipher.getInstance(this.algo.value());
-			cipher.init(Cipher.ENCRYPT_MODE, this.key, iv);
-			final int len = cipher.getOutputSize(input.length + 16);
-			final byte[] output = new byte[len];
-			final byte[] ivData = iv.getIV();
-			System.arraycopy(ivData, 0, output, 0, 16);
-			cipher.doFinal(input, 0, input.length, output, 16);
-			return output;
-		} catch (final Exception e) {
-			throw new AESException("Fehler beim Verschlüsseln der Daten.", e);
-		}
-	}
-
-
-	/**
-	 * Entschlüsselt das übergebene Byte Array. Dabei wird davon
-	 * ausgegangen, dass dieses Byte-Array den Initialisierungsvektor (IV)
-	 * am Anfang des Arrays von den eigentlich verschlüsselten Daten enthält.
-	 *
-	 * @param input   die verschlüsselten Daten mit dem IV
-	 *
-	 * @return die entschlüsselten Daten
-	 *
-	 * @throws AESException   eine Exception, falls ein Fehler beim Entschlüsseln auftritt
-	 */
-	public byte[] decrypt(final byte[] input) throws AESException {
-		try {
-			if (input.length < 16) {
-				throw new ArrayIndexOutOfBoundsException(
-						"Das übegebene Array ist zu klein und kann noch nicht einmal einen Initialisierungsvbektor enthalten.");
-			}
-			final IvParameterSpec iv = new IvParameterSpec(input, 0, 16);
-			final Cipher cipher = Cipher.getInstance(this.algo.value());
-			cipher.init(Cipher.DECRYPT_MODE, key, iv);
-			return cipher.doFinal(input, 16, input.length - 16);
-		} catch (final Exception e) {
-			throw new AESException("Fehler beim Entschlüsseln der Daten.", e);
-		}
-	}
-
-	/**
-	 * Verschlüsselt die übergebenen Daten und erstellt einen Base64-kodierten
-	 * String aus dem Ergebnis. Der Initialisierungs-
-	 * Vektor (IV) wird dabei den Daten vorangestellt.
-	 *
-	 * @param input   die unverschlüsselten Daten
-	 *
-	 * @return die verschlüsselten Daten als Base64-String.
-	 *
-	 * @throws AESException   eine Exception, falls ein Fehler beim Verschlüsseln auftritt
-	 */
-	public String encryptBase64(final byte[] input) throws AESException {
-		return Base64.getEncoder().encodeToString(encrypt(input));
-	}
-
-
-	/**
-	 * Entschlüsselt den übergebenen Base64-String. Dabei wird davon
-	 * ausgegangen, dass das Base64-kodierte Byte-Array den Initialisierungsvektor (IV)
-	 * am Anfang des Arrays von den eigentlich verschlüsselten Daten enthält.
-	 *
-	 * @param input   die verschlüsselten Base64-kodierten Daten mit dem IV
-	 *
-	 * @return die entschlüsselten Daten
-	 *
-	 * @throws AESException   eine Exception, falls ein Fehler beim Entschlüsseln auftritt
-	 */
-	public byte[] decryptBase64(final String input) throws AESException {
-		try {
-			final byte[] inputDecoded = Base64.getDecoder().decode(input);
-			return decrypt(inputDecoded);
-		} catch (final IllegalArgumentException e) {
-			throw new AESException("Fehler beim Dekodieren des Base64-Inputs zu einem byte[]", e);
-		}
+	private AES() {
+		throw new IllegalStateException("Instantiation not allowed");
 	}
 
 
@@ -189,14 +90,94 @@ public class AES {
 
 
 	/**
-	 * Erzeugt einen zufälligen Initialisierungsvektor (IV) der Länge 16 Byte
+	 * Prüft, ob der übergebene Schlüssel ein AES-256-Schlüssel ist.
 	 *
-	 * @return der IV der Länge 16 Byte
+	 * @param key   der zu prüfende AES-Schlüssel
+	 *
+	 * @throws IllegalArgumentException   falls der Schlüssel keine Kodierung oder nicht die Länge von 256 Bit hat
 	 */
-	private static IvParameterSpec getRandomIV() {
-		final byte[] result = new byte[16];
-		random.nextBytes(result);
-		return new IvParameterSpec(result);
+	public static void checkKeyLength256(final SecretKey key) {
+		final byte[] encoded = key.getEncoded();
+		if (encoded == null) {
+			throw new IllegalArgumentException(FEHLER_SCHLUESSELLAENGE);
+		}
+		final int length = encoded.length;
+		Arrays.fill(encoded, (byte) 0);
+		if (length != KEY_LENGTH_256_BYTES) {
+			throw new IllegalArgumentException(FEHLER_SCHLUESSELLAENGE);
+		}
+	}
+
+
+	/**
+	 * Erzeugt einen zufälligen Initialisierungsvektor (IV) der angegebenen Länge.
+	 *
+	 * @param length   die Länge in Byte
+	 *
+	 * @return der Initialisierungsvektor
+	 */
+	public static byte[] createRandomIV(final int length) {
+		final byte[] iv = new byte[length];
+		RANDOM.nextBytes(iv);
+		return iv;
+	}
+
+
+	/**
+	 * Stellt den Initialisierungsvektor (IV) dem Chiffrat voran.
+	 *
+	 * @param iv           der Initialisierungsvektor
+	 * @param ciphertext   das Chiffrat
+	 *
+	 * @return das Byte-Array aus IV und Chiffrat
+	 */
+	public static byte[] prependIV(final byte[] iv, final byte[] ciphertext) {
+		return ByteBuffer.allocate(iv.length + ciphertext.length).put(iv).put(ciphertext).array();
+	}
+
+
+	/**
+	 * Prüft, ob die verschlüsselten Daten mindestens die angegebene Länge haben, z. B. die Länge des IV.
+	 *
+	 * @param input       die verschlüsselten Daten
+	 * @param minLength   die Mindestlänge in Byte
+	 *
+	 * @throws AESException   falls die Daten kürzer als die Mindestlänge sind
+	 */
+	public static void checkMinLength(final byte[] input, final int minLength) throws AESException {
+		if (input.length < minLength) {
+			throw new AESException(FEHLER_EINGABE_ZU_KURZ, null);
+		}
+	}
+
+
+	/**
+	 * Kodiert die übergebenen Daten mit Base64.
+	 *
+	 * @param data   die Daten
+	 *
+	 * @return der Base64-String
+	 */
+	public static String encodeBase64(final byte[] data) {
+		return Base64.getEncoder().encodeToString(data);
+	}
+
+
+	/**
+	 * Dekodiert den übergebenen Base64-String.
+	 *
+	 * @param input   der Base64-String
+	 *
+	 * @return die dekodierten Daten
+	 *
+	 * @throws AESException   falls der String kein gültiges Base64 ist
+	 */
+	public static byte[] decodeBase64(final String input) throws AESException {
+		try {
+			return Base64.getDecoder().decode(input);
+		} catch (final IllegalArgumentException e) {
+			throw new AESException("Fehler beim Dekodieren des Base64-Inputs zu einem byte[]", e);
+		}
 	}
 
 }

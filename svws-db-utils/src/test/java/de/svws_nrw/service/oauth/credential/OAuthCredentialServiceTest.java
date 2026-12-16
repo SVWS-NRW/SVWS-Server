@@ -93,9 +93,22 @@ class OAuthCredentialServiceTest {
 		final var dto = buildEntity(3L, OAuthServiceDomain.IT_NRW);
 		dto.clientSecret = "CHIFFRAT";
 		when(repository.findByServiceDomain(OAuthServiceDomain.IT_NRW)).thenReturn(Optional.of(dto));
-		when(secretCipher.decrypt("CHIFFRAT")).thenReturn("client-secret");
+		when(secretCipher.decrypt("CHIFFRAT", "OAuthClientSecret", "IT_NRW", "client-id")).thenReturn("client-secret");
 
 		final var result = cut.get(OAuthDomain.IT_NRW);
+
+		assertThat(result).contains(withSecret(mapper.fromDomain(dto), "client-secret"));
+	}
+
+	@Test
+	@DisplayName("get(domain) | das Secret wird mit Domaene und Client-ID des Datensatzes und dem Zweck OAuthClientSecret als Kontext entschluesselt")
+	void getByDomainContextFromRecord() {
+		final var dto = new DTOSchuleOAuthSecrets(4L, "wenom-client", "CHIFFRAT");
+		dto.serviceDomain = OAuthServiceDomain.WENOM;
+		when(repository.findByServiceDomain(OAuthServiceDomain.WENOM)).thenReturn(Optional.of(dto));
+		when(secretCipher.decrypt("CHIFFRAT", "OAuthClientSecret", "WENOM", "wenom-client")).thenReturn("client-secret");
+
+		final var result = cut.get(OAuthDomain.WENOM);
 
 		assertThat(result).contains(withSecret(mapper.fromDomain(dto), "client-secret"));
 	}
@@ -138,7 +151,7 @@ class OAuthCredentialServiceTest {
 	void createSuccess() {
 		final var credentials = buildCredentials(OAuthDomain.IT_NRW);
 		when(repository.findByServiceDomain(OAuthServiceDomain.IT_NRW)).thenReturn(Optional.empty());
-		when(secretCipher.encrypt("client-secret")).thenReturn("CHIFFRAT");
+		when(secretCipher.encrypt("client-secret", "OAuthClientSecret", "IT_NRW", "client-id")).thenReturn("CHIFFRAT");
 
 		final var result = cut.create(credentials);
 
@@ -152,7 +165,7 @@ class OAuthCredentialServiceTest {
 				.hasFieldOrPropertyWithValue("clientId", "client-id")
 				.hasFieldOrPropertyWithValue("clientSecret", "CHIFFRAT")
 				.hasFieldOrPropertyWithValue("serviceDomain", OAuthServiceDomain.IT_NRW);
-		verify(secretCipher, times(1)).encrypt("client-secret");
+		verify(secretCipher, times(1)).encrypt("client-secret", "OAuthClientSecret", "IT_NRW", "client-id");
 	}
 
 	@Test
@@ -177,7 +190,7 @@ class OAuthCredentialServiceTest {
 		final var dto = buildEntity(3L, OAuthServiceDomain.IT_NRW);
 		when(repository.findByServiceDomain(OAuthServiceDomain.IT_NRW)).thenReturn(Optional.of(dto));
 		final var fehler = new ApiOperationException(Status.INTERNAL_SERVER_ERROR, "Das Secret konnte nicht entschlüsselt werden.");
-		when(secretCipher.decrypt("client-secret")).thenThrow(fehler);
+		when(secretCipher.decrypt("client-secret", "OAuthClientSecret", "IT_NRW", "client-id")).thenThrow(fehler);
 
 		Assertions.assertThatThrownBy(() -> cut.get(OAuthDomain.IT_NRW)).isSameAs(fehler);
 	}
@@ -188,7 +201,7 @@ class OAuthCredentialServiceTest {
 		final var credentials = buildCredentials(OAuthDomain.IT_NRW);
 		when(repository.findByServiceDomain(OAuthServiceDomain.IT_NRW)).thenReturn(Optional.empty());
 		final var fehler = new ApiOperationException(Status.INTERNAL_SERVER_ERROR, "Das Secret konnte nicht verschlüsselt werden.");
-		when(secretCipher.encrypt("client-secret")).thenThrow(fehler);
+		when(secretCipher.encrypt("client-secret", "OAuthClientSecret", "IT_NRW", "client-id")).thenThrow(fehler);
 
 		Assertions.assertThatThrownBy(() -> cut.create(credentials)).isSameAs(fehler);
 		verify(repository, never()).create(ArgumentMatchers.any(DTOSchuleOAuthSecrets.class));

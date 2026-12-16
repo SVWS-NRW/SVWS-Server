@@ -42,7 +42,7 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
  * Beim Verschlüsseln wird ein zufälliger AES-256 generiert. Dieser wird dann mit
  * dem RSA-Verfahren verschlüsselt und den Daten vorangestellt. Die eigentlich
  * zu transportierenden Daten werden dann angehängt und werden mit diesem
- * AES-Schlüssel und dem Verfahren {@link AESAlgo#CBC_PKCS5PADDING} verschlüsselt.
+ * AES-Schlüssel mit {@link AESCBC} verschlüsselt.
  */
 public class RSA {
 
@@ -89,7 +89,7 @@ public class RSA {
 			cipher.init(Cipher.ENCRYPT_MODE, this.publicKey);
 			final byte[] aeskeyEncoded = cipher.doFinal(aeskey.getEncoded());
 			// ... anschließend verschlüssele die Daten mit dem AES-Verfahren
-			final AES aes = new AES(AESAlgo.CBC_PKCS5PADDING, aeskey);
+			final AESCBC aes = new AESCBC(aeskey);
 			final byte[] tmp = aes.encrypt(input);
 			// ... und kombiniere dann die beiden byte-Arrays zu einem großen ...
 			final byte[] result = new byte[aeskeyEncoded.length + tmp.length];
@@ -128,7 +128,7 @@ public class RSA {
 			final int dataLength = input.length - aeskeyEncodedLength;
 			final byte[] tmp = new byte[dataLength];
 			System.arraycopy(input, aeskeyEncodedLength, tmp, 0, dataLength);
-			final AES aes = new AES(AESAlgo.CBC_PKCS5PADDING, AES.getKeyFromByteArray(aeskeyDecoded));
+			final AESCBC aes = new AESCBC(AES.getKeyFromByteArray(aeskeyDecoded));
 			return aes.decrypt(tmp);
 		} catch (final Exception e) {
 			throw new RSAException("Fehler beim Entschlüsseln der Daten.", e);

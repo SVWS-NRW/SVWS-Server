@@ -18,7 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBConfig;
 import de.svws_nrw.db.DBException;
@@ -45,7 +45,7 @@ class BenutzerApiPrincipalTest {
 	private Benutzer user;
 	private DBConfig config;
 	private LoginCache loginCache;
-	private AES aes;
+	private AESCBC aes;
 
 	@BeforeEach
 	void setup() {
@@ -53,7 +53,7 @@ class BenutzerApiPrincipalTest {
 		user = mock(Benutzer.class);
 		config = mock(DBConfig.class);
 		loginCache = mock(LoginCache.class);
-		aes = mock(AES.class);
+		aes = mock(AESCBC.class);
 		when(config.useDBLogin()).thenReturn(false);
 	}
 

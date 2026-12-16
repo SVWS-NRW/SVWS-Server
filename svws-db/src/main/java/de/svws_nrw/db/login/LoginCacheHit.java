@@ -1,6 +1,6 @@
 package de.svws_nrw.db.login;
 
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 
 /**
  * Das Ergebnis eines Treffers im Anmelde-Cache: die Daten, mit denen der Benutzer ohne erneute Prüfung
@@ -11,7 +11,7 @@ import de.svws_nrw.base.crypto.AES;
  * @param idLehrer   die aktuelle ID des zugeordneten Lehrers oder null
  * @param aes        der AES-Schlüssel des Benutzers (kann null sein)
  */
-public record LoginCacheHit(long idUser, String username, Long idLehrer, AES aes) {
+public record LoginCacheHit(long idUser, String username, Long idLehrer, AESCBC aes) {
 
 	/**
 	 * Liefert eine Textdarstellung ohne AES-Schlüssel, damit dieser nicht in Logs gelangt.

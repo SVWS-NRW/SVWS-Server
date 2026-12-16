@@ -13,7 +13,7 @@ import java.util.Map;
 import de.svws_nrw.asd.data.schueler.Sprachbelegung;
 import de.svws_nrw.asd.data.schueler.Sprachpruefung;
 import de.svws_nrw.asd.data.schule.SchuleStammdaten;
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.core.data.gost.AbiturFachbelegung;
 import de.svws_nrw.core.data.gost.GostSchuelerGKLWahl;
@@ -146,7 +146,7 @@ public class GostLaufbahnplanungExportV2Service {
 			final Map<Long, DTOSchueler> mapSchueler = schuelerRepository.findMapByIds(idsSchueler);
 			final Map<Long, DTOGostSchueler> mapGostSchueler = gostSchuelerRepository.findMapByIds(idsSchueler);
 			final Map<Long, GostSchuelerGKLWahl> mapGKLWahlen = gostSchuelerService.getMapGKLWahlen(idsSchueler);
-			final Map<Long, AES> mapAES = schuelerCredentialsService.getOrCreateMap(idsSchueler);
+			final Map<Long, AESCBC> mapAES = schuelerCredentialsService.getOrCreateMap(idsSchueler);
 
 			// Schreibe die Daten in die Export-DTOs
 			final List<GostLaufbahnplanungExportV2> result = new ArrayList<>();
@@ -165,7 +165,7 @@ public class GostLaufbahnplanungExportV2Service {
 					gostSchueler = new DTOGostSchueler(abidaten.schuelerID, false);
 					gostSchuelerRepository.update(gostSchueler);
 				}
-				final AES aes = mapAES.get(abidaten.schuelerID);
+				final AESCBC aes = mapAES.get(abidaten.schuelerID);
 				result.add(getExportInternal(abidaten, schule, jahrgangsdaten, listBeratungslehrer, gostFaecher, kombis, klausurvorgaben, schueler, gostSchueler,
 						mapGKLWahlen.get(abidaten.schuelerID), aes));
 			}
@@ -177,7 +177,7 @@ public class GostLaufbahnplanungExportV2Service {
 	private static GostLaufbahnplanungExportV2 getExportInternal(final Abiturdaten abidaten, final SchuleStammdaten schule, final DTOGostJahrgangsdaten jahrgangsdaten,
 			final List<GostBeratungslehrer> listBeratungslehrer, final GostFaecherManager gostFaecher, final List<DTOGostJahrgangFachkombinationen> kombis,
 			final List<DTOGostKlausurenVorgaben> klausurvorgaben, final DTOSchueler schueler, final DTOGostSchueler gostSchueler,
-			final GostSchuelerGKLWahl gklWahl, final AES aes) {
+			final GostSchuelerGKLWahl gklWahl, final AESCBC aes) {
 		final GostLaufbahnplanungExportV2 daten = new GostLaufbahnplanungExportV2();
 		daten.schulNr = schule.schulNr;
 		daten.schulBezeichnung1 = (schule.bezeichnung1 == null) ? "" : schule.bezeichnung1;

@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.core.data.benutzer.BenutzerDaten;
 import de.svws_nrw.core.data.benutzer.BenutzerEMailDaten;
@@ -135,7 +135,7 @@ public final class DataBenutzerEMailDaten extends DataManager<Long> {
 					dto.SMTPPassword = "";
 					return;
 				}
-				final AES aes = conn.getUser().getAES();
+				final AESCBC aes = conn.getUser().getAES();
 				if (aes == null) {
 					throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, "Konnte kein AES-Verschlüsselungsobjekt für den Benutzer finden.");
 				}

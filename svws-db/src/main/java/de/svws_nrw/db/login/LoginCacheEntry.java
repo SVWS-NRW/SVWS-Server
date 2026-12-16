@@ -1,6 +1,6 @@
 package de.svws_nrw.db.login;
 
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 
 /**
  * Ein Eintrag im Anmelde-Cache: das Ergebnis einer erfolgreichen Anmeldung, das unabhängig vom Kennwort
@@ -17,7 +17,7 @@ import de.svws_nrw.base.crypto.AES;
  * @param aes            der aus Benutzername und Kennwort abgeleitete AES-Schlüssel des Benutzers (kann null sein)
  * @param passwordHash   der Passwort-Hash aus der Datenbank zum Zeitpunkt der Anmeldung (null, falls kein Kennwort gesetzt ist)
  */
-public record LoginCacheEntry(long idUser, String username, AES aes, String passwordHash) {
+public record LoginCacheEntry(long idUser, String username, AESCBC aes, String passwordHash) {
 
 	/**
 	 * Liefert eine Textdarstellung ohne Passwort-Hash und AES-Schlüssel, damit diese nicht in Logs gelangen.

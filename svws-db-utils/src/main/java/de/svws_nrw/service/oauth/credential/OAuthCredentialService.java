@@ -34,6 +34,9 @@ public class OAuthCredentialService implements CredentialStore {
 	private static final String CREDENTIAL_PRESENT_FOR_DOMAIN = "Es existiert bereits ein Datensatz zu dieser Domäne";
 	private static final String MASKED_SECRET = "*******";
 
+	/** Der Verwendungszweck, an den das verschlüsselte Client-Secret gebunden wird */
+	private static final String SECRET_PURPOSE = "OAuthClientSecret";
+
 	/**
 	 * Erstellt einen neuen Service.
 	 *
@@ -109,7 +112,7 @@ public class OAuthCredentialService implements CredentialStore {
 				throw new ApiOperationException(Response.Status.BAD_REQUEST, CREDENTIAL_PRESENT_FOR_DOMAIN);
 			}
 
-			final var encrypted = withSecret(credentials, secretCipher.encrypt(credentials.clientSecret()));
+			final var encrypted = withSecret(credentials, secretCipher.encrypt(credentials.clientSecret(), SECRET_PURPOSE, context(credentials)));
 			final var entity = mapper.toDomain(encrypted);
 
 			repository.create(entity);
@@ -137,7 +140,20 @@ public class OAuthCredentialService implements CredentialStore {
 	}
 
 	private Credentials decrypted(final Credentials credentials) {
-		return withSecret(credentials, secretCipher.decrypt(credentials.clientSecret()));
+		return withSecret(credentials, secretCipher.decrypt(credentials.clientSecret(), SECRET_PURPOSE, context(credentials)));
+	}
+
+	/**
+	 * Gibt die Bestandteile des Kontexts zurück, an den das Client-Secret beim Verschlüsseln gebunden wird: der
+	 * unveränderliche AAD-Bestandteil der Domäne ({@link OAuthDomain#getAAD()}) und die Client-ID. Damit kann ein
+	 * Secret nicht unbemerkt in andere Zugangsdaten kopiert werden.
+	 *
+	 * @param credentials   die Zugangsdaten
+	 *
+	 * @return die Bestandteile des Kontexts
+	 */
+	private static String[] context(final Credentials credentials) {
+		return new String[] { credentials.serviceDomain().getAAD(), credentials.clientId() };
 	}
 
 	private static Credentials masked(final Credentials credentials) {

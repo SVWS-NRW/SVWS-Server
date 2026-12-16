@@ -13,7 +13,7 @@ import java.util.Map;
 import de.svws_nrw.asd.data.schueler.Sprachbelegung;
 import de.svws_nrw.asd.data.schueler.Sprachpruefung;
 import de.svws_nrw.asd.data.schule.SchuleStammdaten;
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.core.data.gost.AbiturFachbelegung;
 import de.svws_nrw.core.data.gost.Abiturdaten;
@@ -123,7 +123,7 @@ public class GostLaufbahnplanungExportV1Service {
 			final Map<Integer, DTOGostJahrgangsdaten> mapJahrgangsdaten = gostJahrgangsdatenRepository.findMapByIds(abiturjahrgaenge);
 			final Map<Integer, List<GostBeratungslehrer>> mapBeratungslehrer = gostBeratungslehrerService.getMap(abiturjahrgaenge);
 			final Map<Long, DTOSchueler> mapSchueler = schuelerRepository.findMapByIds(idsSchueler);
-			final Map<Long, AES> mapAES = schuelerCredentialsService.getOrCreateMap(idsSchueler);
+			final Map<Long, AESCBC> mapAES = schuelerCredentialsService.getOrCreateMap(idsSchueler);
 
 			// Schreibe die Daten in die Export-DTOs
 			final List<GostLaufbahnplanungExportV1> result = new ArrayList<>();
@@ -136,7 +136,7 @@ public class GostLaufbahnplanungExportV1Service {
 				final GostFaecherManager gostFaecher = mapGostFaecher.get(abidaten.abiturjahr);
 				final List<DTOGostJahrgangFachkombinationen> kombis = mapFachkombinationen.getOrDefault(abidaten.abiturjahr, new ArrayList<>());
 				final DTOSchueler schueler = mapSchueler.get(abidaten.schuelerID);
-				final AES aes = mapAES.get(abidaten.schuelerID);
+				final AESCBC aes = mapAES.get(abidaten.schuelerID);
 				result.add(getExportInternal(abidaten, schule, jahrgangsdaten, listBeratungslehrer, gostFaecher, kombis, schueler, aes));
 			}
 			return result;
@@ -146,7 +146,7 @@ public class GostLaufbahnplanungExportV1Service {
 
 	private static GostLaufbahnplanungExportV1 getExportInternal(final Abiturdaten abidaten, final SchuleStammdaten schule, final DTOGostJahrgangsdaten jahrgangsdaten,
 			final List<GostBeratungslehrer> listBeratungslehrer, final GostFaecherManager gostFaecher, final List<DTOGostJahrgangFachkombinationen> kombis,
-			final DTOSchueler schueler, final AES aes) {
+			final DTOSchueler schueler, final AESCBC aes) {
 		final GostLaufbahnplanungExportV1 daten = new GostLaufbahnplanungExportV1();
 		daten.schulNr = schule.schulNr;
 		daten.schulBezeichnung1 = (schule.bezeichnung1 == null) ? "" : schule.bezeichnung1;

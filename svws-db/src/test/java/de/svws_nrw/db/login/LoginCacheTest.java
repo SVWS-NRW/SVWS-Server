@@ -23,8 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import de.svws_nrw.base.crypto.AES;
-import de.svws_nrw.base.crypto.AESAlgo;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.db.DBConfig;
 import de.svws_nrw.db.DBDriver;
 import de.svws_nrw.db.DBException;
@@ -69,7 +68,7 @@ class LoginCacheTest {
 	private static final byte[] CREDENTIALS = "lehrer:geheim".getBytes(StandardCharsets.UTF_8);
 	private static final long ID = 42;
 	private static final String HASH = "$2a$10$abcdefghijklmnopqrstuv";
-	private static final AES AES_KEY = new AES(AESAlgo.CBC_PKCS5PADDING, new SecretKeySpec(new byte[32], "AES"));
+	private static final AESCBC AES_KEY = new AESCBC(new SecretKeySpec(new byte[32], "AES"));
 
 	private MutableClock clock;
 	private InMemorySessionStore<LoginCacheEntry> store;
@@ -273,7 +272,7 @@ class LoginCacheTest {
 		final String text = new LoginCacheEntry(ID, "Lehrer", AES_KEY, HASH).toString();
 		assertTrue(text.contains("Lehrer"));
 		assertFalse(text.contains(HASH));
-		assertFalse(text.contains("AES@"));
+		assertFalse(text.contains("AESCBC@"));
 	}
 
 }

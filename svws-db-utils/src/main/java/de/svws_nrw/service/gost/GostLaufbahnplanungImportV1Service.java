@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 import de.svws_nrw.asd.data.schueler.Sprachbelegung;
 import de.svws_nrw.asd.data.schueler.Sprachpruefung;
 import de.svws_nrw.asd.data.schule.SchuleStammdaten;
-import de.svws_nrw.base.crypto.AES;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.core.abschluss.gost.AbiturdatenManager;
 import de.svws_nrw.core.adt.map.HashMap2D;
@@ -154,7 +154,7 @@ public class GostLaufbahnplanungImportV1Service {
 		}
 
 		// Lade die AES-Schlüssel für die Überprüfung der Schüler-ID beim Import
-		final Map<Long, AES> mapAES = schuelerCredentialsService.getOrCreateMap(idsSchueler);
+		final Map<Long, AESCBC> mapAES = schuelerCredentialsService.getOrCreateMap(idsSchueler);
 		if (mapAES.size() != daten.size()) {
 			logger.log(
 					"Es konnte nicht für alle Importe ein Verschlüsselungsobjekt erstellt werden. Ein Import ist in diesem Fall nicht mögliche. Der Import wird abgebrochen.");
@@ -187,7 +187,7 @@ public class GostLaufbahnplanungImportV1Service {
 		for (final GostLaufbahnplanungExportV1 laufbahnplanungsdaten : daten) {
 			final long idSchueler = laufbahnplanungsdaten.schueler.getFirst().id;
 			final DTOSchueler schueler = mapSchueler.get(idSchueler);
-			final AES aes = mapAES.get(idSchueler);
+			final AESCBC aes = mapAES.get(idSchueler);
 			final DTOGostSchueler gostSchueler = mapGostSchueler.get(idSchueler);
 			final Abiturdaten abidaten = mapAbiturdaten.get(idSchueler);
 			final GostFaecherManager gostFaechermanager = mapGostFaechermanager.get(abidaten.abiturjahr);
@@ -208,7 +208,7 @@ public class GostLaufbahnplanungImportV1Service {
 
 
 	private boolean doImportSingleInternal(final GostLaufbahnplanungExportV1 laufbahnplanungsdaten, final Logger logger,
-			final DTOSchueler dtoSchueler, final AES aes, final DTOGostSchueler gostSchueler, final Abiturdaten abidaten,
+			final DTOSchueler dtoSchueler, final AESCBC aes, final DTOGostSchueler gostSchueler, final Abiturdaten abidaten,
 			final GostFaecherManager gostFaecher, final Map<Long, DTOGostSchuelerFachbelegungen> mapFachwahlen) {
 		// Prüfe zunächst, ob der Abiturjahrgang in der Datenbank existiert und mit dem des Schülers übereinstimmt
 		if (abidaten.abiturjahr != laufbahnplanungsdaten.abiturjahr) {

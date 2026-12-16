@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.base.crypto.AES;
-import de.svws_nrw.base.crypto.AESAlgo;
+import de.svws_nrw.base.crypto.AESCBC;
 import de.svws_nrw.base.crypto.AESException;
 import de.svws_nrw.base.crypto.Passwords;
 import de.svws_nrw.db.Benutzer;
@@ -114,7 +114,7 @@ public class SchuelerCredentialsService {
 	 *
 	 * @return das AES-Verschlüsselungsobjekt
 	 */
-	public AES getOrCreate(final long idSchueler) {
+	public AESCBC getOrCreate(final long idSchueler) {
 		final var map = getOrCreateMap(List.of(idSchueler));
 		if (map.isEmpty()) {
 			throw new ApiOperationException(Response.Status.NOT_FOUND,
@@ -131,10 +131,10 @@ public class SchuelerCredentialsService {
 	 *
 	 * @return eine Map mit den AES-Verschlüsselungsobjekten zugeordnet zu deren zugehörigen Schüler-IDs
 	 */
-	public Map<Long, AES> getOrCreateMap(final Collection<Long> ids) {
+	public Map<Long, AESCBC> getOrCreateMap(final Collection<Long> ids) {
 		return transactional(() -> {
 			// Erstelle die Rückgabe-Map
-			final Map<Long, AES> result = new HashMap<>();
+			final Map<Long, AESCBC> result = new HashMap<>();
 
 			// Prüfe, ob überhaupt Daten angefragt wurden
 			final List<Long> idsSchueler = ids.stream().filter(Objects::nonNull).toList();
@@ -180,7 +180,7 @@ public class SchuelerCredentialsService {
 			// Durchwandere die Schüler-Daten und lege die AES-Schlüssel in die Rückgabe-Map
 			for (final DTOSchueler schueler : listSchueler) {
 				final DTOCredentials cred = mapCredentials.get(schueler.CredentialID);
-				final AES aes = new AES(AESAlgo.CBC_PKCS5PADDING, AES.getKeyFromByteArray(Base64.getDecoder().decode(cred.AES)));
+				final AESCBC aes = new AESCBC(AES.getKeyFromByteArray(Base64.getDecoder().decode(cred.AES)));
 				result.put(schueler.ID, aes);
 			}
 			return result;
