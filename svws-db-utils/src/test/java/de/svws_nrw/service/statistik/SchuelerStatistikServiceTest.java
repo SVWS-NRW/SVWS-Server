@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -53,6 +54,8 @@ class SchuelerStatistikServiceTest {
 	private static final long ID_ABSCHNITT = 14L;
 
 	private static final long ID_ABSCHNITT_VORHER = 13L;
+
+	private DTOSchueler schueler;
 
 	@Mock
 	private BenutzerAllgemeinRepository benutzerRepository;
@@ -96,7 +99,7 @@ class SchuelerStatistikServiceTest {
 		when(benutzer.schuleGetSchuljahresabschnittByIdOrDefault(anyLong())).thenReturn(abschnitt);
 		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.GY);
 
-		final var schueler = new DTOSchueler(1L, "GU-1", 2, false);
+		schueler = new DTOSchueler(1L, "GU-1", 2, false);
 		schueler.Geschlecht = Geschlecht.M;
 		schueler.Schuljahresabschnitts_ID = ID_ABSCHNITT;
 		final var lernabschnitt = new DTOSchuelerLernabschnittsdaten(10L, 1L, ID_ABSCHNITT, true, false, idBetreuung);
@@ -183,6 +186,40 @@ class SchuelerStatistikServiceTest {
 
 		assertThat(result.getFirst().abitur.abifach)
 				.containsExactlyElementsOf(IntStream.rangeClosed(1, anzahl).mapToObj(n -> "F" + n).toList());
+	}
+
+	@ParameterizedTest(name = "Entlassart {0} -> berufsbildend {1}, allgemeinbildend {2}")
+	@CsvSource(nullValues = "null", value = {
+		"K, null, K",
+		"0A, 0, A",
+		"5A, 5, A",
+		"null, null, null"
+	})
+	@DisplayName("getList: Die Abschlussart dieser Schule wird in den berufsbildenden und den allgemeinbildenden Abschluss aufgeteilt")
+	void testGetListSplitsAbschlussartDieseSchule(final String entlassart, final String berufsbildend, final String allgemeinbildend) {
+		final var service = createService(1L, null);
+		schueler.Entlassart = entlassart;
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().schluesselAbschlussartBerufsbildendDieseSchule).isEqualTo(berufsbildend);
+		assertThat(result.getFirst().schluesselAbschlussartAllgemeinbildendDieseSchule).isEqualTo(allgemeinbildend);
+	}
+
+	@ParameterizedTest(name = "LSEntlassArt {0} -> allgemeinbildend {1}")
+	@CsvSource(nullValues = "null", value = {
+		"G, G",
+		"0A, A",
+		"null, null"
+	})
+	@DisplayName("getList: Von der Abschlussart der vorherigen Schule wird wie in den Schulbesuchsdaten nur der allgemeinbildende Abschluss übernommen")
+	void testGetListMapsAbschlussartAllgemeinbildendVorherigeSchule(final String lsEntlassArt, final String allgemeinbildend) {
+		final var service = createService(1L, null);
+		schueler.LSEntlassArt = lsEntlassArt;
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().schluesselAbschlussartAllgemeinbildendVorherigeSchule).isEqualTo(allgemeinbildend);
 	}
 
 }

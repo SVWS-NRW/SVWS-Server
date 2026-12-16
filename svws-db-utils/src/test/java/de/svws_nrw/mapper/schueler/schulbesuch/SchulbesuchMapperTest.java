@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openapitools.jackson.nullable.JsonNullable;
@@ -84,6 +85,24 @@ class SchulbesuchMapperTest {
 		assertThat(result.schluesselAbschlussartAllgemeinbildendDieseSchule).isNull();
 		assertThat(result.schluesselAbschlussartBerufsbildendDieseSchule).isNull();
 
+	}
+
+	@ParameterizedTest(name = "LSEntlassArt {0} -> allgemeinbildend {1}")
+	@DisplayName("mapAbschlussartAllgemeinbildendVorherigeSchule | Nur der allgemeinbildende Schlüssel wird übernommen, eine berufsbildende Stelle wird abgetrennt")
+	@CsvSource(nullValues = "null", value = {
+		"G, G",
+		"0A, A",
+		"2G, G",
+		"null, null",
+		"' ', null"
+	})
+	void toApi_mapsAbschlussartAllgemeinbildendVorherigeSchule(final String lsEntlassArt, final String expected) {
+		final var entity = createEntity(1L);
+		entity.LSEntlassArt = lsEntlassArt;
+
+		final var result = mapper.toApi(entity, emptyContext());
+
+		assertThat(result.schluesselAbschlussartAllgemeinbildendVorherigeSchule).isEqualTo(expected);
 	}
 
 	@Nested

@@ -222,17 +222,18 @@ public final class SchuelerStatistikService {
 		daten.idVorherigeSchule = schulbesuchsdaten.idVorherigeSchule;
 		daten.idHerkunftSchulformVorherigeSchule = schulbesuchsdaten.idHerkunftSchulformVorherigeSchule;
 		daten.idHerkunftSonstigeVorherigeSchule = schulbesuchsdaten.idHerkunftSonstigeVorherigeSchule;
+		daten.schluesselAbschlussartAllgemeinbildendVorherigeSchule = schulbesuchsdaten.schluesselAbschlussartAllgemeinbildendVorherigeSchule;
 		daten.berufsabschlussVorhandenVorherigeSchule = schulbesuchsdaten.berufsabschlussVorhandenVorherigeSchule;
 		daten.idSchulgliederungVorherigeSchule = schulbesuchsdaten.idSchulgliederungVorherigeSchule;
 		daten.schluesselCoreTypeFachklasseVorherigeSchule = schulbesuchsdaten.schluesselCoreTypeFachklasseVorherigeSchule;
 		daten.idHochschulabschluss = schulbesuchsdaten.idHochschulabschluss;
 		daten.vorigeArtLetzteVersetzung = dtoSchueler.LSVersetzung;
-		daten.idVorigeAbschlussart = dtoSchueler.LSEntlassArt;
 		daten.vorigeEntlassdatum = dtoSchueler.LSSchulEntlassDatum;
 		daten.vorigeEntlassjahrgang = dtoSchueler.LSJahrgang;
 
 		daten.entlassungDatum = dtoSchueler.Entlassdatum;
-		daten.idEntlassungAbschlussart = dtoSchueler.Entlassart;
+		daten.schluesselAbschlussartAllgemeinbildendDieseSchule = schulbesuchsdaten.schluesselAbschlussartAllgemeinbildendDieseSchule;
+		daten.schluesselAbschlussartBerufsbildendDieseSchule = schulbesuchsdaten.schluesselAbschlussartBerufsbildendDieseSchule;
 		daten.beginnBildungsgang = dtoSchueler.BeginnBildungsgang;
 		daten.istJvaSchueler = (dtoSchueler.JVA != null) && dtoSchueler.JVA;
 

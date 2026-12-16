@@ -143,9 +143,9 @@ public class SchuelerStatistikGesamt {
 	@Schema(description = "die Art der letzten Versetzung an der zuvor besuchten Schule", example = "11")
 	public String vorigeArtLetzteVersetzung;
 
-	/** Die ID des Abschlusses, welcher an der zuvor besuchten Schule erworben wurde. */
-	@Schema(description = "die ID des Abschlusses, welcher an der zuvor besuchten Schule erworben wurde", example = "OA")
-	public String idVorigeAbschlussart;
+	/** Der Schlüssel des Schulabschlusses (Allgemeinbildend) der zuvor besuchten Schule. */
+	@Schema(description = "Der Schlüssel des Schulabschlusses (Allgemeinbildend) der zuvor besuchten Schule.", example = "B")
+	public String schluesselAbschlussartAllgemeinbildendVorherigeSchule;
 
 	/** Das Entlassdatum an der zuvor besuchten Schule. */
 	@Schema(description = "das Entlassdatum an der zuvor besuchten Schule", example = "1901-03-11")
@@ -159,9 +159,13 @@ public class SchuelerStatistikGesamt {
 	@Schema(description = "das Entlassdatum von dieser Schule", example = "1902-03-11")
 	public String entlassungDatum;
 
-	/** Die ID des Abschlusses, welcher an dieser Schule erworben wurde. */
-	@Schema(description = "die ID des Abschlusses, welcher an dieser Schule erworben wurde", example = "OA")
-	public String idEntlassungAbschlussart;
+	/** Der Schlüssel des Schulabschlusses (Allgemeinbildend) der an dieser Schule erworben wurde. */
+	@Schema(description = "Der Schlüssel des Schulabschlusses (Allgemeinbildend) der an dieser Schule erworben wurde.", example = "B")
+	public String schluesselAbschlussartAllgemeinbildendDieseSchule;
+
+	/** Der Schlüssel des Schulabschlusses (Berufsbildend) der an dieser Schule erworben wurde. */
+	@Schema(description = "Der Schlüssel des Schulabschlusses (Berufsbildend) der an dieser Schule erworben wurde.", example = "2")
+	public String schluesselAbschlussartBerufsbildendDieseSchule;
 
 	/** Der Beginn des Bildungsgangs eines Schülers. (nur B-Schulen) */
 	@Schema(description = "der Beginn des Bildungsgangs eines Schülers", example = "1911-11-11")

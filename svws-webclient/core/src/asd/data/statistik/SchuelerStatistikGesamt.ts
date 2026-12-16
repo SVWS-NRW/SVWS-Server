@@ -158,9 +158,9 @@ export class SchuelerStatistikGesamt extends JavaObject {
 	public vorigeArtLetzteVersetzung: string | null = null;
 
 	/**
-	 * Die ID des Abschlusses, welcher an der zuvor besuchten Schule erworben wurde.
+	 * Der Schlüssel des Schulabschlusses (Allgemeinbildend) der zuvor besuchten Schule.
 	 */
-	public idVorigeAbschlussart: string | null = null;
+	public schluesselAbschlussartAllgemeinbildendVorherigeSchule: string | null = null;
 
 	/**
 	 * Das Entlassdatum an der zuvor besuchten Schule.
@@ -178,9 +178,14 @@ export class SchuelerStatistikGesamt extends JavaObject {
 	public entlassungDatum: string | null = null;
 
 	/**
-	 * Die ID des Abschlusses, welcher an dieser Schule erworben wurde.
+	 * Der Schlüssel des Schulabschlusses (Allgemeinbildend) der an dieser Schule erworben wurde.
 	 */
-	public idEntlassungAbschlussart: string | null = null;
+	public schluesselAbschlussartAllgemeinbildendDieseSchule: string | null = null;
+
+	/**
+	 * Der Schlüssel des Schulabschlusses (Berufsbildend) der an dieser Schule erworben wurde.
+	 */
+	public schluesselAbschlussartBerufsbildendDieseSchule: string | null = null;
 
 	/**
 	 * Der Beginn des Bildungsgangs eines Schülers. (nur B-Schulen)
@@ -274,11 +279,12 @@ export class SchuelerStatistikGesamt extends JavaObject {
 		result.schluesselCoreTypeFachklasseVorherigeSchule = (obj.schluesselCoreTypeFachklasseVorherigeSchule === undefined) ? null : obj.schluesselCoreTypeFachklasseVorherigeSchule === null ? null : obj.schluesselCoreTypeFachklasseVorherigeSchule;
 		result.idHochschulabschluss = (obj.idHochschulabschluss === undefined) ? null : obj.idHochschulabschluss === null ? null : obj.idHochschulabschluss;
 		result.vorigeArtLetzteVersetzung = (obj.vorigeArtLetzteVersetzung === undefined) ? null : obj.vorigeArtLetzteVersetzung === null ? null : obj.vorigeArtLetzteVersetzung;
-		result.idVorigeAbschlussart = (obj.idVorigeAbschlussart === undefined) ? null : obj.idVorigeAbschlussart === null ? null : obj.idVorigeAbschlussart;
+		result.schluesselAbschlussartAllgemeinbildendVorherigeSchule = (obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule === undefined) ? null : obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule === null ? null : obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule;
 		result.vorigeEntlassdatum = (obj.vorigeEntlassdatum === undefined) ? null : obj.vorigeEntlassdatum === null ? null : obj.vorigeEntlassdatum;
 		result.vorigeEntlassjahrgang = (obj.vorigeEntlassjahrgang === undefined) ? null : obj.vorigeEntlassjahrgang === null ? null : obj.vorigeEntlassjahrgang;
 		result.entlassungDatum = (obj.entlassungDatum === undefined) ? null : obj.entlassungDatum === null ? null : obj.entlassungDatum;
-		result.idEntlassungAbschlussart = (obj.idEntlassungAbschlussart === undefined) ? null : obj.idEntlassungAbschlussart === null ? null : obj.idEntlassungAbschlussart;
+		result.schluesselAbschlussartAllgemeinbildendDieseSchule = (obj.schluesselAbschlussartAllgemeinbildendDieseSchule === undefined) ? null : obj.schluesselAbschlussartAllgemeinbildendDieseSchule === null ? null : obj.schluesselAbschlussartAllgemeinbildendDieseSchule;
+		result.schluesselAbschlussartBerufsbildendDieseSchule = (obj.schluesselAbschlussartBerufsbildendDieseSchule === undefined) ? null : obj.schluesselAbschlussartBerufsbildendDieseSchule === null ? null : obj.schluesselAbschlussartBerufsbildendDieseSchule;
 		result.beginnBildungsgang = (obj.beginnBildungsgang === undefined) ? null : obj.beginnBildungsgang === null ? null : obj.beginnBildungsgang;
 		if (obj.istJvaSchueler === undefined)
 			throw new Error('invalid json format, missing attribute istJvaSchueler');
@@ -328,11 +334,12 @@ export class SchuelerStatistikGesamt extends JavaObject {
 		result += '"schluesselCoreTypeFachklasseVorherigeSchule" : ' + ((obj.schluesselCoreTypeFachklasseVorherigeSchule === null) ? 'null' : JSON.stringify(obj.schluesselCoreTypeFachklasseVorherigeSchule)) + ',';
 		result += '"idHochschulabschluss" : ' + ((obj.idHochschulabschluss === null) ? 'null' : obj.idHochschulabschluss.toString()) + ',';
 		result += '"vorigeArtLetzteVersetzung" : ' + ((obj.vorigeArtLetzteVersetzung === null) ? 'null' : JSON.stringify(obj.vorigeArtLetzteVersetzung)) + ',';
-		result += '"idVorigeAbschlussart" : ' + ((obj.idVorigeAbschlussart === null) ? 'null' : JSON.stringify(obj.idVorigeAbschlussart)) + ',';
+		result += '"schluesselAbschlussartAllgemeinbildendVorherigeSchule" : ' + ((obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule === null) ? 'null' : JSON.stringify(obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule)) + ',';
 		result += '"vorigeEntlassdatum" : ' + ((obj.vorigeEntlassdatum === null) ? 'null' : JSON.stringify(obj.vorigeEntlassdatum)) + ',';
 		result += '"vorigeEntlassjahrgang" : ' + ((obj.vorigeEntlassjahrgang === null) ? 'null' : JSON.stringify(obj.vorigeEntlassjahrgang)) + ',';
 		result += '"entlassungDatum" : ' + ((obj.entlassungDatum === null) ? 'null' : JSON.stringify(obj.entlassungDatum)) + ',';
-		result += '"idEntlassungAbschlussart" : ' + ((obj.idEntlassungAbschlussart === null) ? 'null' : JSON.stringify(obj.idEntlassungAbschlussart)) + ',';
+		result += '"schluesselAbschlussartAllgemeinbildendDieseSchule" : ' + ((obj.schluesselAbschlussartAllgemeinbildendDieseSchule === null) ? 'null' : JSON.stringify(obj.schluesselAbschlussartAllgemeinbildendDieseSchule)) + ',';
+		result += '"schluesselAbschlussartBerufsbildendDieseSchule" : ' + ((obj.schluesselAbschlussartBerufsbildendDieseSchule === null) ? 'null' : JSON.stringify(obj.schluesselAbschlussartBerufsbildendDieseSchule)) + ',';
 		result += '"beginnBildungsgang" : ' + ((obj.beginnBildungsgang === null) ? 'null' : JSON.stringify(obj.beginnBildungsgang)) + ',';
 		result += '"istJvaSchueler" : ' + obj.istJvaSchueler.toString() + ',';
 		result += '"idGrundschuleEinschulungsart" : ' + ((obj.idGrundschuleEinschulungsart === null) ? 'null' : obj.idGrundschuleEinschulungsart.toString()) + ',';
@@ -442,8 +449,8 @@ export class SchuelerStatistikGesamt extends JavaObject {
 		if (obj.vorigeArtLetzteVersetzung !== undefined) {
 			result += '"vorigeArtLetzteVersetzung" : ' + ((obj.vorigeArtLetzteVersetzung === null) ? 'null' : JSON.stringify(obj.vorigeArtLetzteVersetzung)) + ',';
 		}
-		if (obj.idVorigeAbschlussart !== undefined) {
-			result += '"idVorigeAbschlussart" : ' + ((obj.idVorigeAbschlussart === null) ? 'null' : JSON.stringify(obj.idVorigeAbschlussart)) + ',';
+		if (obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule !== undefined) {
+			result += '"schluesselAbschlussartAllgemeinbildendVorherigeSchule" : ' + ((obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule === null) ? 'null' : JSON.stringify(obj.schluesselAbschlussartAllgemeinbildendVorherigeSchule)) + ',';
 		}
 		if (obj.vorigeEntlassdatum !== undefined) {
 			result += '"vorigeEntlassdatum" : ' + ((obj.vorigeEntlassdatum === null) ? 'null' : JSON.stringify(obj.vorigeEntlassdatum)) + ',';
@@ -454,8 +461,11 @@ export class SchuelerStatistikGesamt extends JavaObject {
 		if (obj.entlassungDatum !== undefined) {
 			result += '"entlassungDatum" : ' + ((obj.entlassungDatum === null) ? 'null' : JSON.stringify(obj.entlassungDatum)) + ',';
 		}
-		if (obj.idEntlassungAbschlussart !== undefined) {
-			result += '"idEntlassungAbschlussart" : ' + ((obj.idEntlassungAbschlussart === null) ? 'null' : JSON.stringify(obj.idEntlassungAbschlussart)) + ',';
+		if (obj.schluesselAbschlussartAllgemeinbildendDieseSchule !== undefined) {
+			result += '"schluesselAbschlussartAllgemeinbildendDieseSchule" : ' + ((obj.schluesselAbschlussartAllgemeinbildendDieseSchule === null) ? 'null' : JSON.stringify(obj.schluesselAbschlussartAllgemeinbildendDieseSchule)) + ',';
+		}
+		if (obj.schluesselAbschlussartBerufsbildendDieseSchule !== undefined) {
+			result += '"schluesselAbschlussartBerufsbildendDieseSchule" : ' + ((obj.schluesselAbschlussartBerufsbildendDieseSchule === null) ? 'null' : JSON.stringify(obj.schluesselAbschlussartBerufsbildendDieseSchule)) + ',';
 		}
 		if (obj.beginnBildungsgang !== undefined) {
 			result += '"beginnBildungsgang" : ' + ((obj.beginnBildungsgang === null) ? 'null' : JSON.stringify(obj.beginnBildungsgang)) + ',';

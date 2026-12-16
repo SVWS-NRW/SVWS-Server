@@ -40,7 +40,8 @@ public interface SchulbesuchMapper {
 	 * @return die befüllten {@link SchuelerSchulbesuchsdaten}
 	 */
 	@Mapping(source = "entity.ID", target = "id")
-	@Mapping(source = "entity.LSEntlassArt", target = "schluesselAbschlussartAllgemeinbildendVorherigeSchule")
+	@Mapping(source = "entity.LSEntlassArt", target = "schluesselAbschlussartAllgemeinbildendVorherigeSchule",
+			qualifiedByName = "mapSchluesselAbschlussartAllgemeinbildend")
 	@Mapping(source = "entity.HatBerufsausbildung", target = "berufsabschlussVorhandenVorherigeSchule")
 	@Mapping(source = "entity.LSSchulEntlassDatum", target = "entlassdatumVorherigeSchule")
 	@Mapping(source = "entity.LSJahrgang", target = "kuerzelEntlassjahrgangVorherigeSchule")
@@ -154,6 +155,27 @@ public interface SchulbesuchMapper {
 			@MappingTarget final SchuelerSchulbesuchsdaten target) {
 		target.merkmale = ctx.merkmale();
 		target.bisherBesuchteSchulen = ctx.bisherigeSchulen();
+	}
+
+	/**
+	 * Ermittelt den Schlüssel des allgemeinbildenden Abschlusses aus einer Abschlussart, die zusätzlich den
+	 * berufsbildenden Abschluss enthalten kann (z. B. {@link DTOSchueler#LSEntlassArt}). Bei einem zweistelligen
+	 * Wert steht der berufsbildende Schlüssel (Ziffer) an der ersten und der allgemeinbildende Schlüssel (Buchstabe)
+	 * an der zweiten Stelle. Der berufsbildende Schlüssel wird hier nicht ausgewertet.
+	 *
+	 * @param abschlussart   die gespeicherte Abschlussart
+	 *
+	 * @return der Schlüssel des allgemeinbildenden Abschlusses oder {@code null}
+	 */
+	@Named("mapSchluesselAbschlussartAllgemeinbildend")
+	default String mapSchluesselAbschlussartAllgemeinbildend(final String abschlussart) {
+		if ((abschlussart == null) || abschlussart.isBlank()) {
+			return null;
+		}
+		if (abschlussart.length() == 2) {
+			return abschlussart.substring(1, 2);
+		}
+		return abschlussart;
 	}
 
 	/**

@@ -742,7 +742,7 @@ public class AggregationKlassenStatistikExport {
 						} else if (Arrays.asList(vorigeAllgHerkunftBezeichner_1).contains(herkunftSonstigeVorherigeSchule)) {
 
 							if (istWB_BK_SB) {
-								final String herkunftsart_1_Stelle = schueler.idVorigeAbschlussart == null ? "" : schueler.idVorigeAbschlussart;
+								final String herkunftsart_1_Stelle = schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule == null ? "" : schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule;
 								final String herkunftsart_2_Stelle =
 										schueler.berufsabschlussVorhandenVorherigeSchule || ((Hochschulabschluss
 												.data().getWertByIDOrNull(schueler.idHochschulabschluss) != null)
@@ -914,7 +914,7 @@ public class AggregationKlassenStatistikExport {
 							herkunftsart = Herkunftsarten.data()
 									.getSchluesselByID(Long.valueOf(schueler.vorigeArtLetzteVersetzung == null ? "0" : schueler.vorigeArtLetzteVersetzung));
 						} else {
-							final String herkunftsart_1_Stelle = schueler.idVorigeAbschlussart == null ? "" : schueler.idVorigeAbschlussart;
+							final String herkunftsart_1_Stelle = schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule == null ? "" : schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule;
 							final String herkunftsart_2_Stelle =
 									schueler.berufsabschlussVorhandenVorherigeSchule || ((Hochschulabschluss
 											.data().getWertByIDOrNull(schueler.idHochschulabschluss) != null)

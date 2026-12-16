@@ -135,6 +135,24 @@ public class AggregationAbgaengerStatistikExport {
 	}
 
 	/**
+	 * Setzt die Abgangsart aus dem berufsbildenden und dem allgemeinbildenden Abschluss an dieser Schule zusammen,
+	 * wie sie die Statistik erwartet: zuerst der berufsbildende Schlüssel (falls vorhanden), dann der allgemeinbildende.
+	 *
+	 * @param schueler   der Schüler-Datensatz eines Abgängers
+	 *
+	 * @return die Abgangsart oder null, falls kein allgemeinbildender Abschluss angegeben ist
+	 */
+	private static String buildAbgangsart(final SchuelerStatistikGesamt schueler) {
+		if (schueler.schluesselAbschlussartAllgemeinbildendDieseSchule == null) {
+			return null;
+		}
+		if (schueler.schluesselAbschlussartBerufsbildendDieseSchule == null) {
+			return schueler.schluesselAbschlussartAllgemeinbildendDieseSchule;
+		}
+		return schueler.schluesselAbschlussartBerufsbildendDieseSchule + schueler.schluesselAbschlussartAllgemeinbildendDieseSchule;
+	}
+
+	/**
 	 * Es werden die Bedingungen für die Anzahl-Felder Insgesamt und Weiblich geprüft
 	 * und diese gegebenenfalls um eins erhöht.
 	 *
@@ -212,7 +230,7 @@ public class AggregationAbgaengerStatistikExport {
 
 			for (final SchuelerStatistikGesamt schueler : entry.getValue()) {
 				final AbgaengerDetailStatistikExport abgaengerDetail = new AbgaengerDetailStatistikExport();
-				abgaengerDetail.abgangsart = schueler.idEntlassungAbschlussart;
+				abgaengerDetail.abgangsart = buildAbgangsart(schueler);
 				try {
 					abgaengerDetail.geburtsjahr = String.valueOf(DateManager.from(schueler.geburtsdatum).getJahr());
 				} catch (final InvalidDateException e) {
