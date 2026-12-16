@@ -82,6 +82,29 @@ public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerL
 	List<DTOSchuelerLernabschnittsdaten> findListAktuellByKlassen(Collection<Long> idsKlassen);
 
 	/**
+	 * Gibt die aktuellen Lernabschnitte (WechselNr = 0) aller Schüler in dem Schuljahresabschnitt zurück.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die Lernabschnitte
+	 */
+	List<DTOSchuelerLernabschnittsdaten> findListCurrentBySchuljahresabschnitt(long idSchuljahresabschnitt);
+
+	/**
+	 * Gibt die aktuellen Lernabschnitte (WechselNr = 0) in dem Schuljahresabschnitt zurück, die zu einem der Jahrgänge gehören oder
+	 * Leistungsdaten mit einem der Kurse haben. Dies sind die Schüler, die Kursen mit Jahrgängen zugeordnet werden können oder bereits
+	 * zugeordnet sind.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 * @param idsJahrgaenge            die IDs der Jahrgänge
+	 * @param idsKurse                 die IDs der Kurse
+	 *
+	 * @return die Lernabschnitte, eine leere Liste ohne Jahrgänge oder ohne Kurse
+	 */
+	List<DTOSchuelerLernabschnittsdaten> findListCurrentByJahrgaengeOrKurse(long idSchuljahresabschnitt, Collection<Long> idsJahrgaenge,
+			Collection<Long> idsKurse);
+
+	/**
 	 * Bestimmt die Anzahl der nicht gelöschten Schüler je Klasse für die Klassen mit den übergebenen IDs. Berücksichtigt werden nur die
 	 * aktuellen Lernabschnitte der Schüler (WechselNr = 0). Ein Schüler zählt je Klasse nur einmal. Als gelöscht gilt ein Schüler mit
 	 * Löschvermerk.

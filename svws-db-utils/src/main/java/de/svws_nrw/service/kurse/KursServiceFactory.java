@@ -2,11 +2,15 @@ package de.svws_nrw.service.kurse;
 
 import de.svws_nrw.mapper.kurse.KursMapper;
 import de.svws_nrw.mapper.kurse.KurslehrerMapper;
+import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
+import de.svws_nrw.repo.gost.GostRepositoryFactory;
+import de.svws_nrw.repo.klassen.KlassenRepositoryFactory;
 import de.svws_nrw.repo.kurse.KurseRepositoryFactory;
 import de.svws_nrw.repo.lehrer.LehrerRepositoryFactory;
 import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
+import de.svws_nrw.service.benutzer.BenutzerServiceFactory;
 
 /**
  * Eine Factory zum Erstellen der Services für Kurse und deren Zusatzkräfte (Kurslehrer).
@@ -104,6 +108,26 @@ public final class KursServiceFactory {
 				eigeneSchuleRepositoryFactory.getSchuleRepository()
 		);
 		return new KursService(repositories, KursMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt einen neuen {@link KursSchuelerZuordnungService}.
+	 *
+	 * @return ein neuer {@code KursSchuelerZuordnungService}
+	 */
+	public KursSchuelerZuordnungService getKursSchuelerZuordnungService() {
+		final var repositories = new KursSchuelerZuordnungRepositories(
+				kurseRepositoryFactory.getKurseRepository(),
+				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				KlassenRepositoryFactory.getNewInstance().getKlassenRepository(),
+				katalogRepositoryFactory.getJahrgangRepository(),
+				katalogRepositoryFactory.getFachRepository(),
+				GostRepositoryFactory.getNewInstance().getGostSchuelerPlanungFachbelegungenRepository());
+		return new KursSchuelerZuordnungService(repositories,
+				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()).getBenutzerKompetenzService());
 	}
 
 }

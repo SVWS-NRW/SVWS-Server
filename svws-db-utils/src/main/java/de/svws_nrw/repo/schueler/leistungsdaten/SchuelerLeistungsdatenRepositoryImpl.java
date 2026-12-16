@@ -174,6 +174,37 @@ public final class SchuelerLeistungsdatenRepositoryImpl extends RepositoryImpl<D
 	}
 
 	@Override
+	public List<DTOSchuelerLeistungsdaten> findListBySchuljahresabschnittAndFaecher(final long idSchuljahresabschnitt, final Collection<Long> idsFaecher) {
+		if ((idsFaecher == null) || idsFaecher.isEmpty()) {
+			return new ArrayList<>();
+		}
+		return conn.queryList("SELECT e FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a WHERE e.Abschnitt_ID = a.ID"
+				+ " AND a.Schuljahresabschnitts_ID = ?1 AND a.WechselNr = 0 AND e.Fach_ID IN ?2",
+				DTOSchuelerLeistungsdaten.class, idSchuljahresabschnitt, idsFaecher);
+	}
+
+	@Override
+	public HashMap2D<Long, Long, String> getMap2DKursartOfLastAbschnitt(final int schuljahr, final Collection<Long> idsSchueler,
+			final Collection<Long> idsFaecher, final Collection<String> kursarten) {
+		final HashMap2D<Long, Long, String> result = new HashMap2D<>();
+		if ((idsSchueler == null) || idsSchueler.isEmpty() || (idsFaecher == null) || idsFaecher.isEmpty() || (kursarten == null) || kursarten.isEmpty()) {
+			return result;
+		}
+		final List<Object[]> rows = conn.queryList("SELECT a.Schueler_ID, e.Fach_ID, e.Kursart FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a,"
+				+ " DTOSchuljahresabschnitte s WHERE e.Abschnitt_ID = a.ID AND a.Schuljahresabschnitts_ID = s.ID AND a.WechselNr = 0 AND s.Jahr = ?1"
+				+ " AND s.Abschnitt = (SELECT MAX(t.Abschnitt) FROM DTOSchuljahresabschnitte t WHERE t.Jahr = ?1)"
+				+ " AND a.Schueler_ID IN ?2 AND e.Fach_ID IN ?3 AND e.Kursart IN ?4", Object[].class, schuljahr, idsSchueler, idsFaecher, kursarten);
+		for (final Object[] row : rows) {
+			final long idSchueler = ((Number) row[0]).longValue();
+			final long idFach = ((Number) row[1]).longValue();
+			if (result.getOrNull(idSchueler, idFach) == null) {
+				result.put(idSchueler, idFach, (String) row[2]);
+			}
+		}
+		return result;
+	}
+
+	@Override
 	public Map<Long, List<DTOSchuelerLeistungsdaten>> getMapListByLernabschnittsIds(final Collection<Long> idsAbschnitte) {
 		final Map<Long, List<DTOSchuelerLeistungsdaten>> map = new HashMap<>();
 		if (idsAbschnitte.isEmpty()) {

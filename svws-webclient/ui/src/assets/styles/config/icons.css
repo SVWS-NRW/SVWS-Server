@@ -166,6 +166,13 @@
 	mask-position: center;
 }
 
+@utility i-ri-arrow-left-line {
+	mask-image: url(@icons/Arrows/arrow-left-line.svg);
+	-webkit-mask-image: url(@icons/Arrows/arrow-left-line.svg);
+	mask-repeat: no-repeat;
+	mask-position: center;
+}
+
 @utility i-ri-arrow-left-s-line {
 	mask-image: url(@icons/Arrows/arrow-left-s-line.svg);
 	-webkit-mask-image: url(@icons/Arrows/arrow-left-s-line.svg);
@@ -176,6 +183,13 @@
 @utility i-ri-arrow-right-circle-line {
 	mask-image: url(@icons/Arrows/arrow-right-circle-line.svg);
 	-webkit-mask-image: url(@icons/Arrows/arrow-right-circle-line.svg);
+	mask-repeat: no-repeat;
+	mask-position: center;
+}
+
+@utility i-ri-arrow-right-line {
+	mask-image: url(@icons/Arrows/arrow-right-line.svg);
+	-webkit-mask-image: url(@icons/Arrows/arrow-right-line.svg);
 	mask-repeat: no-repeat;
 	mask-position: center;
 }
@@ -554,6 +568,13 @@
 @utility i-ri-file-damage-line {
 	mask-image: url(@icons/Document/file-damage-line.svg);
 	-webkit-mask-image: url(@icons/Document/file-damage-line.svg);
+	mask-repeat: no-repeat;
+	mask-position: center;
+}
+
+@utility i-ri-file-list-3-line {
+	mask-image: url(@icons/Document/file-list-3-line.svg);
+	-webkit-mask-image: url(@icons/Document/file-list-3-line.svg);
 	mask-repeat: no-repeat;
 	mask-position: center;
 }

@@ -151,6 +151,32 @@ public interface SchuelerLeistungsdatenRepository extends Repository<DTOSchueler
 	List<DTOSchuelerLeistungsdaten> findListBySchuljahresabschnittAndLehrer(long idSchuljahresabschnitt, Collection<Long> idsLehrer);
 
 	/**
+	 * Gibt die Leistungsdaten in den Fächern zurück, die zu den aktuellen Lernabschnitten (Wechselnummer 0) des Schuljahresabschnitts
+	 * gehören. Die Lernabschnitte werden dabei nicht geladen.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 * @param idsFaecher               die IDs der Fächer
+	 *
+	 * @return die Leistungsdaten, eine leere Liste ohne Fächer
+	 */
+	List<DTOSchuelerLeistungsdaten> findListBySchuljahresabschnittAndFaecher(long idSchuljahresabschnitt, Collection<Long> idsFaecher);
+
+	/**
+	 * Bestimmt mit einer Abfrage die Kursarten der Schüler in den Fächern im letzten Abschnitt des Schuljahres, ohne die Lernabschnitte
+	 * und Leistungsdaten zu laden. Berücksichtigt werden nur die aktuellen Lernabschnitte (Wechselnummer 0) und nur die übergebenen
+	 * Kursarten. Hat ein Schüler mehrere Leistungsdaten im Fach, so zählt der erste Treffer.
+	 *
+	 * @param schuljahr     das Schuljahr
+	 * @param idsSchueler   die IDs der Schüler
+	 * @param idsFaecher    die IDs der Fächer
+	 * @param kursarten     die zu berücksichtigenden Kursarten
+	 *
+	 * @return die Kursart je ID des Schülers und ID des Fachs
+	 */
+	HashMap2D<Long, Long, String> getMap2DKursartOfLastAbschnitt(int schuljahr, Collection<Long> idsSchueler, Collection<Long> idsFaecher,
+			Collection<String> kursarten);
+
+	/**
 	 * Zu der übergebenen Menge von SchuelerLernabschnittsdaten-IDs werden alle Schülerleistungsdaten dieser Abschnitte als Liste
 	 * zugeordnet zu der ID des Lernabschnittes zurückgegeben.
 	 *

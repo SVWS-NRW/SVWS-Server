@@ -130,6 +130,23 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 	}
 
 	@Override
+	public List<DTOSchuelerLernabschnittsdaten> findListCurrentBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
+		return conn.queryList("SELECT e FROM DTOSchuelerLernabschnittsdaten e WHERE e.Schuljahresabschnitts_ID = ?1 AND e.WechselNr = 0",
+				DTOSchuelerLernabschnittsdaten.class, idSchuljahresabschnitt);
+	}
+
+	@Override
+	public List<DTOSchuelerLernabschnittsdaten> findListCurrentByJahrgaengeOrKurse(final long idSchuljahresabschnitt, final Collection<Long> idsJahrgaenge,
+			final Collection<Long> idsKurse) {
+		if ((idsJahrgaenge == null) || idsJahrgaenge.isEmpty() || (idsKurse == null) || idsKurse.isEmpty()) {
+			return Collections.emptyList();
+		}
+		return conn.queryList("SELECT e FROM DTOSchuelerLernabschnittsdaten e WHERE e.Schuljahresabschnitts_ID = ?1 AND e.WechselNr = 0"
+				+ " AND (e.Jahrgang_ID IN ?2 OR e.ID IN (SELECT l.Abschnitt_ID FROM DTOSchuelerLeistungsdaten l WHERE l.Kurs_ID IN ?3))",
+				DTOSchuelerLernabschnittsdaten.class, idSchuljahresabschnitt, idsJahrgaenge, idsKurse);
+	}
+
+	@Override
 	public Map<Long, Long> getMapAnzahlSchuelerAktuell(final Collection<Long> idsKlassen) {
 		if ((idsKlassen == null) || (idsKlassen.isEmpty())) {
 			return Collections.emptyMap();

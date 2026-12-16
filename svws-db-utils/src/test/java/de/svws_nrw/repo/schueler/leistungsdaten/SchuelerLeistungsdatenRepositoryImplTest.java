@@ -206,4 +206,47 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 		verify(conn).transactionExecuteUpdateOrThrow(endsWith("AND e.AbiFach = ?5"), eq(ids), eq("GK"), eq("GKM"), isNull(), eq("2"));
 	}
 
+	@Test
+	@DisplayName("Test: findListBySchuljahresabschnittAndFaecher bestimmt die Leistungsdaten in den Fächern über die aktuellen Lernabschnitte des Schuljahresabschnitts.")
+	void testFindListBySchuljahresabschnittAndFaecher() {
+		// Fall: Keine Fächer übergeben
+		assertThat(repository.findListBySchuljahresabschnittAndFaecher(3L, Collections.emptyList())).isEmpty();
+		verifyNoInteractions(conn);
+
+		// Fall: Fächer übergeben
+		final Collection<Long> idsFaecher = List.of(42L, 43L);
+		final DTOSchuelerLeistungsdaten d1 = new DTOSchuelerLeistungsdaten(100L, 1L, 42L);
+		final String expectedQuery = "SELECT e FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a WHERE e.Abschnitt_ID = a.ID"
+				+ " AND a.Schuljahresabschnitts_ID = ?1 AND a.WechselNr = 0 AND e.Fach_ID IN ?2";
+		when(conn.queryList(expectedQuery, DTOSchuelerLeistungsdaten.class, 3L, idsFaecher)).thenReturn(List.of(d1));
+
+		assertThat(repository.findListBySchuljahresabschnittAndFaecher(3L, idsFaecher)).containsExactly(d1);
+	}
+
+	@Test
+	@DisplayName("Test: getMap2DKursartOfLastAbschnitt bestimmt mit einer Abfrage die Kursarten der Schüler in den Fächern im letzten Abschnitt des Schuljahres.")
+	void testGetMap2DKursartOfLastAbschnitt() {
+		// Fall: Keine Schüler, Fächer oder Kursarten übergeben
+		assertThat(repository.getMap2DKursartOfLastAbschnitt(2024, Collections.emptyList(), List.of(5L), List.of("E")).size()).isZero();
+		assertThat(repository.getMap2DKursartOfLastAbschnitt(2024, List.of(1L), Collections.emptyList(), List.of("E")).size()).isZero();
+		assertThat(repository.getMap2DKursartOfLastAbschnitt(2024, List.of(1L), List.of(5L), Collections.emptyList()).size()).isZero();
+		verifyNoInteractions(conn);
+
+		// Fall: Je Schüler und Fach zählt der erste Treffer
+		final List<Long> idsSchueler = List.of(1L, 2L);
+		final List<Long> idsFaecher = List.of(5L);
+		final List<String> kursarten = List.of("E", "G");
+		final String expectedQuery = "SELECT a.Schueler_ID, e.Fach_ID, e.Kursart FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a,"
+				+ " DTOSchuljahresabschnitte s WHERE e.Abschnitt_ID = a.ID AND a.Schuljahresabschnitts_ID = s.ID AND a.WechselNr = 0 AND s.Jahr = ?1"
+				+ " AND s.Abschnitt = (SELECT MAX(t.Abschnitt) FROM DTOSchuljahresabschnitte t WHERE t.Jahr = ?1)"
+				+ " AND a.Schueler_ID IN ?2 AND e.Fach_ID IN ?3 AND e.Kursart IN ?4";
+		when(conn.queryList(expectedQuery, Object[].class, 2024, idsSchueler, idsFaecher, kursarten))
+				.thenReturn(List.of(new Object[] { 1L, 5L, "E" }, new Object[] { 1L, 5L, "G" }, new Object[] { 2L, 5L, "G" }));
+
+		final var result = repository.getMap2DKursartOfLastAbschnitt(2024, idsSchueler, idsFaecher, kursarten);
+
+		assertThat(result.getOrNull(1L, 5L)).isEqualTo("E");
+		assertThat(result.getOrNull(2L, 5L)).isEqualTo("G");
+	}
+
 }

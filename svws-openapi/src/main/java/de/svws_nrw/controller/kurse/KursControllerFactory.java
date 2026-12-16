@@ -19,8 +19,8 @@ public final class KursControllerFactory {
 	}
 
 	private static KursControllerFactory getNewInstance(final HttpServletRequest request, final ServerMode serverMode,
-			final BenutzerKompetenz benutzerKompetenz) {
-		DBBenutzerUtils.getDBConnection(request, serverMode, benutzerKompetenz);
+			final BenutzerKompetenz... kompetenzen) {
+		DBBenutzerUtils.getDBConnection(request, serverMode, kompetenzen);
 		return new KursControllerFactory(KursServiceFactory.getNewInstance());
 	}
 
@@ -78,12 +78,53 @@ public final class KursControllerFactory {
 	}
 
 	/**
+	 * Erstellt eine Factory-Instanz mit Leseberechtigung für Funktionen, die nur im Server-Modus DEV verfügbar sind.
+	 * <p>
+	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ANSEHEN}.
+	 * </p>
+	 *
+	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
+	 *
+	 * @return eine KursControllerFactory-Instanz mit Leseberechtigung
+	 */
+	public static KursControllerFactory withReadAccessDev(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
+	}
+
+	/**
+	 * Erstellt eine Factory-Instanz für das Ändern der Schülerzuordnung eines Kurses, die nur im Server-Modus DEV verfügbar ist.
+	 * Da dabei Leistungsdaten angelegt bzw. geändert werden, erfordert sie die Kompetenz
+	 * {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN} und zusätzlich eine der Kompetenzen
+	 * {@link BenutzerKompetenz#SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN} oder {@link BenutzerKompetenz#SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN}.
+	 * Bei der funktionsbezogenen Kompetenz wird die Zuständigkeit für die Klassen im Service geprüft.
+	 *
+	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
+	 *
+	 * @return eine KursControllerFactory-Instanz mit Schreibberechtigung für die Schülerzuordnung
+	 */
+	public static KursControllerFactory withSchuelerzuordnungWriteAccessDev(final HttpServletRequest request) {
+		// Bei mehreren Kompetenzen reicht bei der Prüfung eine davon aus, daher wird die Kompetenz für die Unterrichtsverteilung einzeln geprüft
+		DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
+				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
+	}
+
+	/**
 	 * Erstellt eine neue KursController-Instanz.
 	 *
 	 * @return ein neuer KursController mit dem konfigurierten KursService
 	 */
 	public KursController getKursController() {
 		return new KursControllerImpl(kursServiceFactory.getKursService());
+	}
+
+	/**
+	 * Erstellt eine neue KursSchuelerZuordnungController-Instanz.
+	 *
+	 * @return ein neuer KursSchuelerZuordnungController
+	 */
+	public KursSchuelerZuordnungController getKursSchuelerZuordnungController() {
+		return new KursSchuelerZuordnungControllerImpl(kursServiceFactory.getKursSchuelerZuordnungService());
 	}
 
 }

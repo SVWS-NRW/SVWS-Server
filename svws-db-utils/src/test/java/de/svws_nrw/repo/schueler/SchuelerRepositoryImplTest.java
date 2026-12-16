@@ -275,4 +275,23 @@ class SchuelerRepositoryImplTest {
 		verifyNoInteractions(conn);
 	}
 
+	@Test
+	@DisplayName("Test: existsByIdsWithoutLoeschvermerk liefert mit einer Abfrage nur die IDs vorhandener Schüler ohne Löschvermerk, "
+			+ "ohne die Schüler zu laden.")
+	void testExistsByIdsWithoutLoeschvermerk() {
+		final var ids = List.of(1L, 2L, 999L);
+		when(conn.queryList("SELECT e.ID FROM DTOSchueler e WHERE e.ID IN ?1 AND (e.hatLoeschvermerk IS NULL OR e.hatLoeschvermerk = false)",
+				Long.class, ids)).thenReturn(List.of(1L, 2L));
+
+		assertThat(repository.existsByIdsWithoutLoeschvermerk(ids)).containsExactlyInAnyOrder(1L, 2L);
+	}
+
+	@Test
+	@DisplayName("Test: existsByIdsWithoutLoeschvermerk führt bei null oder einer leeren Liste keine Abfrage aus.")
+	void testExistsByIdsWithoutLoeschvermerkEmpty() {
+		assertThat(repository.existsByIdsWithoutLoeschvermerk(null)).isEmpty();
+		assertThat(repository.existsByIdsWithoutLoeschvermerk(List.of())).isEmpty();
+
+		verifyNoInteractions(conn);
+	}
 }

@@ -41,6 +41,7 @@ import { KurseAuswahlFilter } from "./KurseAuswahlFilter";
 import type { KurseAuswahlState } from "./KurseAuswahlState";
 import { kurseAuswahlStateRoutingAdapter } from "./KurseAuswahlStateRoutingAdapter";
 import { KurseStammdatenState } from "./KurseStammdatenState";
+import { KursSchuelerZuordnungState } from "./KursSchuelerZuordnungState";
 
 /** Der Comparator für den Vergleich von Fächern in Fächerlisten */
 const comparatorFaecher: Comparator<FachDaten> = { compare: (a: FachDaten, b: FachDaten) => {
@@ -86,6 +87,9 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 
 	/** Der State für die Stammdaten */
 	private readonly _stammdaten = new KurseStammdatenState(this);
+
+	/** Der State für die Schülerzuordnung, nur geladen, solange die Ansicht aktiv ist */
+	private readonly _schuelerzuordnung = new KursSchuelerZuordnungState(this);
 
 
 	/** Der Filter der Auswahlliste */
@@ -152,6 +156,21 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 		return this._stammdaten;
 	}
 
+	public get schuelerzuordnung(): KursSchuelerZuordnungState {
+		return this._schuelerzuordnung;
+	}
+
+	public async loadSchuelerzuordnung(): Promise<void> {
+		if (!this.stammdaten.hasDaten) {
+			return;
+		}
+		await this._schuelerzuordnung.activate(this.selected.id);
+	}
+
+	public unloadSchuelerzuordnung(): void {
+		this._schuelerzuordnung.deactivate();
+	}
+
 
 	public commit(): void {
 		super.commit();
@@ -168,6 +187,7 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 	public reset(): void {
 		super.reset();
 		this._stammdaten.reset();
+		this._schuelerzuordnung.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._faecher.reset();

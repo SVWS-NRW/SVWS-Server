@@ -17,6 +17,7 @@ import type { SchuelerStatusFilter } from "../SchuelerStatusFilter";
 
 import type { KurseAuswahlFilter } from "./KurseAuswahlFilter";
 import type { KurseStammdatenState } from "./KurseStammdatenState";
+import type { KursSchuelerZuordnungState } from "./KursSchuelerZuordnungState";
 
 /**
  * Das Interface für den State für die Auswahlliste der Kurse
@@ -83,6 +84,26 @@ export interface KurseAuswahlState extends GenericAuswahlState<KursDaten, KursDa
 	 * @returns der State für die Stammdaten
 	 */
 	get stammdaten(): KurseStammdatenState;
+
+	/**
+	 * Gibt den State für die Schülerzuordnung des gewählten Kurses zurück.
+	 *
+	 * @returns der State für die Schülerzuordnung
+	 */
+	get schuelerzuordnung(): KursSchuelerZuordnungState;
+
+	/**
+	 * Lädt die Schülerzuordnung des gewählten Kurses und folgt anschließend der Auswahl, bis sie mit
+	 * {@link unloadSchuelerzuordnung} wieder entladen wird.
+	 *
+	 * @returns eine leere Promise
+	 */
+	loadSchuelerzuordnung(): Promise<void>;
+
+	/**
+	 * Entlädt die Schülerzuordnung.
+	 */
+	unloadSchuelerzuordnung(): void;
 
 	/**
 	 * Gibt den State für die Lehrer des Schuljahresabschnittes zurück.

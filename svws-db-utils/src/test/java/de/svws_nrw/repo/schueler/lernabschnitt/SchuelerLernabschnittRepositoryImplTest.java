@@ -411,4 +411,31 @@ class SchuelerLernabschnittRepositoryImplTest {
 		verifyNoInteractions(conn);
 	}
 
+	@Test
+	@DisplayName("Test: findListCurrentBySchuljahresabschnitt bestimmt die aktuellen Lernabschnitte aller Schüler im Schuljahresabschnitt.")
+	void testFindListCurrentBySchuljahresabschnitt() {
+		when(conn.queryList("SELECT e FROM DTOSchuelerLernabschnittsdaten e WHERE e.Schuljahresabschnitts_ID = ?1 AND e.WechselNr = 0",
+				DTOSchuelerLernabschnittsdaten.class, 42L)).thenReturn(List.of(testSchuelerLernabschnitt1, testSchuelerLernabschnitt2));
+
+		assertEquals(List.of(testSchuelerLernabschnitt1, testSchuelerLernabschnitt2), repository.findListCurrentBySchuljahresabschnitt(42L));
+	}
+
+	@Test
+	@DisplayName("Test: findListCurrentByJahrgaengeOrKurse bestimmt die aktuellen Lernabschnitte der Jahrgänge und der Schüler der Kurse mit einer Abfrage.")
+	void testFindListCurrentByJahrgaengeOrKurse() {
+		// Fall: Keine Jahrgänge oder keine Kurse übergeben
+		assertTrue(repository.findListCurrentByJahrgaengeOrKurse(42L, Collections.emptyList(), List.of(7L)).isEmpty());
+		assertTrue(repository.findListCurrentByJahrgaengeOrKurse(42L, List.of(3L), Collections.emptyList()).isEmpty());
+		verifyNoInteractions(conn);
+
+		// Fall: Jahrgänge und Kurse übergeben, Schüler der Kurse werden über die Leistungsdaten ergänzt
+		final List<Long> idsJahrgaenge = List.of(3L, 4L);
+		final List<Long> idsKurse = List.of(7L, 8L);
+		when(conn.queryList("SELECT e FROM DTOSchuelerLernabschnittsdaten e WHERE e.Schuljahresabschnitts_ID = ?1 AND e.WechselNr = 0"
+				+ " AND (e.Jahrgang_ID IN ?2 OR e.ID IN (SELECT l.Abschnitt_ID FROM DTOSchuelerLeistungsdaten l WHERE l.Kurs_ID IN ?3))",
+				DTOSchuelerLernabschnittsdaten.class, 42L, idsJahrgaenge, idsKurse)).thenReturn(List.of(testSchuelerLernabschnitt1));
+
+		assertEquals(List.of(testSchuelerLernabschnitt1), repository.findListCurrentByJahrgaengeOrKurse(42L, idsJahrgaenge, idsKurse));
+	}
+
 }

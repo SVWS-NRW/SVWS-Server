@@ -1,7 +1,6 @@
 package de.svws_nrw.service.lehrer.unterrichtsdaten;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,6 +22,7 @@ import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.service.benutzer.BenutzerKompetenzService;
+import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenRecordedData;
 import jakarta.ws.rs.core.Response.Status;
 
 /**
@@ -40,6 +40,7 @@ public final class LehrerUnterrichtDeleteService {
 	private final SchuelerLeistungsdatenRepository leistungsdatenRepository;
 	private final KurseRepository kurseRepository;
 	private final BenutzerKompetenzService benutzerKompetenzService;
+	private final SchuelerLeistungsdatenRecordedData recordedData;
 
 	/**
 	 * Erstellt einen neuen Service.
@@ -60,6 +61,7 @@ public final class LehrerUnterrichtDeleteService {
 		this.leistungsdatenRepository = leistungsdatenRepository;
 		this.kurseRepository = kurseRepository;
 		this.benutzerKompetenzService = benutzerKompetenzService;
+		this.recordedData = new SchuelerLeistungsdatenRecordedData(leistungsdatenRepository);
 	}
 
 	/**
@@ -186,9 +188,7 @@ public final class LehrerUnterrichtDeleteService {
 	}
 
 	/**
-	 * Bestimmt die Schüler, bei denen in den Leistungsdaten bereits Daten erfasst sind: eine Note, eine Quartalsnote, eine Note des
-	 * Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, eine Mahnung oder Fehlstunden. Teilleistungen ohne Note
-	 * zählen nicht, sie werden beim Entfernen mit gelöscht. Fehlstunden mit 0 zählen wie fehlende Einträge nicht.
+	 * Bestimmt die Schüler, bei denen in den Leistungsdaten bereits Daten erfasst sind (siehe {@link SchuelerLeistungsdatenRecordedData}).
 	 *
 	 * @param leistungen       die Leistungsdaten
 	 * @param lernabschnitte   die Lernabschnitte der Leistungsdaten, zugeordnet zu ihrer ID
@@ -196,28 +196,15 @@ public final class LehrerUnterrichtDeleteService {
 	 * @return die IDs der Schüler, aufsteigend sortiert
 	 */
 	private Set<Long> getSchuelerWithRecordedData(final List<DTOSchuelerLeistungsdaten> leistungen, final Map<Long, DTOSchuelerLernabschnittsdaten> lernabschnitte) {
+		final Set<Long> idsLeistungen = recordedData.getIdsWithRecordedData(leistungen);
 		final Set<Long> idsSchueler = new TreeSet<>();
-		if (leistungen.isEmpty()) {
-			return idsSchueler;
-		}
-		final Set<Long> idsMitTeilleistungsnoten =
-				new HashSet<>(leistungsdatenRepository.findIdsWithTeilleistungsnoten(leistungen.stream().map(ld -> ld.ID).toList()));
 		for (final DTOSchuelerLeistungsdaten ld : leistungen) {
 			final DTOSchuelerLernabschnittsdaten la = lernabschnitte.get(ld.Abschnitt_ID);
-			if ((la != null) && (hasValue(ld.NotenKrz) || hasValue(ld.NotenKrzQuartal) || hasValue(ld.NoteAbschlussBA) || idsMitTeilleistungsnoten.contains(ld.ID)
-					|| hasValue(ld.Lernentw) || Boolean.TRUE.equals(ld.Warnung) || hasValue(ld.Warndatum) || hasValue(ld.FehlStd) || hasValue(ld.uFehlStd))) {
+			if ((la != null) && idsLeistungen.contains(ld.ID)) {
 				idsSchueler.add(la.Schueler_ID);
 			}
 		}
 		return idsSchueler;
-	}
-
-	private static boolean hasValue(final String text) {
-		return (text != null) && !text.isBlank();
-	}
-
-	private static boolean hasValue(final Integer anzahl) {
-		return (anzahl != null) && (anzahl != 0);
 	}
 
 }

@@ -37,7 +37,7 @@ public final class SchuelerLeistungsdatenKursartResolver {
 	 * @param kurs        der Kurs, dem die Leistungsdaten zugeordnet werden
 	 * @param schuljahr   das Schuljahr des Lernabschnitts der Leistungsdaten
 	 */
-	static void assignKurs(final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs, final int schuljahr) {
+	public static void assignKurs(final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs, final int schuljahr) {
 		entity.Fachlehrer_ID = kurs.Lehrer_ID;
 		entity.Kurs_ID = kurs.ID;
 		entity.SchulNr = kurs.SchulNr;

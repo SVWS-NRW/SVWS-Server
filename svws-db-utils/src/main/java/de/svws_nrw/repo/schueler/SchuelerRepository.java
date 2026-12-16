@@ -3,6 +3,7 @@ package de.svws_nrw.repo.schueler;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.repo.Repository;
@@ -101,6 +102,16 @@ public interface SchuelerRepository extends Repository<DTOSchueler> {
 	 * @return {@code true}, wenn ein Eintrag gefunden wurde, sonst {@code false}
 	 */
 	boolean existsById(Long idSchueler);
+
+	/**
+	 * Gibt die Menge der IDs zurück, für die ein Schüler ohne Löschvermerk in der Datenbank existiert. Es wird nur
+	 * eine einzige Abfrage auf die IDs ausgeführt, die Schüler-Entitäten werden nicht geladen.
+	 *
+	 * @param ids   die zu prüfenden IDs
+	 *
+	 * @return die Menge der IDs, zu denen ein Schüler ohne Löschvermerk gefunden wurde
+	 */
+	Set<Long> existsByIdsWithoutLoeschvermerk(Collection<Long> ids);
 
 	/**
 	 * Gibt die Liste der Schüler zurück, deren Nachname, vollständiger Vorname und Geburtsdatum mit den

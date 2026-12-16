@@ -73,7 +73,7 @@ export class SchuelerStatusFilter extends StateManager<SchuelerStatusFilterReact
 	 *
 	 * @returns die Schüler mit einem ausgewählten Status oder alle Schüler, wenn kein Status ausgewählt ist
 	 */
-	public filter(schueler: Iterable<Schueler>): List<Schueler> {
+	public filter<T extends Pick<Schueler, "status">>(schueler: Iterable<T>): List<T> {
 		const ids = new Set<number>();
 		for (const status of this._state.value.values) {
 			const eintrag = status.daten(schuleStateImpl.schuljahr);
@@ -81,7 +81,7 @@ export class SchuelerStatusFilter extends StateManager<SchuelerStatusFilterReact
 				ids.add(parseInt(eintrag.kuerzel, 10));
 			}
 		}
-		const result = new ArrayList<Schueler>();
+		const result = new ArrayList<T>();
 		for (const s of schueler) {
 			if (ids.size === 0 || ids.has(s.status)) {
 				result.add(s);

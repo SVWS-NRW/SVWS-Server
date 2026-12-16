@@ -1,10 +1,12 @@
 package de.svws_nrw.controller.kurse;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import org.junit.jupiter.api.AfterEach;
@@ -20,8 +22,10 @@ import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
 import de.svws_nrw.db.DBEntityManager;
+import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.repo.DbConnectionProvider;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.core.Response.Status;
 
 /**
  * Testklasse für die {@link KursControllerFactory}
@@ -79,6 +83,31 @@ class KursControllerFactoryTest {
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
 				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
 		assertThat(factory).isNotNull();
+	}
+
+	@Test
+	@DisplayName("withSchuelerzuordnungWriteAccessDev | Im Modus DEV wird UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN einzeln und für die Verbindung "
+			+ "eine der Kompetenzen zum Ändern von Leistungsdaten geprüft")
+	void withSchuelerzuordnungWriteAccessDev() {
+		final var factory = KursControllerFactory.withSchuelerzuordnungWriteAccessDev(request);
+
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getSVWSUser(
+				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.DEV),
+				eq(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN), eq(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN)),
+				times(1));
+		assertThat(factory).isNotNull();
+	}
+
+	@Test
+	@DisplayName("withSchuelerzuordnungWriteAccessDev | Fehlt UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN, wird keine DB-Verbindung aufgebaut")
+	void withSchuelerzuordnungWriteAccessDevWithoutUnterrichtsverteilung() {
+		final var error = new ApiOperationException(Status.FORBIDDEN);
+		dbBenutzerUtilsMock.when(() -> DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN))
+				.thenThrow(error);
+
+		assertThatThrownBy(() -> KursControllerFactory.withSchuelerzuordnungWriteAccessDev(request)).isSameAs(error);
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(any(), any(), any(BenutzerKompetenz[].class)), never());
 	}
 
 	@Test

@@ -130,6 +130,8 @@ import { KlassenDatenMinimal } from '../asd/data/klassen/KlassenDatenMinimal';
 import { KlassenListeEintrag } from '../asd/data/klassen/KlassenListeEintrag';
 import { KursDaten } from '../asd/data/kurse/KursDaten';
 import { KursLehrer } from '../asd/data/kurse/KursLehrer';
+import { KursSchuelerZuordnung } from '../core/data/kurse/KursSchuelerZuordnung';
+import { KursSchuelerZuordnungRequest } from '../core/data/kurse/KursSchuelerZuordnungRequest';
 import { LehrerAbgangsgrundKatalogEintrag } from '../asd/data/lehrer/LehrerAbgangsgrundKatalogEintrag';
 import { LehrerAnrechnungsgrundKatalogEintrag } from '../asd/data/lehrer/LehrerAnrechnungsgrundKatalogEintrag';
 import { LehrerBeschaeftigungsartKatalogEintrag } from '../asd/data/lehrer/LehrerBeschaeftigungsartKatalogEintrag';
@@ -10406,6 +10408,126 @@ export class ApiServer extends BaseApi {
 			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
 		});
 		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode assignKursSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{idKurs : \d+}/schueler/assign
+	 *
+	 * Ordnet die Schüler dem Kurs zu. Leistungsdaten im Fach ohne Kurs erhalten den Kurs, Leistungsdaten in einem anderen Kurs wechseln den Kurs oder es werden zusätzliche Leistungsdaten angelegt, sonst werden neue Leistungsdaten angelegt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die geänderte Schülerzuordnung des Kurses
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: KursSchuelerZuordnung
+	 *   Code 400: Die Anfrage ist fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Der Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.
+	 *   Code 409: Ein Schüler hat keinen aktuellen Lernabschnitt in einem Jahrgang des Kurses oder keine passende Fachwahl oder im bisherigen Kurs sind bei gesperrtem Kurswechsel bereits Daten erfasst.
+	 *
+	 * @param {KursSchuelerZuordnungRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idKurs - der Pfad-Parameter idKurs
+	 *
+	 * @returns Die geänderte Schülerzuordnung des Kurses
+	 */
+	public async assignKursSchueler(data: KursSchuelerZuordnungRequest, schema: string, idKurs: number): Promise<KursSchuelerZuordnung> {
+		const path = "/db/{schema}/kurse/{idKurs : \\d+}/schueler/assign"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idKurs\s*(:[^{}]+({[^{}]+})*)?}/g, idKurs.toString());
+		const body: string = KursSchuelerZuordnungRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return KursSchuelerZuordnung.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode setKursSchuelerKursart für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{idKurs : \d+}/schueler/kursart
+	 *
+	 * Setzt bei einem Differenzierungskurs die Kursart E oder G der angegebenen Schüler des Kurses. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die geänderte Schülerzuordnung des Kurses
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: KursSchuelerZuordnung
+	 *   Code 400: Der Kurs ist kein Differenzierungskurs oder die Kursart ist nicht E oder G.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Der Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.
+	 *   Code 409: Ein Schüler ist nicht im Kurs.
+	 *
+	 * @param {KursSchuelerZuordnungRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idKurs - der Pfad-Parameter idKurs
+	 *
+	 * @returns Die geänderte Schülerzuordnung des Kurses
+	 */
+	public async setKursSchuelerKursart(data: KursSchuelerZuordnungRequest, schema: string, idKurs: number): Promise<KursSchuelerZuordnung> {
+		const path = "/db/{schema}/kurse/{idKurs : \\d+}/schueler/kursart"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idKurs\s*(:[^{}]+({[^{}]+})*)?}/g, idKurs.toString());
+		const body: string = KursSchuelerZuordnungRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return KursSchuelerZuordnung.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode removeKursSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{idKurs : \d+}/schueler/remove
+	 *
+	 * Entfernt die Schüler aus dem Kurs. Die Leistungsdaten bleiben erhalten, es wird nur der Kurs gelöst. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die geänderte Schülerzuordnung des Kurses
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: KursSchuelerZuordnung
+	 *   Code 400: Die Anfrage ist fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
+	 *   Code 404: Der Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.
+	 *   Code 409: Ein Schüler ist nicht im Kurs oder es sind bei gesperrtem Entfernen bereits Daten erfasst.
+	 *
+	 * @param {KursSchuelerZuordnungRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idKurs - der Pfad-Parameter idKurs
+	 *
+	 * @returns Die geänderte Schülerzuordnung des Kurses
+	 */
+	public async removeKursSchueler(data: KursSchuelerZuordnungRequest, schema: string, idKurs: number): Promise<KursSchuelerZuordnung> {
+		const path = "/db/{schema}/kurse/{idKurs : \\d+}/schueler/remove"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idKurs\s*(:[^{}]+({[^{}]+})*)?}/g, idKurs.toString());
+		const body: string = KursSchuelerZuordnungRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return KursSchuelerZuordnung.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getKursSchuelerZuordnung für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{idKurs : \d+}/schueler/zuordnung
+	 *
+	 * Liefert die Schüler des Kurses und die Schüler, die dem Kurs zugeordnet werden können, weil sie im Schuljahresabschnitt des Kurses einen aktuellen Lernabschnitt in einem der Jahrgänge des Kurses haben. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Kursdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Schülerzuordnung des Kurses
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: KursSchuelerZuordnung
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Kursdaten anzusehen.
+	 *   Code 404: Kein Kurs mit der angegebenen ID gefunden
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idKurs - der Pfad-Parameter idKurs
+	 *
+	 * @returns Die Schülerzuordnung des Kurses
+	 */
+	public async getKursSchuelerZuordnung(schema: string, idKurs: number): Promise<KursSchuelerZuordnung> {
+		const path = "/db/{schema}/kurse/{idKurs : \\d+}/schueler/zuordnung"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idKurs\s*(:[^{}]+({[^{}]+})*)?}/g, idKurs.toString());
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return KursSchuelerZuordnung.transpilerFromJSON(text);
 	}
 
 

@@ -2,9 +2,11 @@ package de.svws_nrw.repo.schueler;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.types.schueler.SchuelerStatus;
@@ -103,6 +105,15 @@ public final class SchuelerRepositoryImpl extends RepositoryImpl<DTOSchueler> im
 	@Override
 	public boolean existsById(final Long idSchueler) {
 		return conn.existsBy(DTOSchueler.QUERY_BY_ID, DTOSchueler.class, idSchueler);
+	}
+
+	@Override
+	public Set<Long> existsByIdsWithoutLoeschvermerk(final Collection<Long> ids) {
+		if ((ids == null) || ids.isEmpty()) {
+			return Collections.emptySet();
+		}
+		return new HashSet<>(conn.queryList("SELECT e.ID FROM DTOSchueler e WHERE e.ID IN ?1 AND (e.hatLoeschvermerk IS NULL OR e.hatLoeschvermerk = false)",
+				Long.class, ids));
 	}
 
 	@Override
