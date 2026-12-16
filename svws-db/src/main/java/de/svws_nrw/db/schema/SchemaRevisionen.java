@@ -60,6 +60,7 @@ import de.svws_nrw.db.schema.revisionen.Revision84Updates;
 import de.svws_nrw.db.schema.revisionen.Revision85Updates;
 import de.svws_nrw.db.schema.revisionen.Revision87Updates;
 import de.svws_nrw.db.schema.revisionen.Revision88Updates;
+import de.svws_nrw.db.schema.revisionen.Revision92Updates;
 import de.svws_nrw.db.schema.revisionen.RevisionNoUpdates;
 
 /**
@@ -432,21 +433,27 @@ public enum SchemaRevisionen {
 	REV_90(90, "2026-11-27"),
 
 	/** Entfernt die nicht mehr benötigten Spalten AuthServer und RequestedScope aus der Tabelle SchuleOAuthSecrets */
-	REV_91(91, "2026-11-30");
+	REV_91(91, "2026-11-30"),
+
+	/**
+	 * In den Spalten mit einem ASD-Jahrgang wird bei der Berufspraxisstufe das Kürzel (BV, BT) durch den Schlüssel aus dem
+	 * Schlüsselverzeichnis (85, 86) ersetzt, auch im Präfix von Klassen.ASDKlasse.
+	 */
+	REV_92(92, "2026-12-15");
 
 	/**
 	 * Gibt die größte Revisionsnummer an, die in dieser Enumeration definiert wurde und
 	 * bis zu welcher alle Schema-Revision als stabil gelten und ab Version 1.0 des SVWS-Servers
 	 * nicht mehr verändert werden.
 	 */
-	public static final SchemaRevisionen maxRevision = REV_91;
+	public static final SchemaRevisionen maxRevision = REV_92;
 
 	/**
 	 * Gibt die größte Revisions-Nummer an, welche in diese Enumeration definiert wurde.
 	 * Dies dient dazu Revisionen als Entwickler-Revisionen zu kennzeichnen, die noch nicht
 	 * stabil sind. Dieser Wert ist also größer oder gleich {@link SchemaRevisionen#maxRevision}.
 	 */
-	public static final SchemaRevisionen maxDeveloperRevision = REV_91;
+	public static final SchemaRevisionen maxDeveloperRevision = REV_92;
 
 
 	/** Eine Map, welche von der Revisionsnummer auf das Objekt der Aufzählung abbildet. */
@@ -564,6 +571,7 @@ public enum SchemaRevisionen {
 				case REV_85 -> new Revision85Updates();
 				case REV_87 -> new Revision87Updates();
 				case REV_88 -> new Revision88Updates();
+				case REV_92 -> new Revision92Updates();
 				default -> new RevisionNoUpdates(this);
 			};
 		}

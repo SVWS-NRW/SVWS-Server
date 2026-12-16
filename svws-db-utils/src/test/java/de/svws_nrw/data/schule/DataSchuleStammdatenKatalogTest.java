@@ -1,18 +1,24 @@
 package de.svws_nrw.data.schule;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.schule.Schulform;
+import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.schule.SchulenKatalogEintrag;
+import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.service.schule.schuldatei.SchuldateiService;
 
 /**
@@ -71,6 +77,31 @@ class DataSchuleStammdatenKatalogTest {
 		assertThat(DataSchuleStammdaten.findSchulform(eintrag)).isNull();
 		eintrag.SF = null;
 		assertThat(DataSchuleStammdaten.findSchulform(eintrag)).isNull();
+	}
+
+	@Test
+	@DisplayName("Die Jahrgänge einer Schule werden mit dem ASD-Schlüssel als Statistik-Jahrgang angelegt, auch bei der Berufspraxisstufe")
+	void testCreateJahrgaengeMitSchluessel() {
+		final List<DTOJahrgang> jahrgaenge = DataSchuleStammdaten.createJahrgaenge(SCHULJAHR, Schulform.WF, Schulgliederung.DEFAULT);
+
+		assertThat(jahrgaenge).extracting(j -> j.InternKrz, j -> j.ASDJahrgang)
+				.contains(tuple("05", "05"), tuple("BV", "85"), tuple("BT", "86"));
+		for (final DTOJahrgang jahrgang : jahrgaenge) {
+			assertThat(Jahrgaenge.data().getWertBySchluessel(jahrgang.ASDJahrgang)).as(jahrgang.InternKrz).isNotNull();
+		}
+	}
+
+	@Test
+	@DisplayName("Die Jahrgänge werden fortlaufend nummeriert und sortiert und erhalten die Schulgliederung")
+	void testCreateJahrgaengeNummerierung() {
+		final List<DTOJahrgang> jahrgaenge = DataSchuleStammdaten.createJahrgaenge(SCHULJAHR, Schulform.WF, Schulgliederung.DEFAULT);
+
+		for (int i = 0; i < jahrgaenge.size(); i++) {
+			final DTOJahrgang jahrgang = jahrgaenge.get(i);
+			assertThat(jahrgang.ID).isEqualTo(i + 1L);
+			assertThat(jahrgang.Sortierung).isEqualTo(i + 1);
+			assertThat(jahrgang.GliederungKuerzel).isEqualTo(Schulgliederung.DEFAULT.daten(SCHULJAHR).kuerzel);
+		}
 	}
 
 }

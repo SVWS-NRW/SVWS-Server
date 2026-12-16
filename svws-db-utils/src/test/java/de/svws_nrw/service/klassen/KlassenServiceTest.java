@@ -1445,6 +1445,37 @@ class KlassenServiceTest {
 		}
 
 		@Test
+		@DisplayName("Förderschule: Eine Klasse der Berufspraxisstufe (ASD-Jahrgang 85) wird über den Schlüssel erkannt, "
+				+ "eine Prüfungsordnung der Sekundarstufe I wird mit 400 abgelehnt")
+		void berufspraxisstufeKlasse() {
+			when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.S);
+			lenient().when(jahrgangRepository.findById(ID_JAHRGANG)).thenReturn(Optional.of(createJahrgang("85")));
+			lenient().when(jahrgangRepository.findMapByIds(Set.of(ID_JAHRGANG))).thenReturn(Map.of(ID_JAHRGANG, createJahrgang("85")));
+
+			assertApiError(() -> service.patch(ID_KLASSE, patchPruefungsordnung("H/APO-SI05/5-9")), Response.Status.BAD_REQUEST,
+					MELDUNG_UNZULAESSIG.formatted("H/APO-SI05/5-9", "05a"));
+
+			service.patch(ID_KLASSE, patchPruefungsordnung("S/AOSF-SI05/5-10"));
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), "S/AOSF-SI05/5-10");
+		}
+
+		@Test
+		@DisplayName("Förderschule: Ein Lernabschnitt der Berufspraxisstufe (ASD-Jahrgang 85) wird über den Schlüssel erkannt, "
+				+ "eine Prüfungsordnung der Sekundarstufe I wird mit 400 abgelehnt")
+		void berufspraxisstufeLernabschnitt() {
+			when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.S);
+			klasse.Jahrgang_ID = null;
+			when(lernabschnittRepository.findListAktuellByKlassen(List.of(ID_KLASSE)))
+					.thenReturn(List.of(createLernabschnitt(100L, "05"), createLernabschnitt(101L, "85")));
+
+			assertApiError(() -> service.patch(ID_KLASSE, patchPruefungsordnung("H/APO-SI05/5-9")), Response.Status.BAD_REQUEST,
+					MELDUNG_UNZULAESSIG_SCHUELER.formatted("H/APO-SI05/5-9", 1, "05a"));
+
+			service.patch(ID_KLASSE, patchPruefungsordnung("S/AOSF-SI05/5-10"));
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), "S/AOSF-SI05/5-10");
+		}
+
+		@Test
 		@DisplayName("Beim Anlegen wird eine zulässige Prüfungsordnung übernommen und eine unzulässige mit 400 abgelehnt")
 		void anlegen() {
 			stubCreate();

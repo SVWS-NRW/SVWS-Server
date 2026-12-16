@@ -88,6 +88,14 @@ describe("SchuelerSchulbesuchModelProxy", () => {
 		expect(model.schuljahrEntlassung.value).toBe(2025);
 	});
 
+	test("der Entlassjahrgang der vorherigen Schule wird über den ASD-Schlüssel gelesen und geschrieben, auch bei der Berufspraxisstufe", () => {
+		const daten: SchuelerSchulbesuchsdaten = Object.assign(new SchuelerSchulbesuchsdaten(), { id: 1, entlassdatumVorherigeSchule: "2025-07-31", kuerzelEntlassjahrgangVorherigeSchule: "85" });
+		model = new SchuelerSchulbesuchModelProxy(() => daten, () => 2025, patch);
+		expect(model.kuerzelEntlassjahrgangVorherigeSchule.value).toBe(Jahrgaenge.data().getWertBySchluessel("85")!.daten(2024));
+		model.kuerzelEntlassjahrgangVorherigeSchule.value = Jahrgaenge.data().getWertBySchluessel("86")!.daten(2024);
+		expect(patch).toHaveBeenLastCalledWith({ kuerzelEntlassjahrgangVorherigeSchule: "86" });
+	});
+
 	test("ein neues Entlassdatum leert gespeicherte Angaben zur vorherigen Schule, die es in dessen Schuljahr nicht gibt", () => {
 		// Die Schulgliederung A17 gibt es erst ab dem Schuljahr 2025/26
 		const idA17 = HerkunftBildungsgang.data().getWertByKuerzel("A17")!.daten(2025)!.id;

@@ -95,7 +95,7 @@ public final class NeuaufnahmeTargetService {
 	 * @return die ID des Jahrgangs oder {@code null}, wenn kein Nachfolger oder kein Jahrgang der Schule dazu existiert
 	 */
 	private Long findIdJahrgang(final int schuljahr, final Schulform schulform) {
-		final var abgebend = Jahrgaenge.data().getWertByKuerzel(JAHRGANGSSTUFE_ABGEBENDE_SCHULE);
+		final var abgebend = Jahrgaenge.data().getWertBySchluessel(JAHRGANGSSTUFE_ABGEBENDE_SCHULE);
 		if ((abgebend == null) || (schulform == null)) {
 			return null;
 		}

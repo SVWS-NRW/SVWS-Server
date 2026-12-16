@@ -1,7 +1,10 @@
-import { describe, expect, test, vi } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import { Sprachbelegung } from "@core/asd/data/schueler/Sprachbelegung";
 import { Sprachpruefung } from "@core/asd/data/schueler/Sprachpruefung";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
+import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
+import { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -42,6 +45,13 @@ vi.mock("@ui/states/ApiStatusState", () => ({
 	useApiStatusState: () => ({ call: mocks.call }),
 }));
 
+/** Die Jahrgänge des schuleigenen Katalogs nach ihrer ID */
+const jahrgaengeById = vi.hoisted(() => new Map<number, unknown>());
+
+vi.mock("@ui/states/kataloge/JahrgaengeState", () => ({
+	useJahrgaengeState: () => ({ jahrgaenge: { byId: jahrgaengeById } }),
+}));
+
 const auswahl: GenericAuswahlHost<SchuelerListeEintrag> = {
 	onSelect: () => () => { /* wird nicht benötigt */ },
 	getEntry: () => null,
@@ -59,6 +69,27 @@ async function aktiverState(): Promise<SchuelerSprachenState> {
 const sprachen = (state: SchuelerSprachenState) => [...state.belegungen.entries].map(b => b.sprache);
 
 describe("Tests für SchuelerSprachenState", () => {
+
+	beforeAll(() => {
+		new JsonCoreTypeReaderStatic().readAll();
+	});
+
+	test("Statistik-Jahrgang | Liefert zum schuleigenen Jahrgang den Schlüssel des Statistik-Jahrgangs, bei der Berufspraxisstufe 85", () => {
+		const schuljahr = 2025;
+		const jahrgang = (id: number, statistik: Jahrgaenge | null) => Object.assign(new JahrgangsDaten(), {
+			id, kuerzel: "S" + id, idJahrgangStatistik: (statistik === null) ? null : statistik.daten(schuljahr)!.id,
+		});
+		jahrgaengeById.clear();
+		jahrgaengeById.set(7, jahrgang(7, Jahrgaenge.BERUFSPRAXISSTUFE_VOLLZEIT));
+		jahrgaengeById.set(8, jahrgang(8, Jahrgaenge.JAHRGANG_05));
+		jahrgaengeById.set(9, jahrgang(9, null));
+		const state = new SchuelerSprachenState(auswahl);
+
+		expect(state.getSchluesselStatistikJahrgang(7)).toBe("85");
+		expect(state.getSchluesselStatistikJahrgang(8)).toBe("05");
+		expect(state.getSchluesselStatistikJahrgang(9)).toBeNull();
+		expect(state.getSchluesselStatistikJahrgang(99)).toBeNull();
+	});
 
 	test("Aktivierung | Lädt Belegungen nach Reihenfolge sortiert und Prüfungen des Schülers", async () => {
 		const state = await aktiverState();

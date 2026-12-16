@@ -65,7 +65,7 @@ export class SchuelerKAoAState extends GenericDetailHostStateImpl<SchuelerListeE
 		}
 		for (const lernabschnitt of this.lernabschnitte.entries) {
 			if ((lernabschnitt.schuljahresabschnitt === idSchuljahresabschnitt) && (lernabschnitt.wechselNr === 0)) {
-				return Jahrgaenge.data().getWertByKuerzel(lernabschnitt.jahrgang)?.daten(schuljahresabschnitt.schuljahr) ?? null;
+				return Jahrgaenge.data().getWertBySchluessel(lernabschnitt.jahrgang)?.daten(schuljahresabschnitt.schuljahr) ?? null;
 			}
 		}
 		return null;

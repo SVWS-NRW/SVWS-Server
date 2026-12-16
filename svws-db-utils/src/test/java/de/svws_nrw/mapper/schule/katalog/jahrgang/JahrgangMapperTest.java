@@ -119,10 +119,22 @@ class JahrgangMapperTest {
 			assertThat(result.idJahrgangStatistik).isEqualTo(expectedId);
 		}
 
+		@ParameterizedTest(name = "ASDJahrgang {0} -> idJahrgangStatistik {1}")
+		@DisplayName("Mappt idJahrgangStatistik über den ASD-Schlüssel, auch bei abweichendem Kürzel (Berufspraxisstufe)")
+		@CsvSource({ "85, 30000001", "86, 30100001" })
+		void toApi_mapptIdJahrgangUeberSchluessel(final String schluessel, final long expectedId) {
+			final var entity = createEntity(1L);
+			entity.ASDJahrgang = schluessel;
+
+			final var result = mapper.toApi(entity, SCHULJAHR, SCHULFORM);
+
+			assertThat(result.idJahrgangStatistik).isEqualTo(expectedId);
+		}
+
 		@ParameterizedTest
-		@DisplayName("Mappt idJahrgangStatistik als null bei unbekanntem oder null Kürzel")
+		@DisplayName("Mappt idJahrgangStatistik als null bei unbekanntem oder null Schlüssel, auch beim Kürzel statt des Schlüssels")
 		@NullSource
-		@ValueSource(strings = { "UNBEKANNT" })
+		@ValueSource(strings = { "UNBEKANNT", "BV", "BT" })
 		void toApi_mapptIdJahrgangNullBeiUnbekanntemKuerzel(final String kuerzel) {
 			final var entity = createEntity(1L);
 			entity.ASDJahrgang = kuerzel;
@@ -273,7 +285,7 @@ class JahrgangMapperTest {
 		}
 
 		@ParameterizedTest
-		@DisplayName("Mappt idJahrgangStatistik unabhängig vom Schuljahr auf dasselbe Kürzel")
+		@DisplayName("Mappt idJahrgangStatistik unabhängig vom Schuljahr auf denselben Schlüssel")
 		@ValueSource(longs = {5000000L, 5000001L})
 		void toDomain_mapptIdJahrgangSchuljahrunabhaengig(final long idJahrgangStatistik) {
 			final var request = createRequest();
@@ -304,6 +316,18 @@ class JahrgangMapperTest {
 			final var result = mapper.toDomain(request);
 
 			assertThat(result.Sekundarstufe).isEqualTo("SI");
+		}
+
+		@ParameterizedTest(name = "idJahrgangStatistik {0} -> ASDJahrgang {1}")
+		@DisplayName("Mappt idJahrgangStatistik auf den ASD-Schlüssel, auch bei abweichendem Kürzel (Berufspraxisstufe)")
+		@CsvSource({ "30000000, 85", "30000001, 85", "30100001, 86" })
+		void toDomain_mapptIdJahrgangAufSchluessel(final long idJahrgangStatistik, final String expected) {
+			final var request = createRequest();
+			request.idJahrgangStatistik = idJahrgangStatistik;
+
+			final var result = mapper.toDomain(request);
+
+			assertThat(result.ASDJahrgang).isEqualTo(expected);
 		}
 
 		@ParameterizedTest
@@ -415,16 +439,17 @@ class JahrgangMapperTest {
 					.hasFieldOrPropertyWithValue("GueltigBis", 7L);
 		}
 
-		@Test
-		@DisplayName("Mappt idJahrgangStatistik auf das ASD-Kürzel des Jahrgangs")
-		void patch_mapptIdJahrgangAufKuerzel() {
+		@ParameterizedTest(name = "idJahrgangStatistik {0} -> ASDJahrgang {1}")
+		@DisplayName("Mappt idJahrgangStatistik auf den ASD-Schlüssel des Jahrgangs")
+		@CsvSource({ "5000001, 05", "30000001, 85", "30100001, 86" })
+		void patch_mapptIdJahrgangAufSchluessel(final long idJahrgangStatistik, final String expected) {
 			final var entity = createEntity(1L);
 			final var request = new JahrgangPatchRequest();
-			request.idJahrgangStatistik = JsonNullable.of(5000001L);
+			request.idJahrgangStatistik = JsonNullable.of(idJahrgangStatistik);
 
 			mapper.patch(request, entity);
 
-			assertThat(entity.ASDJahrgang).isEqualTo("05");
+			assertThat(entity.ASDJahrgang).isEqualTo(expected);
 		}
 
 		@Test

@@ -54,15 +54,15 @@ public interface JahrgangMapper {
 	JahrgangsDaten toApi(DTOJahrgang entity, @Context int schuljahr, @Context Schulform schulform);
 
 	/**
-	 * Löst das ASD-Kürzel des Jahrgangs auf die ID des CoreType-Eintrags auf.
+	 * Löst den ASD-Schlüssel des Jahrgangs auf die ID des CoreType-Eintrags auf.
 	 *
-	 * @param kuerzel das ASD-Kürzel des Jahrgangs
+	 * @param schluessel der ASD-Schlüssel des Jahrgangs
 	 * @param schuljahr das aktuelle Schuljahr für den {@link Jahrgaenge}-Lookup
 	 * @return die ID des Jahrgangs-Eintrags oder {@code null}
 	 */
 	@Named("mapJahrgang")
-	default Long mapJahrgang(final String kuerzel, @Context final int schuljahr) {
-		return ofNullable(Jahrgaenge.data().getWertByKuerzel(kuerzel))
+	default Long mapJahrgang(final String schluessel, @Context final int schuljahr) {
+		return ofNullable(Jahrgaenge.data().getWertBySchluessel(schluessel))
 				.map(j -> j.daten(schuljahr))
 				.map(d -> d.id)
 				.orElse(null);
@@ -151,15 +151,15 @@ public interface JahrgangMapper {
 	void patch(JahrgangPatchRequest dto, @MappingTarget DTOJahrgang entity);
 
 	/**
-	 * Löst die ID des CoreType-Eintrags auf das ASD-Kürzel des Jahrgangs auf.
+	 * Löst die ID des CoreType-Eintrags auf den ASD-Schlüssel des Jahrgangs auf.
 	 *
 	 * @param idJahrgangStatistik die ID des Jahrgangs-Eintrags
-	 * @return das ASD-Kürzel des Jahrgangs oder {@code null}
+	 * @return der ASD-Schlüssel des Jahrgangs oder {@code null}
 	 */
 	@Named("updateIdJahrgang")
 	default String updateIdJahrgang(final Long idJahrgangStatistik) {
 		return Optional.ofNullable(Jahrgaenge.data().getEintragByID(idJahrgangStatistik))
-				.map(j -> j.kuerzel)
+				.map(j -> j.schluessel)
 				.orElse(null);
 	}
 

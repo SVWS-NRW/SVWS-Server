@@ -331,7 +331,7 @@ public final class DBUtilsGost {
 		if ((schulgliederung == null) || (jahrgang == null)) {
 			return null;
 		}
-		return GostAbiturjahrUtils.getGostAbiturjahr(schulform, schulgliederung, schuljahr, jahrgang.daten(schuljahr).kuerzel);
+		return GostAbiturjahrUtils.getGostAbiturjahr(schulform, schulgliederung, schuljahr, jahrgang.daten(schuljahr).schluessel);
 	}
 
 
@@ -584,7 +584,7 @@ public final class DBUtilsGost {
 				final DTOJahrgang dtoJahrgang = mapJahrgaenge.get(lernabschnitt.Jahrgang_ID);
 				final Jahrgaenge jahrgang =
 						((dtoJahrgang == null) || (dtoJahrgang.ASDJahrgang == null)) ? null : Jahrgaenge.data().getWertBySchluessel(dtoJahrgang.ASDJahrgang);
-				if ((jahrgang == null) || !JahrgaengeUtils.istGymOb(jahrgang.daten(schuljahr).kuerzel)) {
+				if ((jahrgang == null) || !JahrgaengeUtils.istGymOb(jahrgang.daten(schuljahr).schluessel)) {
 					continue;
 				}
 				final GostHalbjahr halbjahr = GostHalbjahr.fromJahrgangUndHalbjahr(jahrgang.daten(schuljahr).kuerzel, abschnittLeistungsdaten.Abschnitt);
@@ -674,7 +674,7 @@ public final class DBUtilsGost {
 				daten.bilingualeSprache = null;
 			} else {
 				final DTOJahrgang jg = (aktLernabschnitt.Jahrgang_ID == null) ? null : mapJahrgaenge.get(aktLernabschnitt.Jahrgang_ID);
-				daten.aktuellerJahrgang = (jg == null) ? null : Jahrgaenge.data().getWertByKuerzel(jg.ASDJahrgang).daten(daten.aktuellesSchuljahr).kuerzel;
+				daten.aktuellerJahrgang = (jg == null) ? null : Jahrgaenge.data().getWertBySchluessel(jg.ASDJahrgang).daten(daten.aktuellesSchuljahr).kuerzel;
 				final String biliZweig = aktLernabschnitt.BilingualerZweig;
 				if ((biliZweig != null) && (!"".equals(biliZweig))) {
 					daten.bilingualeSprache = biliZweig.toUpperCase().substring(0, 1);
@@ -690,8 +690,8 @@ public final class DBUtilsGost {
 				}
 				final DTOJahrgang dtoJahrgang = mapJahrgaenge.get(lernabschnitt.Jahrgang_ID);
 				final Jahrgaenge jahrgang = ((dtoJahrgang == null) || (dtoJahrgang.ASDJahrgang == null))
-						? null : Jahrgaenge.data().getWertByKuerzel(dtoJahrgang.ASDJahrgang);
-				if ((jahrgang == null) || !JahrgaengeUtils.istGymOb(jahrgang.daten(daten.aktuellesSchuljahr).kuerzel)) {
+						? null : Jahrgaenge.data().getWertBySchluessel(dtoJahrgang.ASDJahrgang);
+				if ((jahrgang == null) || !JahrgaengeUtils.istGymOb(jahrgang.daten(daten.aktuellesSchuljahr).schluessel)) {
 					continue;
 				}
 				final GostHalbjahr halbjahr =

@@ -33,9 +33,9 @@ public final class SchuelerSprachenfolgeValidator {
 
 	private static final String SPRACHE_UNZULAESSIG = "Die Sprache mit dem Kürzel %s ist nicht zulässig.";
 
-	private static final String JAHRGANG_UNGUELTIG = "Das Jahrgangs-Kürzel %s ist ungültig.";
+	private static final String JAHRGANG_UNGUELTIG = "Der ASD-Jahrgang %s ist ungültig.";
 
-	private static final String JAHRGANG_UNGUELTIG_IM_SCHULJAHR = "Das Jahrgangs-Kürzel %s ist im Schuljahr %d ungültig.";
+	private static final String JAHRGANG_UNGUELTIG_IM_SCHULJAHR = "Der ASD-Jahrgang %s ist im Schuljahr %d ungültig.";
 
 	private static final String REFERENZNIVEAU_UNGUELTIG = "Das Sprachreferenzniveau-Kürzel %s ist ungültig.";
 
@@ -65,21 +65,21 @@ public final class SchuelerSprachenfolgeValidator {
 	}
 
 	/**
-	 * Prüft das Kürzel eines ASD-Jahrgangs gegen den Jahrgangs-Katalog des übergebenen Schuljahres.
+	 * Prüft den Schlüssel eines ASD-Jahrgangs gegen den Jahrgangs-Katalog des übergebenen Schuljahres.
 	 *
-	 * @param kuerzel     das Kürzel des ASD-Jahrgangs oder null
+	 * @param schluessel  der Schlüssel des ASD-Jahrgangs oder null
 	 * @param schuljahr   das Schuljahr, in dem der Jahrgang gültig sein muss
 	 */
-	public static void validateJahrgang(final String kuerzel, final int schuljahr) {
-		if (kuerzel == null) {
+	public static void validateJahrgang(final String schluessel, final int schuljahr) {
+		if (schluessel == null) {
 			return;
 		}
-		final var jahrgang = Jahrgaenge.data().getWertByKuerzel(kuerzel);
+		final var jahrgang = Jahrgaenge.data().getWertBySchluessel(schluessel);
 		if (jahrgang == null) {
-			throw new ApiOperationException(Status.BAD_REQUEST, JAHRGANG_UNGUELTIG.formatted(kuerzel));
+			throw new ApiOperationException(Status.BAD_REQUEST, JAHRGANG_UNGUELTIG.formatted(schluessel));
 		}
 		if (jahrgang.daten(schuljahr) == null) {
-			throw new ApiOperationException(Status.BAD_REQUEST, JAHRGANG_UNGUELTIG_IM_SCHULJAHR.formatted(kuerzel, schuljahr));
+			throw new ApiOperationException(Status.BAD_REQUEST, JAHRGANG_UNGUELTIG_IM_SCHULJAHR.formatted(schluessel, schuljahr));
 		}
 	}
 

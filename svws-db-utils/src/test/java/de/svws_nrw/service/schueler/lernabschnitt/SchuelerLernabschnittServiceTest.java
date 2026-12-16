@@ -1957,6 +1957,21 @@ class SchuelerLernabschnittServiceTest {
 		}
 
 		@Test
+		@DisplayName("patch: Förderschule, ein Lernabschnitt der Berufspraxisstufe (ASD-Jahrgang 85) wird über den Schlüssel erkannt, "
+				+ "eine Prüfungsordnung der Sekundarstufe I - BAD_REQUEST, die AO-SF ist zulässig")
+		void patch_pruefungsordnungBerufspraxisstufe() {
+			lenient().when(eigeneSchuleService.getSchulform()).thenReturn(Schulform.S);
+			entity.ASDJahrgang = "85";
+			entity.Schulgliederung = null;
+
+			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("H/APO-SI05/5-9")))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage(MELDUNG_UNZULAESSIG.formatted("H/APO-SI05/5-9"));
+			assertThatCode(() -> service.patch(ID_LERNABSCHNITT, patchPruefungsordnung("S/AOSF-SI05/5-10"))).doesNotThrowAnyException();
+		}
+
+		@Test
 		@DisplayName("patch: ein unveränderter, unzulässiger Bestandswert wird nicht geprüft")
 		void patch_pruefungsordnungUnveraendert() {
 			entity.PruefOrdnung = "XYZ";

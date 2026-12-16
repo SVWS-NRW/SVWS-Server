@@ -53,7 +53,7 @@ export class SchuelerSprachpruefungModelProxy extends ModelProxy<Sprachpruefung>
 			if (this.proxy.jahrgang === null) {
 				return null;
 			} else {
-				return Jahrgaenge.data().getWertByKuerzel(this.proxy.jahrgang);
+				return Jahrgaenge.data().getWertBySchluessel(this.proxy.jahrgang);
 			}
 		},
 		set: (value) => {
@@ -62,7 +62,7 @@ export class SchuelerSprachpruefungModelProxy extends ModelProxy<Sprachpruefung>
 				return;
 			}
 			const jahrgang = value.daten(this._schuljahr());
-			this.proxy.jahrgang = jahrgang?.kuerzel ?? null;
+			this.proxy.jahrgang = jahrgang?.schluessel ?? null;
 		},
 	});
 

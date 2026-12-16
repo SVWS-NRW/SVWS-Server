@@ -327,7 +327,7 @@ export class RouteDataGost extends RouteData<RouteStateGost> {
 				schuleStateImpl.schulform,
 				schulgliederung,
 				abschnittStateImpl.auswahl.schuljahr,
-				Jahrgaenge.data().getEintragByID(jahrgang.idJahrgangStatistik)?.kuerzel ?? '');
+				Jahrgaenge.data().getEintragByID(jahrgang.idJahrgangStatistik)?.schluessel ?? '');
 		return abiturjahr ?? null;
 	}
 

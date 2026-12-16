@@ -283,7 +283,7 @@ public final class LehrerUnterrichtCreateService {
 	 * @return true, wenn der Jahrgang zur gymnasialen Oberstufe gehört
 	 */
 	private static boolean istGymOb(final DTOSchuelerLernabschnittsdaten la) {
-		final Jahrgaenge jahrgang = (la.ASDJahrgang == null) ? null : Jahrgaenge.data().getWertByKuerzel(la.ASDJahrgang);
+		final Jahrgaenge jahrgang = (la.ASDJahrgang == null) ? null : Jahrgaenge.data().getWertBySchluessel(la.ASDJahrgang);
 		return (jahrgang != null) && jahrgang.istGymOb();
 	}
 

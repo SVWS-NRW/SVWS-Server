@@ -457,7 +457,7 @@ public final class KlassenService {
 					final String kuerzelGliederung = gliederungUebernommen ? klasse.ASDSchulformNr : lernabschnitt.Schulgliederung;
 					final String kuerzelJahrgang = jahrgangUebernommen ? jahrgang.ASDJahrgang : lernabschnitt.ASDJahrgang;
 					final var gliederung = (kuerzelGliederung == null) ? null : Schulgliederung.data().getWertByKuerzel(kuerzelGliederung);
-					final var asdJahrgang = (kuerzelJahrgang == null) ? null : Jahrgaenge.data().getWertByKuerzel(kuerzelJahrgang);
+					final var asdJahrgang = (kuerzelJahrgang == null) ? null : Jahrgaenge.data().getWertBySchluessel(kuerzelJahrgang);
 					return !PruefungsordnungUtils.istZulaessig(klasse.PruefOrdnung, schuljahr, schulform, gliederung, asdJahrgang);
 				})
 				.map(lernabschnitt -> lernabschnitt.Schueler_ID)
@@ -484,7 +484,7 @@ public final class KlassenService {
 			return;
 		}
 		final var gliederung = (klasse.ASDSchulformNr == null) ? null : Schulgliederung.data().getWertByKuerzel(klasse.ASDSchulformNr);
-		final var asdJahrgang = ((jahrgang == null) || (jahrgang.ASDJahrgang == null)) ? null : Jahrgaenge.data().getWertByKuerzel(jahrgang.ASDJahrgang);
+		final var asdJahrgang = ((jahrgang == null) || (jahrgang.ASDJahrgang == null)) ? null : Jahrgaenge.data().getWertBySchluessel(jahrgang.ASDJahrgang);
 		if (!PruefungsordnungUtils.istZulaessig(klasse.PruefOrdnung, schuljahr, schulform, gliederung, asdJahrgang)) {
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, PRUEFUNGSORDNUNG_UNZULAESSIG.formatted(klasse.PruefOrdnung, schuljahr,
 					(schuljahr + 1) % 100, klasse.Klasse));

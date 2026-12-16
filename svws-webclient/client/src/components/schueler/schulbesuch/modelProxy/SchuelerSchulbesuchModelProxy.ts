@@ -176,15 +176,15 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 			if ((idGliederung !== null) && (HerkunftBildungsgang.data().getWertByIDOrNull(idGliederung)?.daten(schuljahr) === null)) {
 				this.proxy.idSchulgliederungVorherigeSchule = null;
 			}
-			if ((jahrgang !== null) && (Jahrgaenge.data().getWertByKuerzel(jahrgang)?.daten(schuljahr) === null)) {
+			if ((jahrgang !== null) && (Jahrgaenge.data().getWertBySchluessel(jahrgang)?.daten(schuljahr) === null)) {
 				this.proxy.kuerzelEntlassjahrgangVorherigeSchule = null;
 			}
 		},
 	});
 
 	kuerzelEntlassjahrgangVorherigeSchule = computed<JahrgaengeKatalogEintrag | null>({
-		get: () => Jahrgaenge.data().getWertByKuerzel(this.proxy.kuerzelEntlassjahrgangVorherigeSchule ?? '')?.daten(this.schuljahrEntlassung.value) ?? null,
-		set: (v: JahrgaengeKatalogEintrag | null) => this.proxy.kuerzelEntlassjahrgangVorherigeSchule = v?.kuerzel ?? null,
+		get: () => Jahrgaenge.data().getWertBySchluessel(this.proxy.kuerzelEntlassjahrgangVorherigeSchule ?? '')?.daten(this.schuljahrEntlassung.value) ?? null,
+		set: (v: JahrgaengeKatalogEintrag | null) => this.proxy.kuerzelEntlassjahrgangVorherigeSchule = v?.schluessel ?? null,
 	});
 
 	idEntlassgrundVorherigeSchule = computed<KatalogEntlassgrund | null>({

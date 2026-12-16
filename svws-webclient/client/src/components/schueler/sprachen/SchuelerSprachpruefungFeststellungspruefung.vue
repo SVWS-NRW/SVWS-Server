@@ -220,7 +220,7 @@
 		data.sprache = sprache;
 		const schulform = schuleState.schulform;
 		if ((schulform !== Schulform.BK) && (schulform !== Schulform.SB)) {
-			data.jahrgang = Jahrgaenge.data().getEintragByID(schuelerAuswahlState.selected.idJahrgang)?.kuerzel;
+			data.jahrgang = schuelerAuswahlState.sprachen.getSchluesselStatistikJahrgang(schuelerAuswahlState.selected.idJahrgang) ?? undefined;
 		}
 		data.istHSUPruefung = hsu;
 		data.istFeststellungspruefung = !hsu;

@@ -58,19 +58,20 @@ class SchuelerSprachenfolgeValidatorTest {
 
 	@ParameterizedTest
 	@NullSource
-	@ValueSource(strings = "05")
-	@DisplayName("validateJahrgang | akzeptiert null und einen Jahrgang des Schuljahres")
-	void validateJahrgang_gueltig(final String kuerzel) {
-		assertThatCode(() -> SchuelerSprachenfolgeValidator.validateJahrgang(kuerzel, SCHULJAHR)).doesNotThrowAnyException();
+	@ValueSource(strings = { "05", "85", "86" })
+	@DisplayName("validateJahrgang | akzeptiert null und den ASD-Schlüssel eines Jahrgangs des Schuljahres, auch bei der Berufspraxisstufe")
+	void validateJahrgang_gueltig(final String schluessel) {
+		assertThatCode(() -> SchuelerSprachenfolgeValidator.validateJahrgang(schluessel, SCHULJAHR)).doesNotThrowAnyException();
 	}
 
-	@Test
-	@DisplayName("validateJahrgang | lehnt ein unbekanntes Kürzel mit 400 ab")
-	void validateJahrgang_ungueltig() {
-		assertThatThrownBy(() -> SchuelerSprachenfolgeValidator.validateJahrgang("XX", SCHULJAHR))
+	@ParameterizedTest
+	@ValueSource(strings = { "XX", "BV", "BT" })
+	@DisplayName("validateJahrgang | lehnt einen unbekannten ASD-Schlüssel mit 400 ab, auch das Kürzel statt des Schlüssels")
+	void validateJahrgang_ungueltig(final String schluessel) {
+		assertThatThrownBy(() -> SchuelerSprachenfolgeValidator.validateJahrgang(schluessel, SCHULJAHR))
 				.isInstanceOf(ApiOperationException.class)
 				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST)
-				.hasMessageContaining("XX");
+				.hasMessageContaining(schluessel);
 	}
 
 	@ParameterizedTest

@@ -559,7 +559,7 @@ public final class SchuelerLernabschnittService {
 			return;
 		}
 		final Schulgliederung gliederung = (entity.Schulgliederung == null) ? null : Schulgliederung.data().getWertByKuerzel(entity.Schulgliederung);
-		final Jahrgaenge jahrgang = (entity.ASDJahrgang == null) ? null : Jahrgaenge.data().getWertByKuerzel(entity.ASDJahrgang);
+		final Jahrgaenge jahrgang = (entity.ASDJahrgang == null) ? null : Jahrgaenge.data().getWertBySchluessel(entity.ASDJahrgang);
 		if (!PruefungsordnungUtils.istZulaessig(kuerzel, schuljahr, schulform, gliederung, jahrgang)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, ("Die Prüfungsordnung %s ist im Schuljahr %d/%02d für die Schulform, "
 					+ "die Schulgliederung und den Jahrgang des Lernabschnitts nicht zulässig.").formatted(kuerzel, schuljahr, (schuljahr + 1) % 100));

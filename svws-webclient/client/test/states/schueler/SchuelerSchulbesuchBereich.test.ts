@@ -1,7 +1,8 @@
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { SchuelerSchulbesuchSchule } from "@core/asd/data/schueler/SchuelerSchulbesuchSchule";
 import { SchuelerSchulbesuchsdaten } from "@core/asd/data/schueler/SchuelerSchulbesuchsdaten";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { HerkunftBildungsgang } from "@core/asd/types/schueler/HerkunftBildungsgang";
 import { HerkunftSchulform } from "@core/asd/types/schueler/HerkunftSchulform";
 import { HerkunftSonstige } from "@core/asd/types/schueler/HerkunftSonstige";
@@ -31,6 +32,7 @@ const GY_1 = 1;
 const GY_2 = 2;
 const G = 3;
 const BK = 4;
+const FW = 5;
 const SONSTIGE = 9;
 
 describe("SchuelerSchulbesuchBereich", () => {
@@ -257,6 +259,21 @@ describe("SchuelerSchulbesuchBereich", () => {
 		bereich.model.vorherigeSchule.value = schulen.get(G)!;
 		expect(state.isPatchAllowed).toBe(false);
 		expect(state.patchHinweise).toEqual(["Entlassjahrgang der vorherigen Schule: Die Angabe passt nicht zur Herkunft."]);
+	});
+
+	test("der Entlassjahrgang der vorherigen Schule wird über den ASD-Schlüssel gelesen und geschrieben, auch bei der Berufspraxisstufe", async () => {
+		schulen.set(FW, Object.assign(new SchulEintrag(), { id: FW, schulnummerStatistik: "100005", name: "Schule 5", idSchulform: Schulform.FW.daten(2025)!.id }));
+		onTestFinished(() => {
+			schulen.delete(FW);
+		});
+		await register({ idVorherigeSchule: FW, entlassdatumVorherigeSchule: "2025-07-31" }, { idVorherigeSchule: FW, entlassdatumVorherigeSchule: "2025-07-31" });
+		const { model } = bereich;
+		model.setPending("kuerzelEntlassjahrgangVorherigeSchule", "85");
+		expect(model.entlassjahrgangVorherigeSchule.value).toBe(Jahrgaenge.data().getWertBySchluessel("85")!.daten(2024));
+		expect(state.isPatchAllowed).toBe(true);
+		model.entlassjahrgangVorherigeSchule.value = Jahrgaenge.data().getWertBySchluessel("86")!.daten(2024);
+		expect(model.pending.kuerzelEntlassjahrgangVorherigeSchule).toBe("86");
+		expect(model.displayText("kuerzelEntlassjahrgangVorherigeSchule", "85")).toContain("BV - ");
 	});
 
 	test("ein Entlassjahrgang, der zur Herkunft jedes Schülers passt, setzt dennoch dieselbe Herkunft aller Schüler voraus", async () => {

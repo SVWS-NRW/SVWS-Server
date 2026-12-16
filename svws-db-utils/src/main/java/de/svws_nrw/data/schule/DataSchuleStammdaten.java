@@ -440,6 +440,40 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 
 
 	/**
+	 * Erzeugt die Jahrgänge, die bei der Initialisierung einer Schule der angegebenen Schulform angelegt werden.
+	 *
+	 * @param schuljahr   das Schuljahr
+	 * @param schulform   die Schulform der Schule
+	 * @param sgl         die Schulgliederung, der die Jahrgänge zugeordnet werden
+	 *
+	 * @return die Liste der Jahrgänge
+	 */
+	static List<DTOJahrgang> createJahrgaenge(final int schuljahr, final Schulform schulform, final Schulgliederung sgl) {
+		final ArrayList<DTOJahrgang> dtoJahrgaenge = new ArrayList<>();
+		final List<Jahrgaenge> jahrgaenge = Jahrgaenge.getListBySchuljahrAndSchulform(schuljahr, schulform);
+		for (int i = 0; i < jahrgaenge.size(); i++) {
+			final Jahrgaenge jg = jahrgaenge.get(i);
+			final DTOJahrgang dto = new DTOJahrgang((long) i + 1);
+			dto.InternKrz = jg.daten(schuljahr).kuerzel;
+			dto.GueltigVon = null;
+			dto.GueltigBis = null;
+			dto.ASDJahrgang = jg.daten(schuljahr).schluessel;
+			dto.ASDBezeichnung = jg.daten(schuljahr).text;
+			dto.Sichtbar = true;
+			dto.Sortierung = i + 1;
+			dto.IstChronologisch = true;
+			dto.Kurzbezeichnung = jg.daten(schuljahr).kuerzel;
+			dto.GliederungKuerzel = sgl.daten(schuljahr).kuerzel;
+			dto.Sekundarstufe = null;
+			dto.AnzahlRestabschnitte = null;
+			dto.Folgejahrgang_ID = null;
+			dtoJahrgaenge.add(dto);
+		}
+		return dtoJahrgaenge;
+	}
+
+
+	/**
 	 * Initialisiert das Schema mit der angebenen Schulnummer
 	 *
 	 * @param schulnummer   die Schulnummer der anzulegenden Schule
@@ -643,27 +677,7 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 		conn.transactionFlush();
 
 		// Einrichten der Jahrgänge - je nach Schulform
-		final ArrayList<DTOJahrgang> dtoJahrgaenge = new ArrayList<>();
-		final List<Jahrgaenge> jahrgaenge = Jahrgaenge.getListBySchuljahrAndSchulform(schuljahr, schulform);
-		for (int i = 0; i < jahrgaenge.size(); i++) {
-			final Jahrgaenge jg = jahrgaenge.get(i);
-			final DTOJahrgang dto = new DTOJahrgang((long) i + 1);
-			dto.InternKrz = jg.daten(schuljahr).kuerzel;
-			dto.GueltigVon = null;
-			dto.GueltigBis = null;
-			dto.ASDJahrgang = jg.daten(schuljahr).kuerzel;
-			dto.ASDBezeichnung = jg.daten(schuljahr).text;
-			dto.Sichtbar = true;
-			dto.Sortierung = i + 1;
-			dto.IstChronologisch = true;
-			dto.Kurzbezeichnung = jg.daten(schuljahr).kuerzel;
-			dto.GliederungKuerzel = sgl.daten(schuljahr).kuerzel;
-			dto.Sekundarstufe = null;
-			dto.AnzahlRestabschnitte = null;
-			dto.Folgejahrgang_ID = null;
-			dtoJahrgaenge.add(dto);
-		}
-		conn.transactionPersistAll(dtoJahrgaenge);
+		conn.transactionPersistAll(createJahrgaenge(schuljahr, schulform, sgl));
 		conn.transactionFlush();
 
 		// K_Adressart mit Betrieb füllen

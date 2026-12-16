@@ -157,12 +157,12 @@ public final class JahrgaengeUtils {
 	/**
 	 * Gibt zurück, ob es sich bei dem Statistik-Jahrgang um einen Jahrgang der Sekundarstufe I handelt oder nicht.
 	 *
-	 * @param jahrgang   der Statistik-Jahrgang
+	 * @param jahrgang   der Statistik-Jahrgang (ASD-Schlüssel)
 	 *
 	 * @return true, falls es sich um einen Sek I-Jahrgang handelt, und ansonsten false
 	 */
 	public static boolean istSekI(final @NotNull String jahrgang) {
-		final Jahrgaenge jg = Jahrgaenge.data().getWertByKuerzel(jahrgang);
+		final Jahrgaenge jg = Jahrgaenge.data().getWertBySchluessel(jahrgang);
 		return switch (jg) {
 			case JAHRGANG_05, JAHRGANG_06, JAHRGANG_07, JAHRGANG_08, JAHRGANG_09, JAHRGANG_10 -> true;
 			default -> false;
@@ -173,12 +173,12 @@ public final class JahrgaengeUtils {
 	/**
 	 * Gibt zurück, ob es sich bei dem Statistik-Jahrgang um einen Jahrgang der Gymnasialen Oberstufe handelt oder nicht.
 	 *
-	 * @param jahrgang   der Statistik-Jahrgang
+	 * @param jahrgang   der Statistik-Jahrgang (ASD-Schlüssel)
 	 *
 	 * @return true, falls es sich um einen Jahrgang der Gymnasialen Oberstufe handelt, und ansonsten false
 	 */
 	public static boolean istGymOb(final @NotNull String jahrgang) {
-		final Jahrgaenge jg = Jahrgaenge.data().getWertByKuerzel(jahrgang);
+		final Jahrgaenge jg = Jahrgaenge.data().getWertBySchluessel(jahrgang);
 		return switch (jg) {
 			case EF, Q1, Q2 -> true;
 			default -> false;

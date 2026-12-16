@@ -85,7 +85,7 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 		["idHerkunftSchulformVorherigeSchule", (id: number) => SchuelerSchulbesuchMultiModelProxy.getEintragText(HerkunftSchulform.data().getEintragByID(id))],
 		["idHerkunftSonstigeVorherigeSchule", (id: number) => SchuelerSchulbesuchMultiModelProxy.getEintragText(HerkunftSonstige.data().getEintragByID(id))],
 		["entlassdatumVorherigeSchule", MultiModelProxy.dateDisplayMapper],
-		["kuerzelEntlassjahrgangVorherigeSchule", (kuerzel: string) => SchuelerSchulbesuchMultiModelProxy.getEintragText(Jahrgaenge.data().getWertByKuerzel(kuerzel)?.historie().getLast())],
+		["kuerzelEntlassjahrgangVorherigeSchule", (kuerzel: string) => SchuelerSchulbesuchMultiModelProxy.getEintragText(Jahrgaenge.data().getWertBySchluessel(kuerzel)?.historie().getLast())],
 		["idHerkunftsartVersetzungVorherigeSchule", (id: string) => SchuelerSchulbesuchMultiModelProxy.getEintragText(Herkunftsarten.data().getEintragByID(Number(id)))],
 		["bemerkungVorherigeSchule", (value: string) => (value === "") ? "Keine Daten" : value],
 		["idEntlassgrundVorherigeSchule", (id: number) => useEntlassgruendeState().entlassgruende.byId.get(id)?.bezeichnung ?? "Keine Daten"],
@@ -156,7 +156,7 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 	private static readonly ABHAENGIG_VOM_SCHULJAHR_ENTLASSUNG: [HerkunftAttribut, (value: any, schuljahr: number) => boolean][] = [
 		["idHerkunftSchulformVorherigeSchule", (id: number, schuljahr) => HerkunftSchulform.data().getWertByIDOrNull(id)?.daten(schuljahr) !== null],
 		["idSchulgliederungVorherigeSchule", (id: number, schuljahr) => HerkunftBildungsgang.data().getWertByIDOrNull(id)?.daten(schuljahr) !== null],
-		["kuerzelEntlassjahrgangVorherigeSchule", (kuerzel: string, schuljahr) => Jahrgaenge.data().getWertByKuerzel(kuerzel)?.daten(schuljahr) !== null],
+		["kuerzelEntlassjahrgangVorherigeSchule", (kuerzel: string, schuljahr) => Jahrgaenge.data().getWertBySchluessel(kuerzel)?.daten(schuljahr) !== null],
 	];
 
 	/** Die Attribute, deren Werte von der Schulform abhängen. Sie setzen dieselbe Art der Herkunft und Schulform bei allen Schülern voraus */
@@ -365,7 +365,7 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 			return HerkunftBildungsgang.data().getWerteBySchulform(schulform).contains(HerkunftBildungsgang.data().getWertByIDOrNull(value as number));
 		}
 		if (attr === "kuerzelEntlassjahrgangVorherigeSchule") {
-			return Jahrgaenge.data().getWerteBySchulform(schulform).contains(Jahrgaenge.data().getWertByKuerzel(value as string));
+			return Jahrgaenge.data().getWerteBySchulform(schulform).contains(Jahrgaenge.data().getWertBySchluessel(value as string));
 		}
 		return true;
 	}
@@ -492,8 +492,8 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 	public entlassjahrgangVorherigeSchule = this.attribute({
 		attr: "kuerzelEntlassjahrgangVorherigeSchule", defaultValue: null,
 		fromPending: (kuerzel: string | null): JahrgaengeKatalogEintrag | null =>
-			Jahrgaenge.data().getWertByKuerzel(kuerzel ?? "")?.daten(this.schuljahrEntlassung.value) ?? null,
-		toPending: value => value?.kuerzel,
+			Jahrgaenge.data().getWertBySchluessel(kuerzel ?? "")?.daten(this.schuljahrEntlassung.value) ?? null,
+		toPending: value => value?.schluessel,
 	});
 
 	/** Der Entlassgrund der vorherigen Schule als Katalogeintrag */

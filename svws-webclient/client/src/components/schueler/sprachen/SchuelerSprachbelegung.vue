@@ -314,7 +314,7 @@
 		data.reihenfolge = gridManager.daten.size() + 1;
 		const schulform = schuleState.schulform;
 		if ((schulform !== Schulform.BK) && (schulform !== Schulform.SB)) {
-			data.belegungVonJahrgang = Jahrgaenge.data().getEintragByID(schuelerAuswahlState.selected.idJahrgang)?.kuerzel;
+			data.belegungVonJahrgang = schuelerAuswahlState.sprachen.getSchluesselStatistikJahrgang(schuelerAuswahlState.selected.idJahrgang) ?? undefined;
 		}
 		await props.addSprachbelegung(data);
 		selectSprachen.value.reset();

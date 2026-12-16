@@ -45,7 +45,7 @@ vi.mock("@core/asd/types/kaoa/KAOAKategorie", () => ({
 
 /** Jahrgang 08 ist nur ab 2021 im Katalog, damit die Prüfung das Schuljahr des gewählten Abschnitts erkennt */
 vi.mock("@core/asd/types/jahrgang/Jahrgaenge", () => ({
-	Jahrgaenge: { data: () => ({ getWertByKuerzel: (kuerzel: string) => (kuerzel !== "08") ? null
+	Jahrgaenge: { data: () => ({ getWertBySchluessel: (schluessel: string) => (schluessel !== "08") ? null
 		: { daten: (schuljahr: number) => (schuljahr >= 2021) ? { id: 8000, kuerzel: "08" } : null } }) },
 }));
 

@@ -188,12 +188,12 @@ export class JahrgaengeUtils extends JavaObject {
 	/**
 	 * Gibt zurück, ob es sich bei dem Statistik-Jahrgang um einen Jahrgang der Sekundarstufe I handelt oder nicht.
 	 *
-	 * @param jahrgang   der Statistik-Jahrgang
+	 * @param jahrgang   der Statistik-Jahrgang (ASD-Schlüssel)
 	 *
 	 * @return true, falls es sich um einen Sek I-Jahrgang handelt, und ansonsten false
 	 */
 	public static istSekI(jahrgang: string): boolean {
-		const jg: Jahrgaenge | null = Jahrgaenge.data().getWertByKuerzel(jahrgang);
+		const jg: Jahrgaenge | null = Jahrgaenge.data().getWertBySchluessel(jahrgang);
 		let _sevar_590951878;
 		const _seexpr_590951878 = (jg);
 		if (_seexpr_590951878 === Jahrgaenge.JAHRGANG_05) {
@@ -217,12 +217,12 @@ export class JahrgaengeUtils extends JavaObject {
 	/**
 	 * Gibt zurück, ob es sich bei dem Statistik-Jahrgang um einen Jahrgang der Gymnasialen Oberstufe handelt oder nicht.
 	 *
-	 * @param jahrgang   der Statistik-Jahrgang
+	 * @param jahrgang   der Statistik-Jahrgang (ASD-Schlüssel)
 	 *
 	 * @return true, falls es sich um einen Jahrgang der Gymnasialen Oberstufe handelt, und ansonsten false
 	 */
 	public static istGymOb(jahrgang: string): boolean {
-		const jg: Jahrgaenge | null = Jahrgaenge.data().getWertByKuerzel(jahrgang);
+		const jg: Jahrgaenge | null = Jahrgaenge.data().getWertBySchluessel(jahrgang);
 		let _sevar_1826259116;
 		const _seexpr_1826259116 = (jg);
 		if (_seexpr_1826259116 === Jahrgaenge.EF) {

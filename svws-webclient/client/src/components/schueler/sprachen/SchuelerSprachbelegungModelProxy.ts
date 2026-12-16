@@ -32,7 +32,7 @@ export class SchuelerSprachbelegungModelProxy extends ModelProxy<Sprachbelegung>
 			if (this.proxy.belegungVonJahrgang === null) {
 				return null;
 			} else {
-				return Jahrgaenge.data().getWertByKuerzel(this.proxy.belegungVonJahrgang);
+				return Jahrgaenge.data().getWertBySchluessel(this.proxy.belegungVonJahrgang);
 			}
 		},
 		set: (value) => {
@@ -43,13 +43,13 @@ export class SchuelerSprachbelegungModelProxy extends ModelProxy<Sprachbelegung>
 			}
 
 			const jahrgang = value.daten(this._schuljahr());
-			if ((jahrgang?.kuerzel === this.proxy.belegungBisJahrgang) && (this.proxy.belegungBisAbschnitt === 1)) {
+			if ((jahrgang?.schluessel === this.proxy.belegungBisJahrgang) && (this.proxy.belegungBisAbschnitt === 1)) {
 				this.proxy.belegungVonAbschnitt = 1;
 				void this.patch().then(_ => {
-					this.proxy.belegungVonJahrgang = jahrgang.kuerzel;
+					this.proxy.belegungVonJahrgang = jahrgang.schluessel;
 				});
 			} else {
-				this.proxy.belegungVonJahrgang = jahrgang?.kuerzel ?? null;
+				this.proxy.belegungVonJahrgang = jahrgang?.schluessel ?? null;
 			}
 		},
 	});
@@ -59,7 +59,7 @@ export class SchuelerSprachbelegungModelProxy extends ModelProxy<Sprachbelegung>
 			if (this.proxy.belegungBisJahrgang === null) {
 				return null;
 			} else {
-				return Jahrgaenge.data().getWertByKuerzel(this.proxy.belegungBisJahrgang);
+				return Jahrgaenge.data().getWertBySchluessel(this.proxy.belegungBisJahrgang);
 			}
 		},
 		set: (value) => {
@@ -70,13 +70,13 @@ export class SchuelerSprachbelegungModelProxy extends ModelProxy<Sprachbelegung>
 			}
 
 			const jahrgang = value.daten(this._schuljahr());
-			if ((this.proxy.belegungVonJahrgang === jahrgang?.kuerzel) && (this.proxy.belegungVonAbschnitt === 2)) {
+			if ((this.proxy.belegungVonJahrgang === jahrgang?.schluessel) && (this.proxy.belegungVonAbschnitt === 2)) {
 				this.proxy.belegungBisAbschnitt = 2;
 				void this.patch().then(_ => {
-					this.proxy.belegungBisJahrgang = jahrgang.kuerzel;
+					this.proxy.belegungBisJahrgang = jahrgang.schluessel;
 				});
 			} else {
-				this.proxy.belegungBisJahrgang = jahrgang?.kuerzel ?? null;
+				this.proxy.belegungBisJahrgang = jahrgang?.schluessel ?? null;
 			}
 		},
 	});
