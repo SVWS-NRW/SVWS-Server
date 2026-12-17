@@ -42,6 +42,10 @@
 				<klassen-daten v-if="tabManager.tab.name === 'K'" />
 			</svws-ui-tab-bar>
 		</div>
+		<div v-else class="app--content--placeholder flex flex-col">
+			<span class="icon i-ri-checkbox-line" />
+			<div class="text-5xl text-uistatic-50">Es wurden keine Fehler gefunden.</div>
+		</div>
 	</div>
 </template>
 
