@@ -4,8 +4,6 @@
 			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 		</div>
 		<div class="flex flex-col gap-4">
-			<report-cards :ui-nutzung="ReportingReportvorlageUiNutzung.FAECHER" :ids="idsJeDatenContext" :stundenplaene
-				v-model:current-action="currentAction" @update:hat-vorlagen="hatVorlagen => hatReportCards = hatVorlagen" />
 			<ui-card v-if="hatKompetenzLoeschen" title="Löschen" subtitle="Ausgewählte Fächer werden gelöscht" icon="i-ri-delete-bin-line">
 				<div v-if="isPreConditionSectionVisible">
 					<span v-if="selectedAllowedToDelete">Alle ausgewählten Fächer sind bereit zum Löschen.</span>
@@ -62,10 +60,7 @@
 
 	import { computed, ref } from "vue";
 
-	import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
-	import { ReportingReportvorlageDatenContext } from "@core/core/types/reporting/ReportingReportvorlageDatenContext";
-	import { ReportingReportvorlageUiNutzung } from "@core/core/types/reporting/ReportingReportvorlageUiNutzung";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -82,9 +77,7 @@
 	const hatKompetenzUpdate = computed(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const hatGymnasialeOberstufe = computed<boolean>(() => props.manager().schulform().daten(schuleState.abschnitt.schuljahr)?.hatGymOb ?? false);
 	const hasSelection = computed<boolean>(() => props.manager().liste.auswahlExists());
-	const stundenplaeneById = computed<Map<number, StundenplanListeEintrag>>(() => props.manager().stundenplaeneById);
-	const hatReportCards = ref<boolean>(false);
-	const hatkeineErforderlicheKompetenz = computed<boolean>(() => !hatReportCards.value && !hatKompetenzLoeschen.value
+	const hatkeineErforderlicheKompetenz = computed<boolean>(() => !hatKompetenzLoeschen.value
 		&& !(hatKompetenzUpdate.value && hatGymnasialeOberstufe.value));
 	const deleteCheckErrors = computed<List<string>>(() => props.deleteCheck()[1]);
 	const selectedAllowedToDelete = computed<boolean>(() => props.deleteCheck()[0]);
@@ -113,14 +106,6 @@
 		status.value = true;
 		sortModalIsOpen.value = false;
 	}
-
-	// --- Berichte ---
-
-	const idsJeDatenContext = new Map<ReportingReportvorlageDatenContext, () => List<number>>([
-		[ReportingReportvorlageDatenContext.STUNDENPLANUNG_FACH, () => props.manager().liste.auswahlKeyList()],
-	]);
-
-	const stundenplaene = computed(() => [...stundenplaeneById.value.values()]);
 
 	/// --- util ---
 

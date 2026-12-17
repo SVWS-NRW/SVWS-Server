@@ -1,5 +1,3 @@
-import type { RouteLocationRaw, RouteParams } from "vue-router";
-
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
@@ -7,7 +5,6 @@ import { ViewType } from "@ui/ui/nav/ViewType";
 
 import type { RouteLehrer } from "~/router/apps/lehrer/RouteLehrer";
 import { RouteNode } from "~/router/RouteNode";
-import { useLehrerAuswahlState } from "~/states/lehrer/LehrerAuswahlState";
 
 const LehrerAllgemeinesGruppenprozesse = () => import("~/components/lehrer/allgemeines/LehrerAllgemeinesGruppenprozesse.vue");
 
@@ -19,11 +16,6 @@ export class RouteLehrerAllgemeinesGruppenprozesse extends RouteNode<any, RouteL
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
 		super.text = "Allgemeines";
-	}
-
-	protected async update(): Promise<void | Error | RouteLocationRaw> {
-		const lehrerAuswahlState = useLehrerAuswahlState();
-		await lehrerAuswahlState.updateMapStundenplaene();
 	}
 
 }

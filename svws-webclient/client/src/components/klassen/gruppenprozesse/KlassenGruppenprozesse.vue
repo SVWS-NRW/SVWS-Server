@@ -4,8 +4,6 @@
 			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 		</div>
 		<div class="flex flex-col gap-4">
-			<report-cards :ui-nutzung="ReportingReportvorlageUiNutzung.KLASSEN" :ids="idsJeDatenContext" :stundenplaene
-				v-model:current-action="currentAction" @update:hat-vorlagen="hatVorlagen => hatReportCards = hatVorlagen" />
 			<ui-card v-if="hatKompetenzLoeschen" icon="i-ri-delete-bin-line" title="Löschen" subtitle="Ausgewählte Klassen werden gelöscht."
 				:is-open="currentAction === 'delete'" @update:is-open="(isOpen) => setCurrentAction('delete', isOpen)">
 				<div class="w-full">
@@ -38,8 +36,6 @@
 	import { computed, ref } from "vue";
 
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
-	import { ReportingReportvorlageDatenContext } from "@core/core/types/reporting/ReportingReportvorlageDatenContext";
-	import { ReportingReportvorlageUiNutzung } from "@core/core/types/reporting/ReportingReportvorlageUiNutzung";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -52,17 +48,7 @@
 
 	const hatKompetenzLoeschen = computed(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN));
 
-	const hatReportCards = ref<boolean>(false);
-	const hatIrgendwelcheKompetenzen = computed(() => hatReportCards.value || hatKompetenzLoeschen.value);
-
-	/** Die Klassen liefern Klassen-IDs und für schülerbezogene Vorlagen die IDs der Schüler aus den gewählten Klassen. */
-	const idsJeDatenContext = new Map<ReportingReportvorlageDatenContext, () => List<number>>([
-		[ReportingReportvorlageDatenContext.KLASSEN, () => klassenState.liste.auswahlKeyList()],
-		[ReportingReportvorlageDatenContext.STUNDENPLANUNG_KLASSEN, () => klassenState.liste.auswahlKeyList()],
-		[ReportingReportvorlageDatenContext.SCHUELER, () => klassenState.getSchuelerIDsDerAuswahl()],
-	]);
-
-	const stundenplaene = computed(() => [...klassenState.mapStundenplaene.values()]);
+	const hatIrgendwelcheKompetenzen = computed(() => hatKompetenzLoeschen.value);
 
 	const { currentAction, setCurrentAction } = useCurrentAction();
 

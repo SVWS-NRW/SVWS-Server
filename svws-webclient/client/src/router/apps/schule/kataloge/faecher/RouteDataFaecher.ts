@@ -15,8 +15,8 @@ import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 
+import { routeFaecherAllgemeinesGruppenprozesse } from "./RouteFaecherAllgemeinesGruppenprozesse";
 import { routeFaecherDaten } from "./RouteFaecherDaten";
-import { routeFaecherGruppenprozesse } from "./RouteFaecherGruppenprozesse";
 import { routeFaecherNeu } from "./RouteFaecherNeu";
 
 const createDefaultState = () => ({
@@ -30,7 +30,7 @@ const createDefaultState = () => ({
 export class RouteDataFaecher extends RouteDataAuswahl<FaecherListeManager, RouteStateAuswahlInterface<FaecherListeManager>> {
 
 	public constructor() {
-		super(createDefaultState, { gruppenprozesse: routeFaecherGruppenprozesse, hinzufuegen: routeFaecherNeu });
+		super(createDefaultState, { gruppenprozesse: routeFaecherAllgemeinesGruppenprozesse, hinzufuegen: routeFaecherNeu });
 	}
 
 	public addID(param: RouteParamsRawGeneric, id: number): void {

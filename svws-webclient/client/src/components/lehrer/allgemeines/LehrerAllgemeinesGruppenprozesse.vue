@@ -1,7 +1,9 @@
 <template>
 	<div class="page page-grid-cards">
+		<div v-if="!hatKompetenzLoeschen">
+			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
+		</div>
 		<svws-ui-input-wrapper class="flex flex-col gap-4">
-			<report-cards :ui-nutzung="ReportingReportvorlageUiNutzung.LEHRER" :ids="idsJeDatenContext" :stundenplaene v-model:current-action="currentAction" />
 			<ui-card v-if="hatKompetenzLoeschen" icon="i-ri-delete-bin-line" title="Löschen"
 				subtitle="Ausgewählte Lehrkräfte werden gelöscht." :is-open="currentAction === 'delete'"
 				@update:is-open="(isOpen) => setCurrentAction('delete', isOpen)">
@@ -33,8 +35,6 @@
 	import { computed, ref } from "vue";
 
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
-	import { ReportingReportvorlageDatenContext } from "@core/core/types/reporting/ReportingReportvorlageDatenContext";
-	import { ReportingReportvorlageUiNutzung } from "@core/core/types/reporting/ReportingReportvorlageUiNutzung";
 	import type { List } from "@core/java/util/List";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useCurrentAction } from "@ui/ui/composables/useCurrentAction";
@@ -50,13 +50,6 @@
 	const deleteCheckErrors = computed<Iterable<string>>(() => lehrerAuswahlState.deleteCheck()[1]);
 	const selectedAllowedToDelete = computed<boolean>(() => lehrerAuswahlState.deleteCheck()[0]);
 	const isDeleteConditionSectionVisible = computed<boolean>(() => (lehrerAuswahlState.liste.auswahlExists() || (statusAction.value === undefined)));
-
-	const idsJeDatenContext = new Map<ReportingReportvorlageDatenContext, () => List<number>>([
-		[ReportingReportvorlageDatenContext.LEHRER, () => lehrerAuswahlState.liste.auswahlKeyList()],
-		[ReportingReportvorlageDatenContext.STUNDENPLANUNG_LEHRER, () => lehrerAuswahlState.liste.auswahlKeyList()],
-	]);
-
-	const stundenplaene = computed(() => [...lehrerAuswahlState.mapStundenplaene.values()]);
 
 	const { currentAction, setCurrentAction } = useCurrentAction();
 	const loading = ref<boolean>(false);

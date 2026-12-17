@@ -13,7 +13,8 @@ import { RouteAuswahlNode } from "~/router/RouteAuswahlNode";
 import type { RouteNode } from "~/router/RouteNode";
 
 import { RouteDataFaecher } from "./RouteDataFaecher";
-import { routeFaecherGruppenprozesse } from "./RouteFaecherGruppenprozesse";
+import { routeFaecherAllgemeinesGruppenprozesse } from "./RouteFaecherAllgemeinesGruppenprozesse";
+import { routeFaecherDruckenGruppenprozesse } from "./RouteFaecherDruckenGruppenprozesse";
 import { routeFaecherNeu } from "./RouteFaecherNeu";
 import { routeFaecherStundenplan } from "./stundenplan/RouteFaecherStundenplan";
 
@@ -30,7 +31,8 @@ export class RouteFaecher extends RouteAuswahlNode<FaecherListeManager, RouteDat
 		super.children = [
 			routeFaecherDaten,
 			routeFaecherStundenplan,
-			routeFaecherGruppenprozesse,
+			routeFaecherAllgemeinesGruppenprozesse,
+			routeFaecherDruckenGruppenprozesse,
 			routeFaecherNeu,
 		];
 		super.defaultChild = routeFaecherDaten;

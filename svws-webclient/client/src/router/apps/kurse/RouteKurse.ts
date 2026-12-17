@@ -11,6 +11,7 @@ import { ConfigElement } from "@ui/utils/Config";
 import { RouteDataKurse } from "~/router/apps/kurse/RouteDataKurse";
 import { routeKursDaten } from "~/router/apps/kurse/RouteKursDaten";
 import { routeKursDatenGruppenprozesse } from "~/router/apps/kurse/RouteKursDatenGruppenprozesse";
+import { routeKurseDruckenGruppenprozesse } from "~/router/apps/kurse/RouteKurseDruckenGruppenprozesse";
 import { routeKursSchuelerzuordnung } from "~/router/apps/kurse/RouteKursSchuelerzuordnung";
 import { type RouteApp } from "~/router/apps/RouteApp";
 import { routeError } from "~/router/error/RouteError";
@@ -21,7 +22,7 @@ import { RouteTabNode } from "~/router/RouteTabNode";
 import { configStateImpl } from "~/states/ConfigStateImpl";
 import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 
-import { routeKurseGruppenprozesse } from "./RouteKurseGruppenprozesse";
+import { routeKurseAllgemeinesGruppenprozesse } from "./RouteKurseAllgemeinesGruppenprozesse";
 import { routeKurseNeu } from "./RouteKurseNeu";
 
 
@@ -41,8 +42,9 @@ export class RouteKurse extends RouteTabNode<RouteDataKurse, RouteApp> {
 		super.children = [
 			routeKursDaten,
 			routeKursSchuelerzuordnung,
-			routeKurseGruppenprozesse,
+			routeKurseAllgemeinesGruppenprozesse,
 			routeKursDatenGruppenprozesse,
+			routeKurseDruckenGruppenprozesse,
 			routeKurseNeu,
 		];
 		super.defaultChild = routeKursDaten;

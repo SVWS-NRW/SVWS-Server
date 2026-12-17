@@ -1,4 +1,4 @@
-import type { RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
+import type { RouteLocationRaw, RouteParamsRawGeneric } from "vue-router";
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
@@ -9,17 +9,17 @@ import { RouteNode } from "~/router/RouteNode";
 import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 import { KurseDatenBereich } from "~/states/kurse/KurseDatenBereich";
 
-import { type RouteKurse, routeKurse } from "./RouteKurse";
+import type { RouteKurse } from "./RouteKurse";
 
 const KurseGruppenprozesse = () => import("~/components/kurse/gruppenprozesse/KurseGruppenprozesse.vue");
 
-export class RouteKurseGruppenprozesse extends RouteNode<any, RouteKurse> {
+export class RouteKurseAllgemeinesGruppenprozesse extends RouteNode<any, RouteKurse> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.gruppenprozesse", "gruppenprozesse", KurseGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
-		super.text = "Gruppenprozesse";
+		super.text = "Allgemeines";
 	}
 
 	protected async update(): Promise<void | Error | RouteLocationRaw> {
@@ -32,5 +32,5 @@ export class RouteKurseGruppenprozesse extends RouteNode<any, RouteKurse> {
 
 }
 
-export const routeKurseGruppenprozesse = new RouteKurseGruppenprozesse();
+export const routeKurseAllgemeinesGruppenprozesse = new RouteKurseAllgemeinesGruppenprozesse();
 

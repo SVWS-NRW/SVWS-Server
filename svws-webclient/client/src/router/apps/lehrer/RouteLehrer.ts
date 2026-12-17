@@ -9,6 +9,7 @@ import { ViewType } from "@ui/ui/nav/ViewType";
 import { ConfigElement } from "@ui/utils/Config";
 
 import { routeLehrerAllgemeinesGruppenprozesse } from "~/router/apps/lehrer/allgemeines/RouteLehrerAllgemeinesGruppenprozesse";
+import { routeLehrerDruckenGruppenprozesse } from "~/router/apps/lehrer/drucken/RouteLehrerDruckenGruppenprozesse";
 import { routeLehrerEinwilligungen } from "~/router/apps/lehrer/einwilligungen/RouteLehrerEinwilligungen";
 import { routeLehrerIndividualdaten } from "~/router/apps/lehrer/individualdaten/RouteLehrerIndividualdaten";
 import { routeLehrerIndividualdatenGruppenprozesse } from "~/router/apps/lehrer/individualdaten/RouteLehrerIndividualdatenGruppenprozesse";
@@ -56,6 +57,7 @@ export class RouteLehrer extends RouteTabNode<RouteDataLehrer, RouteApp> {
 			routeLehrerAllgemeinesGruppenprozesse,
 			routeLehrerIndividualdatenGruppenprozesse,
 			routeLehrerPersonaldatenGruppenprozesse,
+			routeLehrerDruckenGruppenprozesse,
 			routeLehrerNeu,
 		];
 		super.defaultChild = routeLehrerIndividualdaten;

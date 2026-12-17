@@ -13,14 +13,14 @@ import { type RouteFaecher, routeFaecher } from "./RouteFaecher";
 
 const FaecherGruppenprozesse = () => import("~/components/schule/kataloge/faecher/gruppenprozesse/FaecherGruppenprozesse.vue");
 
-export class RouteFaecherGruppenprozesse extends RouteNode<any, RouteFaecher> {
+export class RouteFaecherAllgemeinesGruppenprozesse extends RouteNode<any, RouteFaecher> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.KATALOG_EINTRAEGE_ANSEHEN, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN, BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN], "schule.faecher.gruppenprozesse", "gruppenprozesse", FaecherGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
-		super.text = "Gruppenprozesse";
+		super.text = "Allgemeines";
 	}
 
 	public getRoute(): RouteLocationRaw {
@@ -38,5 +38,5 @@ export class RouteFaecherGruppenprozesse extends RouteNode<any, RouteFaecher> {
 
 }
 
-export const routeFaecherGruppenprozesse = new RouteFaecherGruppenprozesse();
+export const routeFaecherAllgemeinesGruppenprozesse = new RouteFaecherAllgemeinesGruppenprozesse();
 

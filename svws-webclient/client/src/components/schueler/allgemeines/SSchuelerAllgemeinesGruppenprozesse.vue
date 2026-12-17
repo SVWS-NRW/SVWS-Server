@@ -4,8 +4,6 @@
 			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 		</div>
 		<svws-ui-input-wrapper class="flex flex-col gap-4">
-			<report-cards :ui-nutzung="ReportingReportvorlageUiNutzung.SCHUELER" :ids="idsJeDatenContext" :stundenplaene
-				v-model:current-action="currentAction" @update:hat-vorlagen="hatVorlagen => hatReportCards = hatVorlagen" />
 			<ui-card v-if="hatKompetenzLoeschen" icon="i-ri-delete-bin-line" title="Löschen"
 				subtitle="Setze einen Löschvermerk bei den ausgewählten Schülern." :is-open="currentAction === 'delete'"
 				@update:is-open="(isOpen) => setCurrentAction('delete', isOpen)">
@@ -37,8 +35,6 @@
 	import { computed, ref } from "vue";
 
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
-	import { ReportingReportvorlageDatenContext } from "@core/core/types/reporting/ReportingReportvorlageDatenContext";
-	import { ReportingReportvorlageUiNutzung } from "@core/core/types/reporting/ReportingReportvorlageUiNutzung";
 	import type { List } from "@core/java/util/List";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useCurrentAction } from "@ui/ui/composables/useCurrentAction";
@@ -50,15 +46,7 @@
 
 	const hatKompetenzLoeschen = computed(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LOESCHEN));
 
-	const hatReportCards = ref<boolean>(false);
-	const hatIrgendwelcheKompetenzen = computed(() => hatReportCards.value || hatKompetenzLoeschen.value);
-
-	const idsJeDatenContext = new Map<ReportingReportvorlageDatenContext, () => List<number>>([
-		[ReportingReportvorlageDatenContext.SCHUELER, () => schuelerAuswahlState.liste.auswahlKeyList()],
-		[ReportingReportvorlageDatenContext.STUNDENPLANUNG_SCHUELER, () => schuelerAuswahlState.liste.auswahlKeyList()],
-	]);
-
-	const stundenplaene = computed(() => [...schuelerAuswahlState.mapStundenplaene.values()]);
+	const hatIrgendwelcheKompetenzen = computed(() => hatKompetenzLoeschen.value);
 
 	const isDeleteDisabled = computed<boolean>(() => !hatKompetenzLoeschen.value || !schuelerAuswahlState.liste.auswahlExists() || !selectedAllowedToDelete.value || loading.value);
 	const deleteCheckErrors = computed<List<string>>(() => schuelerAuswahlState.deleteCheck()[1]);

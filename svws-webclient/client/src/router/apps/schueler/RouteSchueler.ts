@@ -11,6 +11,7 @@ import { ConfigElement } from "@ui/utils/Config";
 import type { RouteApp } from "~/router/apps/RouteApp";
 import { routeSchuelerAllgemeinesGruppenprozesse } from "~/router/apps/schueler/allgemeines/RouteSchuelerAllgemeinesGruppenprozesse";
 import { routeSchuelerBetriebe } from "~/router/apps/schueler/betriebe/RouteSchuelerBetriebe";
+import { routeSchuelerDruckenGruppenprozesse } from "~/router/apps/schueler/drucken/RouteSchuelerDruckenGruppenprozesse";
 import { routeSchuelerErziehungsberechtigte } from "~/router/apps/schueler/erziehungsberechtigte/RouteSchuelerErziehungsberechtigte";
 import { routeSchuelerIndividualdaten } from "~/router/apps/schueler/individualdaten/RouteSchuelerIndividualdaten";
 import { routeSchuelerIndividualdatenGruppenprozesse } from "~/router/apps/schueler/individualdaten/RouteSchuelerIndividualdatenGruppenprozesse";
@@ -84,6 +85,7 @@ export class RouteSchueler extends RouteTabNode<RouteDataSchueler, RouteApp> {
 			routeSchuelerAllgemeinesGruppenprozesse,
 			routeSchuelerIndividualdatenGruppenprozesse,
 			routeSchuelerSchulbesuchGruppenprozesse,
+			routeSchuelerDruckenGruppenprozesse,
 			routeSchuelerNeu,
 		];
 		super.defaultChild = routeSchuelerIndividualdaten;
