@@ -26,7 +26,8 @@ public final class SchulbescheinigungXmlFactory {
 	}
 
 	/**
-	 * Erzeugt das XSchule-XML einer Schulbescheinigung für den übergebenen Schüler.
+	 * Erzeugt das XSchule-XML einer Schulbescheinigung für den übergebenen Schüler. Das XML enthält direkt nach der XML-Deklaration einen bei jedem
+	 * Aufruf neu erzeugten Nonce als XML-Kommentar, damit sich die personenbezogenen Daten aus dem Hash der Signierung nicht erraten lassen.
 	 *
 	 * @param schueler             Der Schüler, dessen Stammdaten in die Bescheinigung übernommen werden.
 	 * @param schule               Die Schule, deren Bezeichnung als Schulname übernommen wird.
@@ -49,8 +50,8 @@ public final class SchulbescheinigungXmlFactory {
 				.ausstellungOrt(ausstellungOrt)
 				.ausstellungDatum(ausstellungDatum)
 				.build();
-		// createSchulbescheinigungXml ist eine Instanzmethode → Service mit Serializer instanziieren.
-		return new SchulbescheinigungService(new SchulbescheinigungSerializer()).createSchulbescheinigungXml(dok);
+		// createSchulbescheinigungXmlWithNonce ist eine Instanzmethode → Service mit Serializer instanziieren.
+		return new SchulbescheinigungService(new SchulbescheinigungSerializer()).createSchulbescheinigungXmlWithNonce(dok);
 	}
 
 }

@@ -28,4 +28,17 @@ public final class SchulbescheinigungService {
 		serializer.serialize(schulbescheinigung, out);
 		return out.toString(StandardCharsets.UTF_8);
 	}
+
+	/**
+	 * Erwartet ein Schulbescheinigungs-Objekt und serialisiert diese in einen Xml-String, der zur Signierung bestimmt ist. Direkt nach der
+	 * XML-Deklaration steht ein bei jedem Aufruf neu erzeugter Nonce als XML-Kommentar.
+	 *
+	 * @param schulbescheinigung im XSchule-Format als Basis für die Xml
+	 * @return das Xml-Dokument mit Nonce als String
+	 */
+	public String createSchulbescheinigungXmlWithNonce(final XSchuleSchuelerSchulbescheinigung0004 schulbescheinigung) {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		serializer.serializeWithNonce(schulbescheinigung, out);
+		return out.toString(StandardCharsets.UTF_8);
+	}
 }

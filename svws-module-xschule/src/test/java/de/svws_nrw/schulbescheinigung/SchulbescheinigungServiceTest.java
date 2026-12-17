@@ -75,6 +75,29 @@ class SchulbescheinigungServiceTest {
 	}
 
 	@Test
+	@DisplayName("createSchulbescheinigungXmlWithNonce | Erfolg - Enthält Nonce-Kommentar nach der Deklaration")
+	void createSchulbescheinigungXmlWithNonce_validBescheinigung_containsNonceCommentAfterDeclaration() {
+		final var xml = service.createSchulbescheinigungXmlWithNonce(defaultSchulbescheinigung());
+
+		assertThat(xml).containsPattern("^<\\?xml[^>]*\\?>\\n<!-- nonce: [0-9a-f]{32} -->\\n");
+	}
+
+	@Test
+	@DisplayName("createSchulbescheinigungXmlWithNonce | Erfolg - Smoke-Test XPath enthält Nachname")
+	void createSchulbescheinigungXmlWithNonce_validBescheinigung_containsNachname() throws Exception {
+		final var doc = toDocument(service.createSchulbescheinigungXmlWithNonce(defaultSchulbescheinigung()));
+
+		assertThat(xpath(doc, "//familienname/name")).isEqualTo("Musterfrau");
+	}
+
+	@Test
+	@DisplayName("createSchulbescheinigungXmlWithNonce | Schulbescheinigung null")
+	void createSchulbescheinigungXmlWithNonce_nullBescheinigung_throwsNullPointerException() {
+		assertThatThrownBy(() -> service.createSchulbescheinigungXmlWithNonce(null))
+				.isInstanceOf(NullPointerException.class);
+	}
+
+	@Test
 	@DisplayName("Konstruktor | Serializer null")
 	void konstruktorMitNullSerializerWirftException() {
 		assertThatThrownBy(() -> new SchulbescheinigungService(null))

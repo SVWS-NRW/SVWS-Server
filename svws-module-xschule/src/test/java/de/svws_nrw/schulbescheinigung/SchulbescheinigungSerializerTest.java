@@ -2,6 +2,9 @@ package de.svws_nrw.schulbescheinigung;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.regex.Pattern;
 import javax.xml.XMLConstants;
 import javax.xml.namespace.NamespaceContext;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -12,6 +15,7 @@ import javax.xml.xpath.XPathFactory;
 import digital.xschule.def.xschule._1_2.xsd.XSchuleSchuelerSchulbescheinigung0004;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
@@ -34,6 +38,10 @@ class SchulbescheinigungSerializerTest {
 	private static final String XBILDUNG_NAMESPACE = "http://xbildung.de/def/xbildung/" + EXPECTED_VERSION + "/xsd";
 
 	private static final String XSD_PATH = "/xschule/xschule.xsd";
+
+	private static final String NONCE_COMMENT_REGEX = "<!-- nonce: ([0-9a-f]{32}) -->";
+	private static final Pattern NONCE_PATTERN = Pattern.compile(NONCE_COMMENT_REGEX);
+	private static final String XML_DECLARATION = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 
 	private SchulbescheinigungSerializer serializer;
 	private XPathFactory xPathFactory;
@@ -197,6 +205,104 @@ class SchulbescheinigungSerializerTest {
 				.isInstanceOf(SAXException.class);
 	}
 
+	@Test
+	@DisplayName("serialize | Ohne Nonce - XML enthält keinen Nonce-Kommentar")
+	void serialize_validBescheinigung_containsNoNonceComment() {
+		final var xml = new String(serialize(defaultBuilder()), UTF_8);
+
+		assertThat(xml).doesNotContain("nonce");
+	}
+
+	// -------------------------------------------------------------------------
+	// Nonce-Tests
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("serializeWithNonce")
+	class SerializeWithNonce {
+
+		@Test
+		@DisplayName("Nonce - Kommentar mit 32 Hex-Zeichen steht direkt nach der XML-Deklaration")
+		void serializeWithNonce_validBescheinigung_setsNonceCommentAfterDeclaration() {
+			final var xml = new String(serializeWithNonce(defaultBuilder()), UTF_8);
+
+			assertThat(xml).containsPattern("^" + Pattern.quote(XML_DECLARATION) + "\\n" + NONCE_COMMENT_REGEX + "\\n<");
+		}
+
+		@Test
+		@DisplayName("Nonce - Zwei Aufrufe erzeugen unterschiedliche Nonces")
+		void serializeWithNonce_calledTwice_generatesDifferentNonces() {
+			final var ersterNonce = extractNonce(serializeWithNonce(defaultBuilder()));
+			final var zweiterNonce = extractNonce(serializeWithNonce(defaultBuilder()));
+
+			assertThat(ersterNonce).isNotEqualTo(zweiterNonce);
+		}
+
+		@Test
+		@DisplayName("Erfolg - XML enthält genau eine XML-Deklaration")
+		void serializeWithNonce_validBescheinigung_containsExactlyOneDeclaration() {
+			final var xml = new String(serializeWithNonce(defaultBuilder()), UTF_8);
+
+			assertThat(xml.split("<\\?xml", -1)).hasSize(2);
+		}
+
+		@Test
+		@DisplayName("Erfolg - XML mit Nonce ist schema-konform")
+		void serializeWithNonce_validBescheinigung_isSchemaValid() {
+			final var xmlBytes = serializeWithNonce(defaultBuilder());
+
+			assertThatNoException().isThrownBy(() -> validateGegenXsd(xmlBytes));
+		}
+
+		@Test
+		@DisplayName("Erfolg - Fachinhalt bleibt per XPath lesbar")
+		void serializeWithNonce_validBescheinigung_containsNachname() throws Exception {
+			final var doc = toDocument(serializeWithNonce(defaultBuilder()), false);
+
+			assertThat(xpath(doc, "//familienname/name")).isEqualTo("Musterfrau");
+		}
+
+		@Test
+		@DisplayName("Bescheinigung null")
+		void serializeWithNonce_nullBescheinigung_throwsNullPointerException() {
+			final var out = new ByteArrayOutputStream();
+
+			assertThatThrownBy(() -> serializer.serializeWithNonce(null, out))
+					.isInstanceOf(NullPointerException.class);
+		}
+
+		@Test
+		@DisplayName("OutputStream null")
+		void serializeWithNonce_nullOutputStream_throwsNullPointerException() {
+			final var bescheinigung = defaultBuilder().build();
+
+			assertThatThrownBy(() -> serializer.serializeWithNonce(bescheinigung, null))
+					.isInstanceOf(NullPointerException.class);
+		}
+
+		@Test
+		@DisplayName("Ungültiges Objekt")
+		void serializeWithNonce_invalidBescheinigung_throwsSerializerException() {
+			final var bescheinigung = new XSchuleSchuelerSchulbescheinigung0004();
+			final var out = new ByteArrayOutputStream();
+
+			assertThatThrownBy(() -> serializer.serializeWithNonce(bescheinigung, out))
+					.isInstanceOf(SchulbescheinigungSerializerException.class);
+		}
+
+		@Test
+		@DisplayName("Schreibfehler im OutputStream")
+		void serializeWithNonce_failingOutputStream_throwsSerializerException() {
+			final var bescheinigung = defaultBuilder().build();
+			final var out = new FailingOutputStream();
+
+			assertThatThrownBy(() -> serializer.serializeWithNonce(bescheinigung, out))
+					.isInstanceOf(SchulbescheinigungSerializerException.class)
+					.hasCauseInstanceOf(IOException.class);
+		}
+
+	}
+
 	// -------------------------------------------------------------------------
 	// Hilfsmethoden
 	// -------------------------------------------------------------------------
@@ -218,6 +324,18 @@ class SchulbescheinigungSerializerTest {
 		final var out = new ByteArrayOutputStream();
 		serializer.serialize(builder.build(), out);
 		return out.toByteArray();
+	}
+
+	private byte[] serializeWithNonce(final SchulbescheinigungBuilder builder) {
+		final var out = new ByteArrayOutputStream();
+		serializer.serializeWithNonce(builder.build(), out);
+		return out.toByteArray();
+	}
+
+	private String extractNonce(final byte[] xmlBytes) {
+		final var matcher = NONCE_PATTERN.matcher(new String(xmlBytes, UTF_8));
+		assertThat(matcher.find()).as("Nonce-Kommentar nicht gefunden").isTrue();
+		return matcher.group(1);
 	}
 
 	private Document toDocument(final byte[] xmlBytes, final boolean isNamespaceAware) throws Exception {
@@ -248,6 +366,13 @@ class SchulbescheinigungSerializerTest {
 		final var xPath = xPathFactory.newXPath();
 		xPath.setNamespaceContext(new XSchuleNamespaceContext());
 		return xPath.evaluate(expression, doc);
+	}
+
+	private static final class FailingOutputStream extends OutputStream {
+		@Override
+		public void write(final int b) throws IOException {
+			throw new IOException("Schreibfehler");
+		}
 	}
 
 	private record XSchuleNamespaceContext() implements NamespaceContext {

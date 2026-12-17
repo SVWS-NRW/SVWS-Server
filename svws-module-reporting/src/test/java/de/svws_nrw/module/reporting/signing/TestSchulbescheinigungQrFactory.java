@@ -1,5 +1,6 @@
 package de.svws_nrw.module.reporting.signing;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -21,6 +22,7 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +57,21 @@ class TestSchulbescheinigungQrFactory {
 
 	/** Die ID des zweiten Schülers für Fälle, in denen ein Fehlschlag neben einem Erfolg steht. */
 	private static final long ID_SCHUELER_ZWEI = 43L;
+
+	/** Maximale Länge des Nachnamens laut Schema (Schueler.Name). */
+	private static final int MAX_LAENGE_NACHNAME = 120;
+
+	/** Maximale Länge aller Vornamen laut Schema (Schueler.Zusatz); sie erscheinen im XML als Vorname und als Rufname. */
+	private static final int MAX_LAENGE_VORNAMEN = 255;
+
+	/** Maximale Länge der ersten Zeile der Schulbezeichnung laut Schema (EigeneSchule.Bezeichnung1). */
+	private static final int MAX_LAENGE_SCHULBEZEICHNUNG = 50;
+
+	/** Maximale Länge des Schulorts laut Schema (EigeneSchule.Ort). */
+	private static final int MAX_LAENGE_ORT = 50;
+
+	/** Zeichenvorrat für Namen in maximaler Länge; Umlaute und ß belegen in UTF-8 zwei Byte. */
+	private static final String NAMENSZEICHEN = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZäöüÄÖÜß -";
 
 	/** Eine feste Uhr, damit das Ausstellungsdatum der Bescheinigung reproduzierbar ist. */
 	private static final Clock UHR = Clock.fixed(Instant.parse("2026-08-11T08:00:00Z"), ZoneOffset.UTC);
@@ -330,6 +347,47 @@ class TestSchulbescheinigungQrFactory {
 		assertThrows(IllegalStateException.class, () -> factory.erzeuge(idsSchueler));
 
 		verify(reportingContext, never()).meldeAusgabeproblem(any(), any(), any(), anyString(), any());
+	}
+
+	@Test
+	void erzeuge_maximalLongNamesWithNonce_qr1StillRenders() {
+		// Grenzfall für die Kapazität von QR1: alle Namensfelder in maximaler Länge laut Schema, aus zufälligen Zeichen samt Umlauten. Zufällige Zeichen
+		// lassen sich durch GZip am schlechtesten komprimieren, der zusätzliche Nonce ebenfalls nicht. Passt dieser Fall, passen reale Namen erst recht.
+		final var zufall = new Random(4069L);
+		when(schule.bezeichnungSchuleZeileEins()).thenReturn(zufaelligerName(zufall, MAX_LAENGE_SCHULBEZEICHNUNG));
+		when(schule.ort()).thenReturn(zufaelligerName(zufall, MAX_LAENGE_ORT));
+		final var schueler = mock(ReportingSchueler.class);
+		when(schueler.nachname()).thenReturn(zufaelligerName(zufall, MAX_LAENGE_NACHNAME));
+		when(schueler.vornamen()).thenReturn(zufaelligerName(zufall, MAX_LAENGE_VORNAMEN));
+		when(schueler.geburtsdatum()).thenReturn("2008-01-01");
+		when(repositorySchueler.schueler(ID_SCHUELER)).thenReturn(schueler);
+		final var signatur = new Signature("sig".getBytes(java.nio.charset.StandardCharsets.UTF_8), SignatureStatus.OK, null);
+		final SignatureService dienst = payloadById -> Map.of(ID_SCHUELER, signatur);
+		final var factory = new SchulbescheinigungQrFactory(reportingContext, () -> dienst, UHR);
+
+		final var ergebnis = factory.erzeuge(List.of(ID_SCHUELER));
+
+		assertThat(ergebnis.get(ID_SCHUELER).zustand())
+				.as("QR1 muss auch bei maximal langen Namen mit Nonce erzeugt werden können.")
+				.isEqualTo(SchulbescheinigungSignaturzustand.SIGNIERT);
+	}
+
+	/**
+	 * Erzeugt einen Namen aus zufälligen Zeichen in der übergebenen Länge, der weder mit einem Leerzeichen beginnt noch endet.
+	 *
+	 * @param zufall Der Zufallsgenerator mit festem Startwert.
+	 * @param laenge Die Länge des Namens in Zeichen.
+	 *
+	 * @return Der Name.
+	 */
+	private static String zufaelligerName(final Random zufall, final int laenge) {
+		final var name = new StringBuilder(laenge);
+		for (int i = 0; i < laenge; i++) {
+			final boolean istRand = (i == 0) || (i == (laenge - 1));
+			final int anzahlZeichen = istRand ? (NAMENSZEICHEN.length() - 2) : NAMENSZEICHEN.length();
+			name.append(NAMENSZEICHEN.charAt(zufall.nextInt(anzahlZeichen)));
+		}
+		return name.toString();
 	}
 
 	@Test
