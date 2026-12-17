@@ -25,6 +25,7 @@ import de.svws_nrw.controller.schule.SchuleControllerFactory;
 import de.svws_nrw.controller.schule.katalog.KatalogControllerFactory;
 import de.svws_nrw.controller.schule.logoverwaltung.LogoverwaltungControllerFactory;
 import de.svws_nrw.controller.schule.schuldatei.SchuldateiControllerFactory;
+import de.svws_nrw.controller.schule.schulinternefunktion.SchulinterneFunktionControllerFactory;
 import de.svws_nrw.controller.schule.schuljahresabschnitt.SchuljahresabschnittControllerFactory;
 import de.svws_nrw.controller.schule.schulleitung.SchulleitungControllerFactory;
 import de.svws_nrw.controller.schule.teilstandort.TeilstandortControllerFactory;
@@ -88,7 +89,6 @@ import de.svws_nrw.data.schule.DataKatalogVerkehrssprachen;
 import de.svws_nrw.data.schule.DataSchuelerStatus;
 import de.svws_nrw.data.schule.DataSchuleStammdaten;
 import de.svws_nrw.data.schule.DataSchulen;
-import de.svws_nrw.data.schule.DataSchulinterneFunktionen;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartCreateRequest;
 import de.svws_nrw.service.schule.katalog.betriebsart.BetriebsartPatchRequest;
 import de.svws_nrw.service.schule.katalog.einwilligungsart.EinwilligungsartCreateRequest;
@@ -109,6 +109,8 @@ import de.svws_nrw.service.schule.logoverwaltung.LogoCreateRequest;
 import de.svws_nrw.service.schule.logoverwaltung.LogoPatchRequest;
 import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungCreateRequest;
 import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungPatchRequest;
+import de.svws_nrw.service.schule.schulinternefunktion.SchulinterneFunktionCreateRequest;
+import de.svws_nrw.service.schule.schulinternefunktion.SchulinterneFunktionPatchRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungCreateRequest;
 import de.svws_nrw.service.schule.schulleitung.SchulleitungPatchRequest;
 import de.svws_nrw.service.schule.teilstandort.TeilstandortCreateRequest;
@@ -3289,10 +3291,12 @@ public class APISchule {
 	@ApiResponse(responseCode = "200", description = "Eine Liste der schulinternen Funktionen.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchulinterneFunktion.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.")
-	@ApiResponse(responseCode = "404", description = "Keine Katalog-Einträge gefunden")
+	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response getSchulinterneFunktionen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataSchulinterneFunktionen(conn).getAllAsResponse(),
-				request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+		return SchulinterneFunktionControllerFactory
+				.withReadAccess(request)
+				.getController()
+				.getAll();
 	}
 
 	/**
@@ -3300,37 +3304,37 @@ public class APISchule {
 	 *
 	 * @param schema    das Datenbankschema, auf welches der Patch ausgeführt werden soll
 	 * @param id        die ID zur Identifikation der schulinternen Funktion
-	 * @param is        der InputStream, mit dem JSON-Patch-Objekt nach RFC 7386
+	 * @param patch     die zu ändernden Felder
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
-	 * @return das Ergebnis der Patch-Operation
+	 * @return die aktualisierte schulinterne Funktion
 	 */
 	@PATCH
 	@Path("/schulinterne-funktionen/{id : \\d+}")
 	@Operation(summary = "Patched die schulinterne Funktion mit der angegebenen ID.",
 			description = "Patched die schulinterne Funktion mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.")
-	@ApiResponse(responseCode = "204", description = "Der Patch wurde erfolgreich integriert.")
-	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
+	@ApiResponse(responseCode = "200", description = "Die aktualisierte schulinterne Funktion.",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchulinterneFunktion.class)))
+	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut oder die Bezeichnung ist bereits vergeben.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Kein Eintrag mit der angegebenen ID gefunden")
-	@ApiResponse(responseCode = "409", description = "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde"
-			+ " (z.B. eine negative ID)")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)")
 	public Response patchSchulinterneFunktion(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Der Patch einer schulinternen Funktion", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = SchulinterneFunktion.class))) final InputStream is,
+							schema = @Schema(implementation = SchulinterneFunktion.class))) final SchulinterneFunktionPatchRequest patch,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataSchulinterneFunktionen(conn).patchAsResponse(id, is), request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return SchulinterneFunktionControllerFactory
+				.withWriteAccess(request)
+				.getController()
+				.patch(id, patch);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Hinzufügen einer schulinternen Funktion.
 	 *
 	 * @param schema       das Datenbankschema
-	 * @param is           der Input-Stream mit den Daten der schulinternen Funktion
+	 * @param input        die Daten der zu erstellenden schulinternen Funktion
 	 * @param request      die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit der erstellten schulinternen Funktion
@@ -3341,23 +3345,25 @@ public class APISchule {
 			description = "Erstellt eine neue schulinterne Funktion, insofern die notwendigen Berechtigungen vorliegen")
 	@ApiResponse(responseCode = "201", description = "Die schulinterne Funktion wurde erfolgreich hinzugefügt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SchulinterneFunktion.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten der schulinternen Funktion sind fehlerhaft oder die Bezeichnung ist bereits vergeben.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um schulinterne Funktionen anzulegen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchulinterneFunktion(@PathParam("schema") final String schema,
-			@RequestBody(description = "Die Daten der zu erstellenden schulinternen Funktion", required = true,
+			@RequestBody(description = "Die Daten der zu erstellenden schulinternen Funktion ohne ID, da diese automatisch generiert wird", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = SchulinterneFunktion.class))) final InputStream is,
+							schema = @Schema(implementation = SchulinterneFunktion.class))) final SchulinterneFunktionCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(
-				conn -> new DataSchulinterneFunktionen(conn).addAsResponse(is), request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
+		return SchulinterneFunktionControllerFactory
+				.withWriteAccess(request)
+				.getController()
+				.create(input);
 	}
 
 	/**
 	 * Die OpenAPI-Methode für das Entfernen mehrerer schulinterner Funktionen.
 	 *
 	 * @param schema    das Datenbankschema
-	 * @param is        der InputStream, mit der Liste der zu löschenden ids
+	 * @param ids       die IDs der zu löschenden schulinternen Funktionen
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return die HTTP-Antwort mit dem Status der Lösch-Operationen
@@ -3365,21 +3371,22 @@ public class APISchule {
 	@DELETE
 	@Path("/schulinterne-funktionen/delete/multiple")
 	@Operation(summary = "Entfernt mehrere schulinterne Funktionen.",
-			description = "Entfernt mehrere schulinterne Funktionen, insofern die notwendigen Berechtigungen vorhanden sind.")
+			description = "Entfernt mehrere schulinterne Funktionen, insofern die notwendigen Berechtigungen vorhanden sind. "
+					+ "Bei Lehrkräften verwendete Funktionen werden nicht entfernt und in der Antwort als Fehler markiert.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der IDs ist null oder enthält null-Werte.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um schulinterne Funktionen zu entfernen.")
-	@ApiResponse(responseCode = "404", description = "Schulinterne Funktionen nicht vorhanden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteSchulinterneFunktionen(@PathParam("schema") final String schema,
-			@RequestBody(description = "Die IDs der zu löschenden schulinternen Funktionen",
-					required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final InputStream is,
+			@RequestBody(description = "Die IDs der zu löschenden schulinternen Funktionen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransactionOnErrorSimpleResponse(
-				conn -> new DataSchulinterneFunktionen(conn).deleteMultipleAsSimpleResponseList(JSONMapper.toListOfLong(is)),
-				request, ServerMode.STABLE,
-				BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
+		return SchulinterneFunktionControllerFactory
+				.withDeleteAccess(request)
+				.getController()
+				.delete(ids);
 	}
 
 	/**

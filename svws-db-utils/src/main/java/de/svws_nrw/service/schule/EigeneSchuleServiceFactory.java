@@ -1,9 +1,11 @@
 package de.svws_nrw.service.schule;
 
 import de.svws_nrw.mapper.schule.SchuljahresabschnittMapper;
+import de.svws_nrw.mapper.schule.schulinternefunktion.SchulinterneFunktionMapper;
 import de.svws_nrw.mapper.schule.teilstandort.TeilstandortMapper;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.service.schule.schulgliederung.SchuleSchulgliederungService;
+import de.svws_nrw.service.schule.schulinternefunktion.SchulinterneFunktionService;
 import de.svws_nrw.service.schule.teilstandort.TeilstandortService;
 
 /**
@@ -75,5 +77,15 @@ public final class EigeneSchuleServiceFactory {
 	 */
 	public TeilstandortService getTeilstandortService() {
 		return new TeilstandortService(eigeneSchuleRepositoryFactory.getTeilstandortRepository(), TeilstandortMapper.INSTANCE);
+	}
+
+	/**
+	 * Erstellt einen neuen Service für den Zugriff auf den Katalog der schulinternen Funktionen.
+	 *
+	 * @return der Service für die schulinternen Funktionen
+	 */
+	public SchulinterneFunktionService getSchulinterneFunktionService() {
+		return new SchulinterneFunktionService(eigeneSchuleRepositoryFactory.getSchulinterneFunktionRepository(),
+				SchulinterneFunktionMapper.INSTANCE);
 	}
 }

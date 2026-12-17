@@ -21323,7 +21323,7 @@ export class ApiServer extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<SchulinterneFunktion>
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen.
-	 *   Code 404: Keine Katalog-Einträge gefunden
+	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 *
@@ -21349,23 +21349,28 @@ export class ApiServer extends BaseApi {
 	 * Patched die schulinterne Funktion mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Patch wurde erfolgreich integriert.
-	 *   Code 400: Der Patch ist fehlerhaft aufgebaut.
+	 *   Code 200: Die aktualisierte schulinterne Funktion.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: SchulinterneFunktion
+	 *   Code 400: Der Patch ist fehlerhaft aufgebaut oder die Bezeichnung ist bereits vergeben.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.
 	 *   Code 404: Kein Eintrag mit der angegebenen ID gefunden
-	 *   Code 409: Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)
 	 *   Code 500: Unspezifizierter Fehler (z. B. beim Datenbankzugriff)
 	 *
 	 * @param {Partial<SchulinterneFunktion>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die aktualisierte schulinterne Funktion.
 	 */
-	public async patchSchulinterneFunktion(data: Partial<SchulinterneFunktion>, schema: string, id: number): Promise<void> {
+	public async patchSchulinterneFunktion(data: Partial<SchulinterneFunktion>, schema: string, id: number): Promise<SchulinterneFunktion> {
 		const path = "/db/{schema}/schule/schulinterne-funktionen/{id : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = SchulinterneFunktion.transpilerToJSONPatch(data);
-		return super.patchJSON(path, body);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return SchulinterneFunktion.transpilerFromJSON(text);
 	}
 
 
@@ -21378,6 +21383,7 @@ export class ApiServer extends BaseApi {
 	 *   Code 201: Die schulinterne Funktion wurde erfolgreich hinzugefügt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: SchulinterneFunktion
+	 *   Code 400: Die Daten der schulinternen Funktion sind fehlerhaft oder die Bezeichnung ist bereits vergeben.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um schulinterne Funktionen anzulegen.
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
@@ -21399,14 +21405,14 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der DELETE-Methode deleteSchulinterneFunktionen für den Zugriff auf die URL https://{hostname}/db/{schema}/schule/schulinterne-funktionen/delete/multiple
 	 *
-	 * Entfernt mehrere schulinterne Funktionen, insofern die notwendigen Berechtigungen vorhanden sind.
+	 * Entfernt mehrere schulinterne Funktionen, insofern die notwendigen Berechtigungen vorhanden sind. Bei Lehrkräften verwendete Funktionen werden nicht entfernt und in der Antwort als Fehler markiert.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 400: Die Liste der IDs ist null oder enthält null-Werte.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um schulinterne Funktionen zu entfernen.
-	 *   Code 404: Schulinterne Funktionen nicht vorhanden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode

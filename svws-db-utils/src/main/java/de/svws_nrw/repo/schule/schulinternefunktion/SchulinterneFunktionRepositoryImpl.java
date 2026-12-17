@@ -1,17 +1,51 @@
 package de.svws_nrw.repo.schule.schulinternefunktion;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.dto.current.schild.katalog.DTOSchulinterneFunktion;
 import de.svws_nrw.repo.RepositoryImpl;
 
 public final class SchulinterneFunktionRepositoryImpl extends RepositoryImpl<DTOSchulinterneFunktion> implements SchulinterneFunktionRepository {
+
+	private static final String QUERY_REFERENCED_IDS =
+			"SELECT DISTINCT lf.idFunktion FROM DTOLehrerFunktion lf WHERE lf.idFunktion IN :ids";
+
+	private static final String QUERY_BEZEICHNUNG_EXISTS =
+			"SELECT e FROM DTOSchulinterneFunktion e WHERE LOWER(e.bezeichnung) = LOWER(?1)";
+
+	private static final String QUERY_BEZEICHNUNG_EXISTS_EXCEPT_ID = QUERY_BEZEICHNUNG_EXISTS + " AND e.id <> ?2";
+
 	/**
-	 * Erstellt eine neue Instanz.
+	 * Erstellt ein neues Repository.
 	 *
 	 * @param conn die Datenbankverbindung
 	 */
 	public SchulinterneFunktionRepositoryImpl(final DBEntityManager conn) {
 		super(conn, DTOSchulinterneFunktion.class, l -> l.id, (l, id) -> l.id = id);
+	}
+
+	@Override
+	public boolean bezeichnungIsAlreadyUsedCreate(final String bezeichnung) {
+		return conn.existsBy(QUERY_BEZEICHNUNG_EXISTS, DTOSchulinterneFunktion.class, bezeichnung);
+	}
+
+	@Override
+	public boolean bezeichnungIsAlreadyUsedPatch(final String bezeichnung, final long id) {
+		return conn.existsBy(QUERY_BEZEICHNUNG_EXISTS_EXCEPT_ID, DTOSchulinterneFunktion.class, bezeichnung, id);
+	}
+
+	@Override
+	public Set<Long> getReferencedIds(final List<Long> idsToCheck) {
+		if ((idsToCheck == null) || (idsToCheck.isEmpty())) {
+			return Collections.emptySet();
+		}
+		return new HashSet<>(conn.query(QUERY_REFERENCED_IDS, Long.class)
+				.setParameter("ids", idsToCheck)
+				.getResultList());
 	}
 
 }
