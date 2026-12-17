@@ -3,6 +3,7 @@ package de.svws_nrw.db.schema;
 import java.util.HashMap;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
 
 import de.svws_nrw.db.converter.current.BenutzerTypConverter;
 import de.svws_nrw.db.converter.current.Boolean01Converter;
@@ -13,16 +14,22 @@ import jakarta.validation.constraints.NotNull;
  */
 public final class DBSchemaViews {
 
-	/** Die Singleton-Instanz der View-Definitionen.*/
-	private static DBSchemaViews instance;
+	/** Die Singleton-Instanz der View-Definitionen. Sie wird beim Laden der Klasse erzeugt und ist damit threadsicher. */
+	private static final DBSchemaViews instance = new DBSchemaViews();
 
 	/** Eine Liste aller Views */
 	private final ArrayList<View> allViews = new ArrayList<>();
 
-	/** Eine HashMap mit allen Views, welche den Revisionen der Datenbank zugeordnet sind. */
+	/**
+	 * Eine HashMap mit allen Views, welche den Revisionen der Datenbank zugeordnet sind. Sie wird nur im Konstruktor
+	 * befüllt und danach nur noch gelesen, da beim Serverstart mehrere Schemata gleichzeitig aktualisiert werden.
+	 */
 	private final @NotNull HashMap<@NotNull Long, List<View>> views = new HashMap<>();
 
-	/** Eine HashMap mit allen Views, welche der Revision der Datenbank als veraltet zugeordnet sind. */
+	/**
+	 * Eine HashMap mit allen Views, welche der Revision der Datenbank als veraltet zugeordnet sind. Sie wird nur im
+	 * Konstruktor befüllt und danach nur noch gelesen, da beim Serverstart mehrere Schemata gleichzeitig aktualisiert werden.
+	 */
 	private final @NotNull HashMap<@NotNull Long, List<View>> viewsDeprecated = new HashMap<>();
 
 
@@ -51,9 +58,9 @@ public final class DBSchemaViews {
 		if (rev < 0) {
 			throw new IllegalArgumentException("Negative Revisionen dürfen bei Views nicht angegeben werden");
 		}
-		getViewsCreated(rev).add(view);
+		views.computeIfAbsent((long) rev, r -> new ArrayList<>()).add(view);
 		if ((view.veraltet != null) && (view.veraltet >= 0)) {
-			getViewsDeprecated(view.veraltet).add(view);
+			viewsDeprecated.computeIfAbsent((long) view.veraltet, r -> new ArrayList<>()).add(view);
 		}
 	}
 
@@ -63,10 +70,10 @@ public final class DBSchemaViews {
 	 *
 	 * @param revision   die Revision
 	 *
-	 * @return die Liste der Views, welche in der angegebenen Revision erstellt werden.
+	 * @return die Liste der Views, welche in der angegebenen Revision erstellt werden (nicht veränderbar).
 	 */
 	public List<View> getViewsCreated(final long revision) {
-		return views.computeIfAbsent(revision, r -> new ArrayList<>());
+		return Collections.unmodifiableList(views.getOrDefault(revision, Collections.emptyList()));
 	}
 
 
@@ -75,10 +82,10 @@ public final class DBSchemaViews {
 	 *
 	 * @param revision   die Revision
 	 *
-	 * @return die Liste der Views, welche in der angegebenen Revision als veraltet gesetzt sind.
+	 * @return die Liste der Views, welche in der angegebenen Revision als veraltet gesetzt sind (nicht veränderbar).
 	 */
 	public List<View> getViewsDeprecated(final long revision) {
-		return viewsDeprecated.computeIfAbsent(revision, r -> new ArrayList<>());
+		return Collections.unmodifiableList(viewsDeprecated.getOrDefault(revision, Collections.emptyList()));
 	}
 
 
@@ -101,15 +108,11 @@ public final class DBSchemaViews {
 
 
 	/**
-	 * Gibt die Instanz der Klasse {@link DBSchemaViews} zurück. Ist keine Instanz vorhanden, so
-	 * wird sie zunächst mit dem privaten Konstruktor erzeugt.
+	 * Gibt die Instanz der Klasse {@link DBSchemaViews} zurück.
 	 *
 	 * @return die Instanz der Klasse {@link DBSchemaViews} mit den Informationen des SVWS-Datenbank-Schemas
 	 */
 	public static DBSchemaViews getInstance() {
-		if (instance == null) {
-			instance = new DBSchemaViews();
-		}
 		return instance;
 	}
 

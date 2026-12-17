@@ -456,8 +456,12 @@ public enum SchemaRevisionen {
 	public static final SchemaRevisionen maxDeveloperRevision = REV_92;
 
 
-	/** Eine Map, welche von der Revisionsnummer auf das Objekt der Aufzählung abbildet. */
-	private static Map<Long, SchemaRevisionen> _mapByNumber = null;
+	/**
+	 * Eine Map, welche von der Revisionsnummer auf das Objekt der Aufzählung abbildet. Sie wird beim Laden der Klasse
+	 * erzeugt, da beim Serverstart mehrere Schemata gleichzeitig aktualisiert werden.
+	 */
+	private static final Map<Long, SchemaRevisionen> _mapByNumber =
+			Arrays.stream(SchemaRevisionen.values()).collect(Collectors.toMap(r -> r.revision, r -> r));
 
 
 	/** Die Nummer der Schema-Revision */
@@ -485,18 +489,6 @@ public enum SchemaRevisionen {
 
 
 	/**
-	 * Erstellt die Map für die Abbildung der Revisionsnummer auf das Objekt der Aufzählung.
-	 *
-	 * @return die Map für die Abbildung
-	 */
-	private static Map<Long, SchemaRevisionen> getMapByNumber() {
-		if (_mapByNumber == null) {
-			_mapByNumber = Arrays.stream(SchemaRevisionen.values()).collect(Collectors.toMap(r -> r.revision, r -> r));
-		}
-		return _mapByNumber;
-	}
-
-	/**
 	 * Bestimmt das zu der übergebenen Revisionsnummer gehörende Objekt der Aufzählung.
 	 *
 	 * @param revision   die Revisionsnummer
@@ -504,16 +496,17 @@ public enum SchemaRevisionen {
 	 * @return das Objekt der Aufzählung
 	 */
 	public static SchemaRevisionen get(final long revision) {
-		return getMapByNumber().get(revision);
+		return _mapByNumber.get(revision);
 	}
 
 
 	/**
-	 * Gibt ein Objekt mit den Update-Befehlen für diese Revision zurück.
+	 * Gibt ein Objekt mit den Update-Befehlen für diese Revision zurück. Es wird beim ersten Aufruf erzeugt. Der Zugriff
+	 * ist synchronisiert, da beim Serverstart mehrere Schemata gleichzeitig aktualisiert werden.
 	 *
 	 * @return das Objekt für die Updates zu dieser Revision
 	 */
-	public final SchemaRevisionUpdateSQL getUpdater() {
+	public final synchronized SchemaRevisionUpdateSQL getUpdater() {
 		if (updater == null) {
 			updater = switch (this) {
 				case REV_1 -> new Revision1Updates();
