@@ -57,8 +57,8 @@ export class JahrgangModelProxy extends ModelProxy<JahrgangsDaten> {
 
 	private addValidatoren(jahrgaenge: () => Iterable<JahrgangsDaten>) {
 		this.addBlockingValidator(new ValidatorJahrgangKuerzel(() => this.proxy, jahrgaenge), "kuerzel");
-		this.addBlockingValidator(new ValidatorJahrgangBezeichnung(() => this.proxy, jahrgaenge), "bezeichnung");
-		this.addBlockingValidator(new ValidatorJahrgangKurzbezeichnung(() => this.proxy, jahrgaenge), "kurzbezeichnung");
+		this.addBlockingValidator(new ValidatorJahrgangBezeichnung(() => this.proxy), "bezeichnung");
+		this.addBlockingValidator(new ValidatorJahrgangKurzbezeichnung(() => this.proxy), "kurzbezeichnung");
 		// ASD-Jahrgang
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idJahrgangStatistik), "idJahrgangStatistik");
 		// anzahlRestabschnitte
