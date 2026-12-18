@@ -24,7 +24,6 @@ import { herkunftschulenStateImpl } from "~/states/kataloge/HerkunftschulenState
 import { jahrgaengeStateImpl } from "~/states/kataloge/JahrgaengeStateImpl";
 import { kindergaertenStateImpl } from "~/states/kataloge/KindergaertenStateImpl";
 import { lernplattformenStateImpl } from "~/states/kataloge/LernplattformenStateImpl";
-import { merkmaleStateImpl } from "~/states/kataloge/MerkmaleStateImpl";
 import { orteStateImpl } from "~/states/kataloge/OrteStateImpl";
 import { religionenStateImpl } from "~/states/kataloge/ReligionenStateImpl";
 import { schulinterneFunktionenStateImpl } from "~/states/kataloge/SchulinterneFunktionenStateImpl";
@@ -85,7 +84,6 @@ export class RouteStatistik extends RouteNode<any, RouteApp> {
 				kindergaertenStateImpl.init(),
 				schulinterneFunktionenStateImpl.init(),
 				lernplattformenStateImpl.init(),
-				merkmaleStateImpl.init(),
 				orteStateImpl.init(),
 				religionenStateImpl.init(),
 				herkunftschulenStateImpl.init(),

@@ -43,7 +43,6 @@ import { herkunftschulenStateImpl } from "~/states/kataloge/HerkunftschulenState
 import { jahrgaengeStateImpl } from "~/states/kataloge/JahrgaengeStateImpl";
 import { kindergaertenStateImpl } from "~/states/kataloge/KindergaertenStateImpl";
 import { lernplattformenStateImpl } from "~/states/kataloge/LernplattformenStateImpl";
-import { merkmaleStateImpl } from "~/states/kataloge/MerkmaleStateImpl";
 import { orteStateImpl } from "~/states/kataloge/OrteStateImpl";
 import { religionenStateImpl } from "~/states/kataloge/ReligionenStateImpl";
 import { telefonartenStateImpl } from "~/states/kataloge/TelefonartenStateImpl";
@@ -146,7 +145,6 @@ export class RouteSchueler extends RouteTabNode<RouteDataSchueler, RouteApp> {
 			jahrgaengeStateImpl.init(),
 			kindergaertenStateImpl.init(),
 			lernplattformenStateImpl.init(),
-			merkmaleStateImpl.init(),
 			orteStateImpl.init(),
 			religionenStateImpl.init(),
 			telefonartenStateImpl.init(),

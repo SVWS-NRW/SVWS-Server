@@ -23,7 +23,6 @@ import { HerkunftschulenStateKey } from "@ui/states/kataloge/HerkunftschulenStat
 import { JahrgaengeStateKey } from "@ui/states/kataloge/JahrgaengeState";
 import { KindergaertenStateKey } from "@ui/states/kataloge/KindergaertenState";
 import { LernplattformenStateKey } from "@ui/states/kataloge/LernplattformenState";
-import { MerkmaleStateKey } from "@ui/states/kataloge/MerkmaleState";
 import { OrteStateKey } from "@ui/states/kataloge/OrteState";
 import { ReligionenStateKey } from "@ui/states/kataloge/ReligionenState";
 import { SchulinterneFunktionenStateKey } from "@ui/states/kataloge/SchulinterneFunktionenState";
@@ -52,7 +51,6 @@ import { herkunftschulenStateImpl } from "~/states/kataloge/HerkunftschulenState
 import { jahrgaengeStateImpl } from "~/states/kataloge/JahrgaengeStateImpl";
 import { kindergaertenStateImpl } from "~/states/kataloge/KindergaertenStateImpl";
 import { lernplattformenStateImpl } from "~/states/kataloge/LernplattformenStateImpl";
-import { merkmaleStateImpl } from "~/states/kataloge/MerkmaleStateImpl";
 import { telefonartenStateImpl } from "~/states/kataloge/TelefonartenStateImpl";
 import { vermerkartenStateImpl } from "~/states/kataloge/VermerkartenStateImpl";
 
@@ -127,7 +125,6 @@ export function registerStates(): void {
 	registry.addSessionState(HaltestellenStateKey, haltestellenStateImpl);
 	registry.addSessionState(KindergaertenStateKey, kindergaertenStateImpl);
 	registry.addSessionState(VermerkartenStateKey, vermerkartenStateImpl);
-	registry.addSessionState(MerkmaleStateKey, merkmaleStateImpl);
 	registry.addSessionState(TelefonartenStateKey, telefonartenStateImpl);
 	registry.addSessionState(JahrgaengeStateKey, jahrgaengeStateImpl);
 	registry.addSessionState(HerkunftschulenStateKey, herkunftschulenStateImpl);

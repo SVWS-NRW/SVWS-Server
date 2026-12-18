@@ -127,7 +127,6 @@
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
 		<div v-else />
-		<schueler-schulbesuch-merkmale :update-kompetenz />
 		<schueler-schulbesuch-bisherige-schulen :update-kompetenz />
 	</div>
 </template>
