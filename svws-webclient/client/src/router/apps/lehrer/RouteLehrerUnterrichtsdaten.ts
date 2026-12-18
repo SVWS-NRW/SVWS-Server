@@ -59,10 +59,12 @@ export class RouteLehrerUnterrichtsdaten extends RouteNode<any, RouteLehrer> {
 		}
 	}
 
-	public async leave(from: RouteNode<any, any>, from_params: RouteParams): Promise<void> {
+	public async leave(from: RouteNode<any, any>, from_params: RouteParams, to: RouteNode<any, any>): Promise<void> {
 		const lehrerAuswahlState = useLehrerAuswahlState();
 		await lehrerAuswahlState.unloadUnterrichtsdaten();
-		await lehrerAuswahlState.unloadPersonaldaten();
+		if (to.name !== "lehrer.personaldaten") {
+			await lehrerAuswahlState.unloadPersonaldaten();
+		}
 	}
 
 }
