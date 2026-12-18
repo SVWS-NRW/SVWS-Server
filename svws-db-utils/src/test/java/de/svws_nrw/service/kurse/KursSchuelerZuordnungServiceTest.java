@@ -30,6 +30,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
@@ -558,7 +561,7 @@ class KursSchuelerZuordnungServiceTest {
 		}
 
 		@Test
-		@DisplayName("Kursart und Abiturfach kommen aus der Fachwahl: schriftlich ergibt GKS, Abiturfach 3 ergibt AB3")
+		@DisplayName("Kursart und Abiturfach kommen aus der Fachwahl: schriftlich ergibt in der Q1 GKS, auch beim Abiturfach 3")
 		void kursartFromFachwahl() {
 			addSchueler(101L, null, "Q1", 2);
 			addSchueler(102L, null, "Q1", 2);
@@ -568,7 +571,7 @@ class KursSchuelerZuordnungServiceTest {
 			assign(ID_KURS, request(101L, 102L));
 
 			final var created = captureCreated();
-			assertThat(created).extracting(ld -> ld.Kursart).containsExactly("GKS", "AB3");
+			assertThat(created).extracting(ld -> ld.Kursart).containsExactly("GKS", "GKS");
 			assertThat(created).extracting(ld -> ld.AbiFach).containsExactly(null, "3");
 		}
 
@@ -885,6 +888,569 @@ class KursSchuelerZuordnungServiceTest {
 			assertThat(ld.Kurs_ID).isNull();
 			verify(leistungsdatenRepository, never()).update(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
 			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+	}
+
+	@Nested
+	@DisplayName("12 Bulk über mehrere Kurse")
+	class Bulk {
+
+		@Test
+		@DisplayName("T3.2 Beim Zuordnen zu mehreren Kursen mit Schienenkonflikten hängt die Zahl der Datenbankzugriffe nicht von der Zahl der Kurse ab")
+		void countDatabaseAccessMultipleKurse() {
+			kurs.Schienen = "1";
+			kursOtherFach.Jahrgang_ID = ID_JAHRGANG;
+			kursOtherFach.Schienen = "2";
+			final var conflict1 = new DTOKurs(11L, ID_ABSCHNITT, "KR", 21L);
+			conflict1.Schienen = "1";
+			final var conflict2 = new DTOKurs(12L, ID_ABSCHNITT, "ER", 22L);
+			conflict2.Schienen = "2";
+			kurse.putAll(Map.of(11L, conflict1, 12L, conflict2));
+			for (long id = 100; id < 110; id++) {
+				addSchueler(id, ID_JAHRGANG, "09", 2);
+			}
+			final var request1 = request(100L, 101L, 102L);
+			request1.idsKurseSchienenkonflikt.add(11L);
+			final var request2 = request(103L, 104L, 105L);
+			request2.idsKurseSchienenkonflikt.add(12L);
+
+			service.assign(Map.of(ID_KURS, request1, ID_KURS_OTHER_FACH, request2));
+
+			verify(kurseRepository, times(1)).findMapByIds(ArgumentMatchers.<Collection<Long>>argThat(ids -> ids.size() == 4));
+			verify(lernabschnittRepository, times(1)).getMapBySchuelerIDsAndSchuljahreabschnitt(anyCollection(), eq(ID_ABSCHNITT));
+			verify(leistungsdatenRepository, times(1)).findListByLernabschnittAndFach(anyCollection(),
+					ArgumentMatchers.<Collection<Long>>argThat(ids -> Set.copyOf(ids).equals(Set.of(ID_FACH, ID_FACH_OTHER, 21L, 22L))));
+			verify(schuelerRepository, times(1)).existsByIdsWithoutLoeschvermerk(anyCollection());
+			verify(kompetenzService, times(1)).pruefeKompetenzLeistungsdatenAendernKlassen(any(Long[].class));
+			verify(leistungsdatenRepository, times(1)).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("T3.3 Schlägt die Prüfung bei einem Kurs fehl, wird bei keinem Kurs etwas geändert")
+		void allOrNothing() {
+			final var ld = addLeistung(addSchueler(101L, ID_JAHRGANG, "09", 2), null, "E");
+			addSchueler(102L, ID_JAHRGANG, "09", 2);
+
+			assertStatus(() -> service.assign(Map.of(ID_KURS, request(101L), ID_KURS_OTHER_FACH, request(102L))), Response.Status.CONFLICT);
+
+			assertThat(ld.Kurs_ID).isNull();
+			verify(leistungsdatenRepository, never()).update(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("T3.4 Ein unbekannter Kurs unter mehreren ergibt 404, ohne Kompetenz 403")
+		void errors() {
+			addSchueler(101L, ID_JAHRGANG, "09", 2);
+
+			assertStatus(() -> service.getByKursIds(List.of(ID_KURS, 99L)), Response.Status.NOT_FOUND);
+			assertStatus(() -> service.remove(Map.of(ID_KURS, request(101L), 99L, request(101L))), Response.Status.NOT_FOUND);
+			doThrow(new ApiOperationException(Response.Status.FORBIDDEN)).when(kompetenzService).pruefeKompetenzLeistungsdatenAendernKlassen(any(Long[].class));
+			kursOtherFach.Jahrgang_ID = ID_JAHRGANG;
+			assertStatus(() -> service.assign(Map.of(ID_KURS, request(101L), ID_KURS_OTHER_FACH, request(101L))), Response.Status.FORBIDDEN);
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+	}
+
+	@Nested
+	@DisplayName("11 Schienenkonflikte")
+	class Schienenkonflikte {
+
+		private static final long ID_KURS_X = ID_KURS_OTHER_FACH;
+		private static final long ID_KURS_Z = 4L;
+		private static final long ID_FACH_Z = 9L;
+
+		private DTOKurs kursX;
+
+		/** Kurs Y (Fach 5) liegt in Schiene 2, Kurs X (Fach 6) in den Schienen 1 und 2, Kurs Z (Fach 9) in Schiene 1. */
+		@BeforeEach
+		void setUpSchienen() {
+			kurs.Schienen = "2";
+			kursX = kursOtherFach;
+			kursX.Jahrgang_ID = ID_JAHRGANG;
+			kursX.Schienen = "1,2";
+			final var kursZ = new DTOKurs(ID_KURS_Z, ID_ABSCHNITT, "KR", ID_FACH_Z);
+			kursZ.KursartAllg = "PUK";
+			kursZ.Jahrgang_ID = ID_JAHRGANG;
+			kursZ.Schienen = "1";
+			kurse.put(ID_KURS_Z, kursZ);
+		}
+
+		private DTOSchuelerLeistungsdaten addLeistungInFach(final DTOSchuelerLernabschnittsdaten la, final long idKurs, final long idFach) {
+			final var ld = addLeistung(la, idKurs, "PUK");
+			ld.Fach_ID = idFach;
+			return ld;
+		}
+
+		private KursSchuelerZuordnungRequest requestWithSchienenkonflikte(final long idSchueler, final boolean sperreBeiErfasstenDaten, final Long... idsKurseSchienenkonflikt) {
+			final var request = request(idSchueler);
+			request.sperreBeiErfasstenDaten = sperreBeiErfasstenDaten;
+			request.idsKurseSchienenkonflikt.addAll(List.of(idsKurseSchienenkonflikt));
+			return request;
+		}
+
+		@SuppressWarnings("unchecked")
+		private List<DTOSchuelerLeistungsdaten> captureDeleted() {
+			final ArgumentCaptor<List<DTOSchuelerLeistungsdaten>> captor = ArgumentCaptor.forClass(List.class);
+			verify(leistungsdatenRepository).delete(captor.capture());
+			return captor.getValue();
+		}
+
+		@Test
+		@DisplayName("T2.1 Schüler in Z, Zuordnung zu Y: Z hat keine gemeinsame Schiene mit Y, der Schüler bleibt in Z")
+		void staysInZ() {
+			final var la = addSchueler(101L, ID_JAHRGANG, "09", 2);
+			final var inZ = addLeistungInFach(la, ID_KURS_Z, ID_FACH_Z);
+
+			assign(ID_KURS, requestWithSchienenkonflikte(101L, true, ID_KURS_X));
+
+			assertThat(inZ.Kurs_ID).isEqualTo(ID_KURS_Z);
+			assertThat(captureCreated()).singleElement().satisfies(ld -> assertThat(ld.Kurs_ID).isEqualTo(ID_KURS));
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+		}
+
+		@Test
+		@DisplayName("T2.2 Schüler in X, Zuordnung zu Y: X wird aufgelöst, die Leistungsdaten im anderen Fach ohne erfasste Daten werden gelöscht")
+		void leavesX() {
+			final var la = addSchueler(101L, ID_JAHRGANG, "09", 2);
+			final var inX = addLeistungInFach(la, ID_KURS_X, ID_FACH_OTHER);
+
+			assign(ID_KURS, requestWithSchienenkonflikte(101L, true, ID_KURS_X));
+
+			assertThat(captureDeleted()).containsExactly(inX);
+			assertThat(captureCreated()).singleElement().satisfies(ld -> assertThat(ld.Kurs_ID).isEqualTo(ID_KURS));
+			verify(kurseRepository, times(1)).findMapByIds(List.of(ID_KURS, ID_KURS_X));
+		}
+
+		@Test
+		@DisplayName("T2.3 Schüler in Y und Z, Zuordnung zu X: Y und Z werden beide aufgelöst")
+		void leavesYAndZ() {
+			final var la = addSchueler(101L, ID_JAHRGANG, "09", 2);
+			final var inY = addLeistung(la, ID_KURS, "E");
+			final var inZ = addLeistungInFach(la, ID_KURS_Z, ID_FACH_Z);
+
+			assign(ID_KURS_X, requestWithSchienenkonflikte(101L, true, ID_KURS, ID_KURS_Z));
+
+			assertThat(captureDeleted()).containsExactlyInAnyOrder(inY, inZ);
+			assertThat(captureCreated()).singleElement().satisfies(ld -> assertThat(ld.Kurs_ID).isEqualTo(ID_KURS_X));
+		}
+
+		@Test
+		@DisplayName("T2.4 Erfasste Daten in X: mit Sperre 409 und keine Änderung, ohne Sperre wird nur der Kurs gelöst")
+		void recordedDataInX() {
+			final var la = addSchueler(101L, ID_JAHRGANG, "09", 2);
+			final var inX = addLeistungInFach(la, ID_KURS_X, ID_FACH_OTHER);
+			inX.NotenKrz = "3";
+
+			assertStatus(() -> assign(ID_KURS, requestWithSchienenkonflikte(101L, true, ID_KURS_X)), Response.Status.CONFLICT);
+			assertThat(inX.Kurs_ID).isEqualTo(ID_KURS_X);
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+			verify(leistungsdatenRepository, never()).update(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+
+			assign(ID_KURS, requestWithSchienenkonflikte(101L, false, ID_KURS_X));
+			assertThat(inX.Kurs_ID).isNull();
+			assertThat(inX.NotenKrz).isEqualTo("3");
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+			assertThat(captureCreated()).singleElement().satisfies(ld -> assertThat(ld.Kurs_ID).isEqualTo(ID_KURS));
+		}
+
+		@Test
+		@DisplayName("T2.5 Konfliktkurs im selben Fach: normaler Kurswechsel, auch bei „zusätzlich anlegen“, die Daten bleiben")
+		void sameFach() {
+			final var kursSameFach = kurse.get(ID_KURS_OTHER);
+			kursSameFach.Jahrgang_ID = ID_JAHRGANG;
+			kursSameFach.Schienen = "2";
+			final var inOther = addLeistung(addSchueler(101L, ID_JAHRGANG, "09", 2), ID_KURS_OTHER, "G");
+			inOther.NotenKrz = "3";
+			final var request = requestWithSchienenkonflikte(101L, false, ID_KURS_OTHER);
+			request.kurswechsel = false;
+
+			assign(ID_KURS, request);
+
+			assertThat(inOther.Kurs_ID).isEqualTo(ID_KURS);
+			assertThat(inOther.NotenKrz).isEqualTo("3");
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("T2.6 Ein mitgeschickter Kurs ohne gemeinsame Schiene mit dem Zielkurs oder der Zielkurs selbst: 400")
+		void withoutSharedSchiene() {
+			final var la = addSchueler(101L, ID_JAHRGANG, "09", 2);
+			final var inZ = addLeistungInFach(la, ID_KURS_Z, ID_FACH_Z);
+
+			assertStatus(() -> assign(ID_KURS, requestWithSchienenkonflikte(101L, false, ID_KURS_Z)), Response.Status.BAD_REQUEST);
+			assertStatus(() -> assign(ID_KURS, requestWithSchienenkonflikte(101L, false, ID_KURS)), Response.Status.BAD_REQUEST);
+			assertThat(inZ.Kurs_ID).isEqualTo(ID_KURS_Z);
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+		}
+
+		@Test
+		@DisplayName("Ein mitgeschickter Kurs mit derselben Schiene aus einem anderen Schuljahresabschnitt: 400")
+		void sameSchieneInOtherAbschnitt() {
+			final long idAbschnittOther = ID_ABSCHNITT + 1;
+			final var abschnittOther = new DTOSchuljahresabschnitte(idAbschnittOther, SCHULJAHR, 2);
+			when(abschnitteRepository.findMapByIds(anyCollection()))
+					.thenAnswer(i -> filterByIds(Map.of(ID_ABSCHNITT, abschnitt, idAbschnittOther, abschnittOther), i.getArgument(0)));
+			final var kursOther = new DTOKurs(ID_KURS_X, idAbschnittOther, "PH-E1", ID_FACH_OTHER);
+			kursOther.KursartAllg = "PUK";
+			kursOther.Jahrgang_ID = ID_JAHRGANG;
+			kursOther.Schienen = kurs.Schienen;
+			kurse.put(ID_KURS_X, kursOther);
+			addSchueler(101L, ID_JAHRGANG, "09", 2);
+
+			assertStatus(() -> assign(ID_KURS, requestWithSchienenkonflikte(101L, false, ID_KURS_X)), Response.Status.BAD_REQUEST);
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("T2.7 Kurs ohne Schiene: es wird nichts aufgelöst, ein mitgeschickter Konfliktkurs ergibt 400")
+		void kursWithoutSchiene() {
+			kurs.Schienen = null;
+			final var la = addSchueler(101L, ID_JAHRGANG, "09", 2);
+			final var inX = addLeistungInFach(la, ID_KURS_X, ID_FACH_OTHER);
+
+			assertStatus(() -> assign(ID_KURS, requestWithSchienenkonflikte(101L, false, ID_KURS_X)), Response.Status.BAD_REQUEST);
+			assign(ID_KURS, requestWithSchienenkonflikte(101L, false));
+
+			assertThat(inX.Kurs_ID).isEqualTo(ID_KURS_X);
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+		}
+
+	}
+
+	@Nested
+	@DisplayName("10 Kursarten der gymnasialen Oberstufe")
+	class KursartenGost {
+
+		private final HashMap2D<Long, Long, DTOGostSchuelerFachbelegungen> fachwahlen = new HashMap2D<>();
+
+		@BeforeEach
+		void setUpGost() {
+			kurs.KursartAllg = "GK";
+			kurs.Jahrgang_ID = null;
+			when(fachbelegungenRepository.getMap2DBySchuelerIDAndFachID(anyCollection())).thenReturn(fachwahlen);
+		}
+
+		private DTOGostSchuelerFachbelegungen addFachwahl(final long idSchueler, final String kursart, final Integer abiturfach) {
+			final var fb = new DTOGostSchuelerFachbelegungen(idSchueler, ID_FACH);
+			fb.EF1_Kursart = kursart;
+			fb.EF2_Kursart = kursart;
+			fb.Q11_Kursart = kursart;
+			fb.Q12_Kursart = kursart;
+			fb.Q21_Kursart = kursart;
+			fb.Q22_Kursart = kursart;
+			fb.AbiturFach = abiturfach;
+			fachwahlen.put(idSchueler, ID_FACH, fb);
+			return fb;
+		}
+
+		private DTOSchuelerLeistungsdaten addSchuelerInKurs(final long idSchueler, final String kursart, final String kursartAllg) {
+			return addSchuelerInKurs(idSchueler, "Q2", kursart, kursartAllg);
+		}
+
+		private DTOSchuelerLeistungsdaten addSchuelerInKurs(final long idSchueler, final String jahrgang, final String kursart, final String kursartAllg) {
+			final var ld = addLeistung(addSchueler(idSchueler, null, jahrgang, 2), ID_KURS, kursart);
+			ld.KursartAllg = kursartAllg;
+			return ld;
+		}
+
+		private KursSchuelerZuordnungRequest requestKursart(final String kursart, final boolean nurMitFachwahl, final Long... idsSchueler) {
+			final var request = request(idsSchueler);
+			request.kursart = kursart;
+			request.nurMitFachwahl = nurMitFachwahl;
+			return request;
+		}
+
+		@Test
+		@DisplayName("Die Kursarten zum Umschalten: E/G beim Differenzierungskurs, GKM/GKS/AB3/AB4 beim Grundkurs, LK1/LK2 beim Leistungskurs, sonst keine")
+		void kursarten() {
+			addSchueler(101L, null, "Q2", 2);
+			assertThat(get(ID_KURS).kursarten).containsExactly("GKM", "GKS", "AB3", "AB4");
+			kurs.KursartAllg = "LK";
+			assertThat(get(ID_KURS).kursarten).containsExactly("LK1", "LK2");
+			kurs.KursartAllg = "DK";
+			assertThat(get(ID_KURS).kursarten).containsExactly("E", "G");
+			kurs.KursartAllg = "ZK";
+			assertThat(get(ID_KURS).kursarten).isEmpty();
+			kurs.KursartAllg = "E";
+			assertThat(get(ID_KURS).kursarten).isEmpty();
+		}
+
+		@Test
+		@DisplayName("AB5 gibt es beim Grundkurs erst, wenn die Kursart im Schuljahr gültig ist")
+		void kursartenWithAB5() {
+			addSchueler(101L, null, "Q2", 2);
+			abschnitt.Jahr = 2028;
+
+			assertThat(get(ID_KURS).kursarten).containsExactly("GKM", "GKS", "AB3", "AB4", "AB5");
+		}
+
+		@Test
+		@DisplayName("Die Kursart der Fachwahl wird gemeldet: in der Q2 schriftlich ergibt GKS, Abiturfach 3 AB3, mündlich GKM, als Leistungskurs LK1 bzw. LK2")
+		void kursartFachwahl() {
+			addSchueler(101L, null, "Q2", 2);
+			addSchueler(102L, null, "Q2", 2);
+			addSchueler(103L, null, "Q2", 2);
+			addSchueler(104L, null, "Q2", 2);
+			addFachwahl(101L, "S", null);
+			addFachwahl(102L, "S", 3);
+			addFachwahl(103L, "M", null);
+			addFachwahl(104L, "LK", 2);
+
+			final KursSchuelerZuordnung result = get(ID_KURS);
+
+			assertThat(find(result.kandidaten, 101L).kursartFachwahl).isEqualTo("GKS");
+			assertThat(find(result.kandidaten, 102L).kursartFachwahl).isEqualTo("AB3");
+			assertThat(find(result.kandidaten, 103L).kursartFachwahl).isEqualTo("GKM");
+			assertThat(find(result.kandidaten, 104L).kursartFachwahl).isNull();
+			kurs.KursartAllg = "LK";
+			assertThat(find(get(ID_KURS).kandidaten, 104L).kursartFachwahl).isEqualTo("LK2");
+		}
+
+		@Test
+		@DisplayName("AB3 und AB4 werden bei einem Grundkurs nur gemeldet, wenn Schüler der Q2 im Kurs oder unter den Kandidaten sind")
+		void kursartenOnlyWithQ2() {
+			addSchueler(101L, null, "Q1", 2);
+			assertThat(get(ID_KURS).kursarten).containsExactly("GKM", "GKS");
+
+			addSchueler(102L, null, "Q2", 2);
+			assertThat(get(ID_KURS).kursarten).containsExactly("GKM", "GKS", "AB3", "AB4");
+		}
+
+		@ParameterizedTest(name = "{0}.{1}, Fachwahl {2}, Abiturfach {3}: {4}")
+		@CsvSource({
+				"EF, 1, M, 3, GKM", "EF, 2, S, 3, GKS", "EF, 1, AT, , GKM", "EF, 1, S, , GKS",
+				"Q1, 1, S, 3, GKS", "Q1, 2, S, 4, GKS", "Q1, 1, M, , GKM", "Q1, 2, S, 5, GKS",
+				"Q2, 1, S, 3, AB3", "Q2, 1, S, 4, AB4", "Q2, 1, M, 4, GKM", "Q2, 1, S, , GKS", "Q2, 1, M, , GKM", "Q2, 1, S, 5, GKS",
+				"Q2, 2, S, 3, AB3", "Q2, 2, M, 4, AB4", "Q2, 2, S, , GKS", "Q2, 2, M, , GKM", "Q2, 2, AT, 4, GKM" })
+		@DisplayName("Die Kursart nach der Fachwahl entspricht der Blockung: AB3 bis AB5 erst in der Q2, das Abiturfach wird immer übernommen")
+		void kursartByHalbjahr(final String jahrgang, final int halbjahr, final String fachwahl, final Integer abiturfach, final String expected) {
+			abschnitt.Abschnitt = halbjahr;
+			addSchueler(101L, null, jahrgang, 2);
+			addFachwahl(101L, fachwahl, abiturfach);
+
+			assertThat(find(get(ID_KURS).kandidaten, 101L).kursartFachwahl).isEqualTo(expected);
+			assign(ID_KURS, request(101L));
+
+			assertThat(captureCreated()).singleElement().satisfies(ld -> {
+				assertThat(ld.Kursart).isEqualTo(expected);
+				assertThat(ld.AbiFach).isEqualTo((abiturfach == null) ? null : abiturfach.toString());
+			});
+		}
+
+		@Test
+		@DisplayName("Das 5. Abiturfach ergibt in der Q2 AB5, sobald die Kursart gültig ist, in der Q1 GKS")
+		void kursartAB5ByHalbjahr() {
+			abschnitt.Jahr = 2028;
+			addSchueler(101L, null, "Q2", 2);
+			addSchueler(102L, null, "Q1", 2);
+			addFachwahl(101L, "S", 5);
+			addFachwahl(102L, "S", 5);
+
+			final var kandidaten = get(ID_KURS).kandidaten;
+
+			assertThat(find(kandidaten, 101L).kursartFachwahl).isEqualTo("AB5");
+			assertThat(find(kandidaten, 102L).kursartFachwahl).isEqualTo("GKS");
+		}
+
+		@Test
+		@DisplayName("Ohne Prüfung der Fachwahl ergibt ein Abiturfach vor der Q2 keine Kursart AB3 bis AB5")
+		void abiturfachWithoutFachwahlBeforeQ2() {
+			final var ld = addLeistung(addSchueler(100L, null, "Q1", 2), null, "LK1");
+			ld.KursartAllg = "LK";
+			ld.AbiFach = "3";
+
+			assign(ID_KURS, requestKursart(null, false, 100L));
+
+			assertThat(ld.Kursart).isEqualTo("GKM");
+			assertThat(ld.AbiFach).isEqualTo("3");
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "EF", "Q1" })
+		@DisplayName("In EF und Q1 bleibt das Abiturfach beim Setzen von GKM und GKS erhalten")
+		void keepsAbiturfachBeforeQ2(final String jahrgang) {
+			final var ld = addSchuelerInKurs(100L, jahrgang, "GKM", "GK");
+			ld.AbiFach = "3";
+
+			setKursart(ID_KURS, requestKursart("GKS", false, 100L));
+			assertThat(ld.Kursart).isEqualTo("GKS");
+			assertThat(ld.AbiFach).isEqualTo("3");
+
+			setKursart(ID_KURS, requestKursart("GKM", false, 100L));
+			assertThat(ld.Kursart).isEqualTo("GKM");
+			assertThat(ld.AbiFach).isEqualTo("3");
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "EF", "Q1" })
+		@DisplayName("AB3 ist in EF und Q1 weder beim Setzen der Kursart noch beim Zuordnen zulässig, auch ohne Prüfung der Fachwahl: 400")
+		void rejectsAbiturKursartBeforeQ2(final String jahrgang) {
+			final var ld = addSchuelerInKurs(100L, jahrgang, "GKS", "GK");
+			addSchuelerInKurs(101L, "GKS", "GK");
+			addSchueler(102L, null, jahrgang, 2);
+
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("AB3", false, 100L, 101L)), Response.Status.BAD_REQUEST);
+			assertStatus(() -> assign(ID_KURS, requestKursart("AB3", false, 102L)), Response.Status.BAD_REQUEST);
+
+			assertThat(ld.Kursart).isEqualTo("GKS");
+			verify(leistungsdatenRepository, never()).update(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("T1.1 Grundkurs in der Q2: GKM, GKS, AB3 und AB4 setzen die Kursart, das Abiturfach wird leer, 3 bzw. 4")
+		void setGrundkursart() {
+			final var ld = addSchuelerInKurs(100L, "GKM", "GK");
+
+			for (final var expected : List.of(List.of("AB3", "3"), List.of("GKS", ""), List.of("AB4", "4"), List.of("GKM", ""))) {
+				setKursart(ID_KURS, requestKursart(expected.getFirst(), false, 100L));
+				assertThat(ld.Kursart).isEqualTo(expected.getFirst());
+				assertThat(ld.AbiFach).isEqualTo(expected.getLast().isEmpty() ? null : expected.getLast());
+				assertThat(ld.KursartAllg).isEqualTo("GK");
+			}
+		}
+
+		@Test
+		@DisplayName("T1.2 AB5 ist nur zulässig, wenn die Kursart im Schuljahr gültig ist, sonst 400")
+		void setAB5() {
+			final var ld = addSchuelerInKurs(100L, "GKS", "GK");
+
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("AB5", false, 100L)), Response.Status.BAD_REQUEST);
+			assertThat(ld.Kursart).isEqualTo("GKS");
+
+			abschnitt.Jahr = 2028;
+			setKursart(ID_KURS, requestKursart("AB5", false, 100L));
+			assertThat(ld.Kursart).isEqualTo("AB5");
+			assertThat(ld.AbiFach).isEqualTo("5");
+		}
+
+		@Test
+		@DisplayName("T1.3 Leistungskurs: LK1 und LK2 setzen das Abiturfach 1 bzw. 2")
+		void setLeistungskursart() {
+			kurs.KursartAllg = "LK";
+			final var ld = addSchuelerInKurs(100L, "LK1", "LK");
+			ld.AbiFach = "1";
+
+			setKursart(ID_KURS, requestKursart("LK2", false, 100L));
+			assertThat(ld.Kursart).isEqualTo("LK2");
+			assertThat(ld.AbiFach).isEqualTo("2");
+
+			setKursart(ID_KURS, requestKursart("LK1", false, 100L));
+			assertThat(ld.Kursart).isEqualTo("LK1");
+			assertThat(ld.AbiFach).isEqualTo("1");
+		}
+
+		@Test
+		@DisplayName("T1.4 Eine Kursart, die nicht zum Kurs passt, wird mit 400 abgelehnt")
+		void invalidKursart() {
+			addSchuelerInKurs(100L, "GKM", "GK");
+
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("LK1", false, 100L)), Response.Status.BAD_REQUEST);
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("E", false, 100L)), Response.Status.BAD_REQUEST);
+			kurs.KursartAllg = "DK";
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("AB3", false, 100L)), Response.Status.BAD_REQUEST);
+			kurs.KursartAllg = "ZK";
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("ZK", false, 100L)), Response.Status.BAD_REQUEST);
+			verify(leistungsdatenRepository, never()).update(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("T1.5 Fachwahl muss passen: Weicht die Kursart von der Fachwahl ab, gibt es 409, ohne Prüfung wird sie gesetzt")
+		void kursartMustMatchFachwahl() {
+			final var ld = addSchuelerInKurs(100L, "AB3", "GK");
+			ld.AbiFach = "3";
+			addFachwahl(100L, "S", 3);
+
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("GKM", true, 100L)), Response.Status.CONFLICT);
+			assertThat(ld.Kursart).isEqualTo("AB3");
+
+			setKursart(ID_KURS, requestKursart("GKM", false, 100L));
+			assertThat(ld.Kursart).isEqualTo("GKM");
+			assertThat(ld.AbiFach).isNull();
+
+			setKursart(ID_KURS, requestKursart("AB3", true, 100L));
+			assertThat(ld.Kursart).isEqualTo("AB3");
+		}
+
+		@Test
+		@DisplayName("T1.6 Die Fachwahl in der Laufbahnplanung bleibt unverändert")
+		void fachwahlUnchanged() {
+			addSchuelerInKurs(100L, "AB3", "GK").AbiFach = "3";
+			final var fb = addFachwahl(100L, "S", 3);
+
+			setKursart(ID_KURS, requestKursart("GKS", false, 100L));
+
+			assertThat(fb.Q21_Kursart).isEqualTo("S");
+			assertThat(fb.AbiturFach).isEqualTo(3);
+		}
+
+		@Test
+		@DisplayName("T1.7 Sind Daten erfasst, bleibt das Setzen der Kursart erlaubt")
+		void withRecordedData() {
+			final var ld = addSchuelerInKurs(100L, "GKM", "GK");
+			ld.NotenKrz = "10";
+
+			setKursart(ID_KURS, requestKursart("GKS", false, 100L));
+
+			assertThat(ld.Kursart).isEqualTo("GKS");
+			assertThat(ld.NotenKrz).isEqualTo("10");
+		}
+
+		@Test
+		@DisplayName("Zuordnen mit Kursart: die Leistungsdaten bekommen die angegebene Kursart, bei abweichender Fachwahl und Prüfung 409")
+		void assignWithKursart() {
+			addSchueler(101L, null, "Q2", 2);
+			addFachwahl(101L, "S", 3);
+
+			assertStatus(() -> assign(ID_KURS, requestKursart("GKS", true, 101L)), Response.Status.CONFLICT);
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+
+			assign(ID_KURS, requestKursart("GKS", false, 101L));
+			assertThat(captureCreated()).singleElement().satisfies(ld -> {
+				assertThat(ld.Kursart).isEqualTo("GKS");
+				assertThat(ld.AbiFach).isNull();
+			});
+		}
+
+		@Test
+		@DisplayName("Zuordnen mit Kursart: auch vorhandene Leistungsdaten im Fach ohne Kurs und beim Kurswechsel bekommen die angegebene Kursart")
+		void assignExistingLeistungsdatenWithKursart() {
+			final var withoutKurs = addLeistung(addSchueler(101L, null, "Q2", 2), null, "GKM");
+			final var inOtherKurs = addLeistung(addSchueler(102L, null, "Q2", 2), ID_KURS_OTHER, "GKM");
+
+			assign(ID_KURS, requestKursart("AB4", false, 101L, 102L));
+
+			assertThat(List.of(withoutKurs, inOtherKurs)).allSatisfy(ld -> {
+				assertThat(ld.Kurs_ID).isEqualTo(ID_KURS);
+				assertThat(ld.Kursart).isEqualTo("AB4");
+				assertThat(ld.AbiFach).isEqualTo("4");
+			});
+			verify(leistungsdatenRepository, never()).create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any());
+		}
+
+		@Test
+		@DisplayName("Zuordnen mit einer Kursart, die nicht zum Kurs passt: 400")
+		void assignWithInvalidKursart() {
+			addSchueler(101L, null, "Q1", 2);
+
+			assertStatus(() -> assign(ID_KURS, requestKursart("LK1", false, 101L)), Response.Status.BAD_REQUEST);
+		}
+
+		@Test
+		@DisplayName("Zuordnen mit Kursart beim Differenzierungskurs: die Kursart E oder G wird übernommen")
+		void assignDifferenzierungskursWithKursart() {
+			kurs.KursartAllg = "DK";
+			kurs.Jahrgang_ID = ID_JAHRGANG;
+			addSchueler(101L, ID_JAHRGANG, "09", 2);
+
+			assign(ID_KURS, requestKursart("E", true, 101L));
+
+			assertThat(captureCreated()).singleElement().satisfies(ld -> assertThat(ld.Kursart).isEqualTo("E"));
 		}
 
 	}

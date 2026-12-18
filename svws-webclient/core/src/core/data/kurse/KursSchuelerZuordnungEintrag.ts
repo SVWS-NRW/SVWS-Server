@@ -93,6 +93,13 @@ export class KursSchuelerZuordnungEintrag extends JavaObject {
 	public hatFachwahl: boolean | null = null;
 
 	/**
+	 *  Die Kursart, die sich in der gymnasialen Oberstufe aus der passenden Fachwahl ergibt (z.B. GKS oder AB3 bei einem Grundkurs,
+	 *  LK1 oder LK2 bei einem Leistungskurs). Ohne passende Fachwahl oder bei Kursen, deren Kursart sich nicht umschalten lässt, ist der
+	 *  Wert null.
+	 */
+	public kursartFachwahl: string | null = null;
+
+	/**
 	 * Die Kursart E oder G im Fach des Kurses im Vorjahr bei einem Differenzierungskurs, sonst null.
 	 */
 	public kursartVorjahr: string | null = null;
@@ -146,6 +153,7 @@ export class KursSchuelerZuordnungEintrag extends JavaObject {
 			throw new Error('invalid json format, missing attribute hatErfassteDaten');
 		result.hatErfassteDaten = obj.hatErfassteDaten;
 		result.hatFachwahl = (obj.hatFachwahl === undefined) ? null : obj.hatFachwahl === null ? null : obj.hatFachwahl;
+		result.kursartFachwahl = (obj.kursartFachwahl === undefined) ? null : obj.kursartFachwahl === null ? null : obj.kursartFachwahl;
 		result.kursartVorjahr = (obj.kursartVorjahr === undefined) ? null : obj.kursartVorjahr === null ? null : obj.kursartVorjahr;
 		return result;
 	}
@@ -169,6 +177,7 @@ export class KursSchuelerZuordnungEintrag extends JavaObject {
 		result += '"hatFachOhneKurs" : ' + obj.hatFachOhneKurs.toString() + ',';
 		result += '"hatErfassteDaten" : ' + obj.hatErfassteDaten.toString() + ',';
 		result += '"hatFachwahl" : ' + ((obj.hatFachwahl === null) ? 'null' : obj.hatFachwahl.toString()) + ',';
+		result += '"kursartFachwahl" : ' + ((obj.kursartFachwahl === null) ? 'null' : JSON.stringify(obj.kursartFachwahl)) + ',';
 		result += '"kursartVorjahr" : ' + ((obj.kursartVorjahr === null) ? 'null' : JSON.stringify(obj.kursartVorjahr)) + ',';
 		result = result.slice(0, -1);
 		result += '}';
@@ -227,6 +236,9 @@ export class KursSchuelerZuordnungEintrag extends JavaObject {
 		}
 		if (obj.hatFachwahl !== undefined) {
 			result += '"hatFachwahl" : ' + ((obj.hatFachwahl === null) ? 'null' : obj.hatFachwahl.toString()) + ',';
+		}
+		if (obj.kursartFachwahl !== undefined) {
+			result += '"kursartFachwahl" : ' + ((obj.kursartFachwahl === null) ? 'null' : JSON.stringify(obj.kursartFachwahl)) + ',';
 		}
 		if (obj.kursartVorjahr !== undefined) {
 			result += '"kursartVorjahr" : ' + ((obj.kursartVorjahr === null) ? 'null' : JSON.stringify(obj.kursartVorjahr)) + ',';

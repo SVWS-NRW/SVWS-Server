@@ -22,6 +22,14 @@ export class KursSchuelerZuordnung extends JavaObject {
 	public istDifferenzierungskurs: boolean = false;
 
 	/**
+	 *  Die Kürzel der Kursarten, zwischen denen bei den Schülern des Kurses gewechselt werden kann: E und G bei einem
+	 *  Differenzierungskurs, GKM, GKS, AB3, AB4 und ggf. AB5 bei einem Grundkurs und LK1 und LK2 bei einem Leistungskurs der
+	 *  gymnasialen Oberstufe. AB3 bis AB5 sind nur enthalten, wenn unter den Schülern und Kandidaten des Kurses Schüler der Q2 sind, und nur
+	 *  bei diesen zulässig. Bei den übrigen Kursen ist die Liste leer.
+	 */
+	public kursarten: List<string> = new ArrayList<string>();
+
+	/**
 	 * Die Schüler des Kurses.
 	 */
 	public schueler: List<KursSchuelerZuordnungEintrag> = new ArrayList<KursSchuelerZuordnungEintrag>();
@@ -58,6 +66,11 @@ export class KursSchuelerZuordnung extends JavaObject {
 		if (obj.istDifferenzierungskurs === undefined)
 			throw new Error('invalid json format, missing attribute istDifferenzierungskurs');
 		result.istDifferenzierungskurs = obj.istDifferenzierungskurs;
+		if (obj.kursarten !== undefined) {
+			for (const elem of obj.kursarten) {
+				result.kursarten.add(elem);
+			}
+		}
 		if (obj.schueler !== undefined) {
 			for (const elem of obj.schueler) {
 				result.schueler.add(KursSchuelerZuordnungEintrag.transpilerFromJSON(JSON.stringify(elem)));
@@ -76,6 +89,14 @@ export class KursSchuelerZuordnung extends JavaObject {
 		result += '"idKurs" : ' + obj.idKurs.toString() + ',';
 		result += '"istGost" : ' + obj.istGost.toString() + ',';
 		result += '"istDifferenzierungskurs" : ' + obj.istDifferenzierungskurs.toString() + ',';
+		result += '"kursarten" : [ ';
+		for (let i = 0; i < obj.kursarten.size(); i++) {
+			const elem = obj.kursarten.get(i);
+			result += JSON.stringify(elem);
+			if (i < obj.kursarten.size() - 1)
+				result += ',';
+		}
+		result += ' ]' + ',';
 		result += '"schueler" : [ ';
 		for (let i = 0; i < obj.schueler.size(); i++) {
 			const elem = obj.schueler.get(i);
@@ -107,6 +128,16 @@ export class KursSchuelerZuordnung extends JavaObject {
 		}
 		if (obj.istDifferenzierungskurs !== undefined) {
 			result += '"istDifferenzierungskurs" : ' + obj.istDifferenzierungskurs.toString() + ',';
+		}
+		if (obj.kursarten !== undefined) {
+			result += '"kursarten" : [ ';
+			for (let i = 0; i < obj.kursarten.size(); i++) {
+				const elem = obj.kursarten.get(i);
+				result += JSON.stringify(elem);
+				if (i < obj.kursarten.size() - 1)
+					result += ',';
+			}
+			result += ' ]' + ',';
 		}
 		if (obj.schueler !== undefined) {
 			result += '"schueler" : [ ';

@@ -281,14 +281,16 @@ public class APIKurse {
 	@Operation(summary = "Ordnet Schüler dem Kurs zu.",
 			description = "Ordnet die Schüler dem Kurs zu. Leistungsdaten im Fach ohne Kurs erhalten den Kurs, Leistungsdaten in einem anderen Kurs "
 					+ "wechseln den Kurs oder es werden zusätzliche Leistungsdaten angelegt, sonst werden neue Leistungsdaten angelegt. "
+					+ "Angegebene Kurse mit gemeinsamer Schiene verlassen die Schüler dabei (Schienenkonflikt). "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die geänderte Schülerzuordnung des Kurses",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = KursSchuelerZuordnung.class)))
-	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft.")
+	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft, die angegebene Kursart ist beim Kurs nicht zulässig oder ein angegebener "
+			+ "Kurs hat keine gemeinsame Schiene mit dem Kurs.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Der Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.")
 	@ApiResponse(responseCode = "409", description = "Ein Schüler hat keinen aktuellen Lernabschnitt in einem Jahrgang des Kurses oder keine passende Fachwahl "
-			+ "oder im bisherigen Kurs sind bei gesperrtem Kurswechsel bereits Daten erfasst.")
+			+ "oder im bisherigen Kurs bzw. in einem Kurs mit gemeinsamer Schiene sind bei gesperrtem Entfernen bereits Daten erfasst.")
 	public Response assignKursSchueler(@PathParam("schema") final String schema, @PathParam("idKurs") final long idKurs,
 			@RequestBody(description = "Die Schüler und die Einstellungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = KursSchuelerZuordnungRequest.class))) final KursSchuelerZuordnungRequest daten,
@@ -333,7 +335,7 @@ public class APIKurse {
 
 
 	/**
-	 * Die OpenAPI-Methode für das Setzen der Kursart E oder G von Schülern eines Differenzierungskurses.
+	 * Die OpenAPI-Methode für das Setzen der Kursart von Schülern eines Kurses.
 	 *
 	 * @param schema    das Datenbankschema
 	 * @param idKurs    die ID des Kurses
@@ -344,15 +346,17 @@ public class APIKurse {
 	 */
 	@POST
 	@Path("/{idKurs : \\d+}/schueler/kursart")
-	@Operation(summary = "Setzt die Kursart E oder G von Schülern eines Differenzierungskurses.",
-			description = "Setzt bei einem Differenzierungskurs die Kursart E oder G der angegebenen Schüler des Kurses. "
+	@Operation(summary = "Setzt die Kursart von Schülern des Kurses.",
+			description = "Setzt die Kursart der angegebenen Schüler des Kurses: E oder G bei einem Differenzierungskurs, GKM, GKS, AB3, AB4 oder "
+					+ "AB5 bei einem Grundkurs (AB3 bis AB5 nur in der Q2) und LK1 oder LK2 bei einem Leistungskurs der gymnasialen Oberstufe. Dort "
+					+ "wird das Abiturfach der Leistungsdaten angepasst, die Fachwahl in der Laufbahnplanung bleibt unverändert. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die geänderte Schülerzuordnung des Kurses",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = KursSchuelerZuordnung.class)))
-	@ApiResponse(responseCode = "400", description = "Der Kurs ist kein Differenzierungskurs oder die Kursart ist nicht E oder G.")
+	@ApiResponse(responseCode = "400", description = "Die Kursart ist beim Kurs oder im Halbjahr eines Schülers nicht zulässig.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
 	@ApiResponse(responseCode = "404", description = "Der Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.")
-	@ApiResponse(responseCode = "409", description = "Ein Schüler ist nicht im Kurs.")
+	@ApiResponse(responseCode = "409", description = "Ein Schüler ist nicht im Kurs oder die Kursart passt nicht zur Fachwahl.")
 	public Response setKursSchuelerKursart(@PathParam("schema") final String schema, @PathParam("idKurs") final long idKurs,
 			@RequestBody(description = "Die Schüler und die Kursart", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = KursSchuelerZuordnungRequest.class))) final KursSchuelerZuordnungRequest daten,
@@ -361,6 +365,131 @@ public class APIKurse {
 				.withSchuelerzuordnungWriteAccessDev(request)
 				.getKursSchuelerZuordnungController()
 				.setKursart(idKurs, daten);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für die Abfrage der Schülerzuordnungen mehrerer Kurse.
+	 *
+	 * @param schema     das Datenbankschema, auf welches die Abfrage ausgeführt werden soll
+	 * @param idsKurse   die IDs der Kurse
+	 * @param request    die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Schülerzuordnungen
+	 */
+	@POST
+	@Path("/schueler/zuordnung")
+	@Operation(summary = "Liefert die Schülerzuordnungen mehrerer Kurse.",
+			description = "Liefert zu jedem der Kurse in der Reihenfolge der IDs die Schüler des Kurses und die Schüler, die dem Kurs zugeordnet werden "
+					+ "können. Es werden keine Daten geändert. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Kursdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Schülerzuordnungen der Kurse",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnung.class))))
+	@ApiResponse(responseCode = "400", description = "Die Liste der Kurse ist ungültig.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Kursdaten anzusehen.")
+	@ApiResponse(responseCode = "404", description = "Ein Kurs wurde nicht gefunden.")
+	public Response getKurseSchuelerZuordnung(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der Kurse", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKurse,
+			@Context final HttpServletRequest request) {
+		return KursControllerFactory
+				.withReadAccessDev(request)
+				.getKursSchuelerZuordnungController()
+				.getMultiple(idsKurse);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Zuordnen von Schülern zu mehreren Kursen.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param daten     je Kurs die ID des Kurses, die IDs der Schüler und die Einstellungen für das Zuordnen
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den geänderten Schülerzuordnungen
+	 */
+	@POST
+	@Path("/schueler/assign")
+	@Operation(summary = "Ordnet Schüler mehreren Kursen zu.",
+			description = "Ordnet die Schüler den Kursen zu, je Kurs wie beim Zuordnen zu einem einzelnen Kurs. Alle Kurse werden in einer Transaktion geändert. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die geänderten Schülerzuordnungen der Kurse",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnung.class))))
+	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft, ein Kurs kommt mehrfach vor, eine Kursart ist nicht zulässig oder ein angegebener Kurs hat keine gemeinsame Schiene mit dem Kurs.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Ein Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.")
+	@ApiResponse(responseCode = "409", description = "Ein Schüler hat keinen aktuellen Lernabschnitt in einem Jahrgang des Kurses oder keine passende Fachwahl, soll mehreren Kursen desselben Fachs zugeordnet werden "
+			+ "oder bei gesperrtem Entfernen sind bereits Daten erfasst.")
+	public Response assignKurseSchueler(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Kurse, die Schüler und die Einstellungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungRequest.class)))) final List<KursSchuelerZuordnungRequest> daten,
+			@Context final HttpServletRequest request) {
+		return KursControllerFactory
+				.withSchuelerzuordnungWriteAccessDev(request)
+				.getKursSchuelerZuordnungController()
+				.assignMultiple(daten);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Entfernen von Schülern aus mehreren Kursen.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param daten     je Kurs die ID des Kurses, die IDs der Schüler und die Angabe, ob das Entfernen bei erfassten Daten gesperrt ist
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den geänderten Schülerzuordnungen
+	 */
+	@POST
+	@Path("/schueler/remove")
+	@Operation(summary = "Entfernt Schüler aus mehreren Kursen.",
+			description = "Entfernt die Schüler aus den Kursen, je Kurs wie beim Entfernen aus einem einzelnen Kurs. Alle Kurse werden in einer Transaktion geändert. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die geänderten Schülerzuordnungen der Kurse",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnung.class))))
+	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft oder ein Kurs kommt mehrfach vor.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Ein Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.")
+	@ApiResponse(responseCode = "409", description = "Ein Schüler ist nicht im Kurs oder es sind bei gesperrtem Entfernen bereits Daten erfasst.")
+	public Response removeKurseSchueler(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Kurse, die Schüler und die Einstellungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungRequest.class)))) final List<KursSchuelerZuordnungRequest> daten,
+			@Context final HttpServletRequest request) {
+		return KursControllerFactory
+				.withSchuelerzuordnungWriteAccessDev(request)
+				.getKursSchuelerZuordnungController()
+				.removeMultiple(daten);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Setzen der Kursart von Schülern mehrerer Kurse.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param daten     je Kurs die ID des Kurses, die IDs der Schüler und die Kursart
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den geänderten Schülerzuordnungen
+	 */
+	@POST
+	@Path("/schueler/kursart")
+	@Operation(summary = "Setzt die Kursart von Schülern mehrerer Kurse.",
+			description = "Setzt je Kurs die Kursart der angegebenen Schüler, wie beim Setzen der Kursart in einem einzelnen Kurs. Alle Kurse werden in einer Transaktion geändert. "
+					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die geänderten Schülerzuordnungen der Kurse",
+			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnung.class))))
+	@ApiResponse(responseCode = "400", description = "Die Anfrage ist fehlerhaft, ein Kurs kommt mehrfach vor oder eine Kursart ist beim Kurs nicht zulässig.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Ein Kurs oder ein Schüler wurde nicht gefunden oder der Schüler hat einen Löschvermerk.")
+	@ApiResponse(responseCode = "409", description = "Ein Schüler ist nicht im Kurs oder die Kursart passt nicht zur Fachwahl.")
+	public Response setKurseSchuelerKursart(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die Kurse, die Schüler und die Kursarten", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
+					array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungRequest.class)))) final List<KursSchuelerZuordnungRequest> daten,
+			@Context final HttpServletRequest request) {
+		return KursControllerFactory
+				.withSchuelerzuordnungWriteAccessDev(request)
+				.getKursSchuelerZuordnungController()
+				.setKursartMultiple(daten);
 	}
 
 

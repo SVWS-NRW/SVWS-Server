@@ -13,6 +13,7 @@ import { routeKursDaten } from "~/router/apps/kurse/RouteKursDaten";
 import { routeKursDatenGruppenprozesse } from "~/router/apps/kurse/RouteKursDatenGruppenprozesse";
 import { routeKurseDruckenGruppenprozesse } from "~/router/apps/kurse/RouteKurseDruckenGruppenprozesse";
 import { routeKursSchuelerzuordnung } from "~/router/apps/kurse/RouteKursSchuelerzuordnung";
+import { routeKursSchuelerzuordnungGruppenprozesse } from "~/router/apps/kurse/RouteKursSchuelerzuordnungGruppenprozesse";
 import { type RouteApp } from "~/router/apps/RouteApp";
 import { routeError } from "~/router/error/RouteError";
 import { GruppenprozessRouting } from "~/router/GruppenprozessRouting";
@@ -44,6 +45,7 @@ export class RouteKurse extends RouteTabNode<RouteDataKurse, RouteApp> {
 			routeKursSchuelerzuordnung,
 			routeKurseAllgemeinesGruppenprozesse,
 			routeKursDatenGruppenprozesse,
+			routeKursSchuelerzuordnungGruppenprozesse,
 			routeKurseDruckenGruppenprozesse,
 			routeKurseNeu,
 		];

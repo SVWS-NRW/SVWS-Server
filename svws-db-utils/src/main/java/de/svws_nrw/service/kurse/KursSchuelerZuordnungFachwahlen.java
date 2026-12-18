@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
 import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.types.gost.GostHalbjahr;
 import de.svws_nrw.core.types.gost.GostKursart;
@@ -93,6 +94,61 @@ final class KursSchuelerZuordnungFachwahlen {
 			return "ZK".equals(fachwahl.kursart());
 		}
 		return "M".equals(fachwahl.kursart()) || "S".equals(fachwahl.kursart()) || "AT".equals(fachwahl.kursart());
+	}
+
+	/**
+	 * Gibt die Kursart zurück, die sich bei einem Grund- oder Leistungskurs aus der passenden Fachwahl im Halbjahr des Lernabschnitts
+	 * ergibt: beim Leistungskurs LK2 für das zweite Abiturfach, sonst LK1, beim Grundkurs siehe {@link #getGrundkursart}.
+	 *
+	 * @param context   die Daten des Kurses
+	 * @param la        der Lernabschnitt
+	 *
+	 * @return die Kursart oder null ohne passende Fachwahl oder bei den übrigen Kursen
+	 */
+	ZulaessigeKursart getKursart(final KursSchuelerZuordnungContext context, final DTOSchuelerLernabschnittsdaten la) {
+		if (!Boolean.TRUE.equals(matchesKursart(context, la))) {
+			return null;
+		}
+		final KursSchuelerZuordnungFachwahl fachwahl = get(context, la);
+		final Integer abiturfach = fachwahl.abiturfach();
+		final GostKursart kursart = GostKursart.fromKuerzel(context.kurs().KursartAllg);
+		if (kursart == GostKursart.LK) {
+			return Integer.valueOf(2).equals(abiturfach) ? ZulaessigeKursart.LK2 : ZulaessigeKursart.LK1;
+		}
+		if (kursart != GostKursart.GK) {
+			return null;
+		}
+		return getGrundkursart(context, la, fachwahl.kursart(), abiturfach);
+	}
+
+	/**
+	 * Gibt die Kursart in einem Grundkurs wie bei der Blockung zurück: GKS bei schriftlicher Wahl und sonst GKM. Ein drittes bis fünftes
+	 * Abiturfach ergibt erst in der Q2 AB3, AB4 bzw. AB5 (AB5 nur, sofern im Schuljahr gültig), in der Q2.1 nur bei schriftlicher und in
+	 * der Q2.2 auch bei mündlicher Wahl. Sonst gälte z. B. ein in der EF mündlich gewähltes drittes Abiturfach als schriftlich belegt.
+	 *
+	 * @param context      die Daten des Kurses
+	 * @param la           der Lernabschnitt
+	 * @param kursart      die Fachwahl im Halbjahr: M, S oder AT
+	 * @param abiturfach   das Abiturfach oder null
+	 *
+	 * @return die Kursart
+	 */
+	static ZulaessigeKursart getGrundkursart(final KursSchuelerZuordnungContext context, final DTOSchuelerLernabschnittsdaten la, final String kursart,
+			final Integer abiturfach) {
+		final boolean schriftlich = "S".equals(kursart);
+		final ZulaessigeKursart ohneAbiturfach = schriftlich ? ZulaessigeKursart.GKS : ZulaessigeKursart.GKM;
+		final boolean mitAbiturfach = context.isQ2(la)
+				&& (schriftlich || ("M".equals(kursart) && (context.getHalbjahr(la) == GostHalbjahr.Q22)));
+		if ((abiturfach == null) || !mitAbiturfach) {
+			return ohneAbiturfach;
+		}
+		final ZulaessigeKursart result = switch (abiturfach) {
+			case 3 -> ZulaessigeKursart.AB3;
+			case 4 -> ZulaessigeKursart.AB4;
+			case 5 -> ZulaessigeKursart.AB5;
+			default -> ohneAbiturfach;
+		};
+		return (result.daten(context.schuljahr()) == null) ? ohneAbiturfach : result;
 	}
 
 }

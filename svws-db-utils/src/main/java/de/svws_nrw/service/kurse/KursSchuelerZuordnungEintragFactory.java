@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
 import de.svws_nrw.core.data.kurse.KursSchuelerZuordnungEintrag;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
@@ -131,6 +132,8 @@ final class KursSchuelerZuordnungEintragFactory {
 		if ((e.abiturfach == null) && (fachwahl != null) && (fachwahl.abiturfach() != null)) {
 			e.abiturfach = String.valueOf(fachwahl.abiturfach());
 		}
+		final ZulaessigeKursart kursartFachwahl = fachwahlen.getKursart(context, la);
+		e.kursartFachwahl = (kursartFachwahl == null) ? null : kursartFachwahl.daten(context.schuljahr()).kuerzel;
 		e.kursartVorjahr = inKurs ? null : kursartenPreviousYear.get(context, la.Schueler_ID);
 		return e;
 	}

@@ -16,7 +16,7 @@ const KurseGruppenprozesse = () => import("~/components/kurse/gruppenprozesse/Ku
 export class RouteKurseAllgemeinesGruppenprozesse extends RouteNode<any, RouteKurse> {
 
 	public constructor() {
-		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.gruppenprozesse", "gruppenprozesse", KurseGruppenprozesse);
+		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.gruppenprozesse.allgemeines", "gruppenprozesse", KurseGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
 		super.text = "Allgemeines";

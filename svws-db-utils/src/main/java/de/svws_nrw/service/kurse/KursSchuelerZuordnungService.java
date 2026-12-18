@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -16,6 +17,8 @@ import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
 import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.data.kurse.KursSchuelerZuordnung;
 import de.svws_nrw.core.data.kurse.KursSchuelerZuordnungRequest;
+import de.svws_nrw.core.types.gost.GostAbiturFach;
+import de.svws_nrw.core.types.gost.GostKursart;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
@@ -51,9 +54,14 @@ public final class KursSchuelerZuordnungService {
 			+ "Mahnungen oder Fehlstunden erfasst sind.";
 	private static final String RECORDED_DATA_KURSWECHSEL = "%d Schüler können nicht in den Kurs wechseln, da im bisherigen Kurs bereits Noten, "
 			+ "Bemerkungen, Mahnungen oder Fehlstunden erfasst sind.";
-	private static final String NOT_DIFFERENZIERUNGSKURS = "Der Kurs ist kein Differenzierungskurs.";
-	private static final String INVALID_KURSART = "Die Kursart %s ist bei einem Differenzierungskurs nicht zulässig, erlaubt sind E und G.";
+	private static final String INVALID_KURSART = "Die Kursart %s ist beim Kurs %s nicht zulässig.";
+	private static final String NO_FACHWAHL_KURSART = "%d Schüler haben keine zur Kursart %s passende Fachwahl.";
 	private static final String SAME_FACH = "%d Schüler sollen mehreren Kursen desselben Fachs zugeordnet werden.";
+	private static final String RECORDED_DATA_SCHIENENKONFLIKT = "%d Schüler können nicht zugeordnet werden, da in einem Kurs mit gemeinsamer Schiene "
+			+ "bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst sind.";
+	private static final String NO_SCHIENENKONFLIKT = "Der Kurs %s hat keine gemeinsame Schiene mit dem Kurs %s im selben Schuljahresabschnitt.";
+	private static final String KURSART_ONLY_IN_Q2 = "Die Kursart %s gibt es erst in der Q2, das trifft auf %d Schüler nicht zu.";
+	private static final String SCHIENENKONFLIKT_IN_REQUEST = "Der Kurs mit der ID %d wird in der Anfrage selbst zugeordnet und kann daher nicht verlassen werden.";
 
 	private final KursSchuelerZuordnungRepositories repositories;
 	private final BenutzerKompetenzService benutzerKompetenzService;
@@ -108,6 +116,10 @@ public final class KursSchuelerZuordnungService {
 			zuordnung.idKurs = context.kurs().ID;
 			zuordnung.istGost = context.isGost();
 			zuordnung.istDifferenzierungskurs = context.isDifferenzierungskurs();
+			final boolean hasQ2 = all.get(context).stream().anyMatch(context::isQ2);
+			context.getKursarten().stream()
+					.filter(k -> hasQ2 || !KursSchuelerZuordnungContext.isOnlyInQ2(k))
+					.forEach(k -> zuordnung.kursarten.add(k.daten(context.schuljahr()).kuerzel));
 			zuordnung.schueler.addAll(factory.create(context, inKurs.get(context), true));
 			zuordnung.kandidaten.addAll(factory.create(context, kandidaten.get(context), false));
 			result.add(zuordnung);
@@ -121,6 +133,10 @@ public final class KursSchuelerZuordnungService {
 	 * Leistungsdaten angelegt. Lehrer, Kursart, Schulnummer und Wochenstunden kommen vom Kurs, Noten und Fehlstunden bleiben erhalten.
 	 * In der gymnasialen Oberstufe werden Abiturfach und Schriftlichkeit aus der Fachwahl übernommen. Bei einem Differenzierungskurs
 	 * bleibt die Kursart E oder G beim Kurswechsel erhalten, neue Schüler erhalten die Kursart E oder G des Vorjahres im Fach, sonst G.
+	 * Ist in der Anfrage eine Kursart angegeben, so erhalten die Schüler diese Kursart (siehe {@link #setKursart(Map)}). Sind Kurse mit
+	 * gemeinsamer Schiene angegeben, so verlassen die Schüler diese Kurse (Schienenkonflikt): im selben Fach wechselt der Schüler den
+	 * Kurs, in einem anderen Fach werden die Leistungsdaten gelöscht, sofern keine Daten erfasst sind, sonst wird nur der Kurs gelöst
+	 * bzw. bei gesperrtem Entfernen nichts geändert.
 	 * Schüler, die bereits im Kurs sind, werden nicht geändert. Ist das Entfernen bei erfassten Daten gesperrt, so gilt das auch für den
 	 * Kurswechsel: Sind im bisherigen Kurs bereits Daten erfasst, so wird nichts geändert. Alle Kurse werden in einer Transaktion geändert.
 	 *
@@ -128,15 +144,29 @@ public final class KursSchuelerZuordnungService {
 	 *
 	 * @return die geänderten Schülerzuordnungen
 	 *
-	 * @throws ApiOperationException   (NOT_FOUND) wenn ein Kurs oder ein Schüler nicht existiert, (CONFLICT) wenn ein Schüler keinen
-	 *                                 aktuellen Lernabschnitt in einem Jahrgang des Kurses oder keine passende Fachwahl hat, bei
-	 *                                 gesperrtem Kurswechsel im bisherigen Kurs bereits Daten erfasst sind oder mehreren Kursen
-	 *                                 desselben Fachs zugeordnet werden soll, (FORBIDDEN) bei fehlender Kompetenz zum
+	 * @throws ApiOperationException   (NOT_FOUND) wenn ein Kurs oder ein Schüler nicht existiert, (BAD_REQUEST) wenn die angegebene
+	 *                                 Kursart beim Kurs nicht zulässig ist oder ein angegebener Kurs keine gemeinsame Schiene mit dem
+	 *                                 Kurs hat, (CONFLICT) wenn ein Schüler keinen aktuellen Lernabschnitt in einem Jahrgang des
+	 *                                 Kurses oder keine passende Fachwahl hat, bei gesperrtem Kurswechsel im bisherigen Kurs bzw.
+	 *                                 gesperrtem Entfernen in einem Kurs mit gemeinsamer Schiene bereits Daten erfasst sind oder
+	 *                                 mehreren Kursen desselben Fachs zugeordnet werden soll, (FORBIDDEN) bei fehlender Kompetenz zum
 	 *                                 Ändern der Leistungsdaten
 	 */
 	public List<KursSchuelerZuordnung> assign(final Map<Long, KursSchuelerZuordnungRequest> requests) {
 		TransactionSupport.transactional(() -> {
-			final List<KursSchuelerZuordnungContext> contexts = loadContexts(requests.keySet(), getIdsSchueler(requests));
+			final Map<Long, List<Long>> idsSchuelerByKurs = getIdsSchuelerWithSchienenkonflikte(requests);
+			final List<KursSchuelerZuordnungContext> allContexts = loadContexts(idsSchuelerByKurs.keySet(), idsSchuelerByKurs);
+			final List<KursSchuelerZuordnungContext> contexts = allContexts.subList(0, requests.size());
+			final Map<Long, KursSchuelerZuordnungContext> contextsById = allContexts.stream()
+					.collect(Collectors.toMap(c -> c.kurs().ID, Function.identity()));
+			checkSchienenkonflikte(contexts, requests, contextsById);
+			final Map<KursSchuelerZuordnungContext, ZulaessigeKursart> kursarten = new HashMap<>();
+			for (final KursSchuelerZuordnungContext context : contexts) {
+				final String kursart = requests.get(context.kurs().ID).kursart;
+				if (kursart != null) {
+					kursarten.put(context, getKursartOrException(context, kursart));
+				}
+			}
 			checkSameFach(contexts, requests);
 			final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> lernabschnitte = new LinkedHashMap<>();
 			for (final KursSchuelerZuordnungContext context : contexts) {
@@ -149,6 +179,7 @@ public final class KursSchuelerZuordnungService {
 				}
 				lernabschnitte.put(context, list);
 			}
+			checkKursartHalbjahr(lernabschnitte, kursarten);
 			checkKompetenz(lernabschnitte.values().stream().flatMap(Collection::stream).toList());
 			final var fachwahlen = new KursSchuelerZuordnungFachwahlen(repositories.fachbelegungenRepository(), lernabschnitte);
 			for (final var entry : lernabschnitte.entrySet()) {
@@ -160,26 +191,59 @@ public final class KursSchuelerZuordnungService {
 					}
 				}
 			}
+			checkKursartFachwahl(lernabschnitte, requests, fachwahlen);
 			final Map<KursSchuelerZuordnungContext, Map<DTOSchuelerLernabschnittsdaten, DTOSchuelerLeistungsdaten>> assignments = new LinkedHashMap<>();
 			final List<DTOSchuelerLeistungsdaten> kurswechselLocked = new ArrayList<>();
+			final List<DTOSchuelerLeistungsdaten> conflictLeistungen = new ArrayList<>();
+			final List<DTOSchuelerLeistungsdaten> conflictLeistungenLocked = new ArrayList<>();
 			for (final var entry : lernabschnitte.entrySet()) {
 				final KursSchuelerZuordnungContext context = entry.getKey();
 				final KursSchuelerZuordnungRequest request = requests.get(context.kurs().ID);
 				final Map<DTOSchuelerLernabschnittsdaten, DTOSchuelerLeistungsdaten> map = new LinkedHashMap<>();
 				for (final DTOSchuelerLernabschnittsdaten la : entry.getValue()) {
-					final DTOSchuelerLeistungsdaten ld = findLeistungToAssign(context, la, request.kurswechsel);
+					final List<DTOSchuelerLeistungsdaten> leistungenInConflictKurse = request.idsKurseSchienenkonflikt.stream()
+							.map(id -> contextsById.get(id).getLeistungInKurs(la))
+							.filter(Objects::nonNull)
+							.toList();
+					// Im selben Fach wechselt der Schüler aus dem Kurs mit gemeinsamer Schiene in den Kurs, in anderen Fächern wird dieser verlassen
+					final DTOSchuelerLeistungsdaten ld = leistungenInConflictKurse.stream().filter(l -> l.Fach_ID == context.kurs().Fach_ID).findFirst()
+							.orElseGet(() -> findLeistungToAssign(context, la, request.kurswechsel));
 					map.put(la, ld);
 					if ((ld != null) && (ld.Kurs_ID != null) && request.sperreBeiErfasstenDaten) {
 						kurswechselLocked.add(ld);
 					}
+					for (final DTOSchuelerLeistungsdaten conflict : leistungenInConflictKurse) {
+						if (conflict != ld) {
+							conflictLeistungen.add(conflict);
+							if (request.sperreBeiErfasstenDaten) {
+								conflictLeistungenLocked.add(conflict);
+							}
+						}
+					}
 				}
 				assignments.put(context, map);
 			}
-			final int countRecordedData = recordedData.getIdsWithRecordedData(kurswechselLocked).size();
+			final List<DTOSchuelerLeistungsdaten> checkRecordedData = new ArrayList<>(kurswechselLocked);
+			checkRecordedData.addAll(conflictLeistungen);
+			final Set<Long> idsRecordedData = recordedData.getIdsWithRecordedData(checkRecordedData);
+			final long countRecordedData = kurswechselLocked.stream().filter(ld -> idsRecordedData.contains(ld.ID)).count();
 			if (countRecordedData > 0) {
 				throw new ApiOperationException(Status.CONFLICT, RECORDED_DATA_KURSWECHSEL.formatted(countRecordedData));
 			}
+			final long countRecordedDataConflicts = conflictLeistungenLocked.stream().filter(ld -> idsRecordedData.contains(ld.ID)).count();
+			if (countRecordedDataConflicts > 0) {
+				throw new ApiOperationException(Status.CONFLICT, RECORDED_DATA_SCHIENENKONFLIKT.formatted(countRecordedDataConflicts));
+			}
 			final List<DTOSchuelerLeistungsdaten> updated = new ArrayList<>();
+			final List<DTOSchuelerLeistungsdaten> deleted = new ArrayList<>();
+			for (final DTOSchuelerLeistungsdaten conflict : conflictLeistungen) {
+				if (idsRecordedData.contains(conflict.ID)) {
+					conflict.Kurs_ID = null;
+					updated.add(conflict);
+				} else {
+					deleted.add(conflict);
+				}
+			}
 			final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> withoutLeistungsdaten = new LinkedHashMap<>();
 			for (final var entry : assignments.entrySet()) {
 				final KursSchuelerZuordnungContext context = entry.getKey();
@@ -189,20 +253,74 @@ public final class KursSchuelerZuordnungService {
 					if (ld == null) {
 						withoutLeistungsdaten.computeIfAbsent(context, c -> new ArrayList<>()).add(la);
 					} else {
-						assignKurs(context, ld, fachwahlen.get(context, la), ld.Kursart);
+						assignKurs(context, la, ld, fachwahlen.get(context, la), ld.Kursart);
+						applyKursart(context, la, ld, kursarten.get(context));
 						updated.add(ld);
 					}
 				}
 			}
-			final List<DTOSchuelerLeistungsdaten> created = createLeistungsdaten(withoutLeistungsdaten, fachwahlen);
+			final List<DTOSchuelerLeistungsdaten> created = createLeistungsdaten(withoutLeistungsdaten, fachwahlen, kursarten);
 			if (!updated.isEmpty()) {
 				repositories.leistungsdatenRepository().update(updated);
+			}
+			if (!deleted.isEmpty()) {
+				repositories.leistungsdatenRepository().delete(deleted);
 			}
 			if (!created.isEmpty()) {
 				repositories.leistungsdatenRepository().create(created);
 			}
 		});
 		return getByKursIds(requests.keySet());
+	}
+
+	/**
+	 * Gibt die IDs der Schüler je Kurs zurück, zuerst für die Kurse der Anfragen und danach für die Kurse mit gemeinsamer Schiene, die
+	 * die Schüler verlassen sollen. Diese werden mit den Kursen der Anfragen in einem Zug geladen und teilen sich daher deren
+	 * Lernabschnitte und, bei gleichem Fach, deren Leistungsdaten.
+	 *
+	 * @param requests   die Anfragen je ID des Kurses
+	 *
+	 * @return die IDs der Schüler je ID des Kurses
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn ein Kurs, der verlassen werden soll, selbst Kurs einer Anfrage ist
+	 */
+	private static Map<Long, List<Long>> getIdsSchuelerWithSchienenkonflikte(final Map<Long, KursSchuelerZuordnungRequest> requests) {
+		final Map<Long, List<Long>> result = new LinkedHashMap<>(getIdsSchueler(requests));
+		final Map<Long, Set<Long>> idsSchuelerByConflictKurs = new LinkedHashMap<>();
+		requests.forEach((idKurs, request) -> {
+			for (final Long idConflictKurs : request.idsKurseSchienenkonflikt) {
+				if ((idConflictKurs == null) || requests.containsKey(idConflictKurs)) {
+					throw new ApiOperationException(Status.BAD_REQUEST, SCHIENENKONFLIKT_IN_REQUEST.formatted(idConflictKurs));
+				}
+				idsSchuelerByConflictKurs.computeIfAbsent(idConflictKurs, id -> new LinkedHashSet<>()).addAll(request.idsSchueler);
+			}
+		});
+		idsSchuelerByConflictKurs.forEach((idKurs, idsSchueler) -> result.put(idKurs, new ArrayList<>(idsSchueler)));
+		return result;
+	}
+
+	/**
+	 * Prüft, dass jeder Kurs, den die Schüler beim Zuordnen verlassen sollen, im selben Schuljahresabschnitt liegt und mindestens eine
+	 * Schiene mit dem Kurs der Anfrage gemeinsam hat.
+	 *
+	 * @param contexts       die Daten der Kurse der Anfragen
+	 * @param requests       die Anfragen je ID des Kurses
+	 * @param contextsById   die Daten aller geladenen Kurse je ID
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn ein Kurs keine gemeinsame Schiene mit dem Kurs der Anfrage hat
+	 */
+	private static void checkSchienenkonflikte(final List<KursSchuelerZuordnungContext> contexts, final Map<Long, KursSchuelerZuordnungRequest> requests,
+			final Map<Long, KursSchuelerZuordnungContext> contextsById) {
+		for (final KursSchuelerZuordnungContext context : contexts) {
+			final Set<Integer> schienen = new HashSet<>(KursMapper.INSTANCE.mapSchienen(context.kurs().Schienen));
+			for (final long idConflictKurs : requests.get(context.kurs().ID).idsKurseSchienenkonflikt) {
+				final KursSchuelerZuordnungContext conflictContext = contextsById.get(idConflictKurs);
+				if ((conflictContext.abschnitt().ID != context.abschnitt().ID)
+						|| KursMapper.INSTANCE.mapSchienen(conflictContext.kurs().Schienen).stream().noneMatch(schienen::contains)) {
+					throw new ApiOperationException(Status.BAD_REQUEST, NO_SCHIENENKONFLIKT.formatted(conflictContext.kurs().KurzBez, context.kurs().KurzBez));
+				}
+			}
+		}
 	}
 
 	/**
@@ -248,45 +366,143 @@ public final class KursSchuelerZuordnungService {
 	}
 
 	/**
-	 * Setzt bei Differenzierungskursen die Kursart E oder G der Schüler. Alle Kurse werden in einer Transaktion geändert.
+	 * Setzt die Kursart der Schüler: E oder G bei einem Differenzierungskurs, GKM, GKS, AB3, AB4 oder AB5 bei einem Grundkurs und LK1 oder
+	 * LK2 bei einem Leistungskurs der gymnasialen Oberstufe. In der gymnasialen Oberstufe wird das Abiturfach der Leistungsdaten
+	 * entsprechend gesetzt, die Fachwahl in der Laufbahnplanung bleibt unverändert. Ist nur eine Kursart im Rahmen der Fachwahl erlaubt,
+	 * so muss die Kursart zur Fachwahl passen. Erfasste Daten sperren das Setzen der Kursart nicht. Alle Kurse werden in einer
+	 * Transaktion geändert.
 	 *
 	 * @param requests   die IDs der Schüler und die Kursart, zugeordnet zur ID des Kurses
 	 *
 	 * @return die geänderten Schülerzuordnungen
 	 *
-	 * @throws ApiOperationException   (NOT_FOUND) wenn ein Kurs oder ein Schüler nicht existiert, (BAD_REQUEST) wenn ein Kurs kein
-	 *                                 Differenzierungskurs ist oder die Kursart nicht E oder G ist, (CONFLICT) wenn ein Schüler nicht im Kurs
-	 *                                 ist, (FORBIDDEN) bei fehlender Kompetenz zum Ändern der Leistungsdaten
+	 * @throws ApiOperationException   (NOT_FOUND) wenn ein Kurs oder ein Schüler nicht existiert, (BAD_REQUEST) wenn die Kursart beim
+	 *                                 Kurs nicht zulässig ist, (CONFLICT) wenn ein Schüler nicht im Kurs ist oder die Kursart nicht zur
+	 *                                 Fachwahl passt, (FORBIDDEN) bei fehlender Kompetenz zum Ändern der Leistungsdaten
 	 */
 	public List<KursSchuelerZuordnung> setKursart(final Map<Long, KursSchuelerZuordnungRequest> requests) {
 		TransactionSupport.transactional(() -> {
 			final List<KursSchuelerZuordnungContext> contexts = loadContexts(requests.keySet(), getIdsSchueler(requests));
-			final List<DTOSchuelerLernabschnittsdaten> lernabschnitte = new ArrayList<>();
-			final List<DTOSchuelerLeistungsdaten> leistungen = new ArrayList<>();
+			final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> lernabschnitte = new LinkedHashMap<>();
+			final Map<KursSchuelerZuordnungContext, ZulaessigeKursart> kursarten = new HashMap<>();
 			for (final KursSchuelerZuordnungContext context : contexts) {
-				if (!context.isDifferenzierungskurs()) {
-					throw new ApiOperationException(Status.BAD_REQUEST, NOT_DIFFERENZIERUNGSKURS);
-				}
 				final KursSchuelerZuordnungRequest request = requests.get(context.kurs().ID);
-				final String kuerzelE = ZulaessigeKursart.E.daten(context.schuljahr()).kuerzel;
-				final String kuerzelG = ZulaessigeKursart.G.daten(context.schuljahr()).kuerzel;
-				if (!kuerzelE.equals(request.kursart) && !kuerzelG.equals(request.kursart)) {
-					throw new ApiOperationException(Status.BAD_REQUEST, INVALID_KURSART.formatted(request.kursart));
-				}
-				final List<DTOSchuelerLernabschnittsdaten> list = getLernabschnitteInKurs(context, request.idsSchueler);
-				lernabschnitte.addAll(list);
-				for (final DTOSchuelerLernabschnittsdaten la : list) {
+				kursarten.put(context, getKursartOrException(context, request.kursart));
+				lernabschnitte.put(context, getLernabschnitteInKurs(context, request.idsSchueler));
+			}
+			checkKursartHalbjahr(lernabschnitte, kursarten);
+			checkKompetenz(lernabschnitte.values().stream().flatMap(Collection::stream).toList());
+			checkKursartFachwahl(lernabschnitte, requests, new KursSchuelerZuordnungFachwahlen(repositories.fachbelegungenRepository(), lernabschnitte));
+			final List<DTOSchuelerLeistungsdaten> leistungen = new ArrayList<>();
+			for (final var entry : lernabschnitte.entrySet()) {
+				final KursSchuelerZuordnungContext context = entry.getKey();
+				for (final DTOSchuelerLernabschnittsdaten la : entry.getValue()) {
 					final DTOSchuelerLeistungsdaten ld = context.getLeistungInKurs(la);
-					ld.Kursart = request.kursart;
+					applyKursart(context, la, ld, kursarten.get(context));
 					leistungen.add(ld);
 				}
 			}
-			checkKompetenz(lernabschnitte);
 			if (!leistungen.isEmpty()) {
 				repositories.leistungsdatenRepository().update(leistungen);
 			}
 		});
 		return getByKursIds(requests.keySet());
+	}
+
+	/**
+	 * Gibt die Kursart zum Kürzel zurück, sofern bei den Schülern des Kurses zu ihr gewechselt werden kann.
+	 *
+	 * @param context   die Daten des Kurses
+	 * @param kuerzel   das Kürzel der Kursart
+	 *
+	 * @return die Kursart
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn die Kursart beim Kurs nicht zulässig ist
+	 */
+	private static ZulaessigeKursart getKursartOrException(final KursSchuelerZuordnungContext context, final String kuerzel) {
+		final ZulaessigeKursart kursart = (kuerzel == null) ? null : context.getKursart(kuerzel);
+		if (kursart == null) {
+			throw new ApiOperationException(Status.BAD_REQUEST, INVALID_KURSART.formatted(kuerzel, context.kurs().KurzBez));
+		}
+		return kursart;
+	}
+
+	/**
+	 * Prüft in der gymnasialen Oberstufe, dass die angegebene Kursart zur Fachwahl der Schüler passt, sofern nur im Rahmen der Fachwahl
+	 * zugeordnet werden darf.
+	 *
+	 * @param lernabschnitte   die Lernabschnitte der Schüler, zugeordnet zu den Daten ihres Kurses
+	 * @param requests         die Anfragen je ID des Kurses
+	 * @param fachwahlen       die Fachwahlen der Schüler
+	 *
+	 * @throws ApiOperationException   (CONFLICT) wenn die Kursart bei einem Schüler nicht zur Fachwahl passt
+	 */
+	private static void checkKursartFachwahl(final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> lernabschnitte,
+			final Map<Long, KursSchuelerZuordnungRequest> requests, final KursSchuelerZuordnungFachwahlen fachwahlen) {
+		for (final var entry : lernabschnitte.entrySet()) {
+			final KursSchuelerZuordnungContext context = entry.getKey();
+			final KursSchuelerZuordnungRequest request = requests.get(context.kurs().ID);
+			if (!context.isGost() || !request.nurMitFachwahl || (request.kursart == null)) {
+				continue;
+			}
+			final ZulaessigeKursart kursart = context.getKursart(request.kursart);
+			final long withoutFachwahl = entry.getValue().stream()
+					.filter(la -> (context.getHalbjahr(la) != null) && (fachwahlen.getKursart(context, la) != kursart))
+					.count();
+			if (withoutFachwahl > 0) {
+				throw new ApiOperationException(Status.CONFLICT, NO_FACHWAHL_KURSART.formatted(withoutFachwahl, request.kursart));
+			}
+		}
+	}
+
+	/**
+	 * Prüft, dass die angegebene Kursart im Halbjahr der Schüler zulässig ist (siehe {@link KursSchuelerZuordnungContext#isOnlyInQ2}).
+	 *
+	 * @param lernabschnitte   die Lernabschnitte der Schüler, zugeordnet zu den Daten ihres Kurses
+	 * @param kursarten        die in den Anfragen angegebenen Kursarten, zugeordnet zu den Daten ihres Kurses
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn die Kursart bei einem Schüler im Halbjahr nicht zulässig ist
+	 */
+	private static void checkKursartHalbjahr(final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> lernabschnitte,
+			final Map<KursSchuelerZuordnungContext, ZulaessigeKursart> kursarten) {
+		for (final var entry : kursarten.entrySet()) {
+			final KursSchuelerZuordnungContext context = entry.getKey();
+			final ZulaessigeKursart kursart = entry.getValue();
+			if (!KursSchuelerZuordnungContext.isOnlyInQ2(kursart)) {
+				continue;
+			}
+			final long notInQ2 = lernabschnitte.get(context).stream().filter(la -> !context.isQ2(la)).count();
+			if (notInQ2 > 0) {
+				throw new ApiOperationException(Status.BAD_REQUEST, KURSART_ONLY_IN_Q2.formatted(kursart.daten(context.schuljahr()).kuerzel, notInQ2));
+			}
+		}
+	}
+
+	/**
+	 * Setzt die Kursart der Leistungsdaten. In der gymnasialen Oberstufe wird das zur Kursart gehörende Abiturfach gesetzt. Vor der Q2 bleibt
+	 * das Abiturfach bei GKM und GKS erhalten, da diese Kursarten dort auch für die Abiturfächer gelten.
+	 *
+	 * @param context   die Daten des Kurses
+	 * @param la        der Lernabschnitt der Leistungsdaten
+	 * @param ld        die Leistungsdaten
+	 * @param kursart   die Kursart oder null, wenn die Kursart unverändert bleibt
+	 */
+	private static void applyKursart(final KursSchuelerZuordnungContext context, final DTOSchuelerLernabschnittsdaten la, final DTOSchuelerLeistungsdaten ld,
+			final ZulaessigeKursart kursart) {
+		if (kursart == null) {
+			return;
+		}
+		ld.Kursart = kursart.daten(context.schuljahr()).kuerzel;
+		if (context.isGost()) {
+			ld.AbiFach = switch (kursart) {
+				case LK1 -> "1";
+				case LK2 -> "2";
+				case AB3 -> "3";
+				case AB4 -> "4";
+				case AB5 -> "5";
+				default -> context.isQ2(la) ? null : ld.AbiFach;
+			};
+		}
 	}
 
 	private static Map<Long, List<Long>> getIdsSchueler(final Map<Long, KursSchuelerZuordnungRequest> requests) {
@@ -458,11 +674,12 @@ public final class KursSchuelerZuordnungService {
 	 *
 	 * @param lernabschnitte   die Lernabschnitte ohne passende Leistungsdaten, zugeordnet zu den Daten ihres Kurses
 	 * @param fachwahlen       die Fachwahlen der Schüler
+	 * @param kursarten        die in den Anfragen angegebenen Kursarten, zugeordnet zu den Daten ihres Kurses
 	 *
 	 * @return die neuen, noch nicht gespeicherten Leistungsdaten
 	 */
 	private List<DTOSchuelerLeistungsdaten> createLeistungsdaten(final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> lernabschnitte,
-			final KursSchuelerZuordnungFachwahlen fachwahlen) {
+			final KursSchuelerZuordnungFachwahlen fachwahlen, final Map<KursSchuelerZuordnungContext, ZulaessigeKursart> kursarten) {
 		if (lernabschnitte.isEmpty()) {
 			return List.of();
 		}
@@ -480,7 +697,8 @@ public final class KursSchuelerZuordnungService {
 				ld.Gewichtung = 1;
 				ld.FehlStd = 0;
 				ld.uFehlStd = 0;
-				assignKurs(context, ld, fachwahlen.get(context, la), kursartenPreviousYear.get(context, la.Schueler_ID));
+				assignKurs(context, la, ld, fachwahlen.get(context, la), kursartenPreviousYear.get(context, la.Schueler_ID));
+				applyKursart(context, la, ld, kursarten.get(context));
 				result.add(ld);
 			}
 		}
@@ -488,20 +706,30 @@ public final class KursSchuelerZuordnungService {
 	}
 
 	/**
-	 * Trägt den Kurs in die Leistungsdaten ein (siehe {@link SchuelerLeistungsdatenKursartResolver#assignKurs}).
+	 * Trägt den Kurs in die Leistungsdaten ein (siehe {@link SchuelerLeistungsdatenKursartResolver#assignKurs}). Wird dabei die Kursart in
+	 * einem Grundkurs neu bestimmt, so richtet sie sich nach dem Halbjahr und der Fachwahl.
 	 *
 	 * @param context          die Daten des Kurses
+	 * @param la               der Lernabschnitt der Leistungsdaten
 	 * @param ld               die Leistungsdaten
 	 * @param fachwahl         die Fachwahl in der gymnasialen Oberstufe oder null
 	 * @param kursartBefore    die Kursart vor dem Zuordnen bzw. im Vorjahr, die bei einem Differenzierungskurs erhalten bleibt
 	 */
-	private static void assignKurs(final KursSchuelerZuordnungContext context, final DTOSchuelerLeistungsdaten ld, final KursSchuelerZuordnungFachwahl fachwahl,
-			final String kursartBefore) {
+	private static void assignKurs(final KursSchuelerZuordnungContext context, final DTOSchuelerLernabschnittsdaten la, final DTOSchuelerLeistungsdaten ld,
+			final KursSchuelerZuordnungFachwahl fachwahl, final String kursartBefore) {
 		final int schuljahr = context.schuljahr();
 		if ((fachwahl != null) && (ld.AbiFach == null) && (fachwahl.abiturfach() != null)) {
 			ld.AbiFach = String.valueOf(fachwahl.abiturfach());
 		}
+		final boolean isNewGrundkurs = (GostKursart.fromKuerzel(context.kurs().KursartAllg) == GostKursart.GK)
+				&& !context.kurs().KursartAllg.equals(ld.KursartAllg);
 		SchuelerLeistungsdatenKursartResolver.assignKurs(ld, context.kurs(), schuljahr);
+		// In der Q2 ohne Fachwahl gilt die Kursart nach dem Abiturfach der Leistungsdaten
+		if (isNewGrundkurs && (!context.isQ2(la) || ((fachwahl != null) && (fachwahl.kursart() != null)))) {
+			final GostAbiturFach abiturfach = GostAbiturFach.fromIDString(ld.AbiFach);
+			ld.Kursart = KursSchuelerZuordnungFachwahlen.getGrundkursart(context, la, (fachwahl == null) ? null : fachwahl.kursart(),
+					(abiturfach == null) ? null : abiturfach.id).daten(schuljahr).kuerzel;
+		}
 		if (context.kurs().WochenStd != null) {
 			ld.Wochenstunden = context.kurs().WochenStd;
 		}

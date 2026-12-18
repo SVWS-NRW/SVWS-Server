@@ -93,6 +93,14 @@ public class KursSchuelerZuordnungEintrag {
 	@Schema(description = "gibt in der gymnasialen Oberstufe an, ob die Fachwahl zum Kurs passt", example = "true")
 	public Boolean hatFachwahl = null;
 
+	/**
+	 * Die Kursart, die sich in der gymnasialen Oberstufe aus der passenden Fachwahl ergibt (z.B. GKS oder AB3 bei einem Grundkurs,
+	 * LK1 oder LK2 bei einem Leistungskurs). Ohne passende Fachwahl oder bei Kursen, deren Kursart sich nicht umschalten lässt, ist der
+	 * Wert null.
+	 */
+	@Schema(description = "die Kursart gemäß der Fachwahl in der gymnasialen Oberstufe", example = "AB3")
+	public String kursartFachwahl = null;
+
 	/** Die Kursart E oder G im Fach des Kurses im Vorjahr bei einem Differenzierungskurs, sonst null. */
 	@Schema(description = "die Kursart E oder G im Fach im Vorjahr", example = "E")
 	public String kursartVorjahr = null;

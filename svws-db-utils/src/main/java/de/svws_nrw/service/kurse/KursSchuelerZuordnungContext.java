@@ -1,5 +1,6 @@
 package de.svws_nrw.service.kurse;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -68,6 +69,60 @@ final class KursSchuelerZuordnungContext {
 
 	boolean isDifferenzierungskurs() {
 		return Objects.equals(kurs.KursartAllg, ZulaessigeKursart.E.daten(schuljahr()).kuerzelAllg);
+	}
+
+	/**
+	 * Gibt die Kursarten zurück, zwischen denen bei den Schülern des Kurses gewechselt werden kann: E und G bei einem
+	 * Differenzierungskurs, GKM, GKS, AB3, AB4 und, sofern im Schuljahr gültig, AB5 bei einem Grundkurs und LK1 und LK2 bei einem
+	 * Leistungskurs der gymnasialen Oberstufe. AB3 bis AB5 sind nur bei Schülern der Q2 zulässig (siehe {@link #isOnlyInQ2}).
+	 *
+	 * @return die Kursarten, leer bei den übrigen Kursen
+	 */
+	List<ZulaessigeKursart> getKursarten() {
+		if (isDifferenzierungskurs()) {
+			return List.of(ZulaessigeKursart.E, ZulaessigeKursart.G);
+		}
+		final GostKursart gostKursart = GostKursart.fromKuerzel(kurs.KursartAllg);
+		if (gostKursart == GostKursart.LK) {
+			return List.of(ZulaessigeKursart.LK1, ZulaessigeKursart.LK2);
+		}
+		if (gostKursart != GostKursart.GK) {
+			return List.of();
+		}
+		final List<ZulaessigeKursart> result = new ArrayList<>(List.of(ZulaessigeKursart.GKM, ZulaessigeKursart.GKS, ZulaessigeKursart.AB3,
+				ZulaessigeKursart.AB4));
+		if (ZulaessigeKursart.AB5.daten(schuljahr()) != null) {
+			result.add(ZulaessigeKursart.AB5);
+		}
+		return result;
+	}
+
+	/**
+	 * Gibt zurück, ob die Kursart ein drittes bis fünftes Abiturfach kennzeichnet (AB3, AB4 oder AB5). Diese Kursarten gibt es wie bei der
+	 * Blockung erst in der Q2, in EF und Q1 werden auch die Abiturfächer als GKM bzw. GKS belegt.
+	 *
+	 * @param kursart   die Kursart
+	 *
+	 * @return true bei AB3, AB4 und AB5
+	 */
+	static boolean isOnlyInQ2(final ZulaessigeKursart kursart) {
+		return (kursart == ZulaessigeKursart.AB3) || (kursart == ZulaessigeKursart.AB4) || (kursart == ZulaessigeKursart.AB5);
+	}
+
+	boolean isQ2(final DTOSchuelerLernabschnittsdaten lernabschnitt) {
+		final GostHalbjahr halbjahr = getHalbjahr(lernabschnitt);
+		return (halbjahr == GostHalbjahr.Q21) || (halbjahr == GostHalbjahr.Q22);
+	}
+
+	/**
+	 * Gibt die Kursart zum Kürzel zurück, sofern bei den Schülern des Kurses zu ihr gewechselt werden kann.
+	 *
+	 * @param kuerzel   das Kürzel der Kursart
+	 *
+	 * @return die Kursart oder null, wenn sie beim Kurs nicht zulässig ist
+	 */
+	ZulaessigeKursart getKursart(final String kuerzel) {
+		return getKursarten().stream().filter(k -> k.daten(schuljahr()).kuerzel.equals(kuerzel)).findFirst().orElse(null);
 	}
 
 	List<DTOSchuelerLeistungsdaten> getLeistungen(final DTOSchuelerLernabschnittsdaten lernabschnitt) {

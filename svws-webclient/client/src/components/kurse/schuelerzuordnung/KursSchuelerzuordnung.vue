@@ -36,7 +36,7 @@
 					</template>
 					<svws-ui-tooltip :disabled="!schuelerzuordnung.hasRemoveLocked(selectedSchueler)" :indicator="false">
 						<svws-ui-button type="transparent" :disabled="isLoading || (selectedSchueler.size === 0) || schuelerzuordnung.hasRemoveLocked(selectedSchueler)"
-							@click="remove([...selectedSchueler])"
+							@click="remove(selectedSchueler)"
 							:title="schuelerzuordnung.hasRemoveLocked(selectedSchueler) ? undefined : 'Die ausgewählten Schüler aus dem Kurs entfernen'">
 							Entfernen <span class="icon-sm i-ri-arrow-right-line" />
 						</svws-ui-button>
@@ -94,13 +94,13 @@
 			</ui-table-grid>
 		</div>
 		<!-- Die Schüler, die dem Kurs zugeordnet werden können -->
-		<div class="flex flex-col gap-2 min-w-128 overflow-y-hidden">
+		<div class="flex flex-col gap-2 min-w-lg overflow-y-hidden">
 			<div class="flex items-center gap-2">
 				<span class="text-headline-sm">Nicht im Kurs ({{ schuelerzuordnung.kandidaten.length }})</span>
 				<div v-if="!readonly" class="ml-auto flex gap-1">
 					<svws-ui-tooltip :disabled="!schuelerzuordnung.hasAssignLocked(selectedKandidaten)" :indicator="false">
 						<svws-ui-button type="transparent" :disabled="isLoading || (selectedKandidaten.size === 0) || schuelerzuordnung.hasAssignLocked(selectedKandidaten)"
-							@click="assign([...selectedKandidaten])"
+							@click="assign(selectedKandidaten)"
 							:title="schuelerzuordnung.hasAssignLocked(selectedKandidaten) ? undefined : 'Die ausgewählten Schüler dem Kurs zuordnen'">
 							<span class="icon-sm i-ri-arrow-left-line" /> Zuordnen
 						</svws-ui-button>
@@ -368,16 +368,16 @@
 		}
 	}
 
-	async function assign(idsSchueler: number[]): Promise<void> {
+	async function assign(idsSchueler: Iterable<number>): Promise<void> {
 		await execute(() => schuelerzuordnung.assign(idsSchueler));
 	}
 
-	async function remove(idsSchueler: number[]): Promise<void> {
+	async function remove(idsSchueler: Iterable<number>): Promise<void> {
 		await execute(() => schuelerzuordnung.remove(idsSchueler));
 	}
 
 	async function setKursart(kursart: "E" | "G"): Promise<void> {
-		await execute(() => schuelerzuordnung.setKursart([...selectedSchueler.value], kursart));
+		await execute(() => schuelerzuordnung.setKursart(selectedSchueler.value, kursart));
 	}
 
 	async function toggleKursart(entry: KursSchuelerZuordnungEintrag): Promise<void> {

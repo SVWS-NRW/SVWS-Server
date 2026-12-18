@@ -59,7 +59,7 @@
 					<kurse-daten-gruppenprozesse-weitere-lehrer :liste="weitereLehrer" :katalog="katalogLehrer" />
 				</svws-ui-content-card>
 			</div>
-			<div class="flex flex-col gap-y-16 lg:gap-y-20">
+			<div class="flex flex-col gap-y-16 lg:gap-y-20 max-w-lg">
 				<svws-ui-content-card title="Jahrgänge">
 					<gruppenprozesse-liste :liste="jahrgaenge" name="Jahrgänge" column-name="Jahrgang" :katalog="katalogJahrgaenge" />
 				</svws-ui-content-card>

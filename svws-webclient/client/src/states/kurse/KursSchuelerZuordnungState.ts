@@ -16,7 +16,7 @@ import { api } from "~/router/Api";
 import { configStateImpl } from "~/states/ConfigStateImpl";
 
 /** Die Einstellungen der Schülerzuordnung, die für die Dauer der Sitzung erhalten bleiben */
-export type KursSchuelerZuordnungSetting = "kurswechsel" | "nurMitFachwahl" | "sperreBeiErfasstenDaten";
+export type KursSchuelerZuordnungSetting = "kurswechsel" | "nurMitFachwahl" | "sperreBeiErfasstenDaten" | "schienenkonflikte" | "gruppierungKlassen";
 
 /** Ein Hinweis zu einem Schüler, der nicht im Kurs ist */
 export interface KursSchuelerZuordnungHinweis {
@@ -75,6 +75,9 @@ export class KursSchuelerZuordnungState extends GenericDatenStateImpl<KursDaten,
 			new ConfigElement(`${KursSchuelerZuordnungState.configPrefix}kurswechsel`, "user", "true"),
 			new ConfigElement(`${KursSchuelerZuordnungState.configPrefix}nurMitFachwahl`, "user", "true"),
 			new ConfigElement(`${KursSchuelerZuordnungState.configPrefix}sperreBeiErfasstenDaten`, "user", "true"),
+			// Nur für die Schülerzuordnung mehrerer Kurse in den Gruppenprozessen
+			new ConfigElement(`${KursSchuelerZuordnungState.configPrefix}schienenkonflikte`, "user", "true"),
+			new ConfigElement(`${KursSchuelerZuordnungState.configPrefix}gruppierungKlassen`, "user", "false"),
 		]);
 		this._kandidatenFiltered = computed(() => {
 			const daten = this._state.value.daten;
@@ -357,7 +360,7 @@ export class KursSchuelerZuordnungState extends GenericDatenStateImpl<KursDaten,
 	 *
 	 * @param idsSchueler   die IDs der Schüler
 	 */
-	public async assign(idsSchueler: number[]): Promise<void> {
+	public async assign(idsSchueler: Iterable<number>): Promise<void> {
 		const idKurs = this.getIdKursOrException();
 		await this.applyDaten(idKurs, await api.server.assignKursSchueler(this.createRequest(idsSchueler), api.schema, idKurs));
 	}
@@ -367,7 +370,7 @@ export class KursSchuelerZuordnungState extends GenericDatenStateImpl<KursDaten,
 	 *
 	 * @param idsSchueler   die IDs der Schüler
 	 */
-	public async remove(idsSchueler: number[]): Promise<void> {
+	public async remove(idsSchueler: Iterable<number>): Promise<void> {
 		const idKurs = this.getIdKursOrException();
 		await this.applyDaten(idKurs, await api.server.removeKursSchueler(this.createRequest(idsSchueler), api.schema, idKurs));
 	}
@@ -378,7 +381,7 @@ export class KursSchuelerZuordnungState extends GenericDatenStateImpl<KursDaten,
 	 * @param idsSchueler   die IDs der Schüler
 	 * @param kursart       die Kursart E oder G
 	 */
-	public async setKursart(idsSchueler: number[], kursart: "E" | "G"): Promise<void> {
+	public async setKursart(idsSchueler: Iterable<number>, kursart: "E" | "G"): Promise<void> {
 		const idKurs = this.getIdKursOrException();
 		const request = this.createRequest(idsSchueler);
 		request.kursart = kursart;
@@ -392,7 +395,7 @@ export class KursSchuelerZuordnungState extends GenericDatenStateImpl<KursDaten,
 	 *
 	 * @returns die Anfrage
 	 */
-	private createRequest(idsSchueler: number[]): KursSchuelerZuordnungRequest {
+	private createRequest(idsSchueler: Iterable<number>): KursSchuelerZuordnungRequest {
 		const request = new KursSchuelerZuordnungRequest();
 		for (const id of idsSchueler) {
 			request.idsSchueler.add(id);

@@ -13,8 +13,7 @@ const KurseDruckenGruppenprozesse = () => import("~/components/kurse/drucken/Kur
 export class RouteKurseDruckenGruppenprozesse extends RouteNode<any, RouteKurse> {
 
 	public constructor() {
-		// Der Name darf nicht mit dem des Tabs "kurse.gruppenprozesse" beginnen, da die Tabs über den Anfang des Namens bestimmt werden
-		super(Schulform.values(), [BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN], "kurse.drucken.gruppenprozesse", "gruppenprozesse/drucken", KurseDruckenGruppenprozesse);
+		super(Schulform.values(), [BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN], "kurse.gruppenprozesse.drucken", "gruppenprozesse/drucken", KurseDruckenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
 		super.text = "Drucken";

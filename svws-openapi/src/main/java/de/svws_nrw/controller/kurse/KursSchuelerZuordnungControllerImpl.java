@@ -1,7 +1,9 @@
 package de.svws_nrw.controller.kurse;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import de.svws_nrw.core.data.kurse.KursSchuelerZuordnungRequest;
 import de.svws_nrw.data.Responses;
@@ -46,11 +48,56 @@ public final class KursSchuelerZuordnungControllerImpl implements KursSchuelerZu
 		return Responses.ok(service.setKursart(Map.of(idKurs, validate(request))).getFirst());
 	}
 
+	@Override
+	public Response getMultiple(final List<Long> idsKurse) {
+		if ((idsKurse == null) || idsKurse.stream().anyMatch(Objects::isNull)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Die Liste der Kurse ist ungültig.");
+		}
+		return Responses.ok(service.getByKursIds(idsKurse));
+	}
+
+	@Override
+	public Response assignMultiple(final List<KursSchuelerZuordnungRequest> requests) {
+		return Responses.ok(service.assign(validateMultiple(requests)));
+	}
+
+	@Override
+	public Response removeMultiple(final List<KursSchuelerZuordnungRequest> requests) {
+		return Responses.ok(service.remove(validateMultiple(requests)));
+	}
+
+	@Override
+	public Response setKursartMultiple(final List<KursSchuelerZuordnungRequest> requests) {
+		return Responses.ok(service.setKursart(validateMultiple(requests)));
+	}
+
 	private static KursSchuelerZuordnungRequest validate(final KursSchuelerZuordnungRequest request) {
 		if ((request == null) || request.idsSchueler.stream().anyMatch(id -> id == null)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Die Liste der Schüler ist ungültig.");
 		}
 		return request;
+	}
+
+	/**
+	 * Prüft die Anfragen für mehrere Kurse und ordnet sie der ID ihres Kurses zu.
+	 *
+	 * @param requests   die Anfragen
+	 *
+	 * @return die Anfragen je ID des Kurses in der Reihenfolge der Liste
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn die Liste oder eine Anfrage ungültig ist oder ein Kurs mehrfach vorkommt
+	 */
+	private static Map<Long, KursSchuelerZuordnungRequest> validateMultiple(final List<KursSchuelerZuordnungRequest> requests) {
+		if (requests == null) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Die Liste der Anfragen ist ungültig.");
+		}
+		final Map<Long, KursSchuelerZuordnungRequest> result = new LinkedHashMap<>();
+		for (final KursSchuelerZuordnungRequest request : requests) {
+			if (result.put(validate(request).idKurs, request) != null) {
+				throw new ApiOperationException(Status.BAD_REQUEST, "Der Kurs mit der ID %d kommt mehrfach vor.".formatted(request.idKurs));
+			}
+		}
+		return result;
 	}
 
 }

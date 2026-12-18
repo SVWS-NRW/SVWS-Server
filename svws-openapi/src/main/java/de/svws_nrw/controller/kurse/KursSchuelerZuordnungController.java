@@ -1,5 +1,7 @@
 package de.svws_nrw.controller.kurse;
 
+import java.util.List;
+
 import de.svws_nrw.core.data.kurse.KursSchuelerZuordnungRequest;
 import jakarta.ws.rs.core.Response;
 
@@ -38,7 +40,7 @@ public interface KursSchuelerZuordnungController {
 	Response remove(long idKurs, KursSchuelerZuordnungRequest request);
 
 	/**
-	 * Setzt bei einem Differenzierungskurs die Kursart der Schüler.
+	 * Setzt die Kursart der Schüler im Kurs.
 	 *
 	 * @param idKurs    die ID des Kurses
 	 * @param request   die IDs der Schüler und die Kursart
@@ -46,5 +48,41 @@ public interface KursSchuelerZuordnungController {
 	 * @return die Response mit der geänderten Schülerzuordnung
 	 */
 	Response setKursart(long idKurs, KursSchuelerZuordnungRequest request);
+
+	/**
+	 * Ermittelt die Schülerzuordnungen mehrerer Kurse.
+	 *
+	 * @param idsKurse   die IDs der Kurse
+	 *
+	 * @return die Response mit den Schülerzuordnungen in der Reihenfolge der IDs
+	 */
+	Response getMultiple(List<Long> idsKurse);
+
+	/**
+	 * Ordnet die Schüler mehreren Kursen in einer Transaktion zu.
+	 *
+	 * @param requests   die Anfragen mit der ID des Kurses, den IDs der Schüler und den Einstellungen
+	 *
+	 * @return die Response mit den geänderten Schülerzuordnungen
+	 */
+	Response assignMultiple(List<KursSchuelerZuordnungRequest> requests);
+
+	/**
+	 * Entfernt die Schüler aus mehreren Kursen in einer Transaktion.
+	 *
+	 * @param requests   die Anfragen mit der ID des Kurses, den IDs der Schüler und den Einstellungen
+	 *
+	 * @return die Response mit den geänderten Schülerzuordnungen
+	 */
+	Response removeMultiple(List<KursSchuelerZuordnungRequest> requests);
+
+	/**
+	 * Setzt die Kursart der Schüler in mehreren Kursen in einer Transaktion.
+	 *
+	 * @param requests   die Anfragen mit der ID des Kurses, den IDs der Schüler und der Kursart
+	 *
+	 * @return die Response mit den geänderten Schülerzuordnungen
+	 */
+	Response setKursartMultiple(List<KursSchuelerZuordnungRequest> requests);
 
 }

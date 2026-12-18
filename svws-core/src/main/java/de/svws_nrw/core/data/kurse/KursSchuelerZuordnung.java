@@ -32,6 +32,15 @@ public class KursSchuelerZuordnung {
 	@Schema(description = "gibt an, ob der Kurs ein Differenzierungskurs ist", example = "false")
 	public boolean istDifferenzierungskurs = false;
 
+	/**
+	 * Die Kürzel der Kursarten, zwischen denen bei den Schülern des Kurses gewechselt werden kann: E und G bei einem
+	 * Differenzierungskurs, GKM, GKS, AB3, AB4 und ggf. AB5 bei einem Grundkurs und LK1 und LK2 bei einem Leistungskurs der
+	 * gymnasialen Oberstufe. AB3 bis AB5 sind nur enthalten, wenn unter den Schülern und Kandidaten des Kurses Schüler der Q2 sind, und nur
+	 * bei diesen zulässig. Bei den übrigen Kursen ist die Liste leer.
+	 */
+	@ArraySchema(schema = @Schema(implementation = String.class, description = "die Kürzel der Kursarten, zwischen denen gewechselt werden kann"))
+	public @NotNull List<String> kursarten = new ArrayList<>();
+
 	/** Die Schüler des Kurses. */
 	@ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungEintrag.class, description = "die Schüler des Kurses"))
 	public @NotNull List<KursSchuelerZuordnungEintrag> schueler = new ArrayList<>();
