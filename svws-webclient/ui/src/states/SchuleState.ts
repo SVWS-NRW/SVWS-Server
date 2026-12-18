@@ -46,9 +46,9 @@ export interface SchuleState {
 
 
 	/**
-	 * Gibt die Schulform der Schule zurück, wo der Benutzer angemeldet ist.
+	 * Gibt das aktuelle Schuljahr zurück, in dem sich die Schule befindet.
 	 *
-	 * @returns die Schulform
+	 * @returns das Schuljahr
 	 */
 	get schuljahr(): number;
 

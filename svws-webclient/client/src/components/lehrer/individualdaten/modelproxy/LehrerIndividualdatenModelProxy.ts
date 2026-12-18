@@ -4,13 +4,14 @@ import type { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import type { NationalitaetenKatalogEintrag } from "@core/asd/data/schule/NationalitaetenKatalogEintrag";
 import { Geschlecht } from "@core/asd/types/Geschlecht";
 import { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
+import { ValidatorIooIntKatalogOrteOrtsname } from "@core/asd/validate/intKataloge/ValidatorIooIntKatalogOrteOrtsname";
+import { ValidatorIopIntKatalogOrtePlz } from "@core/asd/validate/intKataloge/ValidatorIopIntKatalogOrtePlz";
 import { ValidatorLsdLehrerStammdatenGeburtsdatum } from "@core/asd/validate/lehrer/ValidatorLsdLehrerStammdatenGeburtsdatum";
 import { ValidatorLsgLehrerStammdatenGeschlecht } from "@core/asd/validate/lehrer/ValidatorLsgLehrerStammdatenGeschlecht";
 import { ValidatorLskLehrerStammdatenKuerzel } from "@core/asd/validate/lehrer/ValidatorLskLehrerStammdatenKuerzel";
 import { ValidatorLsnLehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsnLehrerStammdatenNachname";
 import { ValidatorLssLehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLssLehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLsvLehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsvLehrerStammdatenVorname";
-import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import type { OrtKatalogEintrag } from "@core/core/data/kataloge/OrtKatalogEintrag";
 import type { OrtsteilKatalogEintrag } from "@core/core/data/kataloge/OrtsteilKatalogEintrag";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
@@ -18,8 +19,8 @@ import { PersonalTyp } from "@core/core/types/PersonalTyp";
 import { AdressenUtils } from "@core/core/utils/AdressenUtils";
 import type { List } from "@core/java/util/List";
 import { ModelProxy } from "@ui/model/ModelProxy";
-import type { OrteState } from "@ui/states/kataloge/OrteState";
 import { useOrteState } from "@ui/states/kataloge/OrteState";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorStrasse } from "@ui/validation/common/ValidatorStrasse";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
@@ -34,60 +35,68 @@ import { ValidatorLehrerIndividualdatenVorname } from "./ValidatorLehrerIndividu
  */
 export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten> {
 
-	private readonly _orteState: OrteState = useOrteState();
+	private readonly _schuleState = useSchuleState();
+	private readonly _orteState = useOrteState();
 
-	protected readonly schuljahr: number;
 	protected readonly liste: () => List<LehrerListeEintrag>;
 
 	/**
 	 * Erstellt einen ModelProxy für das Core-DTO LehrerStammdaten.
 	 *
 	 * @param data               ein Lambda für den Zugriff auf die "Original"-Daten
-	 * @param validatorKontext   der Validator-Kontext für die Nutzung in den ASD-Validatoren
 	 * @param liste               ein Lambda für den Zugriff auf die Einträge der Lehrerliste, z.B. für die Prüfung des Kürzels
 	 * @param patch              ggf. die Methode zum Patchen der einzelnen Attribute, sofern das automatische Patchen
 	 *                           bei Änderungen gewünscht ist
 	 */
-	constructor(data: () => LehrerStammdaten,
-		validatorKontext: () => ValidatorKontext,
+	constructor(
+		data: () => LehrerStammdaten,
 		liste: () => List<LehrerListeEintrag>,
 		patch?: (data: Partial<LehrerStammdaten>) => Promise<boolean>
 	) {
 		const listOfAutopatchProps: Iterable<keyof LehrerStammdaten> =
 			["istSichtbar", "istRelevantFuerStatistik", "personalTyp", "geschlecht", "idStaatsangehoerigkeit", "wohnortID", "ortsteilID"];
 		super({ data, patch, listOfAutopatchProps });
-		this.schuljahr = validatorKontext().getSchuljahr();
 		this.liste = liste;
+
+		this.addValidatoren();
+		this.validate();
+	}
+
+	private addValidatoren() {
+		const kontext = this._schuleState.validatorKontext;
 
 		// Kürzel
 		this.addBlockingValidator(new ValidatorLehrerIndividualdatenKuerzel(() => this.proxy, () => this.liste()), "kuerzel");
 
 		// Kürzel Statistik
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.kuerzelStatistik, null, 4), "kuerzelStatistik");
-		this.addValidator(new ValidatorLskLehrerStammdatenKuerzel({ get: () => this.proxy.kuerzelStatistik }, validatorKontext()), "kuerzelStatistik");
+		this.addValidator(new ValidatorLskLehrerStammdatenKuerzel({ get: () => this.proxy.kuerzelStatistik }, kontext), "kuerzelStatistik");
 
 		// Personal-Typ
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.personalTyp), "personalTyp");
 
 		// Nachname
-		this.addBlockingValidator(new ValidatorLehrerIndividualdatenNachname(() => this.proxy.nachname, validatorKontext), "nachname");
-		this.addValidator(new ValidatorLsnLehrerStammdatenNachname({ get: () => this.proxy.nachname }, validatorKontext()), "nachname");
+		this.addBlockingValidator(new ValidatorLehrerIndividualdatenNachname(() => this.proxy.nachname), "nachname");
+		this.addValidator(new ValidatorLsnLehrerStammdatenNachname({ get: () => this.proxy.nachname }, kontext), "nachname");
 
 		// Vorname
 		this.addBlockingValidator(new ValidatorLehrerIndividualdatenVorname(() => this.proxy.vorname), "vorname");
-		this.addValidator(new ValidatorLsvLehrerStammdatenVorname({ get: () => this.proxy.vorname }, validatorKontext()), "vorname");
+		this.addValidator(new ValidatorLsvLehrerStammdatenVorname({ get: () => this.proxy.vorname }, kontext), "vorname");
 
 		// Geschlecht
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.geschlecht.value), "geschlecht");
-		this.addValidator(new ValidatorLsgLehrerStammdatenGeschlecht({ get: () => this.proxy.geschlecht }, validatorKontext()), "geschlecht");
+		this.addValidator(new ValidatorLsgLehrerStammdatenGeschlecht({ get: () => this.proxy.geschlecht }, kontext), "geschlecht");
 
 		// Geburtsdatum
-		this.addValidator(new ValidatorLsdLehrerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, validatorKontext()), "geburtsdatum");
+		this.addValidator(new ValidatorLsdLehrerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, kontext), "geburtsdatum");
 
 		// Staatsangehörigkeit
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idStaatsangehoerigkeit), "idStaatsangehoerigkeit");
 		this.addValidator(new ValidatorLssLehrerStammdatenStaatsangehoerigkeitID(
-			{ get: () => this.proxy.idStaatsangehoerigkeit }, { get: () => validatorKontext().getSchuljahresabschnitt()?.id ?? null }, validatorKontext()), "idStaatsangehoerigkeit");
+			{ get: () => this.proxy.idStaatsangehoerigkeit },
+			{ get: () => kontext.getSchuljahresabschnitt()?.id ?? null },
+			kontext
+		), "idStaatsangehoerigkeit");
 
 		// Akademischer Grad
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.titel, null, 20), "titel");
@@ -116,7 +125,19 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.emailDienstlich, null, 100), "emailDienstlich");
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.emailDienstlich, StringPattern.IS_EMAIL), "emailDienstlich");
 
-		this.validate();
+		// Wohnort (plz, ortsname)
+		this.addValidator(new ValidatorIooIntKatalogOrteOrtsname(
+			{ get: () => this.wohnort.value?.plz ?? null },
+			{ get: () => this.wohnort.value?.ortsname ?? null },
+			{ get: () => this.wohnort.value?.idBundesland ?? null },
+			kontext
+		), "wohnortID");
+		this.addValidator(new ValidatorIopIntKatalogOrtePlz(
+			{ get: () => this.wohnort.value?.plz ?? null },
+			{ get: () => this.wohnort.value?.ortsname ?? null },
+			{ get: () => this.wohnort.value?.idBundesland ?? null },
+			kontext
+		), "wohnortID");
 	}
 
 	personalTyp = computed<PersonalTyp | null>({
@@ -132,7 +153,7 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 	staatsangehoerigkeit = computed<NationalitaetenKatalogEintrag | null>({
 		get: () => {
 			const nationalitaet = Nationalitaeten.data().getWertByIDOrNull(this.proxy.idStaatsangehoerigkeit);
-			return (nationalitaet === null) ? null : Nationalitaeten.data().getEintragBySchuljahrUndWert(this.schuljahr, nationalitaet);
+			return (nationalitaet === null) ? null : Nationalitaeten.data().getEintragBySchuljahrUndWert(this._schuleState.schuljahr, nationalitaet);
 		},
 		set: (value: NationalitaetenKatalogEintrag | null) => this.proxy.idStaatsangehoerigkeit = value?.id ?? null,
 	});

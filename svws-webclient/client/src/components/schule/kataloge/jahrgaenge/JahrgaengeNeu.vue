@@ -84,7 +84,6 @@
 	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 	import { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
-	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useSchuleState } from "@ui/states/SchuleState";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
@@ -99,10 +98,12 @@
 	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
-	const abschnittState = useAbschnittState();
 
 	const initialData = ref<JahrgangsDaten>(Object.assign(new JahrgangsDaten(), { istSichtbar: true, sortierung: 32000, anzahlRestabschnitte: 0 }));
-	const model = new JahrgangModelProxy(() => initialData.value, () => props.manager().liste.list(), abschnittState.auswahl.schuljahr);
+	const model = new JahrgangModelProxy(
+		() => initialData.value,
+		() => props.manager().liste.list()
+	);
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHULBEZOGENE_DATEN_AENDERN));
 	const disabled = computed<boolean>(() => !hatKompetenzAdd.value);
 	const isLoading = ref<boolean>(false);
@@ -115,7 +116,7 @@
 
 	const schulgliederungTextSelectManager = new CoreTypeSelectManager({
 		clazz: Schulgliederung.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
@@ -123,7 +124,7 @@
 
 	const schulgliederungKuerzelSelectManager = new CoreTypeSelectManager({
 		clazz: Schulgliederung.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -131,7 +132,7 @@
 
 	const jahrgangTextSelectManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
@@ -139,7 +140,7 @@
 
 	const jahrgangKuerzelSelectManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -147,17 +148,17 @@
 
 	const bildungsstufeSelectManager = new CoreTypeSelectManager({
 		clazz: Bildungsstufe.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
 	});
 
-	const isValid = computed<boolean>(() => model.getAlleFehler().isEmpty());
+	const isValid = computed<boolean>(() => !model.hatBlockierendeFehler());
 
 	// --- util ---
 	async function addJahrgangsdaten() {
-		if ((isLoading.value === true) || (!isValid.value)) {
+		if (isLoading.value || !isValid.value) {
 			return;
 		}
 

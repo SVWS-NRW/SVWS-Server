@@ -108,8 +108,6 @@
 
 	const stammdatenModel = new SchuelerIndividualdatenModelProxy(
 		() => schuelerAuswahlState.stammdaten.datenOrException(),
-		() => schuleState.validatorKontext,
-		() => schuljahr.value,
 		(data) => schuelerAuswahlState.stammdaten.patch(data),
 		disabledValidationStammdaten
 	);

@@ -8,6 +8,8 @@ import { Geschlecht } from "@core/asd/types/Geschlecht";
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
 import { Verkehrssprache } from "@core/asd/types/schule/Verkehrssprache";
+import { ValidatorIooIntKatalogOrteOrtsname } from "@core/asd/validate/intKataloge/ValidatorIooIntKatalogOrteOrtsname";
+import { ValidatorIopIntKatalogOrtePlz } from "@core/asd/validate/intKataloge/ValidatorIopIntKatalogOrtePlz";
 import { ValidatorSsdSchuelerStammdatenGeburtsdatum } from "@core/asd/validate/schueler/ValidatorSsdSchuelerStammdatenGeburtsdatum";
 import { ValidatorSsesSchuelerStammdatenErsteStaatsangehoerigkeit } from "@core/asd/validate/schueler/ValidatorSsesSchuelerStammdatenErsteStaatsangehoerigkeit";
 import { ValidatorSsgSchuelerStammdatenGeschlecht } from "@core/asd/validate/schueler/ValidatorSsgSchuelerStammdatenGeschlecht";
@@ -20,7 +22,6 @@ import { ValidatorSsmzSchuelerStammdatenMigrationshintergrundZuzugsjahr } from "
 import { ValidatorSsnSchuelerStammdatenNachname } from "@core/asd/validate/schueler/ValidatorSsnSchuelerStammdatenNachname";
 import { ValidatorSsvSchuelerStammdatenVorname } from "@core/asd/validate/schueler/ValidatorSsvSchuelerStammdatenVorname";
 import { ValidatorSszsSchuelerStammdatenZweiteStaatsangehoerigkeit } from "@core/asd/validate/schueler/ValidatorSszsSchuelerStammdatenZweiteStaatsangehoerigkeit";
-import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import type { OrtKatalogEintrag } from "@core/core/data/kataloge/OrtKatalogEintrag";
 import type { OrtsteilKatalogEintrag } from "@core/core/data/kataloge/OrtsteilKatalogEintrag";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
@@ -29,11 +30,13 @@ import type { Haltestelle } from "@core/core/data/schule/Haltestelle";
 import type { ReligionEintrag } from "@core/core/data/schule/ReligionEintrag";
 import { AdressenUtils } from "@core/core/utils/AdressenUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
+import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useFahrschuelerartenState } from "@ui/states/kataloge/FahrschuelerartenState";
 import { useHaltestellenState } from "@ui/states/kataloge/HaltestellenState";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
 import { useOrteState } from "@ui/states/kataloge/OrteState";
 import { useReligionenState } from "@ui/states/kataloge/ReligionenState";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorStrasse } from "@ui/validation/common/ValidatorStrasse";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
@@ -46,18 +49,30 @@ import { ValidatorSchuelerVorname } from "./validation/ValidatorSchuelerVorname"
 
 export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammdaten> {
 
+	private readonly _abschnittState = useAbschnittState();
+	private readonly _schuleState = useSchuleState();
 	private readonly _orteState = useOrteState();
 	private readonly _fahrschuelerartenState = useFahrschuelerartenState();
 	private readonly _religionenState = useReligionenState();
 	private readonly _haltestellenState = useHaltestellenState();
 	private readonly _herkunftsstellenState = useHerkunftschulenState();
 
-	private readonly schuljahr: () => number;
+	/**
+	 * Das Schuljahr des Abschnitts, in dem der Schüler aktuell geführt wird. Ist dieser Abschnitt nicht bekannt,
+	 * so wird das Schuljahr der Schule verwendet.
+	 */
+	public readonly schuljahr = computed<number>(() =>
+		this._abschnittState.getOrNull(this.proxy.idSchuljahresabschnitt ?? -1)?.schuljahr ?? this._schuleState.schuljahr);
 
+	/**
+	 * Erstellt einen ModelProxy für das Core-DTO SchuelerStammdaten.
+	 *
+	 * @param data ein Lambda für den Zugriff auf die "Original"-Daten
+	 * @param patch ggf. die Methode zum Patchen der einzelnen Attribute, sofern das automatische Patchen bei Änderungen gewünscht ist
+	 * @param listOfDisabledPropValidations eine Liste von Props für die, die Validation deaktiviert ist
+	 */
 	constructor(
 		data: () => SchuelerStammdaten,
-		validatorKontext: () => ValidatorKontext,
-		schuljahr: () => number,
 		patch?: (data: Partial<SchuelerStammdaten>) => Promise<boolean>,
 		listOfDisabledPropValidations: Iterable<keyof SchuelerStammdaten> = []
 	) {
@@ -65,12 +80,11 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 			"haltestelleID", "idStaatsangehoerigkeit", "idStaatsangehoerigkeit2", "religionID", "idGeburtsland",
 			"idVerkehrspracheFamilie", "idGeburtslandMutter", "idGeburtslandVater", "istDuplikat", "istVolljaehrig",
 			"keineAuskunftAnDritte", "istSchulpflichtErfuellt", "istBerufsschulpflichtErfuellt", "hatMasernimpfnachweis",
-			"erhaeltSchuelerBAFOEG", "druckeKonfessionAufZeugnisse", "hatMigrationshintergrund", "externeSchulNr", "istJva",
+			"erhaeltSchuelerBAFOEG", "druckeKonfessionAufZeugnisse", "hatMigrationshintergrund", "externeSchulNr", "istJva", "wohnortID",
 		];
 		super({ data, patch, listOfAutopatchProps, listOfDisabledPropValidations });
 
-		this.schuljahr = schuljahr;
-		this.addAsdValidatoren(validatorKontext());
+		this.addAsdValidatoren();
 		this.addUiValidatoren();
 		this.setInactiveValidators();
 		this.validate();
@@ -97,56 +111,64 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 		}
 	}
 
-	private addAsdValidatoren(vk: ValidatorKontext) {
+	private addAsdValidatoren() {
+		const kontext = this._schuleState.validatorKontext;
+
 		// Nachname
-		this.addValidator(new ValidatorSsnSchuelerStammdatenNachname({ get: () => this.proxy.nachname }, vk), "nachname");
+		this.addValidator(new ValidatorSsnSchuelerStammdatenNachname({ get: () => this.proxy.nachname }, kontext), "nachname");
 
 		// Rufname (vorname)
-		this.addValidator(new ValidatorSsvSchuelerStammdatenVorname({ get: () => this.proxy.vorname }, vk), "vorname");
+		this.addValidator(new ValidatorSsvSchuelerStammdatenVorname({ get: () => this.proxy.vorname }, kontext), "vorname");
 
 		// Geschlecht
-		this.addValidator(new ValidatorSsgSchuelerStammdatenGeschlecht({ get: () => this.proxy.geschlecht }, vk), "geschlecht");
+		this.addValidator(new ValidatorSsgSchuelerStammdatenGeschlecht({ get: () => this.proxy.geschlecht }, kontext), "geschlecht");
 
 		// Geburtsdatum
-		this.addValidator(new ValidatorSsdSchuelerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, vk), "geburtsdatum");
+		this.addValidator(new ValidatorSsdSchuelerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, kontext), "geburtsdatum");
 
 		// 1. Staatsangehörigkeit
 		this.addValidator(new ValidatorSsesSchuelerStammdatenErsteStaatsangehoerigkeit(
 			{ get: () => this.proxy.idSchuljahresabschnitt },
 			{ get: () => this.proxy.idStaatsangehoerigkeit },
-			vk), "idStaatsangehoerigkeit");
+			kontext
+		), "idStaatsangehoerigkeit");
 
 		// 2. Staatsangehörigkeit
 		this.addValidator(new ValidatorSszsSchuelerStammdatenZweiteStaatsangehoerigkeit(
 			{ get: () => this.proxy.idSchuljahresabschnitt },
 			{ get: () => this.proxy.idStaatsangehoerigkeit2 },
 			{ get: () => this.proxy.idStaatsangehoerigkeit },
-			vk), "idStaatsangehoerigkeit2", "idStaatsangehoerigkeit");
+			kontext
+		), "idStaatsangehoerigkeit2", "idStaatsangehoerigkeit");
 
 		// Geburtsland
 		this.addValidator(new ValidatorSsmlSchuelerStammdatenMigrationshintergrundGeburtsland(
 			{ get: () => this.proxy.idGeburtsland },
 			{ get: () => this.proxy.hatMigrationshintergrund },
-			vk), "idGeburtsland");
+			kontext
+		), "idGeburtsland");
 
 		// Geburtsland Mutter
 		this.addValidator(new ValidatorSsmmSchuelerStammdatenMigrationshintergrundGeburtslandMutter(
 			{ get: () => this.proxy.idGeburtslandMutter },
 			{ get: () => this.proxy.hatMigrationshintergrund },
-			vk), "idGeburtslandMutter");
+			kontext
+		), "idGeburtslandMutter");
 
 		// Geburtsland Vater
 		this.addValidator(new ValidatorSsmvSchuelerStammdatenMigrationshintergrundGeburtslandVater(
 			{ get: () => this.proxy.idGeburtslandVater },
 			{ get: () => this.proxy.hatMigrationshintergrund },
-			vk), "idGeburtslandVater");
+			kontext
+		), "idGeburtslandVater");
 
 		// Verkehrssprache
 		this.addValidator(new ValidatorSsmsSchuelerStammdatenMigrationshintergrundVerkehrsspracheFamilie(
 			{ get: () => this.proxy.idSchuljahresabschnitt },
 			{ get: () => this.proxy.idVerkehrspracheFamilie },
 			{ get: () => this.proxy.hatMigrationshintergrund },
-			vk), "idVerkehrspracheFamilie");
+			kontext
+		), "idVerkehrspracheFamilie");
 
 		// Migrationshintergrund-Kombination (Geburtsland, Mutter, Vater, Verkehrssprache)
 		// Läuft bei Änderung jedes der vier Felder, die Meldung erscheint aber immer am Geburtsland.
@@ -156,7 +178,8 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 			{ get: () => this.proxy.idGeburtslandVater },
 			{ get: () => this.proxy.idVerkehrspracheFamilie },
 			{ get: () => this.proxy.hatMigrationshintergrund },
-			vk), "idGeburtsland", "idGeburtslandMutter", "idGeburtslandVater", "idVerkehrspracheFamilie");
+			kontext
+		), "idGeburtsland", "idGeburtslandMutter", "idGeburtslandVater", "idVerkehrspracheFamilie");
 
 		// Zuzugsjahr
 		this.addValidator(new ValidatorSsmzSchuelerStammdatenMigrationshintergrundZuzugsjahr(
@@ -164,7 +187,22 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 			{ get: () => this.proxy.zuzugsjahr },
 			{ get: () => this.proxy.geburtsdatum },
 			{ get: () => this.proxy.hatMigrationshintergrund },
-			vk), "zuzugsjahr", "geburtsdatum");
+			kontext
+		), "zuzugsjahr", "geburtsdatum");
+
+		// Wohnort (plz, ortsname)
+		this.addValidator(new ValidatorIooIntKatalogOrteOrtsname(
+			{ get: () => this.wohnort.value?.plz ?? null },
+			{ get: () => this.wohnort.value?.ortsname ?? null },
+			{ get: () => this.wohnort.value?.idBundesland ?? null },
+			kontext
+		), "wohnortID");
+		this.addValidator(new ValidatorIopIntKatalogOrtePlz(
+			{ get: () => this.wohnort.value?.plz ?? null },
+			{ get: () => this.wohnort.value?.ortsname ?? null },
+			{ get: () => this.wohnort.value?.idBundesland ?? null },
+			kontext
+		), "wohnortID");
 	}
 
 	private addUiValidatoren() {
@@ -256,7 +294,7 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 	status = computed<SchuelerStatusKatalogEintrag | null>({
 		get: () => {
 			for (const s of SchuelerStatus.values()) {
-				const d = s.daten(this.schuljahr());
+				const d = s.daten(this.schuljahr.value);
 				if (d?.id === this.proxy.status) {
 					return d;
 				}
@@ -286,32 +324,32 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 	});
 
 	staatsangehoerigkeit1 = computed<NationalitaetenKatalogEintrag | null>({
-		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idStaatsangehoerigkeit)?.daten(this.schuljahr()) ?? null,
+		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idStaatsangehoerigkeit)?.daten(this.schuljahr.value) ?? null,
 		set: (v: NationalitaetenKatalogEintrag | null) => this.proxy.idStaatsangehoerigkeit = v?.id ?? null,
 	});
 
 	staatsangehoerigkeit2 = computed<NationalitaetenKatalogEintrag | null>({
-		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idStaatsangehoerigkeit2)?.daten(this.schuljahr()) ?? null,
+		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idStaatsangehoerigkeit2)?.daten(this.schuljahr.value) ?? null,
 		set: (v: NationalitaetenKatalogEintrag | null) => this.proxy.idStaatsangehoerigkeit2 = v?.id ?? null,
 	});
 
 	geburtsland = computed<NationalitaetenKatalogEintrag | null>({
-		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idGeburtsland)?.daten(this.schuljahr()) ?? null,
+		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idGeburtsland)?.daten(this.schuljahr.value) ?? null,
 		set: (v: NationalitaetenKatalogEintrag | null) => this.proxy.idGeburtsland = v?.id ?? null,
 	});
 
 	geburtslandMutter = computed<NationalitaetenKatalogEintrag | null>({
-		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idGeburtslandMutter)?.daten(this.schuljahr()) ?? null,
+		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idGeburtslandMutter)?.daten(this.schuljahr.value) ?? null,
 		set: (v: NationalitaetenKatalogEintrag | null) => this.proxy.idGeburtslandMutter = v?.id ?? null,
 	});
 
 	geburtslandVater = computed<NationalitaetenKatalogEintrag | null>({
-		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idGeburtslandVater)?.daten(this.schuljahr()) ?? null,
+		get: () => Nationalitaeten.data().getWertByIDOrNull(this.proxy.idGeburtslandVater)?.daten(this.schuljahr.value) ?? null,
 		set: (v: NationalitaetenKatalogEintrag | null) => this.proxy.idGeburtslandVater = v?.id ?? null,
 	});
 
 	verkehrspracheFamilie = computed<VerkehrsspracheKatalogEintrag | null>({
-		get: () => Verkehrssprache.data().getWertByIDOrNull(this.proxy.idVerkehrspracheFamilie)?.daten(this.schuljahr()) ?? null,
+		get: () => Verkehrssprache.data().getWertByIDOrNull(this.proxy.idVerkehrspracheFamilie)?.daten(this.schuljahr.value) ?? null,
 		set: (v: VerkehrsspracheKatalogEintrag | null) => this.proxy.idVerkehrspracheFamilie = v?.id ?? null,
 	});
 

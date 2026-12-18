@@ -21,6 +21,7 @@
 					<ui-select label="Land"
 						:manager="laenderManager"
 						v-model="model.bundesland.value"
+						:validation="() => model.getFehler('idBundesland')"
 						:disabled="!hatKompetenzUpdate" />
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
@@ -64,12 +65,15 @@
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const readonly = computed(() => !hatKompetenzUpdate.value);
 
-	const model = new OrtModelProxy(() => props.manager().daten(), () => props.manager().liste.list(), props.patch);
-	const schuljahr = schuleState.schuljahr;
+	const model = new OrtModelProxy(
+		() => props.manager().daten(),
+		() => props.manager().liste.list(),
+		props.patch
+	);
 
 	const laenderManager = new CoreTypeSelectManager({
 		clazz: Laender.class,
-		schuljahr: schuljahr,
+		schuljahr: schuleState.schuljahr,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
 	});

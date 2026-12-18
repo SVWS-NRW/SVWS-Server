@@ -18,6 +18,7 @@
 					<ui-select label="Land"
 						:manager="laenderManager"
 						v-model="model.bundesland.value"
+						:validation="() => model.getFehler('idBundesland')"
 						:disabled />
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
@@ -70,17 +71,19 @@
 	const schuleState = useSchuleState();
 
 	const initialData = ref<OrtKatalogEintrag>(Object.assign(new OrtKatalogEintrag(), { istSichtbar: true, sortierung: 32000 }));
-	const model = new OrtModelProxy(() => initialData.value, () => props.manager().liste.list());
+	const model = new OrtModelProxy(
+		() => initialData.value,
+		() => props.manager().liste.list()
+	);
 	const isLoading = ref<boolean>(false);
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const disabled = computed<boolean>(() => !hatKompetenzAdd.value);
-	const schuljahr = schuleState.schuljahr;
 
-	const formIsValid = computed(() => model.getAlleFehler().isEmpty());
+	const formIsValid = computed(() => !model.hatBlockierendeFehler());
 
 	const laenderManager = new CoreTypeSelectManager({
 		clazz: Laender.class,
-		schuljahr: schuljahr,
+		schuljahr: schuleState.schuljahr,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
 	});

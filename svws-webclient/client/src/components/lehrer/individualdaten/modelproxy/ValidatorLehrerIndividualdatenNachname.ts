@@ -1,13 +1,12 @@
 import { BasicValidator } from "@core/asd/validate/BasicValidator";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
-import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
 
 export class ValidatorLehrerIndividualdatenNachname extends BasicValidator {
 
-	constructor(nachname: () => string, validatorKontext: () => ValidatorKontext) {
+	constructor(nachname: () => string) {
 		super(ValidatorFehlerart.MUSS);
 		this._validatoren.add(new ValidatorStringLength(() => nachname(), null, 120));
 		this._validatoren.add(new ValidatorInputRequired(() => nachname()));

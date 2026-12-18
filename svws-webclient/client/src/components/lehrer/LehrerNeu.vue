@@ -134,7 +134,6 @@
 	import { PersonalTyp } from '@core/core/types/PersonalTyp';
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 	import { useOrteState } from '@ui/states/kataloge/OrteState';
-	import { useSchuleState } from '@ui/states/SchuleState';
 	import { CoreTypeSelectManager } from '@ui/ui/controls/select/manager/CoreTypeSelectManager';
 	import { SelectManager } from '@ui/ui/controls/select/manager/SelectManager';
 
@@ -145,7 +144,6 @@
 
 	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
-	const schuleState = useSchuleState();
 	const lehrerAuswahlState = useLehrerAuswahlState();
 	const orteState = useOrteState();
 
@@ -162,7 +160,6 @@
 				istRelevantFuerStatistik: true,
 			} as Partial<LehrerStammdaten>
 		),
-		() => schuleState.validatorKontext,
 		() => lehrerAuswahlState.liste.list()
 	);
 

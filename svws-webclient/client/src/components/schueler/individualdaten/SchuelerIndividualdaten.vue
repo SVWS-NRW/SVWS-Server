@@ -153,6 +153,7 @@
 					span="full" />
 				<ui-select label="Wohnort"
 					v-model="model.wohnort.value"
+					:validation="() => model.getFehler('wohnortID')"
 					:manager="orteManager"
 					searchable :readonly statistics />
 				<ui-select label="Ortsteil"
@@ -326,14 +327,11 @@
 	const schuelerAuswahlState = useSchuelerAuswahlState();
 	const herkunftschulenState = useHerkunftschulenState();
 
-	const schuljahr = computed<number>(() => schuelerAuswahlState.schuljahresabschnitt.schuljahr);
-
 	const model = new SchuelerIndividualdatenModelProxy(
 		() => schuelerAuswahlState.stammdaten.datenOrException(),
-		() => schuleState.validatorKontext,
-		() => schuljahr.value,
 		(data) => schuelerAuswahlState.stammdaten.patch(data)
 	);
+	const schuljahr = model.schuljahr;
 	const benutzerState = useBenutzerState();
 	const haltestellenState = useHaltestellenState();
 

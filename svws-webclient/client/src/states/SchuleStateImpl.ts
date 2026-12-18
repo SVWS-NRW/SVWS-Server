@@ -148,7 +148,7 @@ export class SchuleStateImpl extends StateManager<SchuleReactiveState> implement
 	}
 
 	/**
-	 * Gibt das Schuljahr des Abschnitts zurück
+	 * Gibt das aktuelle Schuljahr zurück, in dem sich die Schule befindet.
 	 *
 	 * @returns das Schuljahr
 	 */

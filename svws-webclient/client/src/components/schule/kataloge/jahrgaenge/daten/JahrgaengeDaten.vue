@@ -93,7 +93,11 @@
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
-	const model = new JahrgangModelProxy(() => props.manager().daten(), () => props.manager().liste.list(), schuleState.abschnitt.schuljahr, props.patch);
+	const model = new JahrgangModelProxy(
+		() => props.manager().daten(),
+		() => props.manager().liste.list(),
+		props.patch
+	);
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const readonly = computed(() => !hatKompetenzUpdate.value);
 
@@ -107,7 +111,7 @@
 
 	const schulgliederungTextSelectManager = new CoreTypeSelectManager({
 		clazz: Schulgliederung.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
@@ -115,7 +119,7 @@
 
 	const schulgliederungKuerzelSelectManager = new CoreTypeSelectManager({
 		clazz: Schulgliederung.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -123,7 +127,7 @@
 
 	const jahrgangTextSelectManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
@@ -131,7 +135,7 @@
 
 	const jahrgangKuerzelSelectManager = new CoreTypeSelectManager({
 		clazz: Jahrgaenge.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -139,7 +143,7 @@
 
 	const bildungsstufeSelectManager = new CoreTypeSelectManager({
 		clazz: Bildungsstufe.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",

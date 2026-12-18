@@ -6,9 +6,11 @@ import type { SchulgliederungKatalogEintrag } from "@core/asd/data/schule/Schulg
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { Bildungsstufe } from "@core/asd/types/schule/Bildungsstufe";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
+import { ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import { ModelProxy } from "@ui/model/ModelProxy";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 
@@ -21,27 +23,25 @@ import { ValidatorJahrgangKurzbezeichnung } from "~/components/schule/kataloge/j
  */
 export class JahrgangModelProxy extends ModelProxy<JahrgangsDaten> {
 
-	private readonly schuljahr: number;
+	private readonly _schuleState = useSchuleState();
+
 	private readonly jahrgaengeById: Map<number, JahrgangsDaten>;
 
 	/**
 	 * ModelProxy für Jahrgangsdaten.
 	 *
-	 * @param data Lambda für den Zugriff auf die Original-Daten
-	 * @param jahrgaenge Lambda zur Liste aller Jahrgangsdaten
-	 * @param schuljahr Das aktuelle Schuljahr
-	 * @param patch Methode zum Patchen einzelner Attribute
+	 * @param data 				Lambda für den Zugriff auf die Original-Daten
+	 * @param jahrgaenge 		Lambda zur Liste aller Jahrgangsdaten
+	 * @param patch 			Methode zum Patchen einzelner Attribute
 	 */
 	constructor(
 		data: () => JahrgangsDaten,
 		jahrgaenge: () => Iterable<JahrgangsDaten>,
-		schuljahr: number,
 		patch?: (data: Partial<JahrgangsDaten>) => Promise<boolean>
 	) {
 		const listOfAutopatchProps: Iterable<keyof JahrgangsDaten> =
 			["idFolgejahrgang", "idSchulgliederung", "idJahrgangStatistik", "idBildungsstufe", "istSichtbar"];
 		super({ data, patch, listOfAutopatchProps });
-		this.schuljahr = schuljahr;
 		this.jahrgaengeById = this.mapJahrgaenge(jahrgaenge());
 		this.addValidatoren(jahrgaenge);
 		this.validate();
@@ -56,13 +56,27 @@ export class JahrgangModelProxy extends ModelProxy<JahrgangsDaten> {
 	}
 
 	private addValidatoren(jahrgaenge: () => Iterable<JahrgangsDaten>) {
+		const kontext = this._schuleState.validatorKontext;
+
+		// kuerzel
 		this.addBlockingValidator(new ValidatorJahrgangKuerzel(() => this.proxy, jahrgaenge), "kuerzel");
+
+		// bezeichnung
 		this.addBlockingValidator(new ValidatorJahrgangBezeichnung(() => this.proxy), "bezeichnung");
+
+		// kurzbezeichnung
 		this.addBlockingValidator(new ValidatorJahrgangKurzbezeichnung(() => this.proxy), "kurzbezeichnung");
+
 		// ASD-Jahrgang
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idJahrgangStatistik), "idJahrgangStatistik");
+		this.addValidator(new ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog(
+			{ get: () => this.proxy.idJahrgangStatistik },
+			kontext
+		), "idJahrgangStatistik");
+
 		// anzahlRestabschnitte
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.anzahlRestabschnitte, 0, 40), "anzahlRestabschnitte");
+
 		// sortierung
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.sortierung), "sortierung");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.sortierung, 0, JavaInteger.MAX_VALUE), "sortierung");

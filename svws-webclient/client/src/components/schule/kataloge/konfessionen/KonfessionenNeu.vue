@@ -73,13 +73,16 @@
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const isLoading = ref<boolean>(false);
 	const initialData = ref<ReligionEintrag>(Object.assign(new ReligionEintrag(), { istSichtbar: true, sortierung: 32000 }));
-	const model = new KonfessionModelProxy(() => initialData.value, () => props.manager().liste.list());
+	const model = new KonfessionModelProxy(
+		() => initialData.value,
+		() => props.manager().liste.list()
+	);
 
-	const formIsValid = computed(() => model.getAlleFehler().isEmpty());
+	const formIsValid = computed(() => !model.hatBlockierendeFehler());
 
 	const konfessionKuerzelSelectManager = new CoreTypeSelectManager({
 		clazz: Religion.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -87,7 +90,7 @@
 
 	const konfessionTextSelectManager = new CoreTypeSelectManager({
 		clazz: Religion.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",

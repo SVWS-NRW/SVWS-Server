@@ -73,7 +73,7 @@
 
 	const konfessionKuerzelSelectManager = new CoreTypeSelectManager({
 		clazz: Religion.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -81,7 +81,7 @@
 
 	const konfessionTextSelectManager = new CoreTypeSelectManager({
 		clazz: Religion.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",

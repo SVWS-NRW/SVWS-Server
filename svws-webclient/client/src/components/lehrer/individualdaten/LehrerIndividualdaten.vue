@@ -217,7 +217,6 @@
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useOrteState } from "@ui/states/kataloge/OrteState";
-	import { useSchuleState } from "@ui/states/SchuleState";
 	import type { DataTableColumn } from "@ui/types";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
@@ -230,14 +229,12 @@
 
 	const props = defineProps<LehrerIndividualdatenProps>();
 	const benutzerState = useBenutzerState();
-	const schuleState = useSchuleState();
 	const orteState = useOrteState();
 	const lehrerAuswahlState = useLehrerAuswahlState();
 
 	const dataNotPatched = () => lehrerAuswahlState.stammdaten.datenOrException();
 	const modelProxy = new LehrerIndividualdatenModelProxy(
 		dataNotPatched,
-		() => schuleState.validatorKontext,
 		() => lehrerAuswahlState.liste.list(),
 		(data) => lehrerAuswahlState.stammdaten.patch(data)
 	);

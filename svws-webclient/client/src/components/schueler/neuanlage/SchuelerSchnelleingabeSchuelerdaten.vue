@@ -29,6 +29,7 @@
 				:max-len="55" :readonly />
 			<ui-select label="Wohnort"
 				v-model="stammdatenModel.wohnort.value"
+				:validation="() => stammdatenModel.getFehler('wohnortID')"
 				:manager="wohnortManager"
 				:readonly />
 			<ui-select label="Ortsteil"
@@ -159,7 +160,6 @@
 	import { Geschlecht } from "@core/asd/types/Geschlecht";
 	import { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
 	import { Verkehrssprache } from "@core/asd/types/schule/Verkehrssprache";
-	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useFahrschuelerartenState } from "@ui/states/kataloge/FahrschuelerartenState";
 	import { useHaltestellenState } from "@ui/states/kataloge/HaltestellenState";
 	import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
@@ -180,7 +180,6 @@
 
 	// --- States ---
 
-	const abschnittState = useAbschnittState();
 	const orteState = useOrteState();
 	const fahrschuelerartenState = useFahrschuelerartenState();
 	const religionenState = useReligionenState();
@@ -213,7 +212,7 @@
 
 	const staatsangehoerigkeitenManager = new CoreTypeSelectManager<NationalitaetenKatalogEintrag, Nationalitaeten>({
 		clazz: Nationalitaeten.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: props.stammdatenModel.schuljahr,
 		sort: (a, b) => {
 			if (a.staatsangehoerigkeit.length > 0 && b.staatsangehoerigkeit.length > 0) {
 				return a.staatsangehoerigkeit.localeCompare(b.staatsangehoerigkeit);
@@ -236,7 +235,7 @@
 
 	const geburtslandManager = new CoreTypeSelectManager<NationalitaetenKatalogEintrag, Nationalitaeten>({
 		clazz: Nationalitaeten.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: props.stammdatenModel.schuljahr,
 		sort: (a, b) => a.bezeichnung.localeCompare(b.bezeichnung),
 		optionDisplayText: i => `${i.bezeichnung} (${i.iso3})`,
 		selectionDisplayText: i => `${i.bezeichnung} (${i.iso3})`,
@@ -244,7 +243,7 @@
 
 	const verkehrsspracheManager = new CoreTypeSelectManager<VerkehrsspracheKatalogEintrag, Verkehrssprache>({
 		clazz: Verkehrssprache.class,
-		schuljahr: abschnittState.auswahl.schuljahr,
+		schuljahr: props.stammdatenModel.schuljahr,
 		sort: (a, b) => a.text.localeCompare(b.text),
 		optionDisplayText: i => `${i.text} (${i.iso3})`,
 		selectionDisplayText: i => `${i.text} (${i.iso3})`,

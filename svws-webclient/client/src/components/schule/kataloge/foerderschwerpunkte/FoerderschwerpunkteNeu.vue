@@ -69,14 +69,17 @@
 
 	const isLoading = ref<boolean>(false);
 	const initialData = ref<FoerderschwerpunktEintrag>(Object.assign(new FoerderschwerpunktEintrag(), { istSichtbar: true, sortierung: 32000 }));
-	const model = new FoerderschwerpunkteModelProxy(() => initialData.value, () => props.manager(), schuleState.abschnitt.schuljahr);
-	const formIsValid = computed(() => model.getAlleFehler().isEmpty());
+	const model = new FoerderschwerpunkteModelProxy(
+		() => initialData.value,
+		() => props.manager()
+	);
+	const formIsValid = computed(() => !model.hatBlockierendeFehler());
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHULBEZOGENE_DATEN_AENDERN));
 	const disabled = computed<boolean>(() => !hatKompetenzAdd.value);
 
 	const foerderschwerpunktKuerzelManager = new CoreTypeSelectManager({
 		clazz: Foerderschwerpunkt.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "kuerzel",
 		selectionDisplayText: "kuerzel",
@@ -84,7 +87,7 @@
 
 	const foerderschwerpunktTextManager = new CoreTypeSelectManager({
 		clazz: Foerderschwerpunkt.class,
-		schuljahr: schuleState.abschnitt.schuljahr,
+		schuljahr: schuleState.schuljahr,
 		schulformen: schuleState.schulform,
 		optionDisplayText: "text",
 		selectionDisplayText: "text",
