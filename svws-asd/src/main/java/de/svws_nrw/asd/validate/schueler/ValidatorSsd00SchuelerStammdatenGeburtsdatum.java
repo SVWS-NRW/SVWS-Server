@@ -14,7 +14,7 @@ import jakarta.validation.constraints.NotNull;
 public final class ValidatorSsd00SchuelerStammdatenGeburtsdatum extends Validator {
 
 	/** Das Geburtsdatum des Schülers */
-	private final @NotNull Supplier<@AllowNull String> fieldGeburtsdatum;
+	private final @NotNull Supplier<@AllowNull String> _geburtsdatum;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
@@ -25,13 +25,13 @@ public final class ValidatorSsd00SchuelerStammdatenGeburtsdatum extends Validato
 	public ValidatorSsd00SchuelerStammdatenGeburtsdatum(final @NotNull Supplier<@AllowNull String> geburtsdatum,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		this.fieldGeburtsdatum = geburtsdatum;
+		this._geburtsdatum = geburtsdatum;
 		_validatoren.add(new ValidatorSsd01SchuelerStammdatenGeburtsdatum(getNotNullSupplier(geburtsdatum), kontext));
 	}
 
 	@Override
-	protected boolean pruefe() {
-		final String geburtsdatum = this.fieldGeburtsdatum.get();
+	public boolean pruefe() {
+		final String geburtsdatum = this._geburtsdatum.get();
 
 		if ((geburtsdatum == null) || (geburtsdatum.isEmpty())) {
 			addFehler(0, "Das Feld 'Geburtsdatum' muss besetzt sein.");

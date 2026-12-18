@@ -5,10 +5,13 @@ import { ArrayList } from '../../java/util/ArrayList';
 import { ValidatorSlSchuelerLernabschnittsdaten } from '../../asd/validate/schueler/ValidatorSlSchuelerLernabschnittsdaten';
 import { ValidatorIolIntKatalogOrteLand } from '../../asd/validate/intKataloge/ValidatorIolIntKatalogOrteLand';
 import { ValidatorUwUnterrichtsverteilungsdatenWochenstunden } from '../../asd/validate/kurse/ValidatorUwUnterrichtsverteilungsdatenWochenstunden';
+import { ZusatzerhebungenStatistikGesamt } from '../../asd/data/statistik/ZusatzerhebungenStatistikGesamt';
+import { ValidatorAzSchuleZusatzerhebungen } from '../../asd/validate/schule/ValidatorAzSchuleZusatzerhebungen';
 import type { List } from '../../java/util/List';
 import { ValidatorIooIntKatalogOrteOrtsname } from '../../asd/validate/intKataloge/ValidatorIooIntKatalogOrteOrtsname';
 import { ValidatorKlKlassenKlassenleitung } from '../../asd/validate/klassen/ValidatorKlKlassenKlassenleitung';
 import { ValidatorIkaIntKatalogKonfessionenAsdKatalog } from '../../asd/validate/intKataloge/ValidatorIkaIntKatalogKonfessionenAsdKatalog';
+import { ValidatorKrKlassenReformpaedagogik } from '../../asd/validate/klassen/ValidatorKrKlassenReformpaedagogik';
 import { ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from '../../asd/validate/kurse/ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden';
 import { ValidatorFehler } from '../../asd/validate/ValidatorFehler';
 import { ValidatorGlGesamtLehrerdaten } from '../../asd/validate/gesamt/ValidatorGlGesamtLehrerdaten';
@@ -27,14 +30,16 @@ import { ValidatorIabIntKatalogFaecherBilingualeSprache } from '../../asd/valida
 import { ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet } from '../../asd/validate/klassen/ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet';
 import { ValidatorIopIntKatalogOrtePlz } from '../../asd/validate/intKataloge/ValidatorIopIntKatalogOrtePlz';
 import type { Supplier } from '../../java/util/function/Supplier';
+import { ValidatorKvKlassenJva } from '../../asd/validate/klassen/ValidatorKvKlassenJva';
 import { ValidatorSsSchuelerStammdaten } from '../../asd/validate/schueler/ValidatorSsSchuelerStammdaten';
+import { ValidatorLppaaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungenAnrechnungsstunden } from '../../asd/validate/lehrer/ValidatorLppaaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungenAnrechnungsstunden';
 import { ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog } from '../../asd/validate/intKataloge/ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog';
+import { ValidatorAsSchuleStammdaten } from '../../asd/validate/schule/ValidatorAsSchuleStammdaten';
 import { ValidatorLplaaLehrerPersonaldatenLehramtLehrbefaehigungAnerkennung } from '../../asd/validate/lehrer/ValidatorLplaaLehrerPersonaldatenLehramtLehrbefaehigungAnerkennung';
 import { ValidatorLpLehrerPersonaldaten } from '../../asd/validate/lehrer/ValidatorLpLehrerPersonaldaten';
 import { ValidatorLplfLehrerPersonaldatenLehramtFachrichtung } from '../../asd/validate/lehrer/ValidatorLplfLehrerPersonaldatenLehramtFachrichtung';
 import { ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden } from '../../asd/validate/kurse/ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden';
 import { ValidatorSbSchuelerSchulbesuchsdaten } from '../../asd/validate/schueler/ValidatorSbSchuelerSchulbesuchsdaten';
-import { ValidatorSssSchuleStammdatenSchulform } from '../../asd/validate/schule/ValidatorSssSchuleStammdatenSchulform';
 import { ValidatorKaKlassenAbkuerzung } from '../../asd/validate/klassen/ValidatorKaKlassenAbkuerzung';
 import { ValidatorKontext } from '../../asd/validate/ValidatorKontext';
 import { Validator, cast_de_svws_nrw_asd_validate_Validator } from '../../asd/validate/Validator';
@@ -49,12 +54,17 @@ export class ValidatorGesamt extends Validator {
 	/**
 	 * Die Daten des Validators
 	 */
-	protected readonly daten: Supplier<StatistikGesamt>;
+	protected readonly _gesamt: Supplier<StatistikGesamt>;
 
 	/**
 	 * Eine Map mit allen Sub-Validatoren, welche direkt auf Schülerdatensätzen arbeiten, zugeordnet zu ihrer ID
 	 */
 	protected readonly mapValidatorenSchueler: JavaMap<number, List<Validator>> = new HashMap<number, List<Validator>>();
+
+	/**
+	 * Eine List mit allen Sub-Validatoren, welche direkt auf der Schule arbeiten
+	 */
+	protected readonly listValidatorenSchule: List<Validator> = new ArrayList<Validator>();
 
 	/**
 	 * Eine Map mit allen Sub-Validatoren, welche direkt auf Lehrerdatensätzen arbeiten, zugeordnet zu ihrer ID
@@ -85,13 +95,23 @@ export class ValidatorGesamt extends Validator {
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     die Daten des Validators
+	 * @param gesamt     die Daten des Validators
 	 * @param kontext   der Kontext des Validators
 	 */
-	public constructor(daten: Supplier<StatistikGesamt>, kontext: ValidatorKontext) {
+	public constructor(gesamt: Supplier<StatistikGesamt>, kontext: ValidatorKontext) {
 		super(kontext);
-		this.daten = daten;
-		this.validatoren.add(new ValidatorSssSchuleStammdatenSchulform({ get: () => daten.get().schule.schulform }, kontext));
+		this._gesamt = gesamt;
+	}
+
+	/**
+	 * Fügt die Subvalidatoren für die Schule hinzu.
+	 *
+	 * @param gesamt   die Statistikdaten der Schule
+	 */
+	private addSubvalidatorenSchule(gesamt: StatistikGesamt): void {
+		const validatorenSchule: List<Validator> = new ArrayList<Validator>();
+		validatorenSchule.add(new ValidatorAsSchuleStammdaten({ get: () => gesamt.schule.schulform }, { get: () => gesamt.schule.idFormOffenerGanztag }, { get: () => gesamt.schule.idBilingualerUnterricht }, { get: () => gesamt.schule.idTalentschule }, { get: () => gesamt.schule.idGebundenerGanztag }, { get: () => gesamt.schule.idReformpaedagogik }, this.kontext()));
+		this._validatoren.addAll(validatorenSchule);
 	}
 
 	/**
@@ -115,6 +135,9 @@ export class ValidatorGesamt extends Validator {
 					list.add(new ValidatorLplaaLehrerPersonaldatenLehramtLehrbefaehigungAnerkennung({ get: () => gesamt.schule.idSchuljahresabschnitt }, { get: () => lehrbefaehigungen.idAnerkennungsgrund }, this.kontext()));
 				}
 				list.add(new ValidatorLplfLehrerPersonaldatenLehramtFachrichtung({ get: () => gesamt.schule.idSchuljahresabschnitt }, { get: () => lehraemter.idKatalogLehramt }, { get: () => lehraemter.fachrichtungen }, this.kontext()));
+			}
+			for (const anrechnung of lehrer.anrechnungen) {
+				list.add(new ValidatorLppaaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungenAnrechnungsstunden({ get: () => anrechnung.anzahl }, this.kontext()));
 			}
 			this._validatoren.addAll(list);
 			this.mapValidatorenLehrer.put(lehrer.id, list);
@@ -146,7 +169,7 @@ export class ValidatorGesamt extends Validator {
 				}
 			}
 			const idJahrgang: number | null = idJahrgangKatalog;
-			list.add(new ValidatorSbSchuelerSchulbesuchsdaten({ get: () => schueler.idKuerzelGrundschuleUebergangsempfehlung }, { get: () => idJahrgang }, this.kontext()));
+			list.add(new ValidatorSbSchuelerSchulbesuchsdaten({ get: () => schueler.idKuerzelGrundschuleUebergangsempfehlung }, { get: () => idJahrgang }, { get: () => schueler.idSchuljahresabschnitt }, { get: () => schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule }, { get: () => schueler.schluesselAbschlussartBerufsbildendDieseSchule }, this.kontext()));
 			list.add(new ValidatorSsSchuelerStammdaten({ get: () => schueler.idSchuljahresabschnitt }, { get: () => schueler.geschlecht }, { get: () => schueler.geburtsdatum }, { get: () => schueler.idGeburtsland }, { get: () => schueler.idGeburtslandMutter }, { get: () => schueler.idGeburtslandVater }, { get: () => schueler.hatMigrationshintergrund }, { get: () => schueler.idStaatsangehoerigkeit }, { get: () => schueler.idStaatsangehoerigkeit2 }, { get: () => schueler.idVerkehrspracheFamilie }, { get: () => schueler.zuzugsjahr }, this.kontext()));
 			for (const lernabschnitt of schueler.lernabschnitte) {
 				list.add(new ValidatorSlSchuelerLernabschnittsdaten({ get: () => lernabschnitt.idOrganisationsform }, { get: () => lernabschnitt.idSchulgliederung }, { get: () => lernabschnitt.idFachklasse }, { get: () => lernabschnitt.hatSchwerbehinderungsNachweis }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt1) }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt2) }, { get: () => lernabschnitt.idSchuljahresabschnitt }, { get: () => lernabschnitt.idKlassenart }, { get: () => lernabschnitt.idEpJahre }, { get: () => lernabschnitt.idJahrgang }, { get: () => idListJahrgaenge }, this.kontext()));
@@ -179,6 +202,8 @@ export class ValidatorGesamt extends Validator {
 			const list: List<Validator> = new ArrayList<Validator>();
 			list.add(new ValidatorKaKlassenAbkuerzung({ get: () => klasse.kuerzel }, { get: () => klassenKuerzelListe }, this.kontext()));
 			list.add(new ValidatorKlKlassenKlassenleitung({ get: () => klasse.klassenLeitungen }, { get: () => idListLehrer }, this.kontext()));
+			list.add(new ValidatorKrKlassenReformpaedagogik({ get: () => gesamt.schule.idReformpaedagogik }, { get: () => klasse.istReformpaedagogik }, { get: () => klasse.idSchuljahresabschnitt }, this.kontext()));
+			list.add(new ValidatorKvKlassenJva({ get: () => klasse.istJva }, { get: () => gesamt.schule.istJva }, this.kontext()));
 			this._validatoren.addAll(list);
 			this.mapValidatorenKlassen.put(klasse.id, list);
 		}
@@ -227,6 +252,7 @@ export class ValidatorGesamt extends Validator {
 		this.addSubvalidatorenKatalogJahrgaenge(gesamt);
 		this.addSubvalidatorenKatalogOrte(gesamt);
 		this.addSubvalidatorenKatalogReligion(gesamt);
+		this.addSubvalidatorenZusatzerhebungen(gesamt);
 	}
 
 	/**
@@ -274,6 +300,16 @@ export class ValidatorGesamt extends Validator {
 		for (const religion of gesamt.religionen) {
 			this._validatoren.add(new ValidatorIkaIntKatalogKonfessionenAsdKatalog({ get: () => religion.idKatalog }, this.kontext()));
 		}
+	}
+
+	/**
+	 * Fügt die Subvalidatoren für die Zusatzerhebungen hinzu.
+	 *
+	 * @param gesamt   die Statistikdaten mit dem Katalog der Zusatzerhebungen
+	 */
+	private addSubvalidatorenZusatzerhebungen(gesamt: StatistikGesamt): void {
+		const zusatzerhebungen: ZusatzerhebungenStatistikGesamt | null = gesamt.zusatzerhebungen;
+		this._validatoren.add(new ValidatorAzSchuleZusatzerhebungen({ get: () => zusatzerhebungen.idInternatArt }, { get: () => zusatzerhebungen.anzahlInternatplaetzeJungenMoeglich }, { get: () => zusatzerhebungen.anzahlInternatplaetzeJungenBelegt }, { get: () => zusatzerhebungen.anzahlInternatplaetzeMaedchenMoeglich }, { get: () => zusatzerhebungen.anzahlInternatplaetzeMaedchenBelegt }, { get: () => zusatzerhebungen.anzahlInternatplaetzeNeutralMoeglich }, { get: () => zusatzerhebungen.anzahlInternatplaetzeNeutralBelegt }, this.kontext()));
 	}
 
 	/**
@@ -446,9 +482,10 @@ export class ValidatorGesamt extends Validator {
 	protected pruefe(): boolean {
 		this._validatoren.clear();
 		this._validatoren.addAll(this.validatoren);
-		const gesamt: StatistikGesamt = this.daten.get();
+		const gesamt: StatistikGesamt = this._gesamt.get();
 		this.buildMapFoerderschwerpunkte(gesamt);
 		this.buildMapJahrgaenge(gesamt);
+		this.addSubvalidatorenSchule(gesamt);
 		this.addSubvalidatorenLehrer(gesamt);
 		this.addSubvalidatorenSchueler(gesamt);
 		this.addSubvalidatorenKlassen(gesamt);

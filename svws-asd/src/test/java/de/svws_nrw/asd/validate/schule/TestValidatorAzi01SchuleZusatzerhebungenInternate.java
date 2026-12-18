@@ -65,7 +65,15 @@ class TestValidatorAzi01SchuleZusatzerhebungenInternate {
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 		final ValidatorAzi01SchuleZusatzerhebungenInternate validator =
-				new ValidatorAzi01SchuleZusatzerhebungenInternate(() -> idInternatArt, () -> null, () -> null, () -> null, () -> null, () -> null, () -> null, kontext);
+				new ValidatorAzi01SchuleZusatzerhebungenInternate(
+						() -> idInternatArt,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

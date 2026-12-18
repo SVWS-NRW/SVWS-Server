@@ -10,12 +10,13 @@ export class ValidatorSbsaSchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildende
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param schuljahr                                           Schuljahr
+	 * @param idSchuljahresabschnitt                              die ID des Schuljahresabschnitts
 	 * @param schluesselAbschlussartAllgemeinbildendDieseSchule   der Schlüssel des höchsten allgemeinen Abschlusses an dieser Schule
 	 * @param kontext                                             der Kontext des Validators
 	 */
-	public constructor(schuljahr: Supplier<number>, schluesselAbschlussartAllgemeinbildendDieseSchule: Supplier<string | null>, kontext: ValidatorKontext) {
+	public constructor(idSchuljahresabschnitt: Supplier<number | null>, schluesselAbschlussartAllgemeinbildendDieseSchule: Supplier<string | null>, kontext: ValidatorKontext) {
 		super(kontext);
+		const schuljahr: Supplier<number> = { get: () => kontext.getSchuljahrBySchuljahresabschnitt(this.getNotNullSupplierLong(idSchuljahresabschnitt)) };
 		this._validatoren.add(new ValidatorSbsa00SchuelerSchulbesuchsdatenEigeneSchuleAllgemeinbildenderAbschluss(schuljahr, schluesselAbschlussartAllgemeinbildendDieseSchule, kontext));
 	}
 

@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import de.svws_nrw.asd.data.kurse.KursLehrer;
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehrbefaehigungEintrag;
+import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
 import de.svws_nrw.asd.data.statistik.FachStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.FoerderschwerpunktStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.JahrgaengeStatistikGesamt;
@@ -20,6 +21,7 @@ import de.svws_nrw.asd.data.statistik.ReligionStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerLernabschnittStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
+import de.svws_nrw.asd.data.statistik.ZusatzerhebungenStatistikGesamt;
 import de.svws_nrw.asd.types.lehrer.LehrerLehramt;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGlGesamtLehrerdaten;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGsGesamtSchuelerdaten;
@@ -34,6 +36,8 @@ import de.svws_nrw.asd.validate.intKataloge.ValidatorIopIntKatalogOrtePlz;
 import de.svws_nrw.asd.validate.klassen.ValidatorKaKlassenAbkuerzung;
 import de.svws_nrw.asd.validate.klassen.ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet;
 import de.svws_nrw.asd.validate.klassen.ValidatorKlKlassenKlassenleitung;
+import de.svws_nrw.asd.validate.klassen.ValidatorKrKlassenReformpaedagogik;
+import de.svws_nrw.asd.validate.klassen.ValidatorKvKlassenJva;
 import de.svws_nrw.asd.validate.kurse.ValidatorUfUnterrichtsverteilungsdatenFach;
 import de.svws_nrw.asd.validate.kurse.ValidatorUkUnterrichtsverteilungsdatenKursart;
 import de.svws_nrw.asd.validate.kurse.ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft;
@@ -45,11 +49,13 @@ import de.svws_nrw.asd.validate.lehrer.ValidatorLpLehrerPersonaldaten;
 import de.svws_nrw.asd.validate.lehrer.ValidatorLplaLehrerPersonaldatenLehramtLehrbefaehigung;
 import de.svws_nrw.asd.validate.lehrer.ValidatorLplaaLehrerPersonaldatenLehramtLehrbefaehigungAnerkennung;
 import de.svws_nrw.asd.validate.lehrer.ValidatorLplfLehrerPersonaldatenLehramtFachrichtung;
+import de.svws_nrw.asd.validate.lehrer.ValidatorLppaaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungenAnrechnungsstunden;
 import de.svws_nrw.asd.validate.lehrer.ValidatorLsLehrerStammdaten;
 import de.svws_nrw.asd.validate.schueler.ValidatorSbSchuelerSchulbesuchsdaten;
 import de.svws_nrw.asd.validate.schueler.ValidatorSlSchuelerLernabschnittsdaten;
 import de.svws_nrw.asd.validate.schueler.ValidatorSsSchuelerStammdaten;
-import de.svws_nrw.asd.validate.schule.ValidatorSssSchuleStammdatenSchulform;
+import de.svws_nrw.asd.validate.schule.ValidatorAsSchuleStammdaten;
+import de.svws_nrw.asd.validate.schule.ValidatorAzSchuleZusatzerhebungen;
 import jakarta.validation.constraints.NotNull;
 
 /**
@@ -61,10 +67,13 @@ public final class ValidatorGesamt extends Validator {
 	protected final @NotNull List<Validator> validatoren = new ArrayList<>();
 
 	/** Die Daten des Validators */
-	protected final @NotNull Supplier<StatistikGesamt> daten;
+	protected final @NotNull Supplier<StatistikGesamt> _gesamt;
 
 	/** Eine Map mit allen Sub-Validatoren, welche direkt auf Schülerdatensätzen arbeiten, zugeordnet zu ihrer ID */
 	protected final @NotNull Map<Long, List<Validator>> mapValidatorenSchueler = new HashMap<>();
+
+	/** Eine List mit allen Sub-Validatoren, welche direkt auf der Schule arbeiten */
+	protected final @NotNull List<Validator> listValidatorenSchule = new ArrayList<>();
 
 	/** Eine Map mit allen Sub-Validatoren, welche direkt auf Lehrerdatensätzen arbeiten, zugeordnet zu ihrer ID */
 	protected final @NotNull Map<Long, List<Validator>> mapValidatorenLehrer = new HashMap<>();
@@ -85,15 +94,34 @@ public final class ValidatorGesamt extends Validator {
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     die Daten des Validators
+	 * @param gesamt     die Daten des Validators
 	 * @param kontext   der Kontext des Validators
 	 */
-	public ValidatorGesamt(final @NotNull Supplier<StatistikGesamt> daten, final @NotNull ValidatorKontext kontext) {
+	public ValidatorGesamt(final @NotNull Supplier<StatistikGesamt> gesamt, final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		this.daten = daten;
-		validatoren.add(new ValidatorSssSchuleStammdatenSchulform(() -> daten.get().schule.schulform, kontext));
+		_gesamt = gesamt;
 	}
 
+
+	/**
+	 * Fügt die Subvalidatoren für die Schule hinzu.
+	 *
+	 * @param gesamt   die Statistikdaten der Schule
+	 */
+	private void addSubvalidatorenSchule(final @NotNull StatistikGesamt gesamt) {
+		// Ergänze die Validatoren
+		final @NotNull List<Validator> validatorenSchule = new ArrayList<>();
+		validatorenSchule.add(new ValidatorAsSchuleStammdaten(
+				() -> gesamt.schule.schulform,
+				() -> gesamt.schule.idFormOffenerGanztag,
+				() -> gesamt.schule.idBilingualerUnterricht,
+				() -> gesamt.schule.idTalentschule,
+				() -> gesamt.schule.idGebundenerGanztag,
+				() -> gesamt.schule.idReformpaedagogik,
+				kontext()));
+		_validatoren.addAll(validatorenSchule);
+
+	}
 
 	/**
 	 * Fügt die Subvalidatoren für die Lehrerdatensätze hinzu.
@@ -103,7 +131,6 @@ public final class ValidatorGesamt extends Validator {
 	private void addSubvalidatorenLehrer(final @NotNull StatistikGesamt gesamt) {
 		// Leere zunächst die Map für die Lehrervalidatoren
 		mapValidatorenLehrer.clear();
-
 		// Ergänze die allgemeinen Validatoren unter der ID -1
 		final @NotNull List<Validator> allgemein = new ArrayList<>();
 		allgemein.add(new ValidatorGlGesamtLehrerdaten(() -> gesamt.lehrer, this.kontext()));
@@ -158,6 +185,12 @@ public final class ValidatorGesamt extends Validator {
 						this.kontext()));
 			}
 
+			for (final  LehrerPersonalabschnittsdatenAnrechnungsstunden anrechnung : lehrer.anrechnungen) {
+				list.add(new ValidatorLppaaLehrerPersonaldatenPersonalabschnittsdatenAnrechnungenAnrechnungsstunden(
+						() -> anrechnung.anzahl,
+						this.kontext()));			}
+
+
 			// Füge diese in die allgemeine Liste für die Ausführung ein und in die Map für den Lehrer
 			_validatoren.addAll(list);
 			mapValidatorenLehrer.put(lehrer.id, list);
@@ -202,6 +235,9 @@ public final class ValidatorGesamt extends Validator {
 			list.add(new ValidatorSbSchuelerSchulbesuchsdaten(
 					() -> schueler.idKuerzelGrundschuleUebergangsempfehlung,
 					() -> idJahrgang,
+					() -> schueler.idSchuljahresabschnitt,
+					() -> schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule,
+					() -> schueler.schluesselAbschlussartBerufsbildendDieseSchule,
 					this.kontext()));
 
 			list.add(new ValidatorSsSchuelerStammdaten(
@@ -285,7 +321,16 @@ public final class ValidatorGesamt extends Validator {
 					() -> idListLehrer,
 					this.kontext()));
 			// Validatoren KO* laufen nur an der Oberfläche
+			list.add(new ValidatorKrKlassenReformpaedagogik(
+					() -> gesamt.schule.idReformpaedagogik,
+					() -> klasse.istReformpaedagogik,
+					() -> klasse.idSchuljahresabschnitt,
+					this.kontext()));
 			// Validatoren KS* laufen nur an der Oberfläche
+			list.add(new ValidatorKvKlassenJva(
+					() -> klasse.istJva,
+					() -> gesamt.schule.istJva,
+					this.kontext()));
 
 			// Füge diese in die allgemeine Liste für die Ausführung ein und in die Map für die Klasse
 			_validatoren.addAll(list);
@@ -369,6 +414,7 @@ public final class ValidatorGesamt extends Validator {
 		this.addSubvalidatorenKatalogJahrgaenge(gesamt);
 		this.addSubvalidatorenKatalogOrte(gesamt);
 		this.addSubvalidatorenKatalogReligion(gesamt);
+		this.addSubvalidatorenZusatzerhebungen(gesamt);
 	}
 
 
@@ -438,6 +484,26 @@ public final class ValidatorGesamt extends Validator {
 					() -> religion.idKatalog,
 					this.kontext()));
 		}
+	}
+
+
+	/**
+	 * Fügt die Subvalidatoren für die Zusatzerhebungen hinzu.
+	 *
+	 * @param gesamt   die Statistikdaten mit dem Katalog der Zusatzerhebungen
+	 */
+	private void addSubvalidatorenZusatzerhebungen(final @NotNull StatistikGesamt gesamt) {
+		//TODO: Fehler hier
+		 final ZusatzerhebungenStatistikGesamt zusatzerhebungen = gesamt.zusatzerhebungen;
+			_validatoren.add(new ValidatorAzSchuleZusatzerhebungen(
+					() -> zusatzerhebungen.idInternatArt,
+					() -> zusatzerhebungen.anzahlInternatplaetzeJungenMoeglich,
+					() -> zusatzerhebungen.anzahlInternatplaetzeJungenBelegt,
+					() -> zusatzerhebungen.anzahlInternatplaetzeMaedchenMoeglich,
+					() -> zusatzerhebungen.anzahlInternatplaetzeMaedchenBelegt,
+					() -> zusatzerhebungen.anzahlInternatplaetzeNeutralMoeglich,
+					() -> zusatzerhebungen.anzahlInternatplaetzeNeutralBelegt,
+					this.kontext()));
 	}
 
 
@@ -627,12 +693,13 @@ public final class ValidatorGesamt extends Validator {
 		_validatoren.clear();
 		_validatoren.addAll(validatoren);
 
-		final @NotNull StatistikGesamt gesamt = daten.get();
+		final @NotNull StatistikGesamt gesamt = _gesamt.get();
 
 		buildMapFoerderschwerpunkte(gesamt);
 		buildMapJahrgaenge(gesamt);
 
 		// Erzeuge dynamisch Subvalidatoren anhand der übergebenen Daten zur späteren Ausführung in diesem Validator
+		this.addSubvalidatorenSchule(gesamt);
 		this.addSubvalidatorenLehrer(gesamt);
 		this.addSubvalidatorenSchueler(gesamt);
 		this.addSubvalidatorenKlassen(gesamt);

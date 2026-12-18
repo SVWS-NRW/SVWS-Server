@@ -52,6 +52,8 @@ public final class ValidatorLppaLehrerPersonaldatenPersonalabschnittsdatenAnrech
 		_validatoren.add(new ValidatorLppa00LehrerPersonaldatenPersonalabschnittsdatenAnrechnungen(
 				schuljahr, anrechnungen, mehrleistung, minderleistung, lehraemter,
 				pflichtstundensoll, idBeschaeftigungsart, idEinsatzstatus, geschlecht, kontext));
+
+// LPPAA musste aus der Systematik genommen werden, da er sich auf eine einzelne Zeile beziehen soll, ist jetzt in ValidatorGesamt
 	}
 
 	@Override

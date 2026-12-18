@@ -56,22 +56,24 @@ public final class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsj
 
 	@Override
 	protected boolean pruefe() {
-		if (_hatMigrationshintergrund.get() && _zuzugsjahr.get() != null) {
-			// Bestimme das Geburtsdatum
-			DateManager geburtsdatum = null;
-			@NotNull String errorMsg = "";
-			try {
-				geburtsdatum = DateManager.from(_geburtsdatum.get());
-			} catch (final InvalidDateException e) {
-				errorMsg = e.getMessage();
-				return true;
-			}
-			final DateManager finalGeburtsdatum = geburtsdatum; //wegen Lambda hier nochmal als final.
-			@NotNull Supplier<Integer> zuzugsjahrNeu = getNotNullSupplierInteger(_zuzugsjahr);
-			@NotNull Supplier<Integer> schuljahrNeu = getNotNullSupplierInteger(_schuljahr);
-			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get() + 2) {
-				this.addFehler(0, FEHLERTEXT + errorMsg);
-				return false;
+		if (new ValidatorSsd00SchuelerStammdatenGeburtsdatum(_geburtsdatum, kontext()).pruefe()) {
+			if (_hatMigrationshintergrund.get() && _zuzugsjahr.get() != null) {
+				// Bestimme das Geburtsdatum
+				DateManager geburtsdatum = null;
+				@NotNull String errorMsg = "";
+				try {
+					geburtsdatum = DateManager.from(_geburtsdatum.get());
+				} catch (final InvalidDateException e) {
+					errorMsg = e.getMessage();
+					return true;
+				}
+				final DateManager finalGeburtsdatum = geburtsdatum; //wegen Lambda hier nochmal als final.
+				@NotNull Supplier<Integer> zuzugsjahrNeu = getNotNullSupplierInteger(_zuzugsjahr);
+				@NotNull Supplier<Integer> schuljahrNeu = getNotNullSupplierInteger(_schuljahr);
+				if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get() + 2) {
+					this.addFehler(0, FEHLERTEXT + errorMsg);
+					return false;
+				}
 			}
 		}
 		return true;

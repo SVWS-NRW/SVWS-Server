@@ -27,7 +27,6 @@ class TestValidatorGesamt {
 	/** Statistikdaten der Schule */
 	static final StatistikGesamt testdaten_001 =
 			JsonReader.fromResource("de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json", StatistikGesamt.class);
-
 	/**
 	 * Initialisiert die Core-Types, damit die Tests ausgeführt werden können.
 	 * Beim Laden der Core-Type-Daten werden die JSON-Dateien auf Plausibilität

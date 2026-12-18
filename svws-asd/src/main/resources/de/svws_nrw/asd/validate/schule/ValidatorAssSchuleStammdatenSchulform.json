@@ -1,22 +1,17 @@
 {
   "version" : 1,
-  "validator" : "de.svws_nrw.asd.validate.schule.ValidatorSss01SchuleStammdatenSchulform",
+  "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAssSchuleStammdatenSchulform",
   "historie" : [ {
-    "praefix" : "SSS01",
-    "altes_kuerzel" : "",
+    "praefix" : "ASS",
     "zweig" : "Schule-Stammdaten-Schulform",
     "dtos" : "",
     "ausfuehrungsbereich_ui" : "",
     "anzeigebereich_ui" : "",
     "svws" : true,
-    "zebras" : false,
-    "vorbedingung" : ["SSS00"],
+    "zebras" : true,
     "muss" : [ "G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB" ],
     "kann" : [ ],
     "hinweis" : [ ],
-    "text" : "Das Kürzel für die Schulform ist ungültig.",
-    "erlaeuterung" : "",
-    "bedingung" : "?",
     "gueltigVon" : null,
     "gueltigBis" : null
   } ]

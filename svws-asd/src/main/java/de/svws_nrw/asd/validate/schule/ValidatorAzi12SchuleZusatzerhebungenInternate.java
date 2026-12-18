@@ -30,7 +30,13 @@ public final class ValidatorAzi12SchuleZusatzerhebungenInternate extends Validat
 	 * @param anzahlInternatplaetzeNeutralBelegt       die Anzahl der Internatplätze Neutral belegt
 	 * @param kontext                                  der Kontext des Validators
 	 */
-	public ValidatorAzi12SchuleZusatzerhebungenInternate(final @NotNull Supplier<@AllowNull InternatArt> internatArt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenBelegt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralBelegt, final @NotNull ValidatorKontext kontext) {
+	public ValidatorAzi12SchuleZusatzerhebungenInternate(
+			final @NotNull Supplier<@AllowNull InternatArt> internatArt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenBelegt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralBelegt,
+			final @NotNull ValidatorKontext kontext) {
 
 		super(kontext);
 

@@ -24,11 +24,27 @@ public final class ValidatorAziSchuleZusatzerhebungenInternate extends Validator
 	 * @param anzahlInternatplaetzeNeutralBelegt       die Anzahl der Internatplätze Neutral belegt
 	 * @param kontext                                  der Kontext des Validators
 	 */
-	public ValidatorAziSchuleZusatzerhebungenInternate(final @NotNull Supplier<@AllowNull Long> idInternatArt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenBelegt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenBelegt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralBelegt, final @NotNull ValidatorKontext kontext) {
+	public ValidatorAziSchuleZusatzerhebungenInternate(
+			final @NotNull Supplier<@AllowNull Long> idInternatArt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenBelegt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenBelegt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralBelegt,
+			final @NotNull ValidatorKontext kontext) {
 
 		super(kontext);
 
-		_validatoren.add(new ValidatorAzi01SchuleZusatzerhebungenInternate(idInternatArt, anzahlInternatplaetzeJungenMoeglich, anzahlInternatplaetzeJungenBelegt, anzahlInternatplaetzeMaedchenMoeglich, anzahlInternatplaetzeMaedchenBelegt, anzahlInternatplaetzeNeutralMoeglich, anzahlInternatplaetzeNeutralBelegt, kontext));
+		_validatoren.add(new ValidatorAzi01SchuleZusatzerhebungenInternate(
+				idInternatArt,
+				anzahlInternatplaetzeJungenMoeglich,
+				anzahlInternatplaetzeJungenBelegt,
+				anzahlInternatplaetzeMaedchenMoeglich,
+				anzahlInternatplaetzeMaedchenBelegt,
+				anzahlInternatplaetzeNeutralMoeglich,
+				anzahlInternatplaetzeNeutralBelegt,
+				kontext));
 	}
 
 	@Override

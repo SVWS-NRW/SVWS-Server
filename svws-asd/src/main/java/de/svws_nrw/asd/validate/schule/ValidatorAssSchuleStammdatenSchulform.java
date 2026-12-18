@@ -10,17 +10,17 @@ import jakarta.validation.constraints.NotNull;
 /**
  * Dieser Validator führt eine Statistikprüfung auf die Stammdaten einer Schule aus.
  */
-public final class ValidatorSssSchuleStammdatenSchulform extends Validator {
+public final class ValidatorAssSchuleStammdatenSchulform extends Validator {
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     die Schulform
-	 * @param kontext   der Kontext des Validators
+	 * @param schulform  die Schulform
+	 * @param kontext    der Kontext des Validators
 	 */
-	public ValidatorSssSchuleStammdatenSchulform(final @NotNull Supplier<@AllowNull String> daten, final @NotNull ValidatorKontext kontext) {
+	public ValidatorAssSchuleStammdatenSchulform(final @NotNull Supplier<@AllowNull String> schulform, final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		_validatoren.add(new ValidatorSss00SchuleStammdatenSchulform(daten, kontext));
+		_validatoren.add(new ValidatorAss00SchuleStammdatenSchulform(schulform, kontext));
 	}
 
 	@Override

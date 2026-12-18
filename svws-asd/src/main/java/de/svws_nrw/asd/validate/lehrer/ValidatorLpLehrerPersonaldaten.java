@@ -50,6 +50,9 @@ public final class ValidatorLpLehrerPersonaldaten extends Validator {
 			final @NotNull Supplier<List<LehrerPersonalabschnittsdatenAnrechnungsstunden>> minderleistungen,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
+
+		_validatoren.add(new ValidatorLp00LehrerPersonaldaten(lehraemter, lehrerId, getDateManagerSupplier(geburtsdatum), kontext));
+
 		// ValidatorLpaLehrerPersonaldatenAbgangsdatum - nur für die INIT-Truppe interessant, wird hier nicht eingebunden
 		_validatoren.add(new ValidatorLplLehrerPersonaldatenLehramt(lehraemter, lehrerId, getDateManagerSupplier(geburtsdatum), kontext));
 		_validatoren.add(new ValidatorLppLehrerPersonaldatenPersonalabschnittsdaten(idSchuljahresabschnitt, idStaatsangehoerigkeit, idRechtsverhaeltnis,

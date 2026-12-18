@@ -14,7 +14,7 @@ import de.svws_nrw.asd.utils.json.JsonReader;
 import de.svws_nrw.asd.validate.ValidatorKontext;
 
 /**
- * Testklasse für den Validator Sss00SchuleStammdatenSchulform
+ * Testklasse für ValidatorAss00SchuleStammdatenSchulform
  *
  * Testdaten 1: de/svws_nrw/asd/validate/schule/Testdaten_001_SchuleStammdaten.json
  *
@@ -24,14 +24,14 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
  *
  * CoreType: SchuleStammdaten
  */
-@DisplayName("Teste den Validator zu Sss00SchuleStammdatenSchulform")
-class TestValidatorSss00SchuleStammdatenSchulform {
+@DisplayName("Teste ValidatorAss00SchuleStammdatenSchulform")
+class TestValidatorAss00SchuleStammdatenSchulform {
 
 	/** Statistikdaten der Schule*/
-	static final StatistikGesamt testdaten_001 =
+	static final StatistikGesamt testdaten =
 			JsonReader.fromResource("de/svws_nrw/asd/validate/Testdaten_001_StatistikGesamt.json", StatistikGesamt.class);
 
-	private static final String TESTDATEN_SSS00 = """
+	private static final String TESTDATEN = """
 			'GY'  , true
 			null  , false
 			'  '  , false
@@ -49,22 +49,22 @@ class TestValidatorSss00SchuleStammdatenSchulform {
 	}
 
 	/**
-	 * Test von ValidatorSchuleStammdaten mit validen Daten
+	 * Test von ValidatorAss00SchuleStammdatenSchulform mit validen Daten
 	 *
 	 * @param schulform 	die Schulform
 	 * @param result     	gibt an, welches Ergebnis bei den Testdaten erwartet wird
 	 */
-	@DisplayName("TestValidatorSss00SchuleStammdatenSchulform: Test mit gültigen Daten auf TRUE")
+	@DisplayName("TestValidatorAss00SchuleStammdatenSchulform: Test mit gültigen Daten auf TRUE")
 	@ParameterizedTest
-	@CsvSource(textBlock = TESTDATEN_SSS00, nullValues = { "null" })
+	@CsvSource(textBlock = TESTDATEN, nullValues = { "null" })
 
-	void testValidatorSchuleStammdaten_ValideDaten(final String schulform, final boolean result) {
+	void testValidatorAss00SchuleStammdatenSchulform(final String schulform, final boolean result) {
 
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =
-				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
-						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
-		final ValidatorSss00SchuleStammdatenSchulform validator = new ValidatorSss00SchuleStammdatenSchulform(() -> schulform, kontext);
+				new ValidatorKontext(testdaten.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten.schule.schulform),
+						testdaten.schule.abschnitte, testdaten.schule.idSchuljahresabschnitt, true);
+		final ValidatorAss00SchuleStammdatenSchulform validator = new ValidatorAss00SchuleStammdatenSchulform(() -> schulform, kontext);
 
 		assertEquals(result, validator.pruefe());
 	}

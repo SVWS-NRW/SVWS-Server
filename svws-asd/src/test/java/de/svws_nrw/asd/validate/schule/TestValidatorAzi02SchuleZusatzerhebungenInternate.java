@@ -69,7 +69,15 @@ class TestValidatorAzi02SchuleZusatzerhebungenInternate {
 		kontext.getSchuljahresabschnitt().schuljahr = schuljahr;
 
 		final ValidatorAzi02SchuleZusatzerhebungenInternate validator =
-				new ValidatorAzi02SchuleZusatzerhebungenInternate(() -> idInternatArt, () -> null, () -> null, () -> null, () -> null, () -> null, () -> null, kontext);
+				new ValidatorAzi02SchuleZusatzerhebungenInternate(
+						() -> idInternatArt,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						() -> null,
+						kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

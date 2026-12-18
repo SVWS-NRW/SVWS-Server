@@ -16,17 +16,25 @@ public final class ValidatorSbSchuelerSchulbesuchsdaten extends Validator {
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext.
 	 *
-	 * @param idKuerzelGrundschuleUebergangsempfehlung   GrundschuleUebergangsempfehlung ID
-	 * @param idJahrgang                                 die ASD-Katalog-ID des Jahrgangs des Schülers
-	 * @param kontext                                    der Kontext des Validators
+	 * @param idKuerzelGrundschuleUebergangsempfehlung            GrundschuleUebergangsempfehlung ID
+	 * @param idJahrgang                                          die ASD-Katalog-ID des Jahrgangs des Schülers
+	 * @param idSchuljahresabschnitt                              die ID des Schuljahresabschnitts
+	 * @param schluesselAbschlussartAllgemeinbildendDieseSchule   der Schlüssel des höchsten berufsbildenden Abschlusses an dieser Schule
+	 * @param schluesselAbschlussartBerufsbildendDieseSchule      der Schlüssel des höchsten berufsbildenden Abschlusses an dieser Schule
+	 * @param kontext                                             der Kontext des Validators
 	 */
 	public ValidatorSbSchuelerSchulbesuchsdaten(
 			final @NotNull Supplier<@AllowNull Long> idKuerzelGrundschuleUebergangsempfehlung,
 			final @NotNull Supplier<@AllowNull Long> idJahrgang,
+			final @NotNull Supplier<@AllowNull Long> idSchuljahresabschnitt,
+			final @NotNull Supplier<@AllowNull String> schluesselAbschlussartAllgemeinbildendDieseSchule,
+			final @NotNull Supplier<@AllowNull String> schluesselAbschlussartBerufsbildendDieseSchule,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 		_validatoren.add(new ValidatorSbgSchuelerSchulbesuchsdatenUebergangsempfehlung(
 				idKuerzelGrundschuleUebergangsempfehlung, idJahrgang, kontext));
+		_validatoren.add(new ValidatorSbsSchuelerSchulbesuchsdatenEigeneSchule(
+				idSchuljahresabschnitt, schluesselAbschlussartAllgemeinbildendDieseSchule, schluesselAbschlussartBerufsbildendDieseSchule, kontext));
 	}
 
 	@Override

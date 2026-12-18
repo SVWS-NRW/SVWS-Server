@@ -11,26 +11,26 @@ import jakarta.validation.constraints.NotNull;
 /**
  * Dieser Validator führt eine Statistikprüfung auf die Stammdaten einer Schule aus.
  */
-public final class ValidatorSss01SchuleStammdatenSchulform extends Validator {
+public final class ValidatorAss01SchuleStammdatenSchulform extends Validator {
 
-	private final @NotNull Supplier<String> daten;
+	private final @NotNull Supplier<String> _schulform;
 
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param daten     die Schulform
-	 * @param kontext   der Kontext des Validators
+	 * @param schulform  die Schulform
+	 * @param kontext    der Kontext des Validators
 	 */
-	public ValidatorSss01SchuleStammdatenSchulform(final @NotNull Supplier<String> daten, final @NotNull ValidatorKontext kontext) {
+	public ValidatorAss01SchuleStammdatenSchulform(final @NotNull Supplier<String> schulform, final @NotNull ValidatorKontext kontext) {
 		super(kontext);
-		this.daten = daten;
+		_schulform = schulform;
 	}
 
 	@Override
 	protected boolean pruefe() {
 
 		// Prüfe, ob die Schulform gültig gesetzt ist oder nicht
-		final @NotNull String schulformKrz = daten.get();
+		final @NotNull String schulformKrz = _schulform.get();
 
 		try {
 			return Schulform.data().getWertByKuerzel(schulformKrz) != null;

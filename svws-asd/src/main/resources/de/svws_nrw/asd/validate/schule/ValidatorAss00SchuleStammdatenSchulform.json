@@ -1,8 +1,8 @@
 {
   "version" : 1,
-  "validator" : "de.svws_nrw.asd.validate.schule.ValidatorSss00SchuleStammdatenSchulform",
+  "validator" : "de.svws_nrw.asd.validate.schule.ValidatorAss00SchuleStammdatenSchulform",
   "historie" : [ {
-    "praefix" : "SSS00",
+    "praefix" : "ASS00",
     "altes_kuerzel" : "",
     "zweig" : "Schule-Stammdaten-Schulform",
     "dtos" : "",

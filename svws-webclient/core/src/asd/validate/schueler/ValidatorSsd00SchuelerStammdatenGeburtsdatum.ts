@@ -10,7 +10,7 @@ export class ValidatorSsd00SchuelerStammdatenGeburtsdatum extends Validator {
 	/**
 	 * Das Geburtsdatum des Schülers
 	 */
-	private readonly fieldGeburtsdatum: Supplier<string | null>;
+	private readonly _geburtsdatum: Supplier<string | null>;
 
 
 	/**
@@ -21,12 +21,12 @@ export class ValidatorSsd00SchuelerStammdatenGeburtsdatum extends Validator {
 	 */
 	public constructor(geburtsdatum: Supplier<string | null>, kontext: ValidatorKontext) {
 		super(kontext);
-		this.fieldGeburtsdatum = geburtsdatum;
+		this._geburtsdatum = geburtsdatum;
 		this._validatoren.add(new ValidatorSsd01SchuelerStammdatenGeburtsdatum(this.getNotNullSupplier(geburtsdatum), kontext));
 	}
 
-	protected pruefe(): boolean {
-		const geburtsdatum: string | null = this.fieldGeburtsdatum.get();
+	public pruefe(): boolean {
+		const geburtsdatum: string | null = this._geburtsdatum.get();
 		if ((geburtsdatum === null) || (JavaString.isEmpty(geburtsdatum))) {
 			this.addFehler(0, "Das Feld 'Geburtsdatum' muss besetzt sein.");
 			return false;

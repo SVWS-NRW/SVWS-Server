@@ -10,13 +10,14 @@ export class ValidatorKrKlassenReformpaedagogik extends Validator {
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
-	 * @param idReformpaedagogik     das Feld Reformpädagogik
-	 * @param istReformpaedagogik    istReformpädagogik
-	 * @param schuljahr              das Schuljahr
-	 * @param kontext                der Kontext des Validators
+	 * @param idReformpaedagogik       das Feld Reformpädagogik
+	 * @param istReformpaedagogik      istReformpädagogik
+	 * @param idSchuljahresabschnitt   das Schuljahr
+	 * @param kontext                  der Kontext des Validators
 	 */
-	public constructor(idReformpaedagogik: Supplier<number | null>, istReformpaedagogik: Supplier<boolean>, schuljahr: Supplier<number>, kontext: ValidatorKontext) {
+	public constructor(idReformpaedagogik: Supplier<number | null>, istReformpaedagogik: Supplier<boolean>, idSchuljahresabschnitt: Supplier<number>, kontext: ValidatorKontext) {
 		super(kontext);
+		const schuljahr: Supplier<number> = { get: () => kontext.getSchuljahrBySchuljahresabschnitt(this.getNotNullSupplierLong(idSchuljahresabschnitt)) };
 		this._validatoren.add(new ValidatorKr10KlassenReformpaedagogik(idReformpaedagogik, istReformpaedagogik, schuljahr, kontext));
 	}
 

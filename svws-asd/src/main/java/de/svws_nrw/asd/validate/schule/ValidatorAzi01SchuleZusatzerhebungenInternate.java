@@ -27,13 +27,29 @@ public final class ValidatorAzi01SchuleZusatzerhebungenInternate extends Validat
 	 * @param anzahlInternatplaetzeNeutralBelegt       die Anzahl der Internatplätze Neutral belegt
 	 * @param kontext                                  der Kontext des Validators
 	 */
-	public ValidatorAzi01SchuleZusatzerhebungenInternate(final @NotNull Supplier<@AllowNull Long> idInternatArt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenBelegt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenBelegt, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralMoeglich, final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralBelegt, final @NotNull ValidatorKontext kontext) {
+	public ValidatorAzi01SchuleZusatzerhebungenInternate(
+			final @NotNull Supplier<@AllowNull Long> idInternatArt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeJungenBelegt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeMaedchenBelegt,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralMoeglich,
+			final @NotNull Supplier<@AllowNull Integer> anzahlInternatplaetzeNeutralBelegt,
+			final @NotNull ValidatorKontext kontext) {
 
 		super(kontext);
 
 		this.idInternatArt = idInternatArt;
 
-		_validatoren.add(new ValidatorAzi02SchuleZusatzerhebungenInternate(idInternatArt, anzahlInternatplaetzeJungenMoeglich, anzahlInternatplaetzeJungenBelegt, anzahlInternatplaetzeMaedchenMoeglich, anzahlInternatplaetzeMaedchenBelegt, anzahlInternatplaetzeNeutralMoeglich, anzahlInternatplaetzeNeutralBelegt, kontext));
+		_validatoren.add(new ValidatorAzi02SchuleZusatzerhebungenInternate(
+				idInternatArt,
+				anzahlInternatplaetzeJungenMoeglich,
+				anzahlInternatplaetzeJungenBelegt,
+				anzahlInternatplaetzeMaedchenMoeglich,
+				anzahlInternatplaetzeMaedchenBelegt,
+				anzahlInternatplaetzeNeutralMoeglich,
+				anzahlInternatplaetzeNeutralBelegt,
+				kontext));
 	}
 
 	@Override

@@ -1,6 +1,7 @@
 import { DateManager } from '../../../asd/validate/DateManager';
 import type { Supplier } from '../../../java/util/function/Supplier';
 import { Class } from '../../../java/lang/Class';
+import { ValidatorSsd00SchuelerStammdatenGeburtsdatum } from '../../../asd/validate/schueler/ValidatorSsd00SchuelerStammdatenGeburtsdatum';
 import { ValidatorKontext } from '../../../asd/validate/ValidatorKontext';
 import { Validator } from '../../../asd/validate/Validator';
 
@@ -47,21 +48,23 @@ export class ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr ex
 	}
 
 	protected pruefe(): boolean {
-		if (this._hatMigrationshintergrund.get() && this._zuzugsjahr.get() !== null) {
-			let geburtsdatum: DateManager | null = null;
-			let errorMsg: string = "";
-			try {
-				geburtsdatum = DateManager.from(this._geburtsdatum.get());
-			} catch (e: any) {
-				errorMsg = e.getMessage();
-				return true;
-			}
-			const finalGeburtsdatum: DateManager | null = geburtsdatum;
-			let zuzugsjahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._zuzugsjahr);
-			let schuljahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._schuljahr);
-			if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get() + 2) {
-				this.addFehler(0, ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT + errorMsg);
-				return false;
+		if (new ValidatorSsd00SchuelerStammdatenGeburtsdatum(this._geburtsdatum, this.kontext()).pruefe()) {
+			if (this._hatMigrationshintergrund.get() && this._zuzugsjahr.get() !== null) {
+				let geburtsdatum: DateManager | null = null;
+				let errorMsg: string = "";
+				try {
+					geburtsdatum = DateManager.from(this._geburtsdatum.get());
+				} catch (e: any) {
+					errorMsg = e.getMessage();
+					return true;
+				}
+				const finalGeburtsdatum: DateManager | null = geburtsdatum;
+				let zuzugsjahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._zuzugsjahr);
+				let schuljahrNeu: Supplier<number> = this.getNotNullSupplierInteger(this._schuljahr);
+				if (zuzugsjahrNeu.get() < finalGeburtsdatum.getJahr() || zuzugsjahrNeu.get() > schuljahrNeu.get() + 2) {
+					this.addFehler(0, ValidatorSsmz11SchuelerStammdatenMigrationshintergrundZuzugsjahr.FEHLERTEXT + errorMsg);
+					return false;
+				}
 			}
 		}
 		return true;
