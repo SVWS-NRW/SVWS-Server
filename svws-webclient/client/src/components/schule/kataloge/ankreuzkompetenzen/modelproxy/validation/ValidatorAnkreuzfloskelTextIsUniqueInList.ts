@@ -35,6 +35,10 @@ export class ValidatorAnkreuzfloskelTextIsUniqueInList extends BasicValidator {
 		if ((data === null) || (!data.istASV && (data.idFach === null))) {
 			return true;
 		}
+		// Ein geleertes Eingabefeld liefert null, das prüft bereits der Required-Validator
+		if ((data.floskelText as string | null) === null) {
+			return true;
+		}
 		const floskelText = data.floskelText.trim().toLowerCase();
 		for (const ankreuzkompetenz of this.liste()) {
 			if ((ankreuzkompetenz.id !== data.id)
