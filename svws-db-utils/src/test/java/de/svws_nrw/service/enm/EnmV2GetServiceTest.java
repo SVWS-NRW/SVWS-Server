@@ -100,6 +100,10 @@ class EnmV2GetServiceTest {
 	private static final long ID_FACH = 30L;
 	private static final long ID_LEHRER = 40L;
 	private static final long ID_LEISTUNG = 200L;
+	private static final long ID_SCHUELER_2 = 2L;
+	private static final long ID_LERNABSCHNITT_2 = 101L;
+	private static final long ID_LEHRER_2 = 41L;
+	private static final long ID_LEISTUNG_2 = 201L;
 
 	private MockedStatic<TransactionSupport> transactions;
 
@@ -328,6 +332,153 @@ class EnmV2GetServiceTest {
 		when(schuelerAnkreuzkompetenzRepository.findListByLernabschnitt(any())).thenReturn(List.of(schuelerKompetenz));
 		when(schuelerAnkreuzkompetenzTimestampRepository.findMapByIds(any()))
 				.thenReturn(Map.of(idSchuelerKompetenz, new DTOTimestampsSchuelerAnkreuzkompetenzen(idSchuelerKompetenz, TS)));
+	}
+
+
+	/**
+	 * Ergänzt die Fixture um einen zweiten Schüler in derselben Klasse und um je eine Leistung der beiden Schüler im selben Fach.
+	 * Die Leistung des ersten Schülers hat den Fachlehrer {@link #ID_LEHRER}, die des zweiten Schülers den übergebenen Fachlehrer.
+	 *
+	 * @param idKurs           die ID des Kurses beider Leistungen oder null bei Klassenunterricht
+	 * @param idFachlehrer2    die ID des Fachlehrers bei der Leistung des zweiten Schülers
+	 */
+	private void stubTwoSchuelerWithLeistungen(final Long idKurs, final long idFachlehrer2) {
+		final DTOLehrer lehrer = new DTOLehrer(ID_LEHRER, "MUS", "Muster");
+		lehrer.Geschlecht = Geschlecht.W;
+		final DTOLehrer lehrer2 = new DTOLehrer(ID_LEHRER_2, "BEI", "Beispiel");
+		lehrer2.Geschlecht = Geschlecht.M;
+		when(lehrerRepository.getMap()).thenReturn(Map.of(ID_LEHRER, lehrer, ID_LEHRER_2, lehrer2));
+
+		final DTOSchueler schueler = new DTOSchueler(ID_SCHUELER, "guid", 0, false);
+		schueler.Nachname = "Schüler";
+		schueler.Vorname = "Susi";
+		schueler.Geschlecht = Geschlecht.W;
+		schueler.Lernstandsbericht = false;
+		final DTOSchueler schueler2 = new DTOSchueler(ID_SCHUELER_2, "guid2", 0, false);
+		schueler2.Nachname = "Schüler";
+		schueler2.Vorname = "Max";
+		schueler2.Geschlecht = Geschlecht.M;
+		schueler2.Lernstandsbericht = false;
+		when(schuelerRepository.getMapByStatusAndSchuljahresabschnitt(anyLong(), any()))
+				.thenReturn(Map.of(ID_SCHUELER, schueler, ID_SCHUELER_2, schueler2));
+
+		final DTOSchuelerLernabschnittsdaten lernabschnitt =
+				new DTOSchuelerLernabschnittsdaten(ID_LERNABSCHNITT, ID_SCHUELER, ID_ABSCHNITT, false, false, 0L);
+		lernabschnitt.Klassen_ID = ID_KLASSE;
+		lernabschnitt.Jahrgang_ID = ID_JAHRGANG;
+		lernabschnitt.ZieldifferentesLernen = false;
+		final DTOSchuelerLernabschnittsdaten lernabschnitt2 =
+				new DTOSchuelerLernabschnittsdaten(ID_LERNABSCHNITT_2, ID_SCHUELER_2, ID_ABSCHNITT, false, false, 0L);
+		lernabschnitt2.Klassen_ID = ID_KLASSE;
+		lernabschnitt2.Jahrgang_ID = ID_JAHRGANG;
+		lernabschnitt2.ZieldifferentesLernen = false;
+		when(schuelerLernabschnittRepository.getMapByLernabschnittIDAndSchuljahreabschnitt(any(), anyLong()))
+				.thenReturn(Map.of(ID_LERNABSCHNITT, lernabschnitt, ID_LERNABSCHNITT_2, lernabschnitt2));
+		when(schuelerLernabschnittTimestampRepository.findMapByIds(any()))
+				.thenReturn(Map.of(ID_LERNABSCHNITT, new DTOTimestampsSchuelerLernabschnittsdaten(ID_LERNABSCHNITT, TS, TS, TS, TS, TS, TS, TS, TS, TS),
+						ID_LERNABSCHNITT_2, new DTOTimestampsSchuelerLernabschnittsdaten(ID_LERNABSCHNITT_2, TS, TS, TS, TS, TS, TS, TS, TS, TS)));
+
+		if (idKurs != null) {
+			final DTOKurs kurs = new DTOKurs(idKurs, ID_ABSCHNITT, "M-GK1", ID_FACH);
+			when(kurseRepository.getMapBySchuljahresabschnitt(anyLong())).thenReturn(Map.of(idKurs, kurs));
+		}
+		final DTOSchuelerLeistungsdaten leistung = new DTOSchuelerLeistungsdaten(ID_LEISTUNG, ID_LERNABSCHNITT, ID_FACH);
+		leistung.Fachlehrer_ID = ID_LEHRER;
+		final DTOSchuelerLeistungsdaten leistung2 = new DTOSchuelerLeistungsdaten(ID_LEISTUNG_2, ID_LERNABSCHNITT_2, ID_FACH);
+		leistung2.Fachlehrer_ID = idFachlehrer2;
+		for (final DTOSchuelerLeistungsdaten l : List.of(leistung, leistung2)) {
+			l.Kurs_ID = idKurs;
+			l.Kursart = (idKurs == null) ? null : "GK1";
+			l.KursartAllg = (idKurs == null) ? null : "GK";
+		}
+		when(schuelerLeistungsdatenRepository.findListByLernabschnitt(any())).thenReturn(List.of(leistung, leistung2));
+		when(schuelerLeistungsdatenTimestampsRepository.findMapByIds(any()))
+				.thenReturn(Map.of(ID_LEISTUNG, new DTOTimestampsSchuelerLeistungsdaten(ID_LEISTUNG, TS, TS, TS, TS, TS, TS),
+						ID_LEISTUNG_2, new DTOTimestampsSchuelerLeistungsdaten(ID_LEISTUNG_2, TS, TS, TS, TS, TS, TS)));
+	}
+
+	/**
+	 * Gibt die Lerngruppe zurück, auf die die (einzige) Leistung des Schülers mit der übergebenen ID verweist.
+	 *
+	 * @param daten        die ENM-Daten
+	 * @param idSchueler   die ID des Schülers
+	 *
+	 * @return die Lerngruppe der Leistung
+	 */
+	private static ENMv2Lerngruppe getLerngruppeOfSchueler(final ENMv2Daten daten, final long idSchueler) {
+		final long idLerngruppe = daten.schueler.stream().filter(s -> s.id == idSchueler).findFirst().orElseThrow()
+				.leistungsdaten.getFirst().lerngruppenID;
+		return daten.lerngruppen.stream().filter(l -> l.id == idLerngruppe).findFirst().orElseThrow();
+	}
+
+
+	// -------------------------------------------------------------------------
+	// Issue 625: Klassenunterricht und Kurse mit verschiedenen Fachlehrern im selben Fach
+	// -------------------------------------------------------------------------
+
+	@Test
+	@DisplayName("Klassenunterricht im selben Fach mit verschiedenen Fachlehrern führt zu je einer Lerngruppe pro Fachlehrer")
+	void klassenunterrichtMitVerschiedenenFachlehrern() {
+		stubTwoSchuelerWithLeistungen(null, ID_LEHRER_2);
+
+		final ENMv2Daten daten = service.get(null, null);
+
+		assertThat(daten.lerngruppen).hasSize(2);
+		final ENMv2Lerngruppe lerngruppe = getLerngruppeOfSchueler(daten, ID_SCHUELER);
+		final ENMv2Lerngruppe lerngruppe2 = getLerngruppeOfSchueler(daten, ID_SCHUELER_2);
+		assertThat(lerngruppe.idsLehrer).containsExactly(ID_LEHRER);
+		assertThat(lerngruppe2.idsLehrer).containsExactly(ID_LEHRER_2);
+		for (final ENMv2Lerngruppe l : List.of(lerngruppe, lerngruppe2)) {
+			assertThat(l.kID).isEqualTo(ID_KLASSE);
+			assertThat(l.fachID).isEqualTo(ID_FACH);
+			assertThat(l.kursartID).isNull();
+			assertThat(l.bezeichnung).isEqualTo("M");
+		}
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht im selben Fach mit demselben Fachlehrer führt zu einer gemeinsamen Lerngruppe")
+	void klassenunterrichtMitGleichemFachlehrer() {
+		stubTwoSchuelerWithLeistungen(null, ID_LEHRER);
+
+		final ENMv2Daten daten = service.get(null, null);
+
+		assertThat(daten.lerngruppen).hasSize(1);
+		assertThat(daten.lerngruppen.getFirst().idsLehrer).containsExactly(ID_LEHRER);
+		assertThat(getLerngruppeOfSchueler(daten, ID_SCHUELER_2)).isSameAs(getLerngruppeOfSchueler(daten, ID_SCHUELER));
+	}
+
+	@Test
+	@DisplayName("Ein Kurs mit verschiedenen Fachlehrern in den Leistungsdaten führt zu je einer Lerngruppe pro Fachlehrer")
+	void kursMitVerschiedenenFachlehrern() {
+		stubTwoSchuelerWithLeistungen(ID_KURS, ID_LEHRER_2);
+
+		final ENMv2Daten daten = service.get(null, null);
+
+		assertThat(daten.lerngruppen).hasSize(2);
+		final ENMv2Lerngruppe lerngruppe = getLerngruppeOfSchueler(daten, ID_SCHUELER);
+		final ENMv2Lerngruppe lerngruppe2 = getLerngruppeOfSchueler(daten, ID_SCHUELER_2);
+		assertThat(lerngruppe.idsLehrer).containsExactly(ID_LEHRER);
+		assertThat(lerngruppe2.idsLehrer).containsExactly(ID_LEHRER_2);
+		for (final ENMv2Lerngruppe l : List.of(lerngruppe, lerngruppe2)) {
+			assertThat(l.kID).isEqualTo(ID_KURS);
+			assertThat(l.fachID).isEqualTo(ID_FACH);
+			assertThat(l.kursartID).isNotNull();
+			assertThat(l.bezeichnung).isEqualTo("M-GK1");
+		}
+	}
+
+	@Test
+	@DisplayName("Ein Kurs mit demselben Fachlehrer in allen Leistungsdaten führt zu einer gemeinsamen Lerngruppe")
+	void kursMitGleichemFachlehrer() {
+		stubTwoSchuelerWithLeistungen(ID_KURS, ID_LEHRER);
+
+		final ENMv2Daten daten = service.get(null, null);
+
+		assertThat(daten.lerngruppen).hasSize(1);
+		assertThat(daten.lerngruppen.getFirst().kID).isEqualTo(ID_KURS);
+		assertThat(daten.lerngruppen.getFirst().idsLehrer).containsExactly(ID_LEHRER);
+		assertThat(getLerngruppeOfSchueler(daten, ID_SCHUELER_2)).isSameAs(getLerngruppeOfSchueler(daten, ID_SCHUELER));
 	}
 
 

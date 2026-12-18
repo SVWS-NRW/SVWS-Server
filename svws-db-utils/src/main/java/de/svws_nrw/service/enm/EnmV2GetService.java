@@ -241,10 +241,11 @@ public final class EnmV2GetService {
 	private ENMv2Lerngruppe addLerngruppeIfNotExists(final DTOSchuelerLernabschnittsdaten lernabschnitt, final DTOSchuelerLeistungsdaten leistung,
 			final ZulaessigeKursart kursart, final String kursartAllg, final ENMv2Klasse enmKlasse) {
 
-		// Erstelle eine temporäre LerngruppenID: Dient zur Kurs- und Klassenübergreifenden Identifikation der Lerngruppe
+		// Erstelle eine temporäre LerngruppenID: Dient zur Kurs- und Klassenübergreifenden Identifikation der Lerngruppe.
+		// Der Fachlehrer gehört dazu, da Schüler einer Klasse im selben Fach bzw. eines Kurses verschiedene Fachlehrer haben können.
 		final String strLerngruppenID = (leistung.Kurs_ID == null)
-				? ("Klasse:" + lernabschnitt.Klassen_ID + "/" + leistung.Fach_ID)
-				: ("Kurs:" + leistung.Kurs_ID);
+				? ("Klasse:" + lernabschnitt.Klassen_ID + "/" + leistung.Fach_ID + "/" + leistung.Fachlehrer_ID)
+				: ("Kurs:" + leistung.Kurs_ID + "/" + leistung.Fachlehrer_ID);
 
 		// Prüfe, ob die Lerngruppe bereits vorhanden ist.
 		ENMv2Lerngruppe lerngruppe = kontext.manager.getLerngruppe(strLerngruppenID);

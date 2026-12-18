@@ -293,15 +293,22 @@ export class EnmManager {
 			}
 		}
 		daten.lerngruppen.sort(this.comparatorLerngruppen);
+		// Bestimme die Lerngruppen für die Auswahlliste
+		const listLerngruppenAuswahl = new ArrayList<ENMv2Lerngruppe>();
 		for (const l of daten.lerngruppen) {
-			// Bestimme die Lerngruppen für die Auswahlliste
 			if (this.checkLehrerFunktionsberechtigungAufLerngruppeAnsehen(l)) {
-				this.mapLerngruppenAuswahl.put(l.id, {
-					id: l.id,
-					bezeichnung: this.lerngruppeGetBezeichnung(l.id),
-					klassen: this.lerngruppeGetKlassenAsString(l.id),
-				});
+				listLerngruppenAuswahl.add(l);
 			}
+		}
+		const setKeysMehrfach = EnmManager.getKeysMehrfach(listLerngruppenAuswahl);
+		for (const l of listLerngruppenAuswahl) {
+			const bezeichnung = this.lerngruppeGetBezeichnung(l.id);
+			this.mapLerngruppenAuswahl.put(l.id, {
+				id: l.id,
+				bezeichnung: setKeysMehrfach.contains(EnmManager.getKeyOhneFachlehrer(l))
+					? this.getBezeichnungMitLehrerkuerzeln(bezeichnung, l) : bezeichnung,
+				klassen: this.lerngruppeGetKlassenAsString(l.id),
+			});
 		}
 
 		for (const jg of this.mapLerngruppeJahrgaenge.values()) {
@@ -328,6 +335,58 @@ export class EnmManager {
 			}
 		}
 		this.listKlassenMitAnkreuzkompetenzen.sort(this.comparatorKlassen);
+	}
+
+	/**
+	 * Gibt einen Schlüssel für die Lerngruppe ohne Berücksichtigung der Fachlehrer zurück: beim Klassenunterricht
+	 * aus Klasse und Fach, bei einem Kurs die ID des Kurses.
+	 *
+	 * @param lerngruppe   die Lerngruppe
+	 *
+	 * @returns der Schlüssel
+	 */
+	private static getKeyOhneFachlehrer(lerngruppe: ENMv2Lerngruppe): string {
+		return (lerngruppe.kursartID === null) ? `Klasse:${lerngruppe.kID}/${lerngruppe.fachID}` : `Kurs:${lerngruppe.kID}`;
+	}
+
+	/**
+	 * Bestimmt die Schlüssel (siehe getKeyOhneFachlehrer), zu denen es in der übergebenen Liste mehrere Lerngruppen gibt.
+	 * Dies ist der Fall, wenn Schüler einer Klasse im selben Fach bzw. eines Kurses von verschiedenen Fachlehrern unterrichtet werden.
+	 *
+	 * @param lerngruppen   die Lerngruppen
+	 *
+	 * @returns die Menge der Schlüssel
+	 */
+	private static getKeysMehrfach(lerngruppen: List<ENMv2Lerngruppe>): JavaSet<string> {
+		const setVorhanden = new HashSet<string>();
+		const setMehrfach = new HashSet<string>();
+		for (const l of lerngruppen) {
+			const key = EnmManager.getKeyOhneFachlehrer(l);
+			if (!setVorhanden.add(key)) {
+				setMehrfach.add(key);
+			}
+		}
+		return setMehrfach;
+	}
+
+	/**
+	 * Ergänzt die Bezeichnung einer Lerngruppe um die Kürzel ihrer Fachlehrer, z. B. "M (MUS)".
+	 * Sind keine Kürzel vorhanden, so wird die Bezeichnung unverändert zurückgegeben.
+	 *
+	 * @param bezeichnung   die Bezeichnung der Lerngruppe
+	 * @param lerngruppe    die Lerngruppe
+	 *
+	 * @returns die Bezeichnung mit den Kürzeln der Fachlehrer
+	 */
+	private getBezeichnungMitLehrerkuerzeln(bezeichnung: string, lerngruppe: ENMv2Lerngruppe): string {
+		const kuerzel: string[] = [];
+		for (const idLehrer of lerngruppe.idsLehrer) {
+			const lehrerKuerzel = this.mapLehrer.get(idLehrer)?.kuerzel ?? null;
+			if (lehrerKuerzel !== null) {
+				kuerzel.push(lehrerKuerzel);
+			}
+		}
+		return (kuerzel.length === 0) ? bezeichnung : `${bezeichnung} (${kuerzel.join(", ")})`;
 	}
 
 	private checkLehrerFachlehrerRecht(lerngruppe: ENMv2Lerngruppe): boolean {
