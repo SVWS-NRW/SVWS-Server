@@ -1,4 +1,3 @@
-**Hilfe zu den Menüpunkten**
+# Vorgaben
 
-
-Es können auch Bilder verwendet werden.
+Hier folgt ein Text zur Klausurplanung mit ein paar Beispielen.

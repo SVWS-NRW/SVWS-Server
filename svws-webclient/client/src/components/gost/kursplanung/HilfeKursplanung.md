@@ -1,4 +1,4 @@
-# Hilfe bei der Kursplanung
+# Kursplanung
 
 Um eine Kursplanung durchführen zu können, muss eine Blockung angelegt werden, die mit Regeln zur Kursplanung ausgestattet wird.
 

@@ -1,5 +1,3 @@
-**Hilfe zum Lehrerstundenplan**
+# Lehrkräfte ➜  Lehrerstundenplan
 
 Hier kommt ein Text zum Stundenplan bei Lehrern hin.
-
-Es können auch Bilder verwendet werden.

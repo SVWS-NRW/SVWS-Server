@@ -1,7 +1,7 @@
-## Schuldatei
+# Schuldatei
 Auf dieser Seite sehen Sie den aktuellen Stand der Schuldatei.
 
-Wenn Sie eine Internetverbindung haben, können Sie die aktuelle Schuldatei abrufen. Sollten Sie keine Schuldatei haben, so können Sie die beiden Dateien `konten.json` und `katalog.json` über die URLs
+Wenn Sie eine Internetverbindung haben, können Sie die aktuelle Schuldatei abrufen. Sollten Sie keine Schuldatei haben, so können Sie die beiden Dateien `konten.json` und `katalog.json` über die URLs:
 
 **[https://www.schulministerium.nrw.de/BiPo/Schuldatei/SchuldateiDatenService/export/json/konten](https://www.schulministerium.nrw.de/BiPo/Schuldatei/SchuldateiDatenService/export/json/konten)**
 

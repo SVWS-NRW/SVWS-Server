@@ -1,4 +1,3 @@
-**Hilfe bei der Klausurplanung** Raumzeit Hier kommt ein Text zur Klausurplanung mit
-ein paar Beispielen.
+# Raumzeit
 
-Es können auch Bilder verwendet werden.
+Hier folgt ein Text zur Klausurplanung mit ein paar Beispielen.

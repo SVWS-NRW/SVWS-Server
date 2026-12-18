@@ -1,4 +1,4 @@
-**Einstellungen zur Laufbahnberatung in der gymnasialen Oberstufe**
+# Einstellungen zur Laufbahnberatung in der gymnasialen Oberstufe
 
 An dieser Stelle werden die Einstellungen zu der Laufbahnberatung und -planung in den einzelnen Abiturjahrgängen vorgenommen.
 

@@ -1,4 +1,3 @@
-**Hilfe bei der Klausurplanung** Kalender Hier kommt ein Text zur Klausurplanung mit
-ein paar Beispielen.
+# Kalender 
 
-Es können auch Bilder verwendet werden.
+Hier folgt ein Text zur Klausurplanung mit ein paar Beispielen.

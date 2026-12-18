@@ -1,19 +1,19 @@
-## Anmeldung
+# Anmeldung
 
 Ist die Verbindung zum SVWS-Server über den SVWS-Client möglich, bekommen Sie dieses Anmeldefenster gezeigt.
 
-### DB-Schema
+## DB-Schema
 
 Hier werden alle gültigen Schemata, also die "tatsächlichen Datenbanken" angezeigt, die auf dem verbundenen Server zur Verfügung stehen. Wählen Sie Ihr Schema aus.
 
-### Benutzername und Passwort
+## Benutzername und Passwort
 Hier wird der Benutzername verwendet mit dem Sie sich auf dem ausgewählten Schema anmelden möchten. Dieser Nutzername muss vorhanden sein.
 
 Das Passwort wird verdeckt eingegeben.
 
 Klicken Sie nun auf  **Anmelden**.
 
-### Versionshinweis
+## Versionshinweis
 
 Die aktuell verwendete Version des SVWS-Clients wird hier angezeigt, ebenso der verwendete Commit, der als Link auf das GitHub-Repository verweist.
 

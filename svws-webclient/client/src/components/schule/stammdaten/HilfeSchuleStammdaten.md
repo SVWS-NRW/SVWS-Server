@@ -1,4 +1,4 @@
-## Schule
+# Schule
 
 Auf dieser Seite lassen sich die **grundsätzlichen Einstellungen zur Schule** vornehmen. Setzen Sie Bezeichnungen, Kontaktdaten und so weiter.
 
