@@ -219,6 +219,11 @@ public class APIPrivilegedConfig {
 			content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final PrivateKeyCertificateMultipartBody multipart,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			// Prüfe, ob der Datenbank-Benutzer privilegiert ist
+			if (!conn.isPrivilegedDatabaseUser()) {
+				throw new ApiOperationException(Status.FORBIDDEN);
+			}
+
 			SVWSKonfiguration.setPrivateKeyCertificateBase64(alias, multipart.key, multipart.certificate);
 			return Response.status(Status.NO_CONTENT).build();
 		}, request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
@@ -248,6 +253,11 @@ public class APIPrivilegedConfig {
 							implementation = TLSCertificateInfo.class))) final TLSCertificateInfo certinfo,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			// Prüfe, ob der Datenbank-Benutzer privilegiert ist
+			if (!conn.isPrivilegedDatabaseUser()) {
+				throw new ApiOperationException(Status.FORBIDDEN);
+			}
+
 			SVWSKonfiguration.createPrivateKeyCertificate(alias, certinfo);
 			return Response.status(Status.NO_CONTENT).build();
 		}, request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
