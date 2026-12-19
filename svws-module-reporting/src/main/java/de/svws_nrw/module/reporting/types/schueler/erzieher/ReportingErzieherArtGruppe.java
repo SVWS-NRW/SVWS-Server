@@ -6,7 +6,6 @@ import java.util.Objects;
 
 import de.svws_nrw.module.reporting.types.ReportingBaseType;
 import de.svws_nrw.module.reporting.types.schueler.ReportingSchueler;
-import de.svws_nrw.module.reporting.utils.ReportingStrings;
 
 /**
  * Basis-Klasse im Rahmen des Reportings für Daten vom Typ Erzieher-Art-Gruppe.
@@ -55,59 +54,57 @@ public class ReportingErzieherArtGruppe extends ReportingBaseType {
 	// ##### Berechnete Felder #####
 
 	/**
-	 * Erzeugt die mehrzeilige Anrede für eine Briefanschrift im html-Format.
+	 * Erzeugt die Briefanschrift mit den Nachnamen als Liste von Zeilen.
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift
 	 */
-	public String anschriftNachname() {
-		return erstelleAnschrift(0);
+	public List<String> anschriftNachnameZeilen() {
+		return erstelleAnschriftZeilen(0);
 	}
 
 	/**
-	 * Erzeugt die mehrzeilige Anrede für eine Briefanschrift im html-Format.
+	 * Erzeugt die Briefanschrift mit je einem Vornamen und den Nachnamen als Liste von Zeilen.
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift
 	 */
-	public String anschriftVornameNachname() {
-		return erstelleAnschrift(1);
+	public List<String> anschriftVornameNachnameZeilen() {
+		return erstelleAnschriftZeilen(1);
 	}
 
 	/**
-	 * Erzeugt die mehrzeilige Anrede für eine Briefanschrift mit allen Vornamen im html-Format.
+	 * Erzeugt die Briefanschrift mit allen Vornamen und den Nachnamen als Liste von Zeilen.
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift
 	 */
-	public String anschriftVornamenNachname() {
-		return erstelleAnschrift(2);
+	public List<String> anschriftVornamenNachnameZeilen() {
+		return erstelleAnschriftZeilen(2);
 	}
 
 
 	/**
-	 * Erzeugt die mehrzeilige Briefanschrift im html-Format.
+	 * Erzeugt die Briefanschrift als Liste von Zeilen: je Erzieher eine Anrede, danach die Adresse des ersten Erziehers. Die Vorlage setzt die Umbrüche
+	 * selbst und gibt jede Zeile maskiert aus.
 	 *
 	 * @param anredeNamen Format der Anrede (0 = Nachname, 1 = Vorname + Nachname, 2 = Vornamen + Nachname)
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift; eine leere Liste ohne Erzieher
 	 */
-	private String erstelleAnschrift(final int anredeNamen) {
+	private List<String> erstelleAnschriftZeilen(final int anredeNamen) {
+		final List<String> zeilen = new ArrayList<>();
 		if ((erzieherAnzahl == 0) || (anredeNamen < 0) || (anredeNamen > 2)) {
-			return "";
+			return zeilen;
 		}
 
-		final StringBuilder result = new StringBuilder();
 		for (final ReportingErzieher e : erzieher()) {
 			switch (anredeNamen) {
-				case 0 -> result.append(e.anredeAnschriftNachname()).append(ReportingStrings.BR);
-				case 1 -> result.append(e.anredeAnschriftVornameNachname()).append(ReportingStrings.BR);
-				case 2 -> result.append(e.anredeAnschriftVornamenNachname()).append(ReportingStrings.BR);
-				default -> {
-					return "";
-				}
+				case 0 -> zeilen.add(e.anredeAnschriftNachname());
+				case 1 -> zeilen.add(e.anredeAnschriftVornameNachname());
+				default -> zeilen.add(e.anredeAnschriftVornamenNachname());
 			}
 		}
-		result.append(erzieher().getFirst().adresse());
+		zeilen.addAll(erzieher().getFirst().adresseZeilen());
 
-		return result.toString();
+		return zeilen;
 	}
 
 	/**
@@ -152,23 +149,26 @@ public class ReportingErzieherArtGruppe extends ReportingBaseType {
 	}
 
 	/**
-	 * Erzeugt eine Liste aller E-Mail-Adressen in der Form einer zeilenweisen HTML-Ausgabe.
+	 * Erzeugt die privaten E-Mail-Adressen der Erzieher als Liste von Zeilen. Leere Adressen entfallen.
 	 *
-	 * @return E-Mail-Liste im HTML-Format.
+	 * @return Die E-Mail-Adressen, je Zeile eine
 	 */
-	public String emailAdressenHtml() {
+	public List<String> emailAdressenZeilen() {
+		final List<String> zeilen = new ArrayList<>();
 		if (erzieherAnzahl == 0) {
-			return "";
+			return zeilen;
 		}
 
-		String result = erzieher().getFirst().emailPrivat();
+		if (!erzieher().getFirst().emailPrivat().isEmpty()) {
+			zeilen.add(erzieher().getFirst().emailPrivat());
+		}
 
 		// Maximal ein zweiter Erzieher kann noch in der Gruppe sein.
-		if (erzieherAnzahl > 1) {
-			result += (!result.isEmpty() ? ReportingStrings.BR : "") + erzieher().getLast().emailPrivat();
+		if ((erzieherAnzahl > 1) && !erzieher().getLast().emailPrivat().isEmpty()) {
+			zeilen.add(erzieher().getLast().emailPrivat());
 		}
 
-		return result;
+		return zeilen;
 	}
 
 	/**

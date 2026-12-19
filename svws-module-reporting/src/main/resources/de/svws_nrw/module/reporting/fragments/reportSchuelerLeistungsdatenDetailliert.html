@@ -100,12 +100,9 @@
 						<tr th:classappend="${itLeistung.even} ? 'bg-lightgrey'">
 							<td class="ta-lt bo-t-grey p-tb-05 p-lr-1 f-bold"
 								th:text="${(leistung.fach() != null) ? leistung.fach().kuerzel() : ''}">D</td>
-							<td class="ta-lt bo-t-grey p-tb-05 p-lr-1"
-								th:utext="${(leistung.fachlehrer() != null) ? leistung.fachlehrer().kuerzel() : '&nbsp;'}">ABC</td>
-							<td class="ta-lt bo-t-grey p-tb-05 p-lr-1"
-								th:utext="${(mitIndividuellerKursart && leistung.kursart() != null && !leistung.kursart().isEmpty()) ? leistung.kursart() : '&nbsp;'}">GKM</td>
-							<td class="ta-ct bo-t-grey p-tb-05 p-lr-1"
-								th:utext="${!#strings.isEmpty(quartalsnote) ? quartalsnote : '&nbsp;'}">3</td>
+							<td class="ta-lt bo-t-grey p-tb-05 p-lr-1"><th:block th:if="${leistung.fachlehrer() != null}" th:text="${leistung.fachlehrer().kuerzel()}">ABC</th:block><th:block th:unless="${leistung.fachlehrer() != null}" th:text="'&nbsp;'"/></td>
+							<td class="ta-lt bo-t-grey p-tb-05 p-lr-1"><th:block th:if="${mitIndividuellerKursart && leistung.kursart() != null && !leistung.kursart().isEmpty()}" th:text="${leistung.kursart()}">GKM</th:block><th:block th:unless="${mitIndividuellerKursart && leistung.kursart() != null && !leistung.kursart().isEmpty()}" th:text="'&nbsp;'"/></td>
+							<td class="ta-ct bo-t-grey p-tb-05 p-lr-1"><th:block th:if="${!#strings.isEmpty(quartalsnote)}" th:text="${quartalsnote}">3</th:block><th:block th:unless="${!#strings.isEmpty(quartalsnote)}" th:text="'&nbsp;'"/></td>
 							<td class="ta-ct bo-t-grey p-0">
 								<!--/* Note mit Epochenfach-Markierung, aufgebaut wie in der Leistungsübersicht klassenweise: Die Note steht in einer Zelle fester
 									 Breite und füllt diese aus, damit die Markierung einer fehlenden Note als Kasten und nicht als Strich erscheint. Die Schriftgröße 1em
@@ -118,8 +115,7 @@
 												<span class="mp-0" th:text="${leistung.istEpochal() ? '\u25D0' : ' '}"></span>
 											</td>
 											<td class="p-tb-05 p-lr-0 ta-ct" style="font-size: 1em; width: 5mm;">
-												<span class="mp-0 displayblock" th:classappend="${noteFarbeHintergrund + ' ' + noteFarbeText}"
-													  th:utext="${!#strings.isEmpty(note) ? note : '&nbsp;'}">2</span>
+												<span class="mp-0 displayblock" th:classappend="${noteFarbeHintergrund + ' ' + noteFarbeText}"><th:block th:if="${!#strings.isEmpty(note)}" th:text="${note}">2</th:block><th:block th:unless="${!#strings.isEmpty(note)}" th:text="'&nbsp;'"/></span>
 											</td>
 											<td class="p-tb-05 p-lr-0 m-lr-0 ta-lt" style="font-size: 1em; width: auto;">
 												<span class="mp-0" th:text="${leistung.istEpochal() ? '\u25D0' : ' '}"></span>

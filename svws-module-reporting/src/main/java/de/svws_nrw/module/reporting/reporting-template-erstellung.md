@@ -218,7 +218,7 @@ Hier ein vollständiges, kommentiertes Grundgerüst zum Kopieren:
 
         <!-- SEITENKOPF/-FUSS (erscheint nur im Druck/PDF auf jeder Seite). -->
         <th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-            headerRight='Meine Überschrift')}">
+            headerRight=${ {'Meine Überschrift'} })}">
         </th:block>
 
         <!-- AB HIER kommt dein eigentlicher Inhalt: -->
@@ -250,17 +250,21 @@ Was die drei `htmlHead`-Parameter bedeuten:
 
 `th:text` ersetzt den Inhalt des Elements. Der statische Text (`Mustermann`) dient nur der Vorschau und wird beim Rendern überschrieben.
 
-### HTML-Inhalt ausgeben (z. B. mit Zeilenumbruch) – `th:utext`
+### Mehrere Werte mit Zeilenumbruch ausgeben
 
-`th:text` zeigt alles als reinen Text. Wenn dein Wert **HTML** enthalten soll (etwa ein `<br/>`), nimm `th:utext`:
+Daten gibst du immer mit `th:text` aus. Es maskiert Zeichen wie `<` und `&`. So erscheint HTML in den Daten als Text, und ein `&` bricht die PDF-Erzeugung nicht ab. Brauchst du einen Zeilenumbruch, setzt die Vorlage das `<br/>` selbst. `<th:block>` erzeugt dabei kein eigenes Element:
 
 ```html
-<td th:utext="${schueler.strassennameHausnummer() + '<br/>' + schueler.plzOrt()}">
-    Hauptstraße 13a<br/>12345 Musterstadt
-</td>
+<td><th:block th:text="${schueler.strassennameHausnummer()}">Hauptstraße 13a</th:block><br/><th:block th:text="${schueler.plzOrt()}">12345 Musterstadt</th:block></td>
 ```
 
-> ⚠️ Bei `th:utext` muss der erzeugte Inhalt **gültiges XML** sein: schreibe `<br/>` (nicht `<br>`) und vermeide nackte `<`, `>`, `&`. Siehe [Goldene Regeln](#15-goldene-regeln--häufige-fehler).
+Liefert eine Methode mehrere Zeilen als Liste (etwa `Schule.anschriftVollstaendigZeilen()`), setzt `th:each` die Umbrüche:
+
+```html
+<span><th:block th:each="zeile, iterZeile : ${Schule.anschriftVollstaendigZeilen()}"><th:block th:text="${zeile}">Schulbezeichnung</th:block><br th:unless="${iterZeile.last}"/></th:block></span>
+```
+
+> ⚠️ `th:utext` gibt einen Wert ungeprüft als HTML aus. Es ist nur für `#icon.get`, `#icon.getExtern`, `#icon.getGeschlecht` und `#inline.css` erlaubt. Eine neue Icon-Methode wird im Test erst freigegeben, wenn ihre Ausgabe geprüft ist. Ein Test (`TestArchitekturVorlagenMaskierung`) prüft das für alle Vorlagen, ebenso das Verbot von `[(…)]`, `th:href`, Ereignis-Attributen wie `th:onclick` und der Vorverarbeitung `__…__`. `th:attr` kann jedes Attribut setzen und ist deshalb nur für `rowspan` erlaubt.
 
 ### Über eine Liste iterieren (Schleife)
 
@@ -453,7 +457,7 @@ sind. In einer Vorlage würde derselbe Fehler die gesamte Ausgabe abbrechen.
 
 ### Icons einbinden – der Dialekt #icon
 
-Für kleine Symbole (z. B. die Kennzeichnung externer Schüler) gibt es den Dialekt **`#icon`**. Er liefert ein fertiges `<img>`-Element mit dem Icon als eingebettetem SVG – deshalb immer mit `th:utext` ausgeben (nicht `th:text`):
+Für kleine Symbole (z. B. die Kennzeichnung externer Schüler) gibt es den Dialekt **`#icon`**. Er liefert ein fertiges `<img>`-Element mit dem Icon als eingebettetem SVG – deshalb mit `th:utext` ausgeben (nicht `th:text`). Der Ausdruck darf nur den Icon-Aufruf enthalten, höchstens hinter einer Bedingung mit `''` als Ersatz. Daten daneben, etwa einen Namen, gibst du getrennt mit `th:text` aus:
 
 ```html
 <!-- Icon in Standardgröße (14 px): -->
@@ -464,6 +468,9 @@ Für kleine Symbole (z. B. die Kennzeichnung externer Schüler) gibt es den Dial
 
 <!-- Spezialfall: Extern-Kennzeichnung eines Schülers inkl. Kürzel der Stammschule: -->
 <span th:utext="${#icon.getExtern(12, schueler, true, ' ', '')}"></span>
+
+<!-- Name und Icon in einer Zelle: -->
+<td><th:block th:text="${schueler.nachnameVorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(9, schueler, false, ' ', '')}"/></td>
 ```
 
 - Bei unbekanntem Icon-Namen kommt ein leerer String zurück – der Report läuft sauber durch.
@@ -573,7 +580,7 @@ In den bestehenden Vorlagen tauchen kurze Klassennamen auf. Sie kommen aus `repo
 
 ### Seitenkopf und -fuß
 
-Kopf und Fuß jeder gedruckten Seite kommen aus dem Fragment `reportPageHeaderFooter` (Schritt 3). Es füllt automatisch Schulbezeichnung, Schuljahresabschnitt, Schulnummer, Druckdatum/-benutzer und Seitenzahlen. Über den Parameter `headerRight` gibst du den Text oben rechts vor. Diese Bereiche erscheinen nur bei der Druckausgabe (gesteuert über `Parameter.istDruckausgabe()`).
+Kopf und Fuß jeder gedruckten Seite kommen aus dem Fragment `reportPageHeaderFooter` (Schritt 3). Es füllt automatisch Schulbezeichnung, Schuljahresabschnitt, Schulnummer, Druckdatum/-benutzer und Seitenzahlen. Über den Parameter `headerRight` gibst du die Zeilen oben rechts als Liste vor, zum Beispiel `headerRight=${ {'Klasse: ' + klasse.kuerzel(), 'Klassenleitung: ' + klasse.auflistungKlassenlehrerkuerzel()} }`. Jeder Eintrag wird eine eigene Zeile. Optional setzt `footerCenter` einen Text unten in die Mitte, und `mitLegendeExtern=true` zeigt dort die Legende zum Symbol für externe Schüler. Alle Werte erscheinen maskiert. HTML wie `<br/>` in den Werten wirkt deshalb nicht, sondern erscheint als Text. Diese Bereiche erscheinen nur bei der Druckausgabe (gesteuert über `Parameter.istDruckausgabe()`).
 
 ---
 
@@ -708,7 +715,7 @@ Aufruf im Template: `#convert.<methode>(<argumente>)`. Die Methoden stehen in `h
 
 - **Datum** (Eingabe ist ein ISO-Datum als String, z. B. `2008-12-31`):
   `toDateDE`, `toDateDELong`, `toWochentagDE`, `toWochentagKurzDE`, `toKalenderwocheDE`, `toDateObject`.
-- **Grafische Elemente** (Ergebnis ist ein SVG, das du in `th:utext` oder als `img`-Quelle einsetzt):
+- **Grafische Elemente** (Ergebnis ist eine Bildquelle, die du über `th:src` in ein `img` einsetzt):
   `toCheckboxSVG(boolean)`, `toCheckboxSVG(boolean, groesse)`,
   `to2DCodeQRCodeAsSvgHtmlImageSource(inhalt, breiteMM, hoeheMM)`,
   `toBarcodeCode128AsSvgHtmlImageSource(inhalt, breiteMM, hoeheMM)`.
@@ -733,7 +740,8 @@ Aufruf im Template: `#convert.<methode>(<argumente>)`. Die Methoden stehen in `h
 - **`liste[0]` nur nach Größenprüfung.** Listen können leer sein; ein indizierter Zugriff darauf bricht ab.
 - **Layout nur mit Tabellen.** Kein Flexbox/Grid – OpenHtmlToPdf unterstützt das nicht.
 - **Layout-Tabellen brauchen einen versteckten `<thead th:if="${false}">`** mit je einem `<th scope="col">` pro Spalte – sonst meckert SonarQube (siehe Schritt 7).
-- **`th:utext` braucht gültiges XML.** Schreibe `<br/>` statt `<br>`. Nackte `<`, `>`, `&` brechen die Erzeugung – auch in Kommentaren innerhalb von eingebettetem CSS/HTML. Im Zweifel `&lt;`, `&gt;`, `&amp;` verwenden.
+- **Daten nur mit `th:text`.** `th:utext` ist nur für `#icon` und `#inline` erlaubt, `[(…)]`, `th:href`, `th:on…` und `__…__` gar nicht, `th:attr` nur für `rowspan`. Zeilenumbrüche setzt die Vorlage selbst mit `<br/>` (nicht `<br>`).
+- **Kein rohes `<`, `>`, `&` im Vorlagentext.** Sie brechen die Erzeugung – auch in Kommentaren innerhalb von eingebettetem CSS. Im Zweifel `&lt;`, `&gt;`, `&amp;` verwenden.
 - **HTML-Datei und CSS-Datei: gleicher Name, gleicher Ordner.** Sonst wird deine Vorlagen-CSS nicht gefunden.
 - **Parametername muss exakt passen** – in der Java-Konfiguration und im `VorlageParameter.get('…')`.
 - **Maße in Millimetern** (`mm`) angeben – das ist druckgerecht.
@@ -750,7 +758,7 @@ Aufruf im Template: `#convert.<methode>(<argumente>)`. Die Methoden stehen in `h
 - [ ] **Drei Dateien** im richtigen Themenordner: `.html`, `.css`, `.name.tpl` – gleicher Basisname.
 - [ ] **HTML-Grundgerüst** mit `reportHtmlHead`- und `reportPageHeaderFooter`-Fragment übernommen.
 - [ ] **Seitenformat** (`namePageCSS`) gewählt.
-- [ ] **Inhalt** mit `th:text`/`th:utext`, `th:each`, `th:if` umgesetzt.
+- [ ] **Inhalt** mit `th:text`, `th:each`, `th:if` umgesetzt; `th:utext` nur für `#icon`.
 - [ ] **Null-Prüfung** für `.html` und `.name.tpl` durchgeführt (Liste in Schritt 9) – ohne Befund.
 - [ ] **Layout-Tabellen** mit verstecktem `<thead th:if="${false}">` (ein `<th scope="col">` pro Spalte) gegen die SonarQube-Regel abgesichert.
 - [ ] **Optionen** über `VorlageParameter.get('…')` eingebunden (falls vorhanden).

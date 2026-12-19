@@ -10,7 +10,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Basis-Klasse im Rahmen des Reportings für Daten vom Typ SchuelerGostLaufbahnplanung.
@@ -252,27 +251,26 @@ public class ReportingSchuelerGostLaufbahnplanung extends ReportingBaseType {
 	}
 
 	/**
-	 * Erzeugt eine Beschriftung für ein Unterschriftsfeld mit allen Beratungslehrkräften.
+	 * Erzeugt die Beschriftung für ein Unterschriftsfeld mit allen Beratungslehrkräften, je Lehrkraft eine Zeile.
 	 *
-	 * @return 	Beschriftung in der Form: Titel Vorname (erster Buchstabe). Nachname
+	 * @return 	Die Zeilen in der Form: Titel Vorname (erster Buchstabe). Nachname
 	 */
-	public String unterschriftfeldBeratungslehrkraefteMehrzeiligHtml() {
-		return unterschriftfeldBeratungslehrkraefteMehrzeiligHtml(true, false);
+	public List<String> unterschriftfeldBeratungslehrkraefteZeilen() {
+		return unterschriftfeldBeratungslehrkraefteZeilen(true, false);
 	}
 
 	/**
-	 * Erzeugt eine Beschriftung für ein Unterschriftsfeld mit allen Beratungslehrkraeften.
+	 * Erzeugt die Beschriftung für ein Unterschriftsfeld mit allen Beratungslehrkräften, je Lehrkraft eine Zeile.
 	 *
 	 * @param mitVornameKurz		Gibt an, ob nur der erste Buchstabe des Vornamens ausgegeben werden soll.
 	 * @param mitAmtsbezeichnung	Gibt an, ob die Amtsbezeichnung hinzugefügt werden soll.
 	 *
-	 * @return 						Beschriftung gemäß Parametern: Titel Vorname Nachname, Amtsbezeichnung
+	 * @return 						Die Zeilen gemäß Parametern: Titel Vorname Nachname, Amtsbezeichnung
 	 */
-	public String unterschriftfeldBeratungslehrkraefteMehrzeiligHtml(final boolean mitVornameKurz, final boolean mitAmtsbezeichnung) {
+	public List<String> unterschriftfeldBeratungslehrkraefteZeilen(final boolean mitVornameKurz, final boolean mitAmtsbezeichnung) {
 		return beratungslehrkraefte.stream()
-				.map(l -> l.unterschriftfeld(mitVornameKurz, mitAmtsbezeichnung))
-				.collect(Collectors.joining("<br/>"))
-				.trim();
+				.map(l -> l.unterschriftfeld(mitVornameKurz, mitAmtsbezeichnung).trim())
+				.toList();
 	}
 
 

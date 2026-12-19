@@ -35,8 +35,7 @@
 		<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 		<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 		<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-				headerRight='Leistungsübersicht<br/>Klasse: ' + ${klasse.kuerzel()} +
-					'<br/>Klassenleitung: ' + (${(klasse.auflistungKlassenlehrerkuerzel() != '') ? klasse.auflistungKlassenlehrerkuerzel() : '---'}),
+				headerRight=${ {'Leistungsübersicht', 'Klasse: ' + klasse.kuerzel(), 'Klassenleitung: ' + ((klasse.auflistungKlassenlehrerkuerzel() != '') ? klasse.auflistungKlassenlehrerkuerzel() : '---')} },
 			    footerCenter='Mahnungen werden durch seitliche, rote Markierungen und epochaler Unterricht durch Halbkreise gekennzeichnet.')}">
 		</th:block>
 		<!--Ende: Definition Seitenköpfe und Seitenfüße -->
@@ -82,7 +81,7 @@
 					</td>
 					<!-- Name und weitere Angaben -->
 					<td class="ta-lt bo-t-grey p-tb-05 p-lr-1">
-						<span class="icon-text" th:utext="${schueler.nachnameVorname() + #icon.getExtern(8, schueler, mitExternerSchuleKuerzel, ' ', '')}">Mustermann, Max</span>
+						<span class="icon-text"><th:block th:text="${schueler.nachnameVorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(8, schueler, mitExternerSchuleKuerzel, ' ', '')}"/></span>
 						<span th:if="${mitFoerderschwerpunkt && lernabschnitt != null && (lernabschnitt.foerderschwerpunkt1() != null || lernabschnitt.foerderschwerpunkt2() != null)}" class="displayblock f-tiny" th:text="${'Förderschwerpunkt: ' + ((lernabschnitt.foerderschwerpunkt1() != null) ? lernabschnitt.foerderschwerpunkt1().bezeichnung : '') + ((lernabschnitt.foerderschwerpunkt1() != null && lernabschnitt.foerderschwerpunkt2() != null) ? '/' : '' ) + ((lernabschnitt.foerderschwerpunkt2() != null) ? lernabschnitt.foerderschwerpunkt2().bezeichnung : '')}">S</span>
 						<span th:if="${mitVersetzungAbschluss && lernabschnitt != null}" class="displayblock f-tiny" th:text="${!lernabschnitt.versetzungsvermerkKuerzel().isEmpty() ? 'Versetzung: ' + lernabschnitt.versetzungsvermerkKuerzel() : 'Versetzung: -----'}">Versetzung: V</span>
 						<span th:if="${mitVersetzungAbschluss && lernabschnitt != null}" class="displayblock f-tiny" th:text="${(lernabschnitt.istAbschlussPrognose() ? 'Progn.: ' : 'Abschl.: ') + (!lernabschnitt.abschluss().isEmpty() ? lernabschnitt.abschluss() : '-----')}">Abschl.: MSA</span>
@@ -117,7 +116,7 @@
 											<span class="mp-0" th:classappend="${istGemahnt ? 'bg-red' : ''}" th:text="${leistung.istEpochal() ? '\u25D0' : ' '}"></span>
 										</td>
 										<td class="p-t-05 ta-ct" style="width: 5mm;">
-											<span class="mp-0 displayblock" th:classappend="${noteFarbeHintergrund + ' ' + noteFarbeText}" th:utext="${!mitQuartalsnote ? (!#strings.isEmpty(note) ? note : '&nbsp;'): (!#strings.isEmpty(quartalsnote) ? quartalsnote : '&nbsp;')}">02</span>
+											<span class="mp-0 displayblock" th:classappend="${noteFarbeHintergrund + ' ' + noteFarbeText}"><th:block th:with="wert = ${mitQuartalsnote ? quartalsnote : note}"><th:block th:if="${!#strings.isEmpty(wert)}" th:text="${wert}">02</th:block><th:block th:unless="${!#strings.isEmpty(wert)}" th:text="'&nbsp;'"/></th:block></span>
 										</td>
 										<td class="p-t-05 p-lr-0 m-lr-0 ta-rt" style="width: auto;">
 											<span class="mp-0" th:classappend="${istGemahnt ? 'bg-red' : ''}" th:text="${leistung.istEpochal() ? '\u25D0' : ' '}"></span>
@@ -125,14 +124,14 @@
 									</tr>
 									<!-- Kursart und Zuweisung-->
 									<tr th:if="${mitIndividuellerKursart && !mitZuweisung}">
-										<td colspan="3" class="ta-ct f-very-tiny f-ital" th:utext="${leistung.kursart() != null && !leistung.kursart().isEmpty() ? leistung.kursart() : '&nbsp;'}">GKM</td>
+										<td colspan="3" class="ta-ct f-very-tiny f-ital"><th:block th:if="${leistung.kursart() != null && !leistung.kursart().isEmpty()}" th:text="${leistung.kursart()}">GKM</th:block><th:block th:unless="${leistung.kursart() != null && !leistung.kursart().isEmpty()}" th:text="'&nbsp;'"/></td>
 									</tr>
 									<tr th:if="${mitZuweisung}">
-										<td colspan="3" class="ta-ct f-very-tiny f-ital" th:utext="${(leistung.kursart() != null && !leistung.kursart().isEmpty() ? leistung.kursart() : '&nbsp;') + (!leistung.zuweisungKursart().isEmpty() ? ' &rarr; ' + leistung.zuweisungKursart() : '')}">E &rarr; G</td>
+										<td colspan="3" class="ta-ct f-very-tiny f-ital"><th:block th:if="${leistung.kursart() != null && !leistung.kursart().isEmpty()}" th:text="${leistung.kursart()}">E</th:block><th:block th:unless="${leistung.kursart() != null && !leistung.kursart().isEmpty()}" th:text="'&nbsp;'"/><th:block th:if="${!leistung.zuweisungKursart().isEmpty()}" th:text="${' &rarr; ' + leistung.zuweisungKursart()}"> → G</th:block></td>
 									</tr>
 									<!-- Lehrer -->
 									<tr>
-										<td colspan="3" class="ta-ct f-very-tiny" th:utext="${leistung.fachlehrer() != null ? leistung.fachlehrer().kuerzel() : '&nbsp;'}">ABC</td>
+										<td colspan="3" class="ta-ct f-very-tiny"><th:block th:if="${leistung.fachlehrer() != null}" th:text="${leistung.fachlehrer().kuerzel()}">ABC</th:block><th:block th:unless="${leistung.fachlehrer() != null}" th:text="'&nbsp;'"/></td>
 									</tr>
 									<!-- Fachbezogene Fehlstunden (2 Spalten für links und rechts) -->
 									<tr th:if="${mitFachbezogenenFehlstunden}">

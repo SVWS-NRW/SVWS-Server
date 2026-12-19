@@ -15,8 +15,7 @@
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 			<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-			headerRight='Ergebnisse der Laufbahnplanungsprüfung' +
-				'<br/>Abitur ' + ${schueler.gostLaufbahnplanung().abiturjahr()} + ' - ' + ${schueler.gostLaufbahnplanung().auswahlGOStHalbjahr()})}">
+			headerRight=${ {'Ergebnisse der Laufbahnplanungsprüfung', 'Abitur ' + schueler.gostLaufbahnplanung().abiturjahr() + ' - ' + schueler.gostLaufbahnplanung().auswahlGOStHalbjahr()} })}">
 			</th:block>
 			<!--Ende: Definition Seitenköpfe und Seitenfüße -->
 
@@ -51,7 +50,7 @@
 				</tr>
 				<tr class="ta-c">
 					<td class="c-grey f-small" th:text="${#numbers.formatInteger(iterationVarSchueler.count, 3) + '.'}">001.</td>
-					<td class="ta-l icon-text" th:utext="${schueler.nachname() + ', ' + schueler.vorname() + #icon.getExtern(9, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}">Mustermann, Max</td>
+					<td class="ta-l icon-text"><th:block th:text="${schueler.nachname() + ', ' + schueler.vorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(9, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}"/></td>
 					<td class="bo-b-grey" th:style="${schueler.gostLaufbahnplanung().kursanzahlEF1() < 10  ? 'background-color: red;' : (schueler.gostLaufbahnplanung().kursanzahlEF1() <= 10  ? 'background-color: yellow;' : '')}" th:text="${schueler.gostLaufbahnplanung().kursanzahlEF1()}">12</td>
 					<td class="bo-b-grey" th:style="${schueler.gostLaufbahnplanung().kursanzahlEF2() < 10  ? 'background-color: red;' : (schueler.gostLaufbahnplanung().kursanzahlEF2() <= 10  ? 'background-color: yellow;' : '')}" th:text="${schueler.gostLaufbahnplanung().kursanzahlEF2()}">11</td>
 					<td class="bo-b-grey" th:style="${schueler.gostLaufbahnplanung().kursanzahlQ11() < 9  ? 'background-color: red;' : (schueler.gostLaufbahnplanung().kursanzahlQ11() <= 9  ? 'background-color: yellow;' : '')}" th:text="${schueler.gostLaufbahnplanung().kursanzahlQ11()}">11</td>

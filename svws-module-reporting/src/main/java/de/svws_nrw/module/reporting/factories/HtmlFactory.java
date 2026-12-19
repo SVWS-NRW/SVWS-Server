@@ -37,6 +37,12 @@ import jakarta.ws.rs.core.Response.Status;
  */
 public final class HtmlFactory {
 
+	/**
+	 * Die Content Security Policy der HTML-Antwort. Der Browser führt damit keine Skripte aus und lädt nur eingebettete Bilder und Inline-CSS. So bleibt
+	 * ein Report harmlos, auch wenn Daten darin HTML enthalten.
+	 */
+	private static final String CONTENT_SECURITY_POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
+
 	/** Context mit Parametern, Logger und Daten-Cache zur Report-Generierung. */
 	private final ReportingContext reportingContext;
 
@@ -256,7 +262,8 @@ public final class HtmlFactory {
 		// HTML bildet keinen Sonderpfad: Es trägt denselben Hinweis-Header wie PDF und ZIP. Dass der heutige generierte Client die Response-Metadaten
 		// verwirft und ihn deshalb nicht anzeigt, ändert am Serververtrag nichts.
 		return ReportingHinweiseHeader
-				.ergaenze(Response.ok(html, "text/html; charset=UTF-8").header("Cache-Control", "no-store"), reportingContext)
+				.ergaenze(Response.ok(html, "text/html; charset=UTF-8").header("Cache-Control", "no-store")
+						.header("Content-Security-Policy", CONTENT_SECURITY_POLICY), reportingContext)
 				.build();
 	}
 

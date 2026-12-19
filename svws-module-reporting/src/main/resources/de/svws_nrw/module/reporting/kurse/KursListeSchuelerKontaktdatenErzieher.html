@@ -41,9 +41,8 @@
 		<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 		<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 		<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-				headerRight='Kurs: ' + ${kurs.kuerzel()} +
-					'<br/>Kursleitung: ' + ${(kurs.kursleitung() != null) ? kurs.kursleitung().kuerzel() : '---'},
-				footerCenter=${'Legende: ' + #icon.get('external', 10) + ' extern'})}">
+				headerRight=${ {'Kurs: ' + kurs.kuerzel(), 'Kursleitung: ' + ((kurs.kursleitung() != null) ? kurs.kursleitung().kuerzel() : '---')} },
+				mitLegendeExtern=true)}">
 		</th:block>
 		<!--Ende: Definition Seitenköpfe und Seitenfüße -->
 
@@ -149,20 +148,14 @@
 								</table>
 							</td>
 							<td class="p-tb-05 p-lr-1 bo-b-grey ta-ct" th:text="${kurs.schuelerIndividuelleKursart(schueler.id())}">GKM</td>
-							<td class="p-tb-05 p-lr-1 bo-b-grey" th:utext="${mitSchuelerAnschrift ? schueler.strassennameHausnummer() + '<br/>' + schueler.plzOrt() : ''}">
-								Hauptstraße 13a<br/>12345 Musterstadt
-							</td>
+							<td class="p-tb-05 p-lr-1 bo-b-grey"><th:block th:if="${mitSchuelerAnschrift}"><th:block th:text="${schueler.strassennameHausnummer()}">Hauptstraße 13a</th:block><br/><th:block th:text="${schueler.plzOrt()}">12345 Musterstadt</th:block></th:block></td>
 							<td class="p-tb-05 p-lr-1 bo-b-grey">
 								<table class="fixed-100 mp-0">
 									<tr th:if="${mitSchuelerTelefonPrivat}">
-										<th	th:utext="${mitSchuelerTelefonPrivat ? (schueler.telefonPrivat() + ((!schueler.telefonPrivat().isEmpty() && !schueler.telefonPrivatMobil().isEmpty()) ? '<br/>' : '') + schueler.telefonPrivatMobil()) : ''}">
-											01234/567890<br/>0123/4567890
-										</th>
+										<th><th:block th:if="${mitSchuelerTelefonPrivat}"><th:block th:text="${schueler.telefonPrivat()}">01234/567890</th:block><br th:if="${!schueler.telefonPrivat().isEmpty() && !schueler.telefonPrivatMobil().isEmpty()}"/><th:block th:text="${schueler.telefonPrivatMobil()}">0123/4567890</th:block></th:block></th>
 									</tr>
 									<tr th:if="${mitSchuelerEMail}">
-										<td th:utext="${(mitSchuelerEmailSchule ? (schueler.emailSchule() + ((!schueler.emailSchule().isEmpty() && mitSchuelerEmailPrivat && !schueler.emailPrivat().isEmpty()) ? '<br/>' : '')) : '') + (mitSchuelerEmailPrivat ? schueler.emailPrivat() : '')}">
-											maximilian.mustermann@s.deineschule.de<br/>maxi.musti@birne.com
-										</td>
+										<td><th:block th:if="${mitSchuelerEmailSchule}" th:text="${schueler.emailSchule()}">maximilian.mustermann@s.deineschule.de</th:block><br th:if="${mitSchuelerEmailSchule && !schueler.emailSchule().isEmpty() && mitSchuelerEmailPrivat && !schueler.emailPrivat().isEmpty()}"/><th:block th:if="${mitSchuelerEmailPrivat}" th:text="${schueler.emailPrivat()}">maxi.musti@birne.com</th:block></td>
 									</tr>
 								</table>
 							</td>
@@ -230,9 +223,7 @@
 											<td colspan="3" class="mp-0 bo-t-grey ta-rt p-l-1" th:text="${zeigeExterneSchule ? schueler.externesSchulKuerzel() : ''}">EXT</td>
 										</tr>
 										<tr th:if="${mitSchuelerAnschrift}">
-											<td colspan="4" class="mp-0 bo-t-grey" th:utext="${schueler.strassennameHausnummer() + '<br/>' + schueler.plzOrt()}">
-												Hauptstraße 13a<br/>12345 Musterstadt
-												</td>
+											<td colspan="4" class="mp-0 bo-t-grey"><th:block th:text="${schueler.strassennameHausnummer()}">Hauptstraße 13a</th:block><br/><th:block th:text="${schueler.plzOrt()}">12345 Musterstadt</th:block></td>
 											</tr>
 										</table>
 									</td>
@@ -245,15 +236,11 @@
 									<table class="fixed-100 mp-0">
 										<thead th:if="${false}"><!-- Header nur für SonarCube, keine Ausgabe --><tr><th scope="col">Col1</th></tr></thead>
 										<tr th:if="mitSchuelerTelefonPrivat">
-											<td class="mp-0" th:utext="${mitSchuelerTelefonPrivat ? (schueler.telefonPrivat() + ((!schueler.telefonPrivat().isEmpty() && !schueler.telefonPrivatMobil().isEmpty()) ? '<br/>' : '') + schueler.telefonPrivatMobil()) : ''}">
-												01234/567890<br/>0123/4567890
-											</td>
+											<td class="mp-0"><th:block th:if="${mitSchuelerTelefonPrivat}"><th:block th:text="${schueler.telefonPrivat()}">01234/567890</th:block><br th:if="${!schueler.telefonPrivat().isEmpty() && !schueler.telefonPrivatMobil().isEmpty()}"/><th:block th:text="${schueler.telefonPrivatMobil()}">0123/4567890</th:block></th:block></td>
 										</tr>
 										<!-- Wenn keine weiteren Daten gefordert werden, schiebe die E-Adressen in die nächste Spalte -->
 										<tr th:if="${!mitSchuelerTelefonPrivat || (mitSchuelerTelefonPrivat && (notwendigeSpaltenFlag != 1))}">
-											<td class="mp-0" th:utext="${(mitSchuelerEmailSchule ? (schueler.emailSchule() + ((!schueler.emailSchule().isEmpty() && mitSchuelerEmailPrivat && !schueler.emailPrivat().isEmpty()) ? '<br/>' : '')) : '') + (mitSchuelerEmailPrivat ? schueler.emailPrivat() : '')}">
-												maximilian.mustermann@s.deineschule.de<br/>maxi.musti@birne.com
-											</td>
+											<td class="mp-0"><th:block th:if="${mitSchuelerEmailSchule}" th:text="${schueler.emailSchule()}">maximilian.mustermann@s.deineschule.de</th:block><br th:if="${mitSchuelerEmailSchule && !schueler.emailSchule().isEmpty() && mitSchuelerEmailPrivat && !schueler.emailPrivat().isEmpty()}"/><th:block th:if="${mitSchuelerEmailPrivat}" th:text="${schueler.emailPrivat()}">maxi.musti@birne.com</th:block></td>
 										</tr>
 									</table>
 								</td>
@@ -265,9 +252,7 @@
 									<table class="fixed-100 mp-0">
 										<thead th:if="${false}"><!-- Header nur für SonarCube, keine Ausgabe --><tr><th scope="col">Col1</th></tr></thead>
 										<tr>
-											<td class="mp-0" th:utext="${(mitSchuelerEmailSchule ? (schueler.emailSchule() + ((!schueler.emailSchule().isEmpty() && mitSchuelerEmailPrivat && !schueler.emailPrivat().isEmpty()) ? '<br/>' : '')) : '') + (mitSchuelerEmailPrivat ? schueler.emailPrivat() : '')}">
-												maximilian.mustermann@s.deineschule.de<br/>maxi.musti@birne.com
-											</td>
+											<td class="mp-0"><th:block th:if="${mitSchuelerEmailSchule}" th:text="${schueler.emailSchule()}">maximilian.mustermann@s.deineschule.de</th:block><br th:if="${mitSchuelerEmailSchule && !schueler.emailSchule().isEmpty() && mitSchuelerEmailPrivat && !schueler.emailPrivat().isEmpty()}"/><th:block th:if="${mitSchuelerEmailPrivat}" th:text="${schueler.emailPrivat()}">maxi.musti@birne.com</th:block></td>
 										</tr>
 									</table>
 								</td>
@@ -299,15 +284,11 @@
 											</tr>
 											<tr th:if="${mitErzieherAnschrift}">
 												<td class="p-tb-0 p-l-0 p-r-1" style="width: 30mm;"></td>
-												<td class="p-tb-0 p-l-1 p-r-0" th:utext="${erziehergruppe.strassennameHausnummer() + '<br/>' + erziehergruppe.plzOrt()}">
-													Hauptstraße 13a<br/>12345 Musterstadt
-												</td>
+												<td class="p-tb-0 p-l-1 p-r-0"><th:block th:text="${erziehergruppe.strassennameHausnummer()}">Hauptstraße 13a</th:block><br/><th:block th:text="${erziehergruppe.plzOrt()}">12345 Musterstadt</th:block></td>
 											</tr>
 											<tr th:if="${mitErzieherEmailPrivat}">
 												<td class="p-tb-0 p-l-0 p-r-1" style="width: 30mm;"></td>
-												<td class="p-tb-0 p-l-1 p-r-0" th:utext="${erziehergruppe.emailAdressenHtml()}">
-													erika@abc.de<br/>norbert@abc.de
-												</td>
+												<td class="p-tb-0 p-l-1 p-r-0"><th:block th:each="zeile, iterZeile : ${erziehergruppe.emailAdressenZeilen()}"><th:block th:text="${zeile}">erika@abc.de</th:block><br th:unless="${iterZeile.last}"/></th:block></td>
 											</tr>
 											<tr th:if="${!iterationVarErzieherGruppe.last}" ><td colspan="2" class="p-tb-0 p-lr-0" style="height: 1mm;"></td></tr>
 										</th:block>

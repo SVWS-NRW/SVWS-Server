@@ -9,21 +9,22 @@
 		<!--
 			Fragment: pageHeaderFooter
 			Parameter:
-			  - headerRight: Der HTML-Inhalt für den rechten oberen Bereich (String)
-			  - footerCenter (optional): Der HTML-Inhalt für den zentrierten unteren Bereich (String)
+			  - headerRight: Die Zeilen für den rechten oberen Bereich (Liste von Texten, z. B. ${ {'Klasse: ' + klasse.kuerzel(), 'Klassenleitung: ABC'} })
+			  - footerCenter (optional): Der Text für den zentrierten unteren Bereich (String)
+			  - mitLegendeExtern (optional): Zeigt unten zentriert die Legende zum Symbol für externe Schüler (boolean)
 			  - footerRight (optional): Ergänzt Druck 1/10 - Seite 1 von 2
+			Alle Werte werden maskiert ausgegeben. Zeilenumbrüche entstehen nur aus der Liste, nicht aus HTML in den Werten.
 		-->
 		<th:block th:fragment="pageHeaderFooter(headerRight)">
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--/*@thymesVar id="istDruckausgabe" type="boolean"*/-->
 			<th:block th:if="${istDruckausgabe}">
-				<div class="pageTopLeft" th:utext="${Schule.bezeichnungSchuleMehrzeiligHtml}">schulbezeichnung1<br/>schulbezeichnung2<br/>schulbezeichnung3</div>
-				<div class="pageTopRight" th:utext="${headerRight} +
-					'<br/>Abschnitt: ' + ${Schule.auswahlSchuljahresabschnitt() != null ? Schule.auswahlSchuljahresabschnitt().textSchuljahresabschnittKurz() : ''} +
-					'<br/>Schulnummer: ' + ${Schule.schulnummer()}">Inhalt oben rechts</div>
+				<div class="pageTopLeft"><th:block th:each="zeile, iterZeile : ${Schule.bezeichnungSchuleZeilen()}"><th:block th:text="${zeile}">schulbezeichnung</th:block><br th:unless="${iterZeile.last}"/></th:block></div>
+				<div class="pageTopRight"><th:block th:each="zeile : ${headerRight}"><th:block th:text="${zeile}">Inhalt oben rechts</th:block><br/></th:block>Abschnitt: <th:block th:text="${Schule.auswahlSchuljahresabschnitt() != null ? Schule.auswahlSchuljahresabschnitt().textSchuljahresabschnittKurz() : ''}">2025/26.1</th:block><br/>Schulnummer: <th:block th:text="${Schule.schulnummer()}">123456</th:block></div>
 				<div class="pageBottomLeft" th:text="'Gedruckt am ' + ${#aktuell.formatiert('dd.MM.yyyy HH:mm')} + ' von ' + ${Benutzer.benutzername()}">Gedruckt am 02.02.2022 von ABC</div>
 				<!--/*@thymesVar id="footerCenter" type="String"*/-->
-				<div class="pageBottomCenter" th:utext="${footerCenter}">Inhalt unten zentriert</div>
+				<!--/*@thymesVar id="mitLegendeExtern" type="boolean"*/-->
+				<div class="pageBottomCenter"><th:block th:if="${mitLegendeExtern}">Legende: <th:block th:utext="${#icon.get('external', 10)}"/> extern</th:block><th:block th:text="${footerCenter}">Inhalt unten zentriert</th:block></div>
 				<!--/*@thymesVar id="footerRight" type="String"*/-->
 				<div class="pageBottomRight"><span class="page-nums-print" th:text="${footerRight != null ? footerRight + ' - Seite ' : 'Seite '}">Seite </span></div>
 			</th:block>

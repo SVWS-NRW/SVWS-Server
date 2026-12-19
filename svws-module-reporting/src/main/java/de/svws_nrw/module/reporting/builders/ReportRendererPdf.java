@@ -6,6 +6,8 @@ import java.net.URL;
 import java.util.Calendar;
 
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
+import com.openhtmltopdf.outputdevice.helper.ExternalResourceControlPriority;
+import com.openhtmltopdf.outputdevice.helper.ExternalResourceType;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.openhtmltopdf.svgsupport.BatikSVGDrawer;
 import com.openhtmltopdf.util.XRLog;
@@ -17,6 +19,8 @@ import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 /**
  * Diese Klasse ist verantwortlich für das Rendern von PDF-Dokumenten aus HTML-Inhalten.
  * Die Klasse konfiguriert den PDF-Renderer, registriert Schriftarten und erstellt das finale PDF-Dokument.
+ * <p>Der Renderer lädt nur Ressourcen, die als {@code data:}-URL im Dokument selbst stehen. Alle Bilder der Vorlagen liegen so vor. Andere Adressen
+ * könnten über Daten ins HTML gelangen und den Server sonst fremde Adressen oder eigene Dateien abrufen lassen.</p>
  */
 // Der Calendar ist von PDFBox vorgegeben: PDDocumentInformation.setCreationDate(...) und setModificationDate(...) erwarten diesen Typ.
 public final class ReportRendererPdf {
@@ -76,7 +80,9 @@ public final class ReportRendererPdf {
 			// Builder konfigurieren
 			builder.usePDDocument(doc);
 			builder.withHtmlContent(html, baseURI);
-			builder.useSVGDrawer(new BatikSVGDrawer());
+			builder.useExternalResourceAccessControl(ReportRendererPdf::istEingebetteteRessource, ExternalResourceControlPriority.RUN_BEFORE_RESOLVING_URI);
+			builder.useExternalResourceAccessControl(ReportRendererPdf::istEingebetteteRessource, ExternalResourceControlPriority.RUN_AFTER_RESOLVING_URI);
+			builder.useSVGDrawer(new BatikSVGDrawer(BatikSVGDrawer.SvgScriptMode.SECURE, BatikSVGDrawer.SvgExternalResourceMode.SECURE));
 			builder.toStream(outputStream);
 
 			// PDF generieren
@@ -87,6 +93,19 @@ public final class ReportRendererPdf {
 		} catch (final Exception e) {
 			throw new ApiOperationException(Response.Status.INTERNAL_SERVER_ERROR, e, "### FEHLER: Das PDF-Dokument konnte aus dem HTML nicht erzeugt werden.");
 		}
+	}
+
+	/**
+	 * Prüft, ob der Renderer eine Ressource laden darf. Erlaubt sind nur {@code data:}-URLs, weil sie keinen Abruf auslösen.
+	 * Verglichen wird nur der Anfang, weil eine Data-URL mit einem Foto sehr lang ist.
+	 *
+	 * @param uri Die Adresse der Ressource, vor oder nach dem Auflösen gegen die Basisadresse.
+	 * @param typ Die Art der Ressource; sie spielt für die Entscheidung keine Rolle.
+	 *
+	 * @return true, wenn die Adresse eine {@code data:}-URL ist
+	 */
+	private static boolean istEingebetteteRessource(final String uri, final ExternalResourceType typ) {
+		return (uri != null) && uri.stripLeading().regionMatches(true, 0, "data:", 0, 5);
 	}
 
 	/**

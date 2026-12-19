@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Objects;
 
 import de.svws_nrw.module.reporting.types.ReportingBaseType;
-import de.svws_nrw.module.reporting.utils.ReportingStrings;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
@@ -96,15 +95,6 @@ public class ReportingSchuleBasisdatenNRW extends ReportingBaseType {
 	}
 
 	/**
-	 * Stellt die Anschrift der Schule als ein mehrzeiliges Feld im html-Format zur Verfügung.
-	 *
-	 * @return Anschrift der Schule im html-Format
-	 */
-	public String anschriftHtml() {
-		return erstelleAnschrift(bezeichnungSchuleZeileEins(), ReportingStrings.BR);
-	}
-
-	/**
 	 * Stellt die Anschrift mit vollständiger Bezeichnung der Schule als ein mehrzeiliges Feld zur Verfügung.
 	 *
 	 * @return Anschrift der Schule
@@ -114,12 +104,21 @@ public class ReportingSchuleBasisdatenNRW extends ReportingBaseType {
 	}
 
 	/**
-	 * Stellt die Anschrift mit vollständiger Bezeichnung der Schule als ein mehrzeiliges Feld im html-Format zur Verfügung.
+	 * Stellt die Anschrift mit vollständiger Bezeichnung der Schule als Liste von Zeilen zur Verfügung. Die Vorlage setzt die Umbrüche selbst und gibt
+	 * jede Zeile maskiert aus.
 	 *
-	 * @return Anschrift der Schule im html-Format
+	 * @return Die Zeilen der Anschrift; eine leere Liste, wenn die erste Bezeichnung fehlt
 	 */
-	public String anschriftVollstaendigHtml() {
-		return erstelleAnschrift(this.bezeichnungSchuleMehrzeiligHtml(), ReportingStrings.BR);
+	public List<String> anschriftVollstaendigZeilen() {
+		final List<String> zeilen = new ArrayList<>(bezeichnungSchuleZeilen());
+		if (zeilen.isEmpty()) {
+			return zeilen;
+		}
+		if (!this.strassennameHausnummer().isBlank()) {
+			zeilen.add(this.strassennameHausnummer());
+		}
+		zeilen.add(this.plzOrt());
+		return zeilen;
 	}
 
 	/**
@@ -132,12 +131,25 @@ public class ReportingSchuleBasisdatenNRW extends ReportingBaseType {
 	}
 
 	/**
-	 * Stellt die drei einzelnen Bezeichnungsfelder der Schule als ein mehrzeiliges Feld im html-Format zur Verfügung.
+	 * Stellt die Bezeichnungsfelder der Schule als Liste von Zeilen zur Verfügung. Leere Felder entfallen. Die Vorlage setzt die Umbrüche selbst und gibt
+	 * jede Zeile maskiert aus.
 	 *
-	 * @return Mehrzeiliges Bezeichnungsfeld im html-Format
+	 * @return Die Zeilen der Bezeichnung; eine leere Liste, wenn die erste Bezeichnung fehlt
 	 */
-	public String bezeichnungSchuleMehrzeiligHtml() {
-		return erstelleBezeichnungSchuleMehrzeilig(ReportingStrings.BR);
+	public List<String> bezeichnungSchuleZeilen() {
+		final List<String> zeilen = new ArrayList<>();
+		final String ersteZeile = bezeichnungSchuleZeileEins();
+		if (ersteZeile.isEmpty()) {
+			return zeilen;
+		}
+		zeilen.add(ersteZeile);
+		for (int i = 1; i < bezeichnung.size(); i++) {
+			final String aktuellerTeil = bezeichnung.get(i);
+			if ((aktuellerTeil != null) && (!aktuellerTeil.trim().isEmpty())) {
+				zeilen.add(aktuellerTeil.trim());
+			}
+		}
+		return zeilen;
 	}
 
 	/**
@@ -301,18 +313,7 @@ public class ReportingSchuleBasisdatenNRW extends ReportingBaseType {
 	}
 
 	private String erstelleBezeichnungSchuleMehrzeilig(final String umbruch) {
-		final String ersteZeile = bezeichnungSchuleZeileEins();
-		if (ersteZeile.isEmpty()) {
-			return "";
-		}
-		final StringBuilder result = new StringBuilder(ersteZeile);
-		for (int i = 1; i < bezeichnung.size(); i++) {
-			final String aktuellerTeil = bezeichnung.get(i);
-			if ((aktuellerTeil != null) && (!aktuellerTeil.trim().isEmpty())) {
-				result.append(umbruch).append(aktuellerTeil.trim());
-			}
-		}
-		return result.toString();
+		return String.join(umbruch, bezeichnungSchuleZeilen());
 	}
 
 }

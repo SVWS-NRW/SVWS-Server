@@ -489,6 +489,12 @@ Unit-Tests an genau diesen Fehlerfällen. Zweite, nicht verifizierte Notlösung:
 
 ## 6. CSS, Templates-Ausgabe & Code-Stil
 
+- **Daten nur maskiert ausgeben:** Daten laufen über `th:text`. `th:utext` ist nur für
+  `#icon.get`, `#icon.getExtern`, `#icon.getGeschlecht` und `#inline.css` erlaubt, und der Ausdruck darf nichts außer dem Aufruf enthalten (höchstens
+  eine Bedingung mit `''` als Ersatz). `[(…)]`, `th:href`, Ereignis-Attribute wie `th:onclick` und die Vorverarbeitung
+  `__…__` sind verboten, `th:attr` ist nur für `rowspan` erlaubt. Mehrzeilige Werte liefert
+  Java als Liste von Zeilen (`…Zeilen()`), die Vorlage setzt das `<br/>`.
+  `TestArchitekturVorlagenMaskierung` prüft das für alle Vorlagen.
 - **CSS wird inline als XML geparst** (`#inline.css(...)` bzw. `th:utext`): keine rohen `<`,
   `>`, `&` — auch nicht in Kommentaren. Sonderzeichen brechen die PDF-Erzeugung.
 - **Layout nur mit Tabellen** (OpenHtmlToPdf kennt kein Flexbox/Grid); Layout-Tabellen brauchen

@@ -38,8 +38,7 @@
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 			<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-					headerRight='Leistungsübersicht (detailliert)<br/>Klasse: ' + ${klasse.kuerzel()} +
-						'<br/>Klassenleitung: ' + (${(klasse.auflistungKlassenlehrerkuerzel() != '') ? klasse.auflistungKlassenlehrerkuerzel() : '---'}),
+					headerRight=${ {'Leistungsübersicht (detailliert)', 'Klasse: ' + klasse.kuerzel(), 'Klassenleitung: ' + ((klasse.auflistungKlassenlehrerkuerzel() != '') ? klasse.auflistungKlassenlehrerkuerzel() : '---')} },
 				    footerCenter='Epochaler Unterricht wird durch Halbkreise gekennzeichnet.')}">
 			</th:block>
 			<!--Ende: Definition Seitenköpfe und Seitenfüße -->
@@ -48,8 +47,7 @@
 			<table class="fixed-100 mp-0">
 				<thead>
 					<tr>
-						<th scope="row" class="ta-lb f-bold icon-text" style="font-size: 13pt;"
-							th:utext="${itSchueler.count + '. ' + schueler.nachnameVorname() + #icon.getExtern(10, schueler, mitExternerSchuleKuerzel, ' ', '')}">1. Mustermann, Max</th>
+						<th scope="row" class="ta-lb f-bold icon-text" style="font-size: 13pt;"><th:block th:text="${itSchueler.count + '. ' + schueler.nachnameVorname()}">1. Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(10, schueler, mitExternerSchuleKuerzel, ' ', '')}"/></th>
 						<th scope="row" class="ta-rb"
 							th:text="${'Klasse ' + klasse.kuerzel() + ' - Schuljahr ' + (abschnitt != null ? abschnitt.textSchuljahresabschnittLang() : '')}">Klasse 10a - Schuljahr</th>
 					</tr>

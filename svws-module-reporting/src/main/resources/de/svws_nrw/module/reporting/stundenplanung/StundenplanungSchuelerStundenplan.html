@@ -23,9 +23,7 @@
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 			<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-				headerRight='Stundenplan' +
-					'<br/>Gültig ab: ' + ${plan.stundenplan().gueltigAb()} +
-					'<br/>' + ${plan.schueler().nachnameVorname() + (hatLernabschnittJahrgangKlasse ? ' (' +  lernabschnittZumStundenplan.klasse().kuerzel() + ')' : '')},
+				headerRight=${ {'Stundenplan', 'Gültig ab: ' + plan.stundenplan().gueltigAb(), '' + plan.schueler().nachnameVorname() + (hatLernabschnittJahrgangKlasse ? ' (' + lernabschnittZumStundenplan.klasse().kuerzel() + ')' : '')} },
 				footerRight='Druck ' + ${iterationVarPlan.count} + '/' + ${#lists.size(SchuelerStundenplaene)})}">
 			</th:block>
 			<!--Ende: Definition Seitenköpfe und Seitenfüße -->
@@ -46,7 +44,7 @@
 					<thead>
 						<!-- Angaben zum Schüler und Wochen -->
 						<tr th:if="${wochennummer == 1}">
-							<td th:colspan="${spaltenzahl - 1}" style="border-bottom: 1px grey solid; vertical-align: middle"><h3 class="m-t-0 icon-text" th:utext="${plan.schueler().nachnameVorname() + #icon.getExtern(10, plan.schueler(), VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}">Mustermann, Thomas</h3></td>
+							<td th:colspan="${spaltenzahl - 1}" style="border-bottom: 1px grey solid; vertical-align: middle"><h3 class="m-t-0 icon-text"><th:block th:text="${plan.schueler().nachnameVorname()}">Mustermann, Thomas</th:block><th:block th:utext="${#icon.getExtern(10, plan.schueler(), VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}"/></h3></td>
                             <td class="ta-r" style="border-bottom: 1px grey solid; vertical-align: middle"><h3 class="m-t-0" th:text="${hatLernabschnittJahrgangKlasse ? lernabschnittZumStundenplan.klasse().kuerzel() : ''}">10A</h3></td>
 						</tr>
 						<tr th:if="${wochennummer == 1}" style="height: 3px;">

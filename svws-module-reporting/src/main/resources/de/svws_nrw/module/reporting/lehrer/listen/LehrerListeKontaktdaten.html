@@ -40,7 +40,7 @@
 	<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 	<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 	<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-		headerRight='Lehrerliste')}">
+		headerRight=${ {'Lehrerliste'} })}">
 	</th:block>
 	<!--Ende: Definition Seitenköpfe und Seitenfüße -->
 
@@ -141,21 +141,15 @@
 						</tr>
 					</table>
 				</td>
-				<td class="p-tb-05 p-lr-1 bo-b-grey" th:utext="${mitLehrerAnschrift ? lehrer.strassennameHausnummer() + '<br/>' + lehrer.plzOrt() : ''}">
-					Hauptstraße 13a<br/>12345 Musterstadt
-				</td>
+				<td class="p-tb-05 p-lr-1 bo-b-grey"><th:block th:if="${mitLehrerAnschrift}"><th:block th:text="${lehrer.strassennameHausnummer()}">Hauptstraße 13a</th:block><br/><th:block th:text="${lehrer.plzOrt()}">12345 Musterstadt</th:block></th:block></td>
 				<td class="p-tb-05 p-lr-1 bo-b-grey">
 					<table class="auto-100 mp-0">
 						<thead th:if="${false}"><!-- Header nur für SonarCube, keine Ausgabe --><tr><th scope="col">Col1</th></tr></thead>
 						<tr th:if="${mitLehrerTelefonZeile}">
-							<td	th:utext="${(mitLehrerTelefon ? lehrer.telefonPrivat() : '') + ((mitLehrerTelefon && !lehrer.telefonPrivat().isEmpty() && mitLehrerTelefonMobil && !lehrer.telefonPrivatMobil().isEmpty()) ? '<br/>' : '') + (mitLehrerTelefonMobil ? lehrer.telefonPrivatMobil() : '')}">
-								01234/567890<br/>0123/4567890
-							</td>
+							<td><th:block th:if="${mitLehrerTelefon}" th:text="${lehrer.telefonPrivat()}">01234/567890</th:block><br th:if="${mitLehrerTelefon && !lehrer.telefonPrivat().isEmpty() && mitLehrerTelefonMobil && !lehrer.telefonPrivatMobil().isEmpty()}"/><th:block th:if="${mitLehrerTelefonMobil}" th:text="${lehrer.telefonPrivatMobil()}">0123/4567890</th:block></td>
 						</tr>
 						<tr th:if="${mitLehrerEMail}">
-							<td	th:utext="${(mitLehrerEmailDienstlich ? (lehrer.emailSchule() + ((!lehrer.emailSchule().isEmpty() && mitLehrerEmailPrivat && !lehrer.emailPrivat().isEmpty()) ? '<br/>' : '')) : '') + (mitLehrerEmailPrivat ? lehrer.emailPrivat() : '')}">
-								erika.mustermann@deineschule.de<br/>erika.musti@birne.com
-							</td>
+							<td><th:block th:if="${mitLehrerEmailDienstlich}" th:text="${lehrer.emailSchule()}">erika.mustermann@deineschule.de</th:block><br th:if="${mitLehrerEmailDienstlich && !lehrer.emailSchule().isEmpty() && mitLehrerEmailPrivat && !lehrer.emailPrivat().isEmpty()}"/><th:block th:if="${mitLehrerEmailPrivat}" th:text="${lehrer.emailPrivat()}">erika.musti@birne.com</th:block></td>
 						</tr>
 					</table>
 				</td>
@@ -216,9 +210,7 @@
 								</td>
 							</tr>
 							<tr th:if="${mitLehrerAnschrift}">
-								<td colspan="2" class="mp-0 bo-t-grey" th:utext="${lehrer.strassennameHausnummer() + '<br/>' + lehrer.plzOrt()}">
-									Hauptstraße 13a<br/>12345 Musterstadt
-								</td>
+								<td colspan="2" class="mp-0 bo-t-grey"><th:block th:text="${lehrer.strassennameHausnummer()}">Hauptstraße 13a</th:block><br/><th:block th:text="${lehrer.plzOrt()}">12345 Musterstadt</th:block></td>
 							</tr>
 						</table>
 					</td>
@@ -230,15 +222,11 @@
 						<table class="fixed-100 mp-0">
 							<thead th:if="${false}"><!-- Header nur für SonarCube, keine Ausgabe --><tr><th scope="col">Col1</th></tr></thead>
 							<tr th:if="${mitLehrerTelefonZeile}">
-								<td class="mp-0" th:utext="${(mitLehrerTelefon ? lehrer.telefonPrivat() : '') + ((mitLehrerTelefon && !lehrer.telefonPrivat().isEmpty() && mitLehrerTelefonMobil && !lehrer.telefonPrivatMobil().isEmpty()) ? '<br/>' : '') + (mitLehrerTelefonMobil ? lehrer.telefonPrivatMobil() : '')}">
-									01234/567890<br/>0123/4567890
-								</td>
+								<td class="mp-0"><th:block th:if="${mitLehrerTelefon}" th:text="${lehrer.telefonPrivat()}">01234/567890</th:block><br th:if="${mitLehrerTelefon && !lehrer.telefonPrivat().isEmpty() && mitLehrerTelefonMobil && !lehrer.telefonPrivatMobil().isEmpty()}"/><th:block th:if="${mitLehrerTelefonMobil}" th:text="${lehrer.telefonPrivatMobil()}">0123/4567890</th:block></td>
 							</tr>
 							<!-- Wenn keine weiteren Daten gefordert werden, schiebe die E-Adressen in die nächste Spalte -->
 							<tr th:if="${!mitLehrerTelefonZeile || (mitLehrerTelefonZeile && (notwendigeSpaltenFlag != 1))}">
-								<td class="mp-0" th:utext="${(mitLehrerEmailDienstlich ? (lehrer.emailSchule() + ((!lehrer.emailSchule().isEmpty() && mitLehrerEmailPrivat && !lehrer.emailPrivat().isEmpty()) ? '<br/>' : '')) : '') + (mitLehrerEmailPrivat ? lehrer.emailPrivat() : '')}">
-									erika.mustermann@deineschule.de<br/>erika.musti@birne.com
-								</td>
+								<td class="mp-0"><th:block th:if="${mitLehrerEmailDienstlich}" th:text="${lehrer.emailSchule()}">erika.mustermann@deineschule.de</th:block><br th:if="${mitLehrerEmailDienstlich && !lehrer.emailSchule().isEmpty() && mitLehrerEmailPrivat && !lehrer.emailPrivat().isEmpty()}"/><th:block th:if="${mitLehrerEmailPrivat}" th:text="${lehrer.emailPrivat()}">erika.musti@birne.com</th:block></td>
 							</tr>
 						</table>
 					</td>
@@ -250,9 +238,7 @@
 						<table class="fixed-100 mp-0">
 							<thead th:if="${false}"><!-- Header nur für SonarCube, keine Ausgabe --><tr><th scope="col">Col1</th></tr></thead>
 							<tr>
-								<td class="mp-0" th:utext="${(mitLehrerEmailDienstlich ? (lehrer.emailSchule() + ((!lehrer.emailSchule().isEmpty() && mitLehrerEmailPrivat && !lehrer.emailPrivat().isEmpty()) ? '<br/>' : '')) : '') + (mitLehrerEmailPrivat ? lehrer.emailPrivat() : '')}">
-									erika.mustermann@deineschule.de<br/>erika.musti@birne.com
-								</td>
+								<td class="mp-0"><th:block th:if="${mitLehrerEmailDienstlich}" th:text="${lehrer.emailSchule()}">erika.mustermann@deineschule.de</th:block><br th:if="${mitLehrerEmailDienstlich && !lehrer.emailSchule().isEmpty() && mitLehrerEmailPrivat && !lehrer.emailPrivat().isEmpty()}"/><th:block th:if="${mitLehrerEmailPrivat}" th:text="${lehrer.emailPrivat()}">erika.musti@birne.com</th:block></td>
 							</tr>
 						</table>
 					</td>

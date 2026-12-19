@@ -1,5 +1,8 @@
 package de.svws_nrw.module.reporting.types.person;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import de.svws_nrw.asd.types.Geschlecht;
 import de.svws_nrw.asd.types.schule.Nationalitaeten;
 import de.svws_nrw.core.data.kataloge.OrtKatalogEintrag;
@@ -164,41 +167,53 @@ public class ReportingPerson extends ReportingBaseType {
 // ##### Berechnete Felder #####
 
 	/**
-	 * Erzeugt die mehrzeilige Adresse im html-Format mit Ortsteil, Straße, Hausnummer, Postleitzahl und Ort.
+	 * Erzeugt die Adresse als Liste von Zeilen: Ortsteil (falls vorhanden), Straße mit Hausnummer, Postleitzahl mit Ort. Die Vorlage setzt die Umbrüche
+	 * selbst und gibt jede Zeile maskiert aus.
 	 *
-	 * @return Adresse (html)
+	 * @return Die Zeilen der Adresse
 	 */
-	public String adresse() {
-		return (!this.wohnortsteilname().isEmpty() ? ("OT " + this.wohnortsteilname() + ReportingStrings.BR) : "")
-				+ this.strassennameHausnummer() + ReportingStrings.BR
-				+ this.plzOrt();
+	public List<String> adresseZeilen() {
+		final List<String> zeilen = new ArrayList<>();
+		if (!this.wohnortsteilname().isEmpty()) {
+			zeilen.add("OT " + this.wohnortsteilname());
+		}
+		zeilen.add(this.strassennameHausnummer());
+		zeilen.add(this.plzOrt());
+		return zeilen;
 	}
 
 	/**
-	 * Erzeugt die mehrzeilige Anschrift für eine Briefanschrift im html-Format.
+	 * Erzeugt die Briefanschrift mit dem Nachnamen als Liste von Zeilen.
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift
 	 */
-	public String anschriftNachname() {
-		return anredeAnschriftNachname() + ReportingStrings.BR + adresse();
+	public List<String> anschriftNachnameZeilen() {
+		return erstelleAnschriftZeilen(anredeAnschriftNachname());
 	}
 
 	/**
-	 * Erzeugt die mehrzeilige Anschrift für eine Briefanschrift im html-Format.
+	 * Erzeugt die Briefanschrift mit einem Vornamen und dem Nachnamen als Liste von Zeilen.
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift
 	 */
-	public String anschriftVornameNachname() {
-		return anredeAnschriftVornameNachname() + ReportingStrings.BR + adresse();
+	public List<String> anschriftVornameNachnameZeilen() {
+		return erstelleAnschriftZeilen(anredeAnschriftVornameNachname());
 	}
 
 	/**
-	 * Erzeugt die mehrzeilige Anschrift für eine Briefanschrift mit allen Vornamen im html-Format.
+	 * Erzeugt die Briefanschrift mit allen Vornamen und dem Nachnamen als Liste von Zeilen.
 	 *
-	 * @return Briefanschrift (html)
+	 * @return Die Zeilen der Briefanschrift
 	 */
-	public String anschriftVornamenNachname() {
-		return anredeAnschriftVornamenNachname() + ReportingStrings.BR + adresse();
+	public List<String> anschriftVornamenNachnameZeilen() {
+		return erstelleAnschriftZeilen(anredeAnschriftVornamenNachname());
+	}
+
+	private List<String> erstelleAnschriftZeilen(final String anrede) {
+		final List<String> zeilen = new ArrayList<>();
+		zeilen.add(anrede);
+		zeilen.addAll(adresseZeilen());
+		return zeilen;
 	}
 
 	/**
@@ -623,30 +638,6 @@ public class ReportingPerson extends ReportingBaseType {
 			case Geschlecht.X -> "(-)";
 			case null, default -> "";
 		};
-	}
-
-	/**
-	 * Das Geschlecht als Symbol.
-	 *
-	 * @return Inhalt des Feldes geschlecht als druckbares Symbol.
-	 */
-	public String geschlechtDruckSymbolHtml() {
-		return switch (geschlecht) {
-			case Geschlecht.M -> "&#9794;";
-			case Geschlecht.W -> "&#9792;";
-			case Geschlecht.D -> Geschlecht.D.kuerzel;
-			case Geschlecht.X -> "-";
-			case null -> "";
-		};
-	}
-
-	/**
-	 * Das Geschlecht als Symbol in Klammern.
-	 *
-	 * @return Inhalt des Feldes geschlecht als druckbares Symbol in Klammern.
-	 */
-	public String geschlechtDruckSymbolInKlammernHtml() {
-		return "(" + this.geschlechtDruckSymbolHtml() + ")";
 	}
 
 	/**

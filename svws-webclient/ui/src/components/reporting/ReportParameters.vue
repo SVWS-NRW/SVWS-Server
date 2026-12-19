@@ -192,7 +192,7 @@
 	<!-- <html-preview :html="previewHtml" v-if="serverState.hasDev && (createHtmlPreview !== undefined)" /> -->
 	<div v-if="serverState.hasDev && createHtmlPreview" class="w-full sticky top-2 h-[calc(100vh-16rem)] flex flex-col">
 		<div class="relative flex-1 min-h-0 overflow-hidden rounded-md border-2 border-ui-25 bg-white shadow-sm flex items-center justify-center">
-			<iframe v-if="previewHtml !== ''" :srcdoc="previewHtml" class="absolute inset-0 w-full h-full border-0 bg-white" title="Reporting-Vorschau" />
+			<iframe v-if="previewHtml !== ''" :srcdoc="previewHtml" sandbox="" class="absolute inset-0 w-full h-full border-0 bg-white" title="Reporting-Vorschau" />
 			<div v-else class="text-black italic text-center p-8">
 				Erstellen Sie eine Vorschau, um diese hier anzeigen zu lassen.
 			</div>

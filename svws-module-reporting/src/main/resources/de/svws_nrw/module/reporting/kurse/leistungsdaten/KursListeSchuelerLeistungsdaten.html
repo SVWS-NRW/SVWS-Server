@@ -14,8 +14,7 @@
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 			<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-				headerRight='Kurs: ' + ${kurs.kuerzel()} +
-					'<br/>Kursleitung: ' + ${(kurs.kursleitung() != null) ? kurs.kursleitung().kuerzel() : '---'})}">
+				headerRight=${ {'Kurs: ' + kurs.kuerzel(), 'Kursleitung: ' + ((kurs.kursleitung() != null) ? kurs.kursleitung().kuerzel() : '---')} })}">
 			</th:block>
 			<!--Ende: Definition Seitenköpfe und Seitenfüße -->
 
@@ -80,7 +79,7 @@
 								 bemerkung = ${leistungsdaten != null ? leistungsdaten.textFachbezogeneLernentwicklung() : ''}"
 						th:classappend="${iterationVarSchueler.odd} ? 'bg-lightgrey'">
 						<td class="ta-r bo-t-grey p-tb-0 p-lr-1" th:text="${iterationVarSchueler.count + '. '}">1.</td>
-						<td class="bo-t-grey p-tb-0 p-lr-1 icon-text" th:utext="${schueler.nachnameVorname() + #icon.getExtern(9, schueler, mitExternerSchuleKuerzel, ' ', '')}">Mustermann, Max</td>
+						<td class="bo-t-grey p-tb-0 p-lr-1 icon-text"><th:block th:text="${schueler.nachnameVorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(9, schueler, mitExternerSchuleKuerzel, ' ', '')}"/></td>
 						<td class="bo-t-grey p-tb-0 p-lr-1" th:text="${(schueler.auswahlLernabschnitt() != null && schueler.auswahlLernabschnitt().klasse() != null) ? schueler.auswahlLernabschnitt().klasse().kuerzel() : ''}">10a</td>
 						<td class="bo-t-grey p-tb-0 p-lr-1" th:text="${leistungsdaten != null ? leistungsdaten.kursart() : ''}">GKM</td>
 						<td class="bo-t-grey p-tb-0 p-lr-1 ta-c" th:text="${leistungsdaten == null ? '' : (VorlageParameter.get('mitPunktenStattNoten') ? leistungsdaten.noteQuartalPunkte() : leistungsdaten.noteQuartalKuerzel())}">3+</td>
@@ -128,7 +127,7 @@
 										   bemerkung = ${leistungsdaten != null ? leistungsdaten.textFachbezogeneLernentwicklung() : ''}">
 							<tr th:if="${!#strings.isEmpty(bemerkung)}" th:classappend="${iterationVarSchueler.odd} ? 'bg-lightgrey'">
 								<td class="f-small bo-t-grey p-tb-0 p-lr-1 ta-r" th:text="${iterationVarSchueler.count + '. '}">1.</td>
-								<td class="f-small bo-t-grey p-tb-0 p-lr-1 icon-text" th:utext="${schueler.nachnameVorname() + #icon.getExtern(8, schueler, mitExternerSchuleKuerzel, ' ', '')}">Mustermann, Max</td>
+								<td class="f-small bo-t-grey p-tb-0 p-lr-1 icon-text"><th:block th:text="${schueler.nachnameVorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(8, schueler, mitExternerSchuleKuerzel, ' ', '')}"/></td>
 								<td class="f-small bo-t-grey p-tb-0 p-lr-1" th:text="${bemerkung}">fachbezogene Bemerkungen</td>
 							</tr>
 						</th:block>

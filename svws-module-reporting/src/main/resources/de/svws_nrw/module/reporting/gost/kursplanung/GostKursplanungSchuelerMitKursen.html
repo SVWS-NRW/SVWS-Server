@@ -14,8 +14,7 @@
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 			<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-				headerRight='Kursbelegungen' +
-					'<br/>Abitur ' + ${GostBlockungsergebnis.abiturjahr()} + ' - ' + ${ergebnisHalbjahr != null ? ergebnisHalbjahr.kuerzel : ''},
+				headerRight=${ {'Kursbelegungen', 'Abitur ' + GostBlockungsergebnis.abiturjahr() + ' - ' + ((ergebnisHalbjahr != null) ? ergebnisHalbjahr.kuerzel : '')} },
 				footerCenter=${GostBlockungsergebnis.bezeichnung() + ' (Erg-ID ' + GostBlockungsergebnis.id() + ')'})}">
 			</th:block>
 			<!--Ende: Definition Seitenköpfe und Seitenfüße -->
@@ -44,7 +43,7 @@
 					<th></th>
 				</tr>
 				<tr>
-					<td colspan="12"> <p class="icon-text" th:utext="${#numbers.formatInteger(iterationVarSchueler.count, 3) + '. <b>' + schueler.nachname() + ', ' + schueler.vorname() + '</b>' + #icon.getExtern(9, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}">083. Mustermann, Max</p></td>
+					<td colspan="12"> <p class="icon-text"><th:block th:text="${#numbers.formatInteger(iterationVarSchueler.count, 3) + '. '}">083. </th:block><b th:text="${schueler.nachname() + ', ' + schueler.vorname()}">Mustermann, Max</b><th:block th:utext="${#icon.getExtern(9, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}"/></p></td>
 				</tr>
 				<tr style="height: 1px;">
 					<td></td>
@@ -54,7 +53,7 @@
 						th:with="belKurs = ${Kursbelegung.kurs()}, belFach = ${belKurs != null ? belKurs.fach() : null}, belStatFach = ${belFach != null ? belFach.statistikfach() : null}, belKursart = ${belKurs != null ? belKurs.gostKursart() : null}, farbe = ${belStatFach != null ? belStatFach.htmlFarbeRGB() : null}"
 						th:style="${(farbe == null || farbe.isEmpty()) ? '' : ' background-color: ' + farbe + ';'}">
 						<p class="m-t-0 f-bold" th:style="${'font-size: ' + schriftgroesse + ';'}" th:styleappend="${!Kursbelegung.hatGueltigeFachwahl()} ? 'color: red;'" th:text="${belKurs != null ? belKurs.bezeichnung() : ''}">M-GK2</p>
-						<p class="m-t-0" style="font-size: 6pt;" th:utext="${(belKursart != null ? belKursart.kuerzel : '') + '-' + (!Kursbelegung.hatGueltigeFachwahl() ? '<span class=\'c-red f-bold\'>Prüfen</span>' : (Kursbelegung.hatUnzulaessigeGkl() ? '<span class=\'c-red f-bold\'>' + Kursbelegung.kuerzelSchriftlichkeit() + '</span>' : Kursbelegung.kuerzelSchriftlichkeit())) +((Kursbelegung.abiturfach() == null || Kursbelegung.abiturfach().isEmpty() || (ergebnisHalbjahr != null && #strings.equalsIgnoreCase('E', ergebnisHalbjahr.kuerzel.charAt(0)))) ? '' : ' Abifach ' + Kursbelegung.abiturfach()) + '<br/>' + (belKurs != null ? belKurs.lehrkraefteAuflistung() : '')}">GK-s Abifach 3<br/>ABC</p>
+						<p class="m-t-0" style="font-size: 6pt;"><th:block th:text="${(belKursart != null ? belKursart.kuerzel : '') + '-'}">GK-</th:block><span class="c-red f-bold" th:if="${!Kursbelegung.hatGueltigeFachwahl()}">Prüfen</span><span class="c-red f-bold" th:if="${Kursbelegung.hatGueltigeFachwahl() && Kursbelegung.hatUnzulaessigeGkl()}" th:text="${Kursbelegung.kuerzelSchriftlichkeit()}">s</span><th:block th:if="${Kursbelegung.hatGueltigeFachwahl() && !Kursbelegung.hatUnzulaessigeGkl()}" th:text="${Kursbelegung.kuerzelSchriftlichkeit()}">s</th:block><th:block th:unless="${Kursbelegung.abiturfach() == null || Kursbelegung.abiturfach().isEmpty() || (ergebnisHalbjahr != null && #strings.equalsIgnoreCase('E', ergebnisHalbjahr.kuerzel.charAt(0)))}"> Abifach <th:block th:text="${Kursbelegung.abiturfach()}">3</th:block></th:block><br/><th:block th:text="${belKurs != null ? belKurs.lehrkraefteAuflistung() : ''}">ABC</th:block></p>
 					</td>
 				</tr>
 				<tr style="height: 3px;">

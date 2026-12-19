@@ -14,7 +14,7 @@
 			<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 			<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 			<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-				headerRight='Klausurplanung',
+				headerRight=${ {'Klausurplanung'} },
 				footerRight='Druck ' + ${iterationVarSchueler.count} + '/' + ${#lists.size(Klausurschueler)})}">
 			</th:block>
 			<!--Ende: Definition Seitenköpfe und Seitenfüße -->
@@ -29,7 +29,7 @@
 						<th colspan="2" class="bo-b-grey"><h2 th:text="'Klausurplan ' + ${Schule.auswahlSchuljahresabschnitt().textSchuljahresabschnittLang()}">Klausurplan 2024/25 1. Halbjahr</h2></th>
 					</tr>
 					<tr>
-						<td class="p-t-25of100 bo-b-grey"><h3 class="icon-text" th:utext="${schueler.nachname() + ', ' + schueler.vorname() + #icon.getExtern(10, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}">Mustermann, Max</h3></td>
+						<td class="p-t-25of100 bo-b-grey"><h3 class="icon-text"><th:block th:text="${schueler.nachname() + ', ' + schueler.vorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(10, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}"/></h3></td>
 						<td class="p-t-25of100 bo-b-grey ta-r" th:with="schLa = ${schueler.auswahlLernabschnitt()}, schKlasse = ${schLa != null ? schLa.klasse() : null}"><h3 th:text="${schKlasse != null ? schKlasse.kuerzel() : ''}">EF</h3></td>
 					</tr>
 				</thead>

@@ -150,4 +150,10 @@ class TestHtmlFactoryResponse {
 		assertEquals("no-store", response.getHeaderString("Cache-Control"));
 	}
 
+	@Test
+	void testDieHtmlAntwortSperrtSkripteUndFremdeRessourcen() throws ApiOperationException {
+		assertEquals("sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:", htmlResponse().getHeaderString("Content-Security-Policy"),
+				"Die HTML-Antwort darf im Browser weder Skripte ausführen noch fremde Adressen laden.");
+	}
+
 }

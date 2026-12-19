@@ -18,9 +18,7 @@
 					<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 					<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 					<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-						headerRight='Kurse-Schienen-Zuordnung' +
-							'<br/>Abitur ' + ${GostBlockungsergebnis.abiturjahr()} + ' - ' + ${ergebnisHalbjahr != null ? ergebnisHalbjahr.kuerzel : ''} +
-							'<br/>Gesamt: ' + ${GostBlockungsergebnis.anzahlSchueler()} + ' SuS' + (${zeigeExtDummy} ? ', davon ' + ${GostBlockungsergebnis.anzahlExterne()} + '/' + ${GostBlockungsergebnis.anzahlDummy()} + ' Externe/Platzhalter' : ''),
+						headerRight=${ {'Kurse-Schienen-Zuordnung', 'Abitur ' + GostBlockungsergebnis.abiturjahr() + ' - ' + ((ergebnisHalbjahr != null) ? ergebnisHalbjahr.kuerzel : ''), 'Gesamt: ' + GostBlockungsergebnis.anzahlSchueler() + ' SuS' + (zeigeExtDummy ? ', davon ' + GostBlockungsergebnis.anzahlExterne() + '/' + GostBlockungsergebnis.anzahlDummy() + ' Externe/Platzhalter' : '')} },
 						footerCenter=${GostBlockungsergebnis.bezeichnung()} + ' (Erg-ID ' + ${GostBlockungsergebnis.id()} + ') - Angaben zu SuS in den Kursen: Gesamt (Schriftlich,Abiturfach) (Externe,Platzhalter)',
 						footerRight=${'Kurse-Schienen-Zuordnung'})}">
 					</th:block>
@@ -50,7 +48,7 @@
 						<tr th:each="Schiene : ${GostBlockungsergebnis.schienen()}">
 							<th class="bo-grey" th:style="${Schiene.hatKollisionen() ? 'background-color: red;' : 'background-color: white;'}">
 								<p class="m-t-0 f-bold ta-l" th:style="${'font-size: ' + schriftgroesse + ';'}" th:text="${Schiene.bezeichnung()}">Schiene 1</p>
-								<p class="m-t-0 ta-l" style="font-size: 6pt;" th:utext="${Schiene.kurse().size() + (Schiene.kurse().size() == 1 ? ' Kurs' : ' Kurse' ) + '<br/>' + Schiene.anzahlSchueler() + ' S.' + (zeigeExtDummy ? ' (' + Schiene.anzahlExterne() + ',' + Schiene.anzahlDummy() + ')' : '')}">5 Kurse<br/>98 S. (2,5)</p>
+								<p class="m-t-0 ta-l" style="font-size: 6pt;"><th:block th:text="${Schiene.kurse().size() + (Schiene.kurse().size() == 1 ? ' Kurs' : ' Kurse' )}">5 Kurse</th:block><br/><th:block th:text="${Schiene.anzahlSchueler() + ' S.' + (zeigeExtDummy ? ' (' + Schiene.anzahlExterne() + ',' + Schiene.anzahlDummy() + ')' : '')}">98 S. (2,5)</th:block></p>
 							</th>
 							<td class="bo-grey" th:each="Kurs : ${Schiene.kurse()}"
 								th:with="kursFach = ${Kurs.fach()}, kursStatFach = ${kursFach != null ? kursFach.statistikfach() : null}, kursKursart = ${Kurs.gostKursart()}, farbe = ${kursStatFach != null ? kursStatFach.htmlFarbeRGB() : null}"
@@ -58,10 +56,7 @@
 								<p class="m-t-0 f-bold" th:style="${'font-size: ' + schriftgroesse + ';'}" th:text="${Kurs.bezeichnung}">M-GK2</p>
 								<p class="m-t-0" style="font-size: 6pt;" th:text="${kursKursart != null ? kursKursart.kuerzel : ''}">GK</p>
 								<p class="m-t-0" style="font-size: 6pt;"
-								   th:with="summeABs = ${Kurs.anzahlAB12() + Kurs.anzahlAB3() + Kurs.anzahlAB4()}"
-								   th:utext="${Kurs.anzahlSchueler() + ' (' + Kurs.anzahlSchuelerSchriftlich() + ',' + summeABs + ') (' + Kurs.anzahlExterne() + ',' + Kurs.anzahlDummy() + ')' + '<br/>' + Kurs.lehrkraefteAuflistung()}">
-									19 (12,5) (1,2)<br/>ABC
-								</p>
+								   th:with="summeABs = ${Kurs.anzahlAB12() + Kurs.anzahlAB3() + Kurs.anzahlAB4()}"><th:block th:text="${Kurs.anzahlSchueler() + ' (' + Kurs.anzahlSchuelerSchriftlich() + ',' + summeABs + ') (' + Kurs.anzahlExterne() + ',' + Kurs.anzahlDummy() + ')'}">19 (12,5) (1,2)</th:block><br/><th:block th:text="${Kurs.lehrkraefteAuflistung()}">ABC</th:block></p>
 							</td>
 						</tr>
 					</table>
@@ -75,9 +70,7 @@
 					<!--Beginn: Definition der Seitenköpfe und Seitenfüße. Diese werden per CSS in den @page-Boxen positioniert-->
 					<!--headerRight: Der Abschnitt und die Schulnummer werden über das Fragment hinzugefügt-->
 					<th:block th:replace="~{fragments/reportPageHeaderFooter :: pageHeaderFooter(
-						headerRight='Kurse-Schienen-Zuordnung' +
-							'<br/>Abitur ' + ${GostBlockungsergebnis.abiturjahr()} + ' - ' + ${ergebnisHalbjahr != null ? ergebnisHalbjahr.kuerzel : ''} +
-							'<br/>Gesamt: ' + ${GostBlockungsergebnis.anzahlSchueler()} + ' SuS' + (${zeigeExtDummy} ? ', davon ' + ${GostBlockungsergebnis.anzahlExterne()} + '/' + ${GostBlockungsergebnis.anzahlDummy()} + ' Externe/Platzhalter' : ''),
+						headerRight=${ {'Kurse-Schienen-Zuordnung', 'Abitur ' + GostBlockungsergebnis.abiturjahr() + ' - ' + ((ergebnisHalbjahr != null) ? ergebnisHalbjahr.kuerzel : ''), 'Gesamt: ' + GostBlockungsergebnis.anzahlSchueler() + ' SuS' + (zeigeExtDummy ? ', davon ' + GostBlockungsergebnis.anzahlExterne() + '/' + GostBlockungsergebnis.anzahlDummy() + ' Externe/Platzhalter' : '')} },
 						footerCenter=${GostBlockungsergebnis.bezeichnung()} + ' (Erg-ID ' + ${GostBlockungsergebnis.id()} + ') - Angaben zu SuS in den Kursen: Gesamt (Schriftlich,Abiturfach) (Externe,Platzhalter)',
 						footerRight=${#lists.size(KursplanungSchueler) > 0 ? 'Druck ' + iterationVarSchueler.count + '/' + #lists.size(KursplanungSchueler) : 'Kurse-Schienen-Zuordnung'})}">
 					</th:block>
@@ -85,7 +78,7 @@
 
 					<table class="fixed-100 p-0">
 						<tr>
-							<th style="width: 100%; border-bottom: 1px grey solid; vertical-align: middle"><h3 class="m-t-0 icon-text" th:utext="${'Kurse-Schienen-Zuordnung - ' + schueler.nachname() + ', ' + schueler.vorname() + #icon.getExtern(10, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}">Kurse-Schienen-Zuordnung - Mustermann, Max</h3></th>
+							<th style="width: 100%; border-bottom: 1px grey solid; vertical-align: middle"><h3 class="m-t-0 icon-text">Kurse-Schienen-Zuordnung - <th:block th:text="${schueler.nachname() + ', ' + schueler.vorname()}">Mustermann, Max</th:block><th:block th:utext="${#icon.getExtern(10, schueler, VorlageParameter.get('mitExternerSchuleKuerzel'), ' ', '')}"/></h3></th>
 						</tr>
 						<tr style="height: 3px;">
 							<td></td>
@@ -107,7 +100,7 @@
 						<tr th:each="Schiene : ${GostBlockungsergebnis.schienen()}">
 							<th class="bo-grey" th:style="${#lists.contains(Schiene.idsSchuelerMitKollisionen(), schueler.id()) ? 'background-color: red;' : 'background-color: white;'}">
 								<p class="f-bold ta-l" th:style="${'font-size: ' + schriftgroesse + ';'}" th:text="${Schiene.bezeichnung()}">Schiene 1</p>
-								<p class="m-t-0 ta-l" style="font-size: 6pt;" th:utext="${Schiene.kurse().size() + (Schiene.kurse().size() == 1 ? ' Kurs' : ' Kurse' ) + '<br/>' + Schiene.anzahlSchueler() + ' S.' + (zeigeExtDummy ? ' (' + Schiene.anzahlExterne()+ ',' + Schiene.anzahlDummy() + ')' : '')}">5 Kurse<br/>98 S. (2,5)</p>
+								<p class="m-t-0 ta-l" style="font-size: 6pt;"><th:block th:text="${Schiene.kurse().size() + (Schiene.kurse().size() == 1 ? ' Kurs' : ' Kurse' )}">5 Kurse</th:block><br/><th:block th:text="${Schiene.anzahlSchueler() + ' S.' + (zeigeExtDummy ? ' (' + Schiene.anzahlExterne() + ',' + Schiene.anzahlDummy() + ')' : '')}">98 S. (2,5)</th:block></p>
 							</th>
 							<td class="bo-grey" th:each="Kurs : ${Schiene.kurse()}"
 								th:with="istBelegt = ${!(schueler.getGostKursplanungKursbelegungById(Kurs.id) == null)}, istGueltig = ${istBelegt && schueler.getGostKursplanungKursbelegungById(Kurs.id).hatGueltigeFachwahl()}, kursFach = ${Kurs.fach()}, kursStatFach = ${kursFach != null ? kursFach.statistikfach() : null}, kursKursart = ${Kurs.gostKursart()}, farbe = ${kursStatFach != null ? kursStatFach.htmlFarbeRGB() : null}"
@@ -115,16 +108,10 @@
 								<p class="m-t-0 f-bold" th:style="${'font-size: ' + schriftgroesse + ';'}" th:styleappend="${istBelegt && !istGueltig} ? 'color: red;'" th:text="${Kurs.bezeichnung()}">M-GK2</p>
 								<p th:if="${!istBelegt}" class="m-t-0" style="font-size: 6pt;" th:text="${kursKursart != null ? kursKursart.kuerzel : ''}">GK</p>
 								<div th:if="${istBelegt}" th:each="Kursbelegung : ${schueler.gostKursplanungKursbelegungen()}" th:with="belKurs = ${Kursbelegung.kurs()}">
-									<p th:if="${belKurs != null && belKurs.id() == Kurs.id()}" class="m-t-0" style="font-size: 6pt;"
-									   th:utext="${(kursKursart != null ? kursKursart.kuerzel : '') + '-' + (!Kursbelegung.hatGueltigeFachwahl() ? '<span class=\'c-red f-bold\'>Prüfen</span>' : (Kursbelegung.hatUnzulaessigeGkl() ? '<span class=\'c-red f-bold\'>' + Kursbelegung.kuerzelSchriftlichkeit() + '</span>' : Kursbelegung.kuerzelSchriftlichkeit())) +((Kursbelegung.abiturfach() == null || Kursbelegung.abiturfach().isEmpty() || (ergebnisHalbjahr != null && #strings.equalsIgnoreCase('E', ergebnisHalbjahr.kuerzel.charAt(0)))) ? '' : ' Abifach ' + Kursbelegung.abiturfach())}">
-										GK-s Abifach 3
-									</p>
+									<p th:if="${belKurs != null && belKurs.id() == Kurs.id()}" class="m-t-0" style="font-size: 6pt;"><th:block th:text="${(kursKursart != null ? kursKursart.kuerzel : '') + '-'}">GK-</th:block><span class="c-red f-bold" th:if="${!Kursbelegung.hatGueltigeFachwahl()}">Prüfen</span><span class="c-red f-bold" th:if="${Kursbelegung.hatGueltigeFachwahl() && Kursbelegung.hatUnzulaessigeGkl()}" th:text="${Kursbelegung.kuerzelSchriftlichkeit()}">s</span><th:block th:if="${Kursbelegung.hatGueltigeFachwahl() && !Kursbelegung.hatUnzulaessigeGkl()}" th:text="${Kursbelegung.kuerzelSchriftlichkeit()}">s</th:block><th:block th:unless="${Kursbelegung.abiturfach() == null || Kursbelegung.abiturfach().isEmpty() || (ergebnisHalbjahr != null && #strings.equalsIgnoreCase('E', ergebnisHalbjahr.kuerzel.charAt(0)))}"> Abifach <th:block th:text="${Kursbelegung.abiturfach()}">3</th:block></th:block></p>
 								</div>
 								<p class="m-t-0" style="font-size: 6pt;"
-								   th:with="summeABs = ${Kurs.anzahlAB12() + Kurs.anzahlAB3() + Kurs.anzahlAB4()}"
-								   th:utext="${Kurs.anzahlSchueler() + ' (' + Kurs.anzahlSchuelerSchriftlich() + ',' + summeABs + ') (' + Kurs.anzahlExterne() + ',' + Kurs.anzahlDummy() + ')' + '<br/>' + Kurs.lehrkraefteAuflistung()}">
-									19 (12,5) (1,2)<br/>ABC
-								</p>
+								   th:with="summeABs = ${Kurs.anzahlAB12() + Kurs.anzahlAB3() + Kurs.anzahlAB4()}"><th:block th:text="${Kurs.anzahlSchueler() + ' (' + Kurs.anzahlSchuelerSchriftlich() + ',' + summeABs + ') (' + Kurs.anzahlExterne() + ',' + Kurs.anzahlDummy() + ')'}">19 (12,5) (1,2)</th:block><br/><th:block th:text="${Kurs.lehrkraefteAuflistung()}">ABC</th:block></p>
 							</td>
 						</tr>
 					</table>

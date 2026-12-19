@@ -26,7 +26,7 @@
 
 			<!-- Schulbezeichnung und Anschrift -->
 			<div th:if="${briefkopf.isEmpty()}" class="absenderanschrift">
-				<span th:utext="${Schule.anschriftVollstaendigHtml()}">Schulbezeichnung1<br/>Schulbezeichnung2<br/>Schulbezeichnung3<br/>Musterstraße 123A<br/>12345 Musterstadt</span>
+				<span><th:block th:each="zeile, iterZeile : ${Schule.anschriftVollstaendigZeilen()}"><th:block th:text="${zeile}">Schulbezeichnung</th:block><br th:unless="${iterZeile.last}"/></th:block></span>
 			</div>
 
 			<!-- Schullogo -->

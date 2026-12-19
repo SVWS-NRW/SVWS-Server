@@ -45,7 +45,7 @@
 
 				<!-- Schulbezeichnung und Anschrift -->
 				<div th:if="${briefkopf.isEmpty()}" class="absenderanschrift">
-					<span th:utext="${Schule.anschriftVollstaendigHtml()}">Schulbezeichnung1<br/>Schulbezeichnung2<br/>Schulbezeichnung3<br/>Musterstraße 123A<br/>12345 Musterstadt</span>
+					<span><th:block th:each="zeile, iterZeile : ${Schule.anschriftVollstaendigZeilen()}"><th:block th:text="${zeile}">Schulbezeichnung</th:block><br th:unless="${iterZeile.last}"/></th:block></span>
 				</div>
 
 				<!-- Schullogo -->
@@ -65,7 +65,7 @@
 
 				<!-- Anschrift -->
 				<div th:if="${!keineAnschrift}" class="empfaengeranschrift">
-					<p th:utext="${fuerErzieher ? schueler.erzieherArtGruppen().get(empfaenger - 1).anschriftVornamenNachname() : schueler.anschriftVornamenNachname()}">Frau Sabine und Herrn Otto Mustermann<br/>Musterstraße 123A<br/>12345 Musterstadt</p>
+					<p><th:block th:each="zeile, iterZeile : ${fuerErzieher ? schueler.erzieherArtGruppen().get(empfaenger - 1).anschriftVornamenNachnameZeilen() : schueler.anschriftVornamenNachnameZeilen()}"><th:block th:text="${zeile}">Frau Sabine und Herrn Otto Mustermann</th:block><br th:unless="${iterZeile.last}"/></th:block></p>
 				</div>
 
 				<!-- Infoblock -->
