@@ -2,6 +2,7 @@ import type { InjectionKey } from "vue";
 
 import type { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
+import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { GostBlockungListeneintrag } from "@core/core/data/gost/GostBlockungListeneintrag";
 import type { GostBlockungsdaten } from "@core/core/data/gost/GostBlockungsdaten";
@@ -12,6 +13,7 @@ import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintr
 import type { LehrerUnterrichtsfach } from "@core/core/data/lehrer/LehrerUnterrichtsfach";
 import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { UvBlockungRegel } from "@core/core/data/uv/regel/UvBlockungRegel";
+import type { UvSchuelerSyncAenderungen } from "@core/core/data/uv/schueler/UvSchuelerSyncAenderungen";
 import type { UvFach } from "@core/core/data/uv/UvFach";
 import type { UvKlasse } from "@core/core/data/uv/UvKlasse";
 import type { UvKlassenLehrer } from "@core/core/data/uv/UvKlassenLehrer";
@@ -34,6 +36,8 @@ import type { UvStundentafel } from "@core/core/data/uv/UvStundentafel";
 import type { UvStundentafelFach } from "@core/core/data/uv/UvStundentafelFach";
 import type { UvZeitraster } from "@core/core/data/uv/UvZeitraster";
 import type { UvZeitrasterEintrag } from "@core/core/data/uv/UvZeitrasterEintrag";
+import type { UvSchuelerImportEingabe } from "@core/core/utils/uv/schueler/UvSchuelerImportEingabe";
+import type { UvSchuelerPlanvergleich } from "@core/core/utils/uv/schueler/UvSchuelerPlanvergleich";
 import type { UvManager } from "@core/core/utils/uv/UvManager";
 import type { List } from "@core/java/util/List";
 
@@ -95,6 +99,12 @@ interface UvGrunddatenAktionen {
 	importLehrerFromSchule(lehrer: LehrerListeEintrag[]): Promise<void>;
 }
 
+export interface UvSchuelerImportVorschau {
+	idZielplan: number;
+	idZielabschnitt: number;
+	planvergleiche: UvSchuelerPlanvergleich[];
+}
+
 interface UvPlanungsAktionen {
 	addZeitrasterZuordnung(idZeitraster: number): Promise<void>;
 	patchZeitrasterZuordnung(id: UvPlanungsabschnittZeitraster, data: JahrgangsDaten[]): Promise<void>;
@@ -141,7 +151,8 @@ interface UvPlanungsAktionen {
 
 	delSchueler(schueler: UvPlanungsabschnittSchueler[]): Promise<void>;
 	patchSchueler(idPlanungsabschnitt: number, idSchueler: number, schueler: Partial<UvPlanungsabschnittSchueler>): Promise<void>;
-	importSchueler(options: { idSchuljahresabschnitt: number; folgejahrgang: boolean; klassenzuweisungenUebernehmen: boolean; versetzungsvermerkeBeruecksichtigen: boolean; createMissingKlassen: boolean }): Promise<void>;
+	getSchuelerImportVorschau(quellabschnitt: Schuljahresabschnitt, eingabe: UvSchuelerImportEingabe): Promise<UvSchuelerImportVorschau>;
+	synchronisiereSchueler(idZielplan: number, auftrag: UvSchuelerSyncAenderungen): Promise<void>;
 
 	createSchuelergruppeFuerZiel(art: 'klassen' | 'kurse', id: number, gruppe: Partial<UvSchuelergruppe>): Promise<void>;
 	patchSchuelergruppe(idSchuelergruppe: number, schuelergruppe: Partial<UvSchuelergruppe>): Promise<void>;

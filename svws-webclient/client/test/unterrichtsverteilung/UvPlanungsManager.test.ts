@@ -244,7 +244,7 @@ describe('UV-Planungsmanager – getrennte Ansichten', () => {
 });
 
 
-describe('UV-Planungsmanager – Mitgliedschaftsänderungen', () => {
+describe('UV-Planungsmanager – Änderungen der Zuordnungen', () => {
 	test('prüft alle Lehrkräfte vor dem Hinzufügen und entfernt doppelte IDs', () => {
 		const { core, plan } = fixture();
 		core.lehrerAdd(Object.assign(new UvLehrer(), { id: 4, kuerzel: 'NEU' }));
@@ -365,7 +365,7 @@ describe('UV-Planungsmanager – Zuordnungskandidaten', () => {
 		expect(daten.lehrer.map(item => item.id)).toEqual([2, 3]);
 	});
 
-	test('liefert Schüler als Originalobjekte und schließt Gruppenmitglieder aus', () => {
+	test('liefert Schüler als Originalobjekte und schließt bereits zugeordnete Schüler aus', () => {
 		const { core, plan } = fixture();
 		const verfuegbar = Object.assign(new UvPlanungsabschnittSchueler(), { idPlanungsabschnitt: plan.id, idSchueler: 20 });
 		core.planungsabschnittSchuelerAdd(Object.assign(new UvPlanungsabschnittSchueler(), { idPlanungsabschnitt: plan.id, idSchueler: 10 }));
@@ -379,4 +379,18 @@ describe('UV-Planungsmanager – Zuordnungskandidaten', () => {
 		expect(daten.eintraege).toEqual([]);
 		expect(daten.lehrer).toEqual([]);
 	});
+});
+
+test('Entfernen eines Schülers lässt seine Gruppen in anderen UV-Plänen unverändert', () => {
+	const { core, plan } = fixture();
+	const zweiterPlan = Object.assign(new UvPlanungsabschnitt(), plan, { id: 2 });
+	core.planungsabschnittAdd(zweiterPlan);
+	core.schuelergruppeAdd(Object.assign(new UvSchuelergruppe(), { id: 2, idPlanungsabschnitt: 2 }));
+	for (const id of [1, 2]) {
+		core.planungsabschnittSchuelerAdd(Object.assign(new UvPlanungsabschnittSchueler(), { idPlanungsabschnitt: id, idSchueler: 10 }));
+		core.schuelergruppeSchuelerAdd(Object.assign(new UvSchuelergruppeSchueler(), { idPlanungsabschnitt: id, idSchuelergruppe: id, idSchueler: 10 }));
+	}
+	core.planungsabschnittSchuelerRemoveAllById(1, ArrayList.of(10));
+	expect([...core.schuelergruppeSchuelerGetMengeByPlanungsabschnitt(1)]).toHaveLength(0);
+	expect([...core.schuelergruppeSchuelerGetMengeByPlanungsabschnitt(2)]).toMatchObject([{ idSchueler: 10, idSchuelergruppe: 2 }]);
 });

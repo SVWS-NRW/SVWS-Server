@@ -32,4 +32,14 @@ public interface UvPlanungsabschnittSchuelerRepository extends RepositoryBase<DT
 	 */
 	List<DTOSchueler> getSchuelerByIds(Collection<Long> schuelerIds);
 
+	/**
+	 * Ermittelt die Zuordnungen der angegebenen Schüler im Planungsabschnitt.
+	 *
+	 * @param idPlanungsabschnitt   die ID des Planungsabschnitts
+	 * @param idsSchueler   die IDs der Schüler
+	 *
+	 * @return die passenden Zuordnungen
+	 */
+	List<DTOUvPlanungsabschnittSchueler> getListByPlanungsabschnittAndSchuelerIds(long idPlanungsabschnitt, Collection<Long> idsSchueler);
+
 }

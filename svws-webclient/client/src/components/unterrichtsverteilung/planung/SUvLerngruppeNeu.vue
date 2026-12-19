@@ -99,7 +99,7 @@
 				<template #actions v-if="hatKompetenzAendern"><svws-ui-button v-if="!schuelerBearbeitung" type="secondary" :disabled="loading" @click="props.schuelerBearbeiten()">Schüler bearbeiten</svws-ui-button></template>
 				<p v-if="selectedSchuelergruppe.id !== null" class="mb-2 text-xs text-ui-secondary">Vorhandene Schüler der gewählten Schülergruppe bleiben erhalten. Neu hinzugefügte Schüler können bis zum Speichern wieder entfernt werden.</p>
 				<s-uv-planungs-schueler-tabelle :selected="[]"
-					:items="schuelerMitglieder"
+					:items="zugeordneteSchueler"
 					:selectable="false"
 					:navigation-disabled="true"
 					:removable="schuelerBearbeitung"
@@ -150,7 +150,7 @@
 
 	const props = defineProps<{
 		selectedSchueler: UvPlanungsabschnittSchueler[];
-		schuelerMitglieder: UvPlanungsabschnittSchueler[];
+		zugeordneteSchueler: UvPlanungsabschnittSchueler[];
 		schuelerBearbeitung: boolean;
 		abbrechen: () => void;
 		schuelerBearbeiten: () => void;

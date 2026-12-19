@@ -1,7 +1,6 @@
 package de.svws_nrw.service.uv;
 
 import de.svws_nrw.repo.klassen.KlassenRepositoryFactory;
-import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
 import de.svws_nrw.repo.uv.UvGrunddatenRepositoryFactory;
@@ -20,7 +19,7 @@ import de.svws_nrw.service.uv.lerngruppen.UvUnterrichtLerngruppenlehrerService;
 import de.svws_nrw.service.uv.planungsabschnitte.UvPlanungsabschnittService;
 import de.svws_nrw.service.uv.regeln.UvRegelService;
 import de.svws_nrw.service.uv.schienen.UvSchieneService;
-import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerImportService;
+import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerSyncService;
 import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerService;
 import de.svws_nrw.service.uv.schueler.UvSchuelergruppeSchuelerService;
 import de.svws_nrw.service.uv.schueler.UvSchuelergruppeService;
@@ -41,12 +40,6 @@ public final class UvPlanungsabschnittServiceFactory {
 	/** die Factory für die Schule-Services */
 	private final EigeneSchuleServiceFactory eigeneSchuleServiceFactory;
 
-	/** die Factory für die Schüler-Repositories */
-	private final SchuelerRepositoryFactory schuelerRepositoryFactory;
-
-	/** die Factory für die Klassen-Repositories */
-	private final KlassenRepositoryFactory klassenRepositoryFactory;
-
 	/** die Factory für die Jahrgang-Repositories */
 	private final KatalogRepositoryFactory katalogRepositoryFactory;
 
@@ -61,8 +54,6 @@ public final class UvPlanungsabschnittServiceFactory {
 	private UvPlanungsabschnittServiceFactory(final UvPlanungsabschnittRepositoryFactory planungsabschnittRepositoryFactory) {
 		this.planungsabschnittRepositoryFactory = planungsabschnittRepositoryFactory;
 		this.eigeneSchuleServiceFactory = EigeneSchuleServiceFactory.getNewInstance(EigeneSchuleRepositoryFactory.getNewInstance());
-		this.schuelerRepositoryFactory = SchuelerRepositoryFactory.getNewInstance();
-		this.klassenRepositoryFactory = KlassenRepositoryFactory.getNewInstance();
 		this.katalogRepositoryFactory = KatalogRepositoryFactory.getNewInstance();
 		this.grunddatenRepositoryFactory = UvGrunddatenRepositoryFactory.getNewInstance();
 	}
@@ -127,21 +118,21 @@ public final class UvPlanungsabschnittServiceFactory {
 	}
 
 	/**
-	 * Erzeugt eine Instanz des {@link UvPlanungsabschnittSchuelerImportService}.
+	 * Erzeugt eine Instanz des {@link UvPlanungsabschnittSchuelerSyncService}.
 	 *
-	 * @return eine Instanz des {@link UvPlanungsabschnittSchuelerImportService}
+	 * @return eine Instanz des {@link UvPlanungsabschnittSchuelerSyncService}
 	 */
-	public UvPlanungsabschnittSchuelerImportService getUvPlanungsabschnittSchuelerImportService() {
-		return new UvPlanungsabschnittSchuelerImportService(
+	public UvPlanungsabschnittSchuelerSyncService getUvPlanungsabschnittSchuelerSyncService() {
+		return new UvPlanungsabschnittSchuelerSyncService(
 				eigeneSchuleServiceFactory.getSchuljahresabschnittService(),
-				schuelerRepositoryFactory.getSchuelerRepository(),
-				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
-				klassenRepositoryFactory.getKlassenRepository(),
 				katalogRepositoryFactory.getJahrgangRepository(),
+				KlassenRepositoryFactory.getNewInstance().getKlassenRepository(),
+				planungsabschnittRepositoryFactory.getUvPlanungsabschnittSchuelerRepository(),
 				getUvPlanungsabschnittService(),
 				getUvPlanungsabschnittSchuelerService(),
 				getUvKlasseService(),
 				getUvUnterrichtsstrukturService(),
+				getUvSchuelergruppeService(),
 				getUvSchuelergruppeSchuelerService());
 	}
 

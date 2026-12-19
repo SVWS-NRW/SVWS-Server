@@ -264,6 +264,62 @@ class SchuelerLernabschnittServiceTest {
 	// get
 	// -------------------------------------------------------------------------
 
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void sammellisteLaedtBemerkungenUndOptionalLeistungsdaten(final boolean mitLeistungsdaten) {
+		when(repository.findListBySchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)).thenReturn(List.of(entity));
+		when(schuljahresabschnitteRepo.findListByIds(anyCollection())).thenReturn(List.of(createSchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)));
+		when(mapper.toApi(any(), anyInt(), any(Schulform.class), any(SchuelerLernabschnittsdatenMappingContext.class))).thenReturn(apiModel);
+
+		final var result = service.getListBySchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT, mitLeistungsdaten);
+
+		assertThat(result).containsExactly(apiModel);
+		verify(bemerkungRepository).findMapByLernabschnittID(List.of(ID_LERNABSCHNITT));
+		verify(leistungsdatenRepository, times(mitLeistungsdaten ? 1 : 0)).getMapListByLernabschnittsIds(List.of(ID_LERNABSCHNITT));
+	}
+
+	@Test
+	void minimaldatenEnthaltenAuchFruehereWechselstaendeOhneZusatzabfragen() {
+		entity.WechselNr = null;
+		entity.Klassen_ID = 31L;
+		entity.Jahrgang_ID = 5L;
+		entity.Folgeklasse_ID = 41L;
+		entity.VersetzungKrz = "V";
+		final var vorher = createEntity(2L, ID_SCHULJAHRESABSCHNITT);
+		vorher.WechselNr = 1;
+		vorher.Klassen_ID = 30L;
+		when(repository.findListBySchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)).thenReturn(List.of(entity, vorher));
+		when(schuljahresabschnitteRepo.findListByIds(List.of(ID_SCHULJAHRESABSCHNITT)))
+				.thenReturn(List.of(createSchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)));
+		when(mapper.toApiMinimal(any(), anyInt())).thenAnswer(invocation ->
+				SchuelerLernabschnittsdatenMapper.INSTANCE.toApiMinimal(invocation.getArgument(0), invocation.getArgument(1)));
+
+		final var daten = service.getListMinimalBySchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT);
+
+		assertThat(daten).hasSize(2);
+		final var aktuell = daten.getFirst();
+		assertThat(aktuell.id).isEqualTo(ID_LERNABSCHNITT);
+		assertThat(aktuell.schuelerID).isEqualTo(ID_SCHUELER);
+		assertThat(aktuell.schuljahresabschnitt).isEqualTo(ID_SCHULJAHRESABSCHNITT);
+		assertThat(aktuell.wechselNr).isZero();
+		assertThat(aktuell.klassenID).isEqualTo(31L);
+		assertThat(aktuell.jahrgangID).isEqualTo(5L);
+		assertThat(aktuell.folgeklassenID).isEqualTo(41L);
+		assertThat(aktuell.idVersetzungsvermerk).isEqualTo(10L);
+		assertThat(daten.getLast().wechselNr).isEqualTo(1);
+		assertThat(daten.getLast().klassenID).isEqualTo(30L);
+		assertThat(daten.getLast().idVersetzungsvermerk).isEqualTo(-1L);
+		verifyNoInteractions(bemerkungRepository, leistungsdatenRepository, fachklasseRepository, eigeneSchuleService);
+	}
+
+	@Test
+	void minimaldatenOhneLernabschnitteBenoetigenKeineWeiterenAbfragen() {
+		when(repository.findListBySchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)).thenReturn(List.of());
+
+		assertThat(service.getListMinimalBySchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT)).isEmpty();
+		verifyNoInteractions(mapper, schuljahresabschnitteRepo, bemerkungRepository, leistungsdatenRepository, fachklasseRepository, eigeneSchuleService);
+	}
+
 	@Nested
 	@DisplayName("get")
 	class Get {

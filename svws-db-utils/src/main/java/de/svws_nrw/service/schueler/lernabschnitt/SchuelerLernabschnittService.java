@@ -11,6 +11,7 @@ import java.util.function.LongPredicate;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdaten;
+import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdatenMinimal;
 import de.svws_nrw.asd.types.fach.BilingualeSprache;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.jahrgang.PrimarstufeSchuleingangsphaseBesuchsjahre;
@@ -132,6 +133,34 @@ public final class SchuelerLernabschnittService {
 	public List<SchuelerLernabschnittsdaten> getListBySchuelerAndSchuljahresabschnitt(final long idSchueler, final long idSchuljahresabschnitt) {
 		final var entities = repository.findListBySchuelerAndSchuljahresabschnitt(idSchueler, idSchuljahresabschnitt);
 		return toApi(entities, true);
+	}
+
+	/**
+	 * Gibt alle {@link SchuelerLernabschnittsdaten} eines Schuljahresabschnitts mit Bemerkungen und optionalen Leistungsdaten zurück.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 * @param mitLeistungsdaten        gibt an, ob die Leistungsdaten geladen werden sollen
+	 *
+	 * @return die Liste der Lernabschnittsdaten, ggf. leer
+	 */
+	public List<SchuelerLernabschnittsdaten> getListBySchuljahresabschnitt(final long idSchuljahresabschnitt, final boolean mitLeistungsdaten) {
+		return toApi(repository.findListBySchuljahresabschnitt(idSchuljahresabschnitt), mitLeistungsdaten);
+	}
+
+	/**
+	 * Liefert die Minimaldaten aller Lernabschnitte einschließlich früherer Wechselstände.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die Liste der Lernabschnittsdaten, ggf. leer
+	 */
+	public List<SchuelerLernabschnittsdatenMinimal> getListMinimalBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
+		final var lernabschnitte = repository.findListBySchuljahresabschnitt(idSchuljahresabschnitt);
+		if (lernabschnitte.isEmpty()) {
+			return List.of();
+		}
+		final int schuljahr = loadSchuljahr(idSchuljahresabschnitt);
+		return lernabschnitte.stream().map(entity -> mapper.toApiMinimal(entity, schuljahr)).toList();
 	}
 
 	/**

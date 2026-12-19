@@ -8,6 +8,7 @@ import de.svws_nrw.asd.data.klassen.KlassenartKatalogEintrag;
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittNachpruefung;
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittNachpruefungsdaten;
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdaten;
+import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdatenMinimal;
 import de.svws_nrw.asd.data.schueler.VersetzungsvermerkKatalogEintrag;
 import de.svws_nrw.asd.data.schule.OrganisationsformKatalogEintrag;
 import de.svws_nrw.asd.data.schule.SchulgliederungKatalogEintrag;
@@ -44,6 +45,23 @@ public interface SchuelerLernabschnittsdatenMapper {
 
 	/** schuelerLernabschnittsdatenMapper */
 	SchuelerLernabschnittsdatenMapper INSTANCE = Mappers.getMapper(SchuelerLernabschnittsdatenMapper.class);
+
+	/**
+	 * Ermittelt die Zuordnungen eines Lernabschnitts ohne zusätzlichen Mapping-Kontext.
+	 *
+	 * @param entity     der Lernabschnitt
+	 * @param schuljahr  das Schuljahr zur Auflösung des Versetzungsvermerks
+	 * @return die Minimaldaten des Lernabschnitts
+	 */
+	@Mapping(target = "id", source = "entity.ID")
+	@Mapping(target = "schuelerID", source = "entity.Schueler_ID")
+	@Mapping(target = "schuljahresabschnitt", source = "entity.Schuljahresabschnitts_ID")
+	@Mapping(target = "wechselNr", source = "entity.WechselNr", defaultValue = "0")
+	@Mapping(target = "jahrgangID", source = "entity.Jahrgang_ID")
+	@Mapping(target = "klassenID", source = "entity.Klassen_ID")
+	@Mapping(target = "folgeklassenID", source = "entity.Folgeklasse_ID")
+	@Mapping(target = "idVersetzungsvermerk", source = "entity.VersetzungKrz", qualifiedByName = "mapIdVersetzungsvermerk")
+	SchuelerLernabschnittsdatenMinimal toApiMinimal(DTOSchuelerLernabschnittsdaten entity, @Context int schuljahr);
 
 	/**
 	 * Konvertiert eine {@link DTOSchuelerLernabschnittsdaten}-Entity in das Core-DTO

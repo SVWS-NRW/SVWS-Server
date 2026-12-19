@@ -3117,7 +3117,7 @@ public class UvManager {
 				(pas.idKlasse != null) ? pas.idKlasse : -1L, idSchueler);
 		planungsabschnittSchuelerMenge.remove(pas);
 		final @NotNull List<UvSchuelergruppeSchueler> sgs =
-				schuelergruppeSchuelerByIdPlanungsabschnittAndIdSchuelergruppeAndIdSchueler.get3(pas.idSchueler);
+				schuelergruppeSchuelerByIdPlanungsabschnittAndIdSchuelergruppeAndIdSchueler.get13(idPlanungsabschnitt, idSchueler);
 		schuelergruppeSchuelerRemoveAllOhneUpdate(sgs);
 	}
 
@@ -3565,6 +3565,16 @@ public class UvManager {
 		if (!planungsabschnittById.containsKey(klasse.idPlanungsabschnitt)) {
 			throw new DeveloperNotificationException("klasseCheck: Der UvPlanungsabschnitt mit der ID " + klasse.idPlanungsabschnitt + " existiert nicht.");
 		}
+	}
+
+	/**
+	 * Bildet für die Klassensuche einen Vergleichsschlüssel unabhängig von der Groß- und Kleinschreibung.
+	 *
+	 * @param kuerzel das Klassenkürzel
+	 * @return das Klassenkürzel in Kleinbuchstaben
+	 */
+	public static @NotNull String normalisiereKlassenkuerzel(final @NotNull String kuerzel) {
+		return kuerzel.toLowerCase();
 	}
 
 	/**
@@ -5723,6 +5733,17 @@ public class UvManager {
 	}
 
 	/**
+	 * Prüft, ob der Jahrgang in der Schülergruppe zulässig ist. Eine leere Liste lässt alle Jahrgänge zu.
+	 *
+	 * @param idsJahrgaengeErlaubt die zugelassenen Jahrgänge der Schülergruppe
+	 * @param idJahrgang           die ID des zu prüfenden Jahrgangs
+	 * @return {@code true}, wenn die Gruppe den Jahrgang zulässt
+	 */
+	public static boolean istJahrgangInSchuelergruppeZulaessig(final @NotNull List<Long> idsJahrgaengeErlaubt, final long idJahrgang) {
+		return idsJahrgaengeErlaubt.isEmpty() || idsJahrgaengeErlaubt.contains(idJahrgang);
+	}
+
+	/**
 	 * Gibt zurück, ob der Schülerjahrgang in die Schülergruppe passt.
 	 * @param schueler der zu prüfende {@link UvSchuelergruppeSchueler}
 	 * @return {@code true}, falls der Jahrgang in der Gruppe zugelassen ist, sonst {@code false}
@@ -5730,7 +5751,7 @@ public class UvManager {
 	public boolean schuelergruppeSchuelerHatZurGruppePassendenJahrgang(final @NotNull UvSchuelergruppeSchueler schueler) {
 		final @NotNull UvPlanungsabschnittSchueler s = planungsabschnittSchuelerGetBySchuelergruppeSchueler(schueler);
 		final @NotNull UvSchuelergruppe g = schuelergruppeGetByIdOrException(schueler.idSchuelergruppe);
-		return g.idsJahrgaengeErlaubt.contains(s.idJahrgang);
+		return istJahrgangInSchuelergruppeZulaessig(g.idsJahrgaengeErlaubt, s.idJahrgang);
 	}
 
 	/**
@@ -6605,7 +6626,7 @@ public class UvManager {
 	}
 
 	/**
-	 * Prüft den gemeinsamen Planungsabschnitt einer Schülergruppe und ihrer zu ändernden Mitglieder.
+	 * Prüft den gemeinsamen Planungsabschnitt der Schülergruppe und der zuzuordnenden Schüler.
 	 *
 	 * @param plan der Planungsabschnitt
 	 * @param idGruppe die Schülergruppe

@@ -4,7 +4,7 @@
 			<svws-ui-button v-if="bearbeitung === null" type="secondary" @click="props.bearbeiten(gruppe.id)">Bearbeiten</svws-ui-button>
 		</template>
 		<p class="mb-2 text-xs text-ui-secondary">Die Zuordnung gilt für alle Klassen, Kurse und Lerngruppen mit dieser Schülergruppe.</p>
-		<s-uv-planungs-schueler-tabelle :selected="[]" :items="mitglieder" :gruppe :selectable="false" :navigation-disabled="bearbeitung !== null"
+		<s-uv-planungs-schueler-tabelle :selected="[]" :items="zugeordneteSchueler" :gruppe :selectable="false" :navigation-disabled="bearbeitung !== null"
 			:removable="kannEntfernen" :draggable="kannEntfernen" :disabled="zuordnungPending"
 			:schueler-oeffnen="gotoSchueler" :klasse-oeffnen="gotoKlasse" :entfernen @drag-start="dragStart">
 			<template #no-data>Keine Schüler für diese Auswahl vorhanden.</template>
@@ -36,7 +36,7 @@
 	const state = useUvState();
 	const kannEntfernen = computed(() => state.hatKompetenzAendern
 		&& props.bearbeitung?.art === 'gruppe-schueler' && props.bearbeitung.idZiel === props.gruppe.id);
-	const mitglieder = computed(() => [...state.uvManager.planungsabschnittSchuelerGetMengeBySchuelergruppe(props.gruppe)]);
+	const zugeordneteSchueler = computed(() => [...state.uvManager.planungsabschnittSchuelerGetMengeBySchuelergruppe(props.gruppe)]);
 
 	function dragStart(event: DragEvent, idSchueler: number): void {
 		if (!kannEntfernen.value || props.zuordnungPending || event.dataTransfer === null) {

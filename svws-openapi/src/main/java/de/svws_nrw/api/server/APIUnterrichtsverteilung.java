@@ -30,7 +30,6 @@ import de.svws_nrw.core.data.uv.UvPlanungsabschnittsdatenBundle;
 import de.svws_nrw.core.data.uv.UvRaum;
 import de.svws_nrw.core.data.uv.UvRaumgruppe;
 import de.svws_nrw.core.data.uv.UvSchiene;
-import de.svws_nrw.core.data.uv.UvSchuelerImportOptions;
 import de.svws_nrw.core.data.uv.UvSchuelergruppe;
 import de.svws_nrw.core.data.uv.UvSchuelergruppeSchueler;
 import de.svws_nrw.core.data.uv.UvStundentafel;
@@ -42,6 +41,7 @@ import de.svws_nrw.core.data.uv.UvZeitraster;
 import de.svws_nrw.core.data.uv.UvZeitrasterEintrag;
 import de.svws_nrw.core.data.uv.regel.UvBlockungRegel;
 import de.svws_nrw.core.data.uv.export.UVv1Export;
+import de.svws_nrw.core.data.uv.schueler.UvSchuelerSyncAenderungen;
 import de.svws_nrw.db.dto.current.uv.DTOUvLerngruppeSchienePK;
 import de.svws_nrw.db.dto.current.uv.DTOUvPlanungsabschnittLehrerPK;
 import de.svws_nrw.db.dto.current.uv.DTOUvPlanungsabschnittSchuelerPK;
@@ -83,6 +83,7 @@ import de.svws_nrw.core.data.uv.UvSchieneCreateRequest;
 import de.svws_nrw.service.uv.schienen.UvSchienePatchRequest;
 import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerCreateRequest;
 import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerPatchRequest;
+import de.svws_nrw.service.uv.schueler.UvSchuelerSyncRequest;
 import de.svws_nrw.core.data.uv.UvSchuelergruppeCreateRequest;
 import de.svws_nrw.service.uv.schueler.UvSchuelergruppePatchRequest;
 import de.svws_nrw.core.data.uv.UvSchuelergruppeSchuelerCreateRequest;
@@ -109,6 +110,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -2595,35 +2597,36 @@ public class APIUnterrichtsverteilung {
 	}
 
 	/**
-	 * Importiert Schüler anhand der übergebenen Importoptionen in den UV-Planungsabschnitt.
+	 * Synchronisiert die Schülerzuordnungen im UV-Planungsabschnitt anhand der bestätigten Änderungen.
 	 *
 	 * @param schema               das Datenbankschema
 	 * @param idPlanungsabschnitt  die ID des UV-Planungsabschnitts
-	 * @param options              die Importoptionen
+	 * @param auftrag              die bestätigten Anlagen, Änderungen und Löschungen
 	 * @param request              die HTTP-Anfrage
-	 * @return die neu importierten UV-Schüler-Zuordnungen
+	 * @return die neuen und geänderten UV-Schüler-Zuordnungen und ihre Gruppenmitgliedschaften
 	 */
 	@POST
-	@Path("/planungsabschnitt/{idPlanungsabschnitt : \\d+}/schueler/import")
-	@Operation(summary = "Importiert Schüler anhand von Importoptionen in den UV-Planungsabschnitt.",
-			description = "Importiert Schüler anhand der übergebenen Importoptionen in den UV-Planungsabschnitt "
-					+ "und gibt die dabei neu erzeugten UV-Planungsabschnittsdaten zurück.")
-	@ApiResponse(responseCode = "200", description = "Die UV-Daten wurden erfolgreich importiert.",
+	@Path("/planungsabschnitt/{idPlanungsabschnitt : \\d+}/schueler/sync")
+	@Operation(summary = "Synchronisiert die ausgewählten Schüler im UV-Planungsabschnitt.",
+			description = "Legt bestätigte Zielzuordnungen an, aktualisiert vorhandene Zuordnungen und entfernt die ausgewählten Schüler. "
+					+ "Gibt die neuen und aktualisierten Zuordnungen sowie ihre Gruppenmitgliedschaften zurück.")
+	@ApiResponse(responseCode = "200", description = "Die UV-Daten wurden erfolgreich synchronisiert.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = UvPlanungsabschnittsdatenBundle.class)))
-	@ApiResponse(responseCode = "400", description = "Fehlerhafte Importoptionen.")
+	@ApiResponse(responseCode = "400", description = "Ungültige Zielzuordnungen.")
 	@ApiResponse(responseCode = "403", description = "Keine Rechte.")
 	@ApiResponse(responseCode = "404", description = "Schuljahresabschnitt oder Planungsabschnitt nicht gefunden.")
-	public Response importUvPlanungsabschnittSchueler(
+	@ApiResponse(responseCode = "409", description = "Die Zuordnungen stehen im Konflikt mit dem aktuellen UV-Zielplan.")
+	public Response syncUvPlanungsabschnittSchueler(
 			@PathParam("schema") final String schema,
 			@PathParam("idPlanungsabschnitt") final long idPlanungsabschnitt,
-			@RequestBody(description = "Die Importoptionen für den Schülerimport", required = true,
+			@RequestBody(description = "Die bestätigten Anlagen, Änderungen und Löschungen", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = UvSchuelerImportOptions.class))) final @Valid UvSchuelerImportOptions options,
+							schema = @Schema(implementation = UvSchuelerSyncAenderungen.class))) final @NotNull @Valid UvSchuelerSyncRequest auftrag,
 			@Context final HttpServletRequest request) {
 		return UvPlanungsabschnittControllerFactory.withWriteAccess(request)
-				.getUvPlanungsabschnittSchuelerImportController()
-				.importSchueler(idPlanungsabschnitt, options);
+				.getUvPlanungsabschnittSchuelerSyncController()
+				.synchronisiereSchueler(idPlanungsabschnitt, auftrag);
 	}
 
 	/**

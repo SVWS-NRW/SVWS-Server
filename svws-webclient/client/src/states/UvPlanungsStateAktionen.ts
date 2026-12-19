@@ -1,10 +1,15 @@
+import { OpenApiError } from "@core/api/OpenApiError";
+import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMinimal";
 import type { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
+import type { SchuelerLernabschnittsdatenMinimal } from "@core/asd/data/schueler/SchuelerLernabschnittsdatenMinimal";
+import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import type { GostBlockungListeneintrag } from "@core/core/data/gost/GostBlockungListeneintrag";
 import type { GostBlockungsdaten } from "@core/core/data/gost/GostBlockungsdaten";
 import type { GostBlockungsergebnis } from "@core/core/data/gost/GostBlockungsergebnis";
 import type { GostJahrgang } from "@core/core/data/gost/GostJahrgang";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import type { UvSchuelerSyncAenderungen } from "@core/core/data/uv/schueler/UvSchuelerSyncAenderungen";
 import { UvKlasse } from "@core/core/data/uv/UvKlasse";
 import { UvKlassenLehrer } from "@core/core/data/uv/UvKlassenLehrer";
 import { UvKurs } from "@core/core/data/uv/UvKurs";
@@ -24,14 +29,17 @@ import { UvSchiene } from "@core/core/data/uv/UvSchiene";
 import { UvSchuelergruppe } from "@core/core/data/uv/UvSchuelergruppe";
 import { UvSchuelergruppeCreateRequest } from "@core/core/data/uv/UvSchuelergruppeCreateRequest";
 import type { UvSchuelergruppeSchueler } from "@core/core/data/uv/UvSchuelergruppeSchueler";
-import { UvSchuelerImportOptions } from "@core/core/data/uv/UvSchuelerImportOptions";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
+import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ListUtils } from "@core/core/utils/ListUtils";
+import type { UvSchuelerImportEingabe } from "@core/core/utils/uv/schueler/UvSchuelerImportEingabe";
+import { UvSchuelerImportManager } from "@core/core/utils/uv/schueler/UvSchuelerImportManager";
 import { UvManager } from "@core/core/utils/uv/UvManager";
 import { UvRegelManager } from "@core/core/utils/uv/UvRegelManager";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
-import type { UvState, UvZuordnungArt } from "@ui/states/UvState";
+import { useBenutzerState } from "@ui/states/BenutzerState";
+import type { UvSchuelerImportVorschau, UvState, UvZuordnungArt } from "@ui/states/UvState";
 
 import { istUvPlanungsAuswahlArt } from "~/components/unterrichtsverteilung/planung/UvPlanung";
 import { UvPlanungsManager } from "~/components/unterrichtsverteilung/planung/UvPlanungsManager";
@@ -701,17 +709,89 @@ export class UvPlanungsStateAktionen implements UvPlanungsAktionen {
 		this.kontext.commit();
 	};
 
-	/** Importiert Schüler und die gewählten Klassenzuweisungen. */
-	public importSchueler = async (options: { idSchuljahresabschnitt: number; folgejahrgang: boolean; klassenzuweisungenUebernehmen: boolean; versetzungsvermerkeBeruecksichtigen: boolean; createMissingKlassen: boolean }): Promise<void> => {
-		const planungsabschnitt = this.kontext.planungsabschnitt();
-		const data = new UvSchuelerImportOptions();
-		data.idSchuljahresabschnitt = options.idSchuljahresabschnitt;
-		data.folgejahrgang = options.folgejahrgang;
-		data.klassenzuweisungenUebernehmen = options.klassenzuweisungenUebernehmen;
-		data.versetzungsvermerkeBeruecksichtigen = options.versetzungsvermerkeBeruecksichtigen;
-		data.createMissingKlassen = options.createMissingKlassen;
-		const planungsabschnittsdaten = await api.server.importUvPlanungsabschnittSchueler(data, api.schema, planungsabschnitt.id);
-		this.kontext.state.uvManager.planungsabschnittsdatenBundleAdd(planungsabschnittsdaten);
+	/** Lädt die Quelldaten und berechnet die Vorschläge für den aktuellen Planungsabschnitt. */
+	public getSchuelerImportVorschau = async (quellabschnitt: Schuljahresabschnitt,
+		eingabe: UvSchuelerImportEingabe): Promise<UvSchuelerImportVorschau> => {
+		const kontext = this.kontext.requestKontext();
+		const plan = this.kontext.planungsabschnitt();
+		const daten = await this.ladeSchuelerImportdaten(kontext.schema, quellabschnitt.id, eingabe.idZielabschnitt);
+		if (!this.kontext.istRequestKontextAktuell(kontext)) {
+			throw new Error("Der UV-Zielplan wurde gewechselt.");
+		}
+
+		Object.assign(eingabe, daten);
+		const importManager = new UvSchuelerImportManager(kontext.manager, plan, quellabschnitt, eingabe);
+		return {
+			idZielplan: plan.id,
+			idZielabschnitt: eingabe.idZielabschnitt,
+			planvergleiche: [...importManager.planvergleiche],
+		};
+	};
+
+	/** Lädt die beiden Abschnitte parallel und vermeidet doppelte Abrufe bei identischer Quelle und Ziel. */
+	private async ladeSchuelerImportdaten(schema: string, idQuelle: number, idZiel: number) {
+		if (!useBenutzerState().benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN)) {
+			throw new Error("Für die Vorschau fehlt Ihnen die Berechtigung, die Leistungsdaten der Schüler anzusehen.");
+		}
+		const [schueler, lernabschnitte, quellklassen, folgeklassen, zielabschnitte] = await Promise.all([
+			api.server.getSchuelerFuerAbschnitt(schema, idQuelle),
+			api.server.getSchuelerLernabschnittsdatenMinimalFuerAbschnitt(schema, idQuelle),
+			api.server.getListKlassenDatenBySchuljahresabschnitt(schema, idQuelle),
+			idQuelle === idZiel ? new ArrayList<KlassenDatenMinimal>() : api.server.getKlassenDatenMinimalBySchuljahresabschnitt(schema, idZiel),
+			idQuelle === idZiel ? new ArrayList<SchuelerLernabschnittsdatenMinimal>() : api.server.getSchuelerLernabschnittsdatenMinimalFuerAbschnitt(schema, idZiel),
+		]).catch((error: unknown) => {
+			if (error instanceof OpenApiError && error.status === 403) {
+				throw new Error("Für die Vorschau fehlen Ihnen Leserechte für die Schüler-, Lernabschnitts- oder Klassendaten.", { cause: error });
+			}
+			throw error;
+		});
+		return { schueler, lernabschnitte, quellklassen, folgeklassen, zielabschnitte };
+	}
+
+	/** Synchronisiert die bestätigten Schülerzuordnungen und Entfernungen im UV-Plan. */
+	public synchronisiereSchueler = async (idZielplan: number, auftrag: UvSchuelerSyncAenderungen): Promise<void> => {
+		const kontext = this.kontext.requestKontext();
+		if (kontext.idPlanungsabschnitt !== idZielplan) {
+			throw new Error("Der UV-Zielplan wurde gewechselt. Bitte die Vorschau neu laden.");
+		}
+		let planungsabschnittsdaten: UvPlanungsabschnittsdatenBundle;
+		try {
+			planungsabschnittsdaten = await api.server.syncUvPlanungsabschnittSchueler(auftrag, kontext.schema, idZielplan);
+		} catch (error) {
+			const antwort = error instanceof OpenApiError ? error.response : null;
+			if (antwort?.status === 400 || antwort?.status === 409) {
+				const meldung = (await antwort.text().catch(() => "")).trim();
+				if (meldung !== "" && !meldung.startsWith("<")) {
+					throw new Error(meldung, { cause: error });
+				}
+				throw new Error("Die gewählten Änderungen konnten nicht gespeichert werden. Bitte prüfe die Vorschau.", { cause: error });
+			}
+			if (antwort?.status === 403) {
+				throw new Error("Für die Synchronisierung fehlen Ihnen die Schreibrechte für die Unterrichtsverteilung.", { cause: error });
+			}
+			if (antwort && antwort.status >= 500) {
+				throw new Error("Serverfehler bei der Synchronisierung. Bitte laden Sie die Vorschau neu und prüfen Sie den Stand.", { cause: error });
+			}
+			throw error;
+		}
+		if (!this.kontext.istRequestKontextAktuell(kontext, false)) {
+			return;
+		}
+		const ersetzteIds = new ArrayList<number>();
+		for (const id of auftrag.idsZuEntfernen) {
+			if (kontext.manager.planungsabschnittSchuelerGetByIdOrNull(idZielplan, id) !== null) {
+				ersetzteIds.add(id);
+			}
+		}
+		for (const eintrag of planungsabschnittsdaten.planungsabschnittschueler) {
+			if (kontext.manager.planungsabschnittSchuelerGetByIdOrNull(idZielplan, eintrag.idSchueler) !== null) {
+				ersetzteIds.add(eintrag.idSchueler);
+			}
+		}
+		if (!ersetzteIds.isEmpty()) {
+			kontext.manager.planungsabschnittSchuelerRemoveAllById(idZielplan, ersetzteIds);
+		}
+		kontext.manager.planungsabschnittsdatenBundleAdd(planungsabschnittsdaten);
 		this.kontext.commit();
 	};
 

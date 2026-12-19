@@ -42,6 +42,15 @@ public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerL
 	List<DTOSchuelerLernabschnittsdaten> findListBySchuelerAndSchuljahresabschnitt(long idSchueler, long idSchuljahresabschnitt);
 
 	/**
+	 * Ermittelt alle Lernabschnittsdaten eines Schuljahresabschnitts einschließlich früherer Wechselstände.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die Lernabschnittsdaten des Schuljahresabschnitts
+	 */
+	List<DTOSchuelerLernabschnittsdaten> findListBySchuljahresabschnitt(long idSchuljahresabschnitt);
+
+	/**
 	 * Ermittelt alle Lernabschnittsdaten der Schüler mit den übergebenen IDs über alle Schuljahresabschnitte. Dabei werden
 	 * auch die Lernabschnitte vor einem Wechsel (WechselNr ungleich 0) berücksichtigt.
 	 *

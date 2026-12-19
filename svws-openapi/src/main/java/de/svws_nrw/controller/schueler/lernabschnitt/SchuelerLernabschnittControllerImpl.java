@@ -38,6 +38,16 @@ public final class SchuelerLernabschnittControllerImpl implements SchuelerLernab
 	}
 
 	@Override
+	public Response getListBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
+		return Responses.ok(service.getListBySchuljahresabschnitt(idSchuljahresabschnitt, true));
+	}
+
+	@Override
+	public Response getListMinimalBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
+		return Responses.ok(service.getListMinimalBySchuljahresabschnitt(idSchuljahresabschnitt));
+	}
+
+	@Override
 	public Response create(final SchuelerLernabschnittCreateRequest dto) {
 		BeanValidator.validate(dto);
 		return Responses.created(service.create(dto));

@@ -46,7 +46,7 @@ export interface UvZuordnungsAuswahl {
 	verfuegbareIds: Set<number>;
 }
 export interface UvSchuelerEntwurfAnsicht {
-	mitglieder: UvPlanungsabschnittSchueler[];
+	zugeordneteSchueler: UvPlanungsabschnittSchueler[];
 	kandidaten: UvPlanungsabschnittSchueler[];
 }
 export interface UvKlassenbrettKarte {
@@ -766,7 +766,7 @@ export class UvPlanungsManager {
 		return this.regelPruefung;
 	}
 
-	// Mitgliedschaften und Zuordnungsauswahl.
+	// Gruppenzuordnungen und Lehrkräfte im Planungsabschnitt.
 
 	/** Sortiert und filtert die verfügbaren Zuordnungskandidaten. */
 	public kandidatenSuchen(eintraege: UvPlanungsKandidat[], suchtext: string): UvPlanungsKandidat[] {
@@ -781,20 +781,20 @@ export class UvPlanungsManager {
 		return eintraege.filter(item => this.presenter.lehrerSuchtext(item.text, item.name, item.verplant, item.anrechnung, item.soll).includes(suche));
 	}
 
-	/** Zeigt Mitglieder und verfügbare Schüler für eine noch nicht gespeicherte Lerngruppe. */
+	/** Zeigt zugeordnete und verfügbare Schüler für eine noch nicht gespeicherte Lerngruppe. */
 	public schuelerEntwurf(idSchuelergruppe: number | null, hinzugefuegte: UvPlanungsabschnittSchueler[]): UvSchuelerEntwurfAnsicht {
 		const gruppe = idSchuelergruppe === null ? null : this.manager.schuelergruppeGetByIdOrNull(idSchuelergruppe);
 		if (idSchuelergruppe !== null && (gruppe?.idPlanungsabschnitt !== this.plan.id)) {
-			return { mitglieder: [], kandidaten: [] };
+			return { zugeordneteSchueler: [], kandidaten: [] };
 		}
 		const vorhandene = gruppe === null ? [] : [...this.manager.planungsabschnittSchuelerGetMengeBySchuelergruppe(gruppe)];
 		const vorhandeneIds = new Set(vorhandene.map(item => item.idSchueler));
 		const neue = hinzugefuegte.filter(item => !vorhandeneIds.has(item.idSchueler));
-		const mitglieder = [...vorhandene, ...neue];
-		const mitgliederIds = new Set(mitglieder.map(item => item.idSchueler));
+		const zugeordneteSchueler = [...vorhandene, ...neue];
+		const zugeordneteSchuelerIds = new Set(zugeordneteSchueler.map(item => item.idSchueler));
 		const kandidaten = [...this.manager.planungsabschnittSchuelerGetMengeByPlanungsabschnitt(this.plan)]
-			.filter(item => !mitgliederIds.has(item.idSchueler));
-		return { mitglieder, kandidaten };
+			.filter(item => !zugeordneteSchuelerIds.has(item.idSchueler));
+		return { zugeordneteSchueler, kandidaten };
 	}
 
 	/** Liefert die Lehrkräfte für die Aufnahme in den Planungsabschnitt und die geschützten Mitglieder. */
@@ -817,7 +817,7 @@ export class UvPlanungsManager {
 		return [...this.manager.lehrerPlanungsabschnittEntfernenPruefen(this.plan, ArrayList.of(...ids))];
 	}
 
-	/** Prüft den gemeinsamen Planungsabschnitt für Änderungen der Schülergruppen-Mitgliedschaft. */
+	/** Prüft den gemeinsamen Planungsabschnitt für Änderungen der Gruppenzuordnung. */
 	public schuelergruppenAenderungPruefen(idSchuelergruppe: number, idsSchueler: number[]): UvSchuelergruppe {
 		return this.manager.schuelergruppenAenderungPruefen(this.plan, idSchuelergruppe, ArrayList.of(...idsSchueler));
 	}

@@ -6,9 +6,10 @@
 		<svws-ui-button v-else-if="art === 'schienen'" type="secondary" :disabled="pending" @click="props.erstellen('schienen')">
 			Schiene erstellen
 		</svws-ui-button>
-		<s-uv-schueler-import-modal v-else-if="art === 'schueler'" v-slot="{ openModal }">
-			<svws-ui-button type="secondary" :disabled="pending" @click="openModal">Schüler importieren</svws-ui-button>
-		</s-uv-schueler-import-modal>
+		<svws-ui-button v-else-if="art === 'schueler' && props.schuelerImportOeffnen !== undefined"
+			type="secondary" :disabled="pending" @click="props.schuelerImportOeffnen">
+			Prüfen / Synchronisieren
+		</svws-ui-button>
 
 		<svws-ui-button v-if="hatLerngruppenAktionen" type="secondary" :disabled="pending" @click="props.erstellen('lerngruppen')">
 			Lerngruppe erstellen
@@ -69,7 +70,6 @@
 
 	import { useUvState } from '@ui/states/UvState';
 
-	import SUvSchuelerImportModal from '../schueler/SUvSchuelerImportModal.vue';
 	import SUvAuswahlLoeschen from '../SUvAuswahlLoeschen.vue';
 	import { uvObjektTitel } from '../UvPresenter';
 
@@ -81,6 +81,7 @@
 		selectedIds: number[];
 		auswahlAufheben?: () => void;
 		erstellen: (art: 'lerngruppen' | 'klassen' | 'schienen') => void;
+		schuelerImportOeffnen?: () => void;
 	}>();
 
 	type LoeschEintrag = {

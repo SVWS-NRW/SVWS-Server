@@ -22,8 +22,8 @@ import de.svws_nrw.controller.uv.regeln.UvRegelController;
 import de.svws_nrw.controller.uv.regeln.UvRegelControllerImpl;
 import de.svws_nrw.controller.uv.lehrer.UvPlanungsabschnittLehrerController;
 import de.svws_nrw.controller.uv.lehrer.UvPlanungsabschnittLehrerControllerImpl;
-import de.svws_nrw.controller.uv.schueler.UvPlanungsabschnittSchuelerImportController;
-import de.svws_nrw.controller.uv.schueler.UvPlanungsabschnittSchuelerImportControllerImpl;
+import de.svws_nrw.controller.uv.schueler.UvPlanungsabschnittSchuelerSyncController;
+import de.svws_nrw.controller.uv.schueler.UvPlanungsabschnittSchuelerSyncControllerImpl;
 import de.svws_nrw.controller.uv.schueler.UvPlanungsabschnittSchuelerController;
 import de.svws_nrw.controller.uv.schueler.UvPlanungsabschnittSchuelerControllerImpl;
 import de.svws_nrw.controller.uv.zeitraster.UvPlanungsabschnittZeitrasterController;
@@ -154,14 +154,14 @@ public final class UvPlanungsabschnittControllerFactory {
 	}
 
 	/**
-	 * Erstellt einen Controller für den Schülerimport in UV-Planungsabschnitte.
+	 * Erstellt einen Controller für die Schülersynchronisierung in UV-Planungsabschnitten.
 	 *
 	 * @return der Controller
 	 *
 	 * @throws ApiOperationException wenn ein Fehler bei der Überprüfung der Berechtigung auftritt
 	 */
-	public UvPlanungsabschnittSchuelerImportController getUvPlanungsabschnittSchuelerImportController() throws ApiOperationException {
-		return new UvPlanungsabschnittSchuelerImportControllerImpl(serviceFactory.getUvPlanungsabschnittSchuelerImportService());
+	public UvPlanungsabschnittSchuelerSyncController getUvPlanungsabschnittSchuelerSyncController() throws ApiOperationException {
+		return new UvPlanungsabschnittSchuelerSyncControllerImpl(serviceFactory.getUvPlanungsabschnittSchuelerSyncService());
 	}
 
 	/**

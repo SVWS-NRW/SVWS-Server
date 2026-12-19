@@ -2,6 +2,8 @@ package de.svws_nrw.service.uv.schueler;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import de.svws_nrw.core.data.uv.UvSchuelergruppeSchueler;
@@ -9,6 +11,7 @@ import de.svws_nrw.core.data.uv.UvSchuelergruppeSchuelerCreateRequest;
 import de.svws_nrw.db.dto.current.uv.DTOUvSchuelergruppeSchueler;
 import de.svws_nrw.db.dto.current.uv.DTOUvSchuelergruppeSchuelerPK;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.repo.RepositoryException;
 import de.svws_nrw.repo.uv.schueler.UvSchuelergruppeSchuelerRepository;
 import jakarta.ws.rs.core.Response.Status;
 
@@ -95,9 +98,7 @@ public final class UvSchuelergruppeSchuelerService {
 			}
 			repository.update(entities);
 			repository.flush();
-			return entities.stream()
-					.map(entity -> get(new DTOUvSchuelergruppeSchuelerPK(entity.Schuelergruppe_ID, entity.Schueler_ID)))
-					.toList();
+			return entities.stream().map(UvSchuelergruppeSchuelerService::toApi).toList();
 		});
 	}
 
@@ -124,14 +125,34 @@ public final class UvSchuelergruppeSchuelerService {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Für das Löschen müssen IDs angegeben werden. Null ist nicht zulässig.");
 		}
 		return transactional(() -> {
-			final List<DTOUvSchuelergruppeSchueler> entities = new ArrayList<>();
-			for (final DTOUvSchuelergruppeSchuelerPK id : ids) {
-				entities.add(repository.getById(id));
-			}
+			final var entities = ladeZuordnungen(ids);
 			final var result = entities.stream().map(UvSchuelergruppeSchuelerService::toApi).toList();
 			repository.delete(entities);
 			return result;
 		});
+	}
+
+	/* Lädt die Gruppen und Schüler gesammelt. Nur explizit angeforderte Schlüsselpaare dürfen gelöscht werden. */
+	private List<DTOUvSchuelergruppeSchueler> ladeZuordnungen(final Collection<DTOUvSchuelergruppeSchuelerPK> ids) {
+		final var idsSchuelergruppen = new LinkedHashSet<Long>();
+		final var idsSchueler = new LinkedHashSet<Long>();
+		for (final var id : ids) {
+			idsSchuelergruppen.add(id.Schuelergruppe_ID);
+			idsSchueler.add(id.Schueler_ID);
+		}
+		final var zuordnungen = new HashMap<DTOUvSchuelergruppeSchuelerPK, DTOUvSchuelergruppeSchueler>();
+		for (final var dto : repository.getListBySchuelergruppenAndSchuelerIds(idsSchuelergruppen, idsSchueler)) {
+			zuordnungen.put(new DTOUvSchuelergruppeSchuelerPK(dto.Schuelergruppe_ID, dto.Schueler_ID), dto);
+		}
+		final var ergebnis = new ArrayList<DTOUvSchuelergruppeSchueler>();
+		for (final var id : ids) {
+			final var dto = zuordnungen.get(id);
+			if (dto == null) {
+				throw new RepositoryException("Es konnte keine Entität der Klasse " + DTOUvSchuelergruppeSchueler.class + " für die angegebene ID bestimmt werden.");
+			}
+			ergebnis.add(dto);
+		}
+		return ergebnis;
 	}
 
 }

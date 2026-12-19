@@ -39,7 +39,7 @@ public final class UvUnterrichtsstrukturService {
 	private final UvKursService kurse;
 	private final UvLerngruppeService lerngruppen;
 	private final UvSchuelergruppeService gruppen;
-	private final UvSchuelergruppeSchuelerService mitglieder;
+	private final UvSchuelergruppeSchuelerService gruppenzuordnungen;
 
 	/**
 	 * Erstellt den Fachservice aus den vorhandenen CRUD-Services.
@@ -48,15 +48,15 @@ public final class UvUnterrichtsstrukturService {
 	 * @param kurse der Kursservice
 	 * @param lerngruppen der Lerngruppenservice
 	 * @param gruppen der Schülergruppenservice
-	 * @param mitglieder der Service für Gruppenmitgliedschaften
+	 * @param gruppenzuordnungen der Service für Gruppenzuordnungen
 	 */
 	public UvUnterrichtsstrukturService(final UvKlasseService klassen, final UvKursService kurse,
-			final UvLerngruppeService lerngruppen, final UvSchuelergruppeService gruppen, final UvSchuelergruppeSchuelerService mitglieder) {
+			final UvLerngruppeService lerngruppen, final UvSchuelergruppeService gruppen, final UvSchuelergruppeSchuelerService gruppenzuordnungen) {
 		this.klassen = klassen;
 		this.kurse = kurse;
 		this.lerngruppen = lerngruppen;
 		this.gruppen = gruppen;
-		this.mitglieder = mitglieder;
+		this.gruppenzuordnungen = gruppenzuordnungen;
 	}
 
 	/**
@@ -103,10 +103,10 @@ public final class UvUnterrichtsstrukturService {
 	}
 
 	/**
-	 * Legt Kurs, Lerngruppe und gegebenenfalls Schülergruppe samt zusätzlichen Mitgliedschaften atomar an.
+	 * Legt Kurs, Lerngruppe und gegebenenfalls Schülergruppe samt zusätzlichen Gruppenzuordnungen atomar an.
 	 *
 	 * @param request die Anlageanfrage
-	 * @return die angelegten Objekte und Mitgliedschaften
+	 * @return die angelegten Objekte und Gruppenzuordnungen
 	 */
 	public UvPlanungsabschnittsdatenBundle createKursMitLerngruppe(final UvKursunterrichtAnlageRequest request) {
 		return transactional(() -> {
@@ -142,7 +142,7 @@ public final class UvUnterrichtsstrukturService {
 			lerngruppeRequest.koopAnzahlExterne = request.lerngruppe.koopAnzahlExterne;
 			result.lerngruppen.add(lerngruppen.create(lerngruppeRequest));
 			if (!request.idsSchueler.isEmpty()) {
-				ergaenzeSchuelergruppenmitglieder(result, idPlan, gruppe.id, request.schuelergruppe == null, request.idsSchueler);
+				ergaenzeGruppenzuordnungen(result, idPlan, gruppe.id, request.schuelergruppe == null, request.idsSchueler);
 			}
 			return result;
 		});
@@ -193,11 +193,11 @@ public final class UvUnterrichtsstrukturService {
 	}
 
 	/* Ergänzt nur Schüler, die der Zielgruppe noch nicht angehören. */
-	private void ergaenzeSchuelergruppenmitglieder(final UvPlanungsabschnittsdatenBundle result, final long idPlan, final long idGruppe,
+	private void ergaenzeGruppenzuordnungen(final UvPlanungsabschnittsdatenBundle result, final long idPlan, final long idGruppe,
 			final boolean bestehendeGruppe, final Iterable<Long> idsSchueler) {
 		final Set<Long> vorhanden = new HashSet<>();
 		if (bestehendeGruppe) {
-			mitglieder.getListByPlanungsabschnitt(idPlan).stream().filter(eintrag -> eintrag.idSchuelergruppe == idGruppe)
+			gruppenzuordnungen.getListByPlanungsabschnitt(idPlan).stream().filter(eintrag -> eintrag.idSchuelergruppe == idGruppe)
 					.forEach(eintrag -> vorhanden.add(eintrag.idSchueler));
 		}
 		final List<UvSchuelergruppeSchuelerCreateRequest> zuordnungen = new ArrayList<>();
@@ -213,7 +213,7 @@ public final class UvUnterrichtsstrukturService {
 				zuordnungen.add(zuordnung);
 			}
 		}
-		result.schuelergruppenschueler.addAll(mitglieder.createMultiple(zuordnungen));
+		result.schuelergruppenschueler.addAll(gruppenzuordnungen.createMultiple(zuordnungen));
 	}
 
 	private static void pruefeKlassendaten(final UvKlasseAnlageRequest request) {

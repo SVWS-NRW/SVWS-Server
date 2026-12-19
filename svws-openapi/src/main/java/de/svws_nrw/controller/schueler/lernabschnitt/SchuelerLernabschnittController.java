@@ -34,6 +34,24 @@ public interface SchuelerLernabschnittController {
 	Response getListBySchuelerAndSchuljahresabschnitt(long idSchueler, long idSchuljahresabschnitt);
 
 	/**
+	 * Ermittelt die Lernabschnitte mit Bemerkungen und Leistungsdaten.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die HTTP-Antwort mit der Liste der Lernabschnittsdaten
+	 */
+	Response getListBySchuljahresabschnitt(long idSchuljahresabschnitt);
+
+	/**
+	 * Ermittelt die Minimaldaten aller Lernabschnitte eines Schuljahresabschnitts.
+	 *
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die HTTP-Antwort mit der Liste der Lernabschnittsdaten
+	 */
+	Response getListMinimalBySchuljahresabschnitt(long idSchuljahresabschnitt);
+
+	/**
 	 * Legt einen neuen Schülerlernabschnitt an.
 	 *
 	 * @param dto   die Daten des neuen Lernabschnitts

@@ -94,6 +94,13 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 				DTOSchuelerLernabschnittsdaten.class, idSchueler, idSchuljahresabschnitt);
 	}
 
+	/** {@inheritDoc} */
+	@Override
+	public List<DTOSchuelerLernabschnittsdaten> findListBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
+		return conn.queryList(DTOSchuelerLernabschnittsdaten.QUERY_BY_SCHULJAHRESABSCHNITTS_ID,
+				DTOSchuelerLernabschnittsdaten.class, idSchuljahresabschnitt);
+	}
+
 	@Override
 	public List<DTOSchuelerLernabschnittsdaten> findListBySchuelerIDs(final Collection<Long> idsSchueler) {
 		if ((idsSchueler == null) || idsSchueler.isEmpty()) {

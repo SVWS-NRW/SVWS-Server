@@ -2,17 +2,19 @@ package de.svws_nrw.service.uv.schueler;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.core.data.uv.UvPlanungsabschnittSchueler;
-import de.svws_nrw.mapper.schueler.SchuelerMapper;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.uv.DTOUvPlanungsabschnittSchueler;
 import de.svws_nrw.db.dto.current.uv.DTOUvPlanungsabschnittSchuelerPK;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.mapper.schueler.SchuelerMapper;
+import de.svws_nrw.repo.RepositoryException;
 import de.svws_nrw.repo.uv.schueler.UvPlanungsabschnittSchuelerRepository;
 import jakarta.ws.rs.core.Response.Status;
 
@@ -72,10 +74,7 @@ public final class UvPlanungsabschnittSchuelerService {
 	 * @return die Liste
 	 */
 	public List<UvPlanungsabschnittSchueler> getList(final Collection<DTOUvPlanungsabschnittSchuelerPK> ids) {
-		final List<DTOUvPlanungsabschnittSchueler> result = new ArrayList<>();
-		for (final DTOUvPlanungsabschnittSchuelerPK id : ids) {
-			result.add(repository.getById(id));
-		}
+		final var result = ladeZuordnungen(ids);
 		return enrich(result.stream().map(UvPlanungsabschnittSchuelerService::toApi).toList());
 	}
 
@@ -122,7 +121,7 @@ public final class UvPlanungsabschnittSchuelerService {
 			}
 			repository.update(entities);
 			repository.flush();
-			return getList(entities.stream().map(e -> new DTOUvPlanungsabschnittSchuelerPK(e.Planungsabschnitt_ID, e.Schueler_ID)).toList());
+			return enrich(entities.stream().map(UvPlanungsabschnittSchuelerService::toApi).toList());
 		});
 	}
 
@@ -149,18 +148,17 @@ public final class UvPlanungsabschnittSchuelerService {
 			return new ArrayList<>();
 		}
 		return transactional(() -> {
-			final var ids = patches.stream().map(p -> new DTOUvPlanungsabschnittSchuelerPK(p.idPlanungsabschnitt, p.idSchueler)).toList();
-			final List<DTOUvPlanungsabschnittSchueler> entities = new ArrayList<>();
-			for (final DTOUvPlanungsabschnittSchuelerPK id : ids) {
-				entities.add(repository.getById(id));
-			}
-			for (final var patch : patches) {
-				final var entity = repository.getById(new DTOUvPlanungsabschnittSchuelerPK(patch.idPlanungsabschnitt, patch.idSchueler));
-				applyPatch(entity, patch);
+			final var patchListe = List.copyOf(patches);
+			final var ids = patchListe.stream()
+					.map(patch -> new DTOUvPlanungsabschnittSchuelerPK(patch.idPlanungsabschnitt, patch.idSchueler))
+					.toList();
+			final var entities = ladeZuordnungen(ids);
+			for (int i = 0; i < patchListe.size(); i++) {
+				applyPatch(entities.get(i), patchListe.get(i));
 			}
 			repository.update(entities);
 			repository.flush();
-			return getList(ids);
+			return enrich(entities.stream().map(UvPlanungsabschnittSchuelerService::toApi).toList());
 		});
 	}
 
@@ -194,14 +192,34 @@ public final class UvPlanungsabschnittSchuelerService {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Für das Löschen müssen IDs angegeben werden. Null ist nicht zulässig.");
 		}
 		return transactional(() -> {
-			final List<DTOUvPlanungsabschnittSchueler> entities = new ArrayList<>();
-			for (final DTOUvPlanungsabschnittSchuelerPK id : ids) {
-				entities.add(repository.getById(id));
-			}
+			final var entities = ladeZuordnungen(ids);
 			final var result = enrich(entities.stream().map(UvPlanungsabschnittSchuelerService::toApi).toList());
 			repository.delete(entities);
 			return result;
 		});
+	}
+
+	/* Lädt die Schüler je Planungsabschnitt gesammelt und prüft die Zuordnungen in der angeforderten Reihenfolge. */
+	private List<DTOUvPlanungsabschnittSchueler> ladeZuordnungen(final Collection<DTOUvPlanungsabschnittSchuelerPK> ids) {
+		final var schuelerJeAbschnitt = new HashMap<Long, List<Long>>();
+		for (final var id : ids) {
+			schuelerJeAbschnitt.computeIfAbsent(id.Planungsabschnitt_ID, k -> new ArrayList<>()).add(id.Schueler_ID);
+		}
+		final var zuordnungen = new HashMap<DTOUvPlanungsabschnittSchuelerPK, DTOUvPlanungsabschnittSchueler>();
+		for (final var eintrag : schuelerJeAbschnitt.entrySet()) {
+			for (final var dto : repository.getListByPlanungsabschnittAndSchuelerIds(eintrag.getKey(), eintrag.getValue())) {
+				zuordnungen.put(new DTOUvPlanungsabschnittSchuelerPK(dto.Planungsabschnitt_ID, dto.Schueler_ID), dto);
+			}
+		}
+		final var ergebnis = new ArrayList<DTOUvPlanungsabschnittSchueler>();
+		for (final var id : ids) {
+			final var dto = zuordnungen.get(id);
+			if (dto == null) {
+				throw new RepositoryException("Es konnte keine Entität der Klasse " + DTOUvPlanungsabschnittSchueler.class + " für die angegebene ID bestimmt werden.");
+			}
+			ergebnis.add(dto);
+		}
+		return ergebnis;
 	}
 
 }

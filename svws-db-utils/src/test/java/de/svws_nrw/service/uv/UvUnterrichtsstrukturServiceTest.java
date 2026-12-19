@@ -43,7 +43,7 @@ class UvUnterrichtsstrukturServiceTest {
 	@Mock private UvKursService kurse;
 	@Mock private UvLerngruppeService lerngruppen;
 	@Mock private UvSchuelergruppeService gruppen;
-	@Mock private UvSchuelergruppeSchuelerService mitglieder;
+	@Mock private UvSchuelergruppeSchuelerService gruppenzuordnungen;
 	@Mock private DBEntityManager conn;
 	@Mock private HttpServletRequest http;
 	private UvUnterrichtsstrukturService service;
@@ -52,7 +52,7 @@ class UvUnterrichtsstrukturServiceTest {
 	void setup() {
 		ResteasyContext.pushContext(HttpServletRequest.class, http);
 		when(http.getAttribute("connection")).thenReturn(conn);
-		service = new UvUnterrichtsstrukturService(klassen, kurse, lerngruppen, gruppen, mitglieder);
+		service = new UvUnterrichtsstrukturService(klassen, kurse, lerngruppen, gruppen, gruppenzuordnungen);
 	}
 
 	@AfterEach
@@ -137,7 +137,7 @@ class UvUnterrichtsstrukturServiceTest {
 	}
 
 	@Test
-	void kursanlageErgaenztNurNeueMitgliederOhneDuplikate() {
+	void kursanlageErgaenztNurNeueGruppenzuordnungenOhneDuplikate() {
 		final UvKursunterrichtAnlageRequest anfrage = kursAnfrage();
 		anfrage.idsSchueler.addAll(List.of(31L, 32L, 32L));
 		when(gruppen.get(21L)).thenReturn(gruppe(21L, 11L));
@@ -146,9 +146,9 @@ class UvUnterrichtsstrukturServiceTest {
 		final UvSchuelergruppeSchueler vorhanden = new UvSchuelergruppeSchueler();
 		vorhanden.idSchuelergruppe = 21L;
 		vorhanden.idSchueler = 31L;
-		when(mitglieder.getListByPlanungsabschnitt(11L)).thenReturn(List.of(vorhanden));
+		when(gruppenzuordnungen.getListByPlanungsabschnitt(11L)).thenReturn(List.of(vorhanden));
 		service.createKursMitLerngruppe(anfrage);
-		verify(mitglieder).createMultiple(org.mockito.ArgumentMatchers.argThat(requests -> requests.size() == 1
+		verify(gruppenzuordnungen).createMultiple(org.mockito.ArgumentMatchers.argThat(requests -> requests.size() == 1
 				&& requests.iterator().next().idSchueler == 32L));
 		verify(gruppen, never()).create(any());
 		verify(conn).transactionCommitOrThrow();

@@ -50,6 +50,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestUvManager {
 
 	@Test
+	void leereJahrgangslisteLaesstAlleJahrgaengeZu() {
+		assertTrue(UvManager.istJahrgangInSchuelergruppeZulaessig(List.of(), 11L));
+		assertTrue(UvManager.istJahrgangInSchuelergruppeZulaessig(List.of(), 12L));
+	}
+
+	@Test
+	void klassenkuerzelWerdenUnabhaengigVonDerSchreibweiseVerglichen() {
+		assertEquals(UvManager.normalisiereKlassenkuerzel("05A"), UvManager.normalisiereKlassenkuerzel("05a"));
+	}
+
+	@Test
 	@DisplayName("Rasterintervalle schließen 24:00 und umgekehrte Zeiten aus")
 	void testZeitrasterIntervall() {
 		assertTrue(UvManager.zeitrasterEintragZeitenGueltig(0, 1));
@@ -174,7 +185,7 @@ class TestUvManager {
 
 
 	@Test
-	@DisplayName("Schülergruppenjahrgänge berücksichtigen nur Mitglieder, sind eindeutig und fachlich sortiert")
+	@DisplayName("Schülergruppenjahrgänge berücksichtigen nur zugeordnete Schüler, sind eindeutig und fachlich sortiert")
 	void testJahrgangsdatenGetMengeBySchuelergruppe() {
 		final JahrgangsDaten neun = createJahrgang(30L, "9");
 		neun.sortierung = 9;
@@ -186,7 +197,7 @@ class TestUvManager {
 		manager.planungsabschnittAdd(createPlanungsabschnitt(131L));
 		final UvSchuelergruppe gruppe = createSchuelergruppe(631L, 131L, 11L);
 		manager.schuelergruppeAdd(gruppe);
-		// Ein erlaubter Jahrgang ohne Mitglieder erscheint nicht in der Auswertung.
+		// Ein erlaubter Jahrgang ohne zugeordnete Schüler erscheint nicht in der Auswertung.
 		assertTrue(manager.jahrgangsdatenGetMengeBySchuelergruppe(gruppe).isEmpty());
 		manager.planungsabschnittSchuelerAddAll(List.of(
 				createPlanungsabschnittSchueler(131L, 501L, 10L, null),
@@ -3532,7 +3543,7 @@ class TestUvManager {
 	}
 
 	@Test
-	@DisplayName("Schüler-Patch verwendet die alte Klasse und erhält Schülergruppenmitgliedschaften")
+	@DisplayName("Schüler-Patch verwendet die alte Klasse und erhält Gruppenzuordnungen")
 	void testSchuelerPatchPreservesMemberships() {
 		final GrundstrukturScenario s = createGrundstrukturScenario();
 		final UvPlanungsabschnittSchueler patch = createPlanungsabschnittSchueler(214L, 530L, 11L, null);
@@ -3979,8 +3990,8 @@ class TestUvManager {
 	}
 
 	@Test
-	@DisplayName("Mitgliedschaftsprüfungen berücksichtigen Klassenleitungen und fremde Schülergruppen")
-	void testMitgliedschaftsPruefungen() {
+	@DisplayName("Zuordnungsprüfungen berücksichtigen Klassenleitungen und fremde Schülergruppen")
+	void testZuordnungspruefungen() {
 		final GrundstrukturScenario s = createGrundstrukturScenario();
 		final UvLehrer lehrer = createLehrer(71L, "BBB");
 		s.manager.lehrerAdd(lehrer);

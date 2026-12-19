@@ -9,6 +9,7 @@ import de.svws_nrw.asd.data.schueler.SchuelerFoerderempfehlung;
 import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittBemerkungen;
 import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdaten;
+import de.svws_nrw.asd.data.schueler.SchuelerLernabschnittsdatenMinimal;
 import de.svws_nrw.asd.data.schueler.SchuelerNeu;
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchMerkmal;
 import de.svws_nrw.asd.data.schueler.SchuelerSchulbesuchSchule;
@@ -838,6 +839,34 @@ public class APISchueler {
 		return SchuelerControllerFactory.withLeistungsdatenReadAccess(request)
 				.getSchuelerLernabschnittController()
 				.getListBySchuelerAndSchuljahresabschnitt(idSchueler, idSchuljahresabschnitt);
+	}
+
+
+	/**
+	 * Liefert die Minimaldaten aller Lernabschnitte eines Schuljahresabschnitts einschließlich früherer Wechselstände.
+	 *
+	 * @param schema                   das Datenbankschema
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 * @param request                  die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die HTTP-Antwort mit den Lernabschnittsdaten
+	 */
+	@GET
+	@GZIP
+	@Path("/abschnitt/{idSchuljahresabschnitt : \\d+}/lernabschnittsdaten")
+	@Operation(summary = "Liefert die Minimaldaten aller Lernabschnitte eines Schuljahresabschnitts.",
+			description = "Liefert Zuordnungen und Versetzungsvermerke einschließlich früherer Wechselstände ohne Bemerkungen und Leistungsdaten. "
+					+ "Der Zugriff erfordert die Berechtigung zum Ansehen von Schülerleistungsdaten.")
+	@ApiResponse(responseCode = "200", description = "Die Lernabschnittsdaten des Schuljahresabschnitts.",
+			content = @Content(mediaType = "application/json",
+					array = @ArraySchema(schema = @Schema(implementation = SchuelerLernabschnittsdatenMinimal.class))))
+	@ApiResponse(responseCode = "403", description = "Keine Berechtigung zum Ansehen von Schülerleistungsdaten.")
+	public Response getSchuelerLernabschnittsdatenMinimalFuerAbschnitt(@PathParam("schema") final String schema,
+			@PathParam("idSchuljahresabschnitt") final long idSchuljahresabschnitt,
+			@Context final HttpServletRequest request) {
+		return SchuelerControllerFactory.withLeistungsdatenReadAccess(request)
+				.getSchuelerLernabschnittController()
+				.getListMinimalBySchuljahresabschnitt(idSchuljahresabschnitt);
 	}
 
 

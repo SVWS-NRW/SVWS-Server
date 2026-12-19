@@ -37,7 +37,8 @@
 				:art
 				:selected-ids
 				:auswahl-aufheben="() => selectedIds = []"
-				:erstellen="props.erstellen" />
+				:erstellen="props.erstellen"
+				:schueler-import-oeffnen="props.schuelerImportOeffnen" />
 			<div v-if="art === 'lerngruppen' && ausgewaehlterLehrer !== undefined" class="mt-2 flex items-center justify-between gap-2 text-xs">
 				<span class="min-w-0 truncate font-semibold">{{ nurLehrerEinsaetze ? `Einsätze von ${ausgewaehlterLehrer.kuerzel}` : `Alle Lerngruppen · ${ausgewaehlterLehrer.kuerzel} ausgewählt` }}</span>
 				<div class="flex shrink-0 items-center gap-1">
@@ -194,6 +195,7 @@
 		lehrerZuordnen: (id: number) => void;
 		zuordnungBearbeiten: (id: number) => void;
 		erstellen: (art: 'lerngruppen' | 'klassen' | 'schienen' | 'regeln') => void;
+		schuelerImportOeffnen: () => void;
 		mitgliedschaftBearbeitungStarten: () => void;
 		mitgliedschaftBearbeitungBeenden: () => void;
 		mitgliedschaftEntfernen: (id: number) => void;

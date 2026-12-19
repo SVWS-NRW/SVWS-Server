@@ -203,6 +203,7 @@ import { SchuelerLeistungsdaten } from '../asd/data/schueler/SchuelerLeistungsda
 import { SchuelerLernabschnittBemerkungen } from '../asd/data/schueler/SchuelerLernabschnittBemerkungen';
 import { SchuelerLernabschnittListeEintrag } from '../core/data/schueler/SchuelerLernabschnittListeEintrag';
 import { SchuelerLernabschnittsdaten } from '../asd/data/schueler/SchuelerLernabschnittsdaten';
+import { SchuelerLernabschnittsdatenMinimal } from '../asd/data/schueler/SchuelerLernabschnittsdatenMinimal';
 import { SchuelerLernplattform } from '../core/data/schueler/SchuelerLernplattform';
 import { SchuelerListe } from '../core/data/schueler/SchuelerListe';
 import { SchuelerListeEintrag } from '../core/data/schueler/SchuelerListeEintrag';
@@ -289,7 +290,7 @@ import { UvSchiene } from '../core/data/uv/UvSchiene';
 import { UvSchuelergruppe } from '../core/data/uv/UvSchuelergruppe';
 import { UvSchuelergruppeCreateRequest } from '../core/data/uv/UvSchuelergruppeCreateRequest';
 import { UvSchuelergruppeSchueler } from '../core/data/uv/UvSchuelergruppeSchueler';
-import { UvSchuelerImportOptions } from '../core/data/uv/UvSchuelerImportOptions';
+import { UvSchuelerSyncAenderungen } from '../core/data/uv/schueler/UvSchuelerSyncAenderungen';
 import { UvStundentafel } from '../core/data/uv/UvStundentafel';
 import { UvStundentafelFach } from '../core/data/uv/UvStundentafelFach';
 import { UvStundentafelImportOptions } from '../core/data/uv/UvStundentafelImportOptions';
@@ -15949,6 +15950,37 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der GET-Methode getSchuelerLernabschnittsdatenMinimalFuerAbschnitt für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/abschnitt/{idSchuljahresabschnitt : \d+}/lernabschnittsdaten
+	 *
+	 * Liefert Zuordnungen und Versetzungsvermerke einschließlich früherer Wechselstände ohne Bemerkungen und Leistungsdaten. Der Zugriff erfordert die Berechtigung zum Ansehen von Schülerleistungsdaten.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Lernabschnittsdaten des Schuljahresabschnitts.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<SchuelerLernabschnittsdatenMinimal>
+	 *   Code 403: Keine Berechtigung zum Ansehen von Schülerleistungsdaten.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} idSchuljahresabschnitt - der Pfad-Parameter idSchuljahresabschnitt
+	 *
+	 * @returns Die Lernabschnittsdaten des Schuljahresabschnitts.
+	 */
+	public async getSchuelerLernabschnittsdatenMinimalFuerAbschnitt(schema: string, idSchuljahresabschnitt: number): Promise<List<SchuelerLernabschnittsdatenMinimal>> {
+		const path = "/db/{schema}/schueler/abschnitt/{idSchuljahresabschnitt : \\d+}/lernabschnittsdaten"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{idSchuljahresabschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, idSchuljahresabschnitt.toString());
+		const result: string = await super.getJSON(path);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<SchuelerLernabschnittsdatenMinimal>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(SchuelerLernabschnittsdatenMinimal.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
 	 * Implementierung der GET-Methode getSchuelerAktuell für den Zugriff auf die URL https://{hostname}/db/{schema}/schueler/aktuell
 	 *
 	 * Erstellt eine Liste aller im aktuellen Schuljahresabschnitt vorhanden Schüler unter Angabe der ID, des Vor- und Nachnamens, der Klasse, des Jahrgangs, sein Status (z.B. aktiv), einer Sortierreihenfolge, ob sie in der Anwendung sichtbar bzw. änderbar sein sollen. Die schüler sind anhand der Klasse, des Nachnamens und des Vornamens sortiert.Es wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
@@ -26718,29 +26750,30 @@ export class ApiServer extends BaseApi {
 
 
 	/**
-	 * Implementierung der POST-Methode importUvPlanungsabschnittSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/unterrichtsverteilung/planungsabschnitt/{idPlanungsabschnitt : \d+}/schueler/import
+	 * Implementierung der POST-Methode syncUvPlanungsabschnittSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/unterrichtsverteilung/planungsabschnitt/{idPlanungsabschnitt : \d+}/schueler/sync
 	 *
-	 * Importiert Schüler anhand der übergebenen Importoptionen in den UV-Planungsabschnitt und gibt die dabei neu erzeugten UV-Planungsabschnittsdaten zurück.
+	 * Legt bestätigte Zielzuordnungen an, aktualisiert vorhandene Zuordnungen und entfernt die ausgewählten Schüler. Gibt die neuen und aktualisierten Zuordnungen sowie ihre Gruppenmitgliedschaften zurück.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 200: Die UV-Daten wurden erfolgreich importiert.
+	 *   Code 200: Die UV-Daten wurden erfolgreich synchronisiert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: UvPlanungsabschnittsdatenBundle
-	 *   Code 400: Fehlerhafte Importoptionen.
+	 *   Code 400: Ungültige Zielzuordnungen.
 	 *   Code 403: Keine Rechte.
 	 *   Code 404: Schuljahresabschnitt oder Planungsabschnitt nicht gefunden.
+	 *   Code 409: Die Zuordnungen stehen im Konflikt mit dem aktuellen UV-Zielplan.
 	 *
-	 * @param {UvSchuelerImportOptions} data - der Request-Body für die HTTP-Methode
+	 * @param {UvSchuelerSyncAenderungen} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} idPlanungsabschnitt - der Pfad-Parameter idPlanungsabschnitt
 	 *
-	 * @returns Die UV-Daten wurden erfolgreich importiert.
+	 * @returns Die UV-Daten wurden erfolgreich synchronisiert.
 	 */
-	public async importUvPlanungsabschnittSchueler(data: UvSchuelerImportOptions, schema: string, idPlanungsabschnitt: number): Promise<UvPlanungsabschnittsdatenBundle> {
-		const path = "/db/{schema}/unterrichtsverteilung/planungsabschnitt/{idPlanungsabschnitt : \\d+}/schueler/import"
+	public async syncUvPlanungsabschnittSchueler(data: UvSchuelerSyncAenderungen, schema: string, idPlanungsabschnitt: number): Promise<UvPlanungsabschnittsdatenBundle> {
+		const path = "/db/{schema}/unterrichtsverteilung/planungsabschnitt/{idPlanungsabschnitt : \\d+}/schueler/sync"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{idPlanungsabschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, idPlanungsabschnitt.toString());
-		const body: string = UvSchuelerImportOptions.transpilerToJSON(data);
+		const body: string = UvSchuelerSyncAenderungen.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return UvPlanungsabschnittsdatenBundle.transpilerFromJSON(text);

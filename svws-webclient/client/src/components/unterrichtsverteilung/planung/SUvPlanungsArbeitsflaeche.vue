@@ -1,12 +1,13 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col p-3">
+		<s-uv-schueler-import-assistent v-if="schuelerImportAktiv" :schliessen="schuelerImportSchliessen" />
 		<s-uv-lehrer-zuordnung-bearbeiten-modal v-if="editZuordnungId !== null"
 			:id-zuordnung="editZuordnungId"
 			:patch-zuordnung
 			:remove-zuordnung
 			@closed="editZuordnungId = null"
 			@saved="zuordnungGeaendert" />
-		<div class="uv-deaktivierbar mb-3 flex shrink-0 flex-wrap items-center gap-3" :inert="arbeitsmodusAktiv">
+		<div v-show="!schuelerImportAktiv" class="uv-deaktivierbar mb-3 flex shrink-0 flex-wrap items-center gap-3" :inert="arbeitsmodusAktiv">
 			<p class="min-w-0 flex-1 text-sm text-ui-secondary">{{ plan === null ? 'Planungsabschnitt auswählen' : `${besetzteAnzahl} von ${lerngruppen.length} Lerngruppen besetzt · ${offeneAnzahl} offen` }}</p>
 			<svws-ui-button v-if="selectedLerngruppeId !== null && rechts !== 'lehrer'"
 				type="secondary"
@@ -20,9 +21,9 @@
 				Planungsabschnitt bearbeiten
 			</svws-ui-button>
 		</div>
-		<output v-if="zuordnungMeldung" class="mb-3 text-sm text-ui-secondary">{{ zuordnungMeldung }}</output>
-		<svws-ui-notification v-if="zuordnungFehler" type="error" class="mb-3">{{ zuordnungFehler }}</svws-ui-notification>
-		<div ref="arbeitsbereiche" class="flex min-h-0 min-w-0 flex-1 overflow-x-auto">
+		<output v-if="!schuelerImportAktiv && zuordnungMeldung" class="mb-3 text-sm text-ui-secondary">{{ zuordnungMeldung }}</output>
+		<svws-ui-notification v-if="!schuelerImportAktiv && zuordnungFehler" type="error" class="mb-3">{{ zuordnungFehler }}</svws-ui-notification>
+		<div v-show="!schuelerImportAktiv" ref="arbeitsbereiche" class="flex min-h-0 min-w-0 flex-1 overflow-x-auto">
 			<template v-for="seite in seiten" :key="seite">
 				<div v-if="seite === 'rechts'" role="separator" aria-label="Breite der Arbeitsbereiche ändern" aria-orientation="vertical"
 					:inert="arbeitsmodusAktiv"
@@ -55,6 +56,7 @@
 							:lehrer-zuordnen="id => lehrerZuordnungStarten(id, seite)"
 							:zuordnung-bearbeiten="(id) => editZuordnungId = id"
 							:erstellen="(art) => neuanlageStarten(art, seite)"
+							:schueler-import-oeffnen
 							:mitgliedschaft-bearbeitung-starten="() => lehrerMitgliedschaftStarten(seite)"
 							:mitgliedschaft-bearbeitung-beenden="lehrerMitgliedschaftBeenden"
 							:mitgliedschaft-entfernen="lehrerMitgliedschaftEntfernen">
@@ -62,7 +64,7 @@
 								<s-uv-lehrer-zuordnung-neu v-if="lehrerZuordnung?.seite === seite && selectedLerngruppeId !== null" :id-lerngruppe="selectedLerngruppeId"
 									:id-lehrer="lehrerZuordnung.idLehrer" :assign-lehrer :schliessen="lehrerZuordnungBeenden" @saved="lehrerZugeordnet" />
 								<s-uv-lerngruppe-neu v-else-if="neu?.seite === seite && neu.art === 'lerngruppen'" :selected-schueler="entwurfSchueler"
-									:schueler-mitglieder="entwurfSchuelerDaten.mitglieder" :schueler-bearbeitung="schuelerEntwurfBearbeitung"
+									:zugeordnete-schueler="entwurfSchuelerDaten.zugeordneteSchueler" :schueler-bearbeitung="schuelerEntwurfBearbeitung"
 									:abbrechen="neuanlageAbbrechen" @created="eintragErstellt" :schueler-bearbeiten="() => schuelerEntwurfBearbeitung = true"
 									:schueler-entfernen="entwurfSchuelerEntfernen" @schuelergruppe-change="entwurfSchuelergruppeWechseln" />
 								<s-uv-klasse-neu v-else-if="neu?.seite === seite && neu.art === 'klassen'" :abbrechen="neuanlageAbbrechen" @created="eintragErstellt" />
@@ -139,6 +141,8 @@
 	import { useUvState } from '@ui/states/UvState';
 	import type { UvPlanungsabschnitteListeManager } from '@ui/ui/manager/unterrichtsverteilung/UvPlanungsabschnitteListeManager';
 
+	import SUvSchuelerImportAssistent from '../schueler/SUvSchuelerImportAssistent.vue';
+
 	import SUvPlanungsabschnittDetails from './details/SUvPlanungsabschnitt.vue';
 	import SUvKlasseNeu from './SUvKlasseNeu.vue';
 	import SUvLehrerZuordnungBearbeitenModal from './SUvLehrerZuordnungBearbeitenModal.vue';
@@ -198,15 +202,18 @@
 	};
 
 	type Arbeitsmodus =
+		| { typ: 'schueler-import' }
 		| { typ: 'neu'; daten: NeuModus }
 		| { typ: 'bearbeitung'; daten: UvZuordnungBearbeitung }
 		| { typ: 'lehrer-mitgliedschaft'; daten: LehrerMitgliedschaftModus }
 		| { typ: 'lehrer-zuordnung'; daten: LehrerZuordnungModus };
 
 	const state = useUvState();
+
 	// Die Detailkomponente wird bei einem Schülerwechsel neu erzeugt.
 	const schuelerAenderungsentwuerfe = shallowRef(shallowReactive(new Map<string, UvSchuelerAenderungsentwurf>()));
 	watch(() => state.uvManager, () => {
+		schuelerImportSchliessen();
 		schuelerAenderungsentwuerfe.value = shallowReactive(new Map<string, UvSchuelerAenderungsentwurf>());
 	}, { flush: 'sync' });
 
@@ -235,6 +242,7 @@
 
 	// Der aktive Modus bestimmt Bearbeitungsseite, Hervorhebung und Sperrung.
 	const arbeitsmodus = ref<Arbeitsmodus | null>(null);
+	const schuelerImportAktiv = computed(() => arbeitsmodus.value?.typ === 'schueler-import');
 	const neu = computed(() => arbeitsmodus.value?.typ === 'neu' ? arbeitsmodus.value.daten : null);
 	const bearbeitung = computed(() => arbeitsmodus.value?.typ === 'bearbeitung' ? arbeitsmodus.value.daten : null);
 	const lehrerMitgliedschaft = computed(() => arbeitsmodus.value?.typ === 'lehrer-mitgliedschaft' ? arbeitsmodus.value.daten : null);
@@ -242,7 +250,7 @@
 	const arbeitsmodusAktiv = computed(() => arbeitsmodus.value !== null);
 	const bearbeiteteSeite = computed(() => {
 		const modus = arbeitsmodus.value;
-		if (modus === null) {
+		if (modus === null || modus.typ === 'schueler-import') {
 			return null;
 		}
 
@@ -260,7 +268,7 @@
 	const schuelerEntwurfBearbeitung = ref(false);
 	const entwurfSchuelergruppeId = ref<number | null>(null);
 	const entwurfSchueler = ref<UvPlanungsabschnittSchueler[]>([]);
-	const entwurfSchuelerDaten = computed(() => auswahlManager.value?.schuelerEntwurf(entwurfSchuelergruppeId.value, entwurfSchueler.value) ?? { mitglieder: [], kandidaten: [] });
+	const entwurfSchuelerDaten = computed(() => auswahlManager.value?.schuelerEntwurf(entwurfSchuelergruppeId.value, entwurfSchueler.value) ?? { zugeordneteSchueler: [], kandidaten: [] });
 
 	const mitgliedschaftPending = ref(false);
 	const mitgliedschaftDetailEntfernt = ref(false);
@@ -274,8 +282,8 @@
 	const verwendeteLehrerIds = computed(() => lehrerMitgliedschaft.value === null ? new Set<number>() : auswahlManager.value?.lehrerPlanungsabschnittAuswahl().verwendet ?? new Set<number>());
 
 	// Änderungen am Abschnitt und am Routing mit dem lokalen UI-Zustand abgleichen.
-	watch(arbeitsmodusAktiv, value => {
-		state.setBearbeitungAktiv(value);
+	watch(arbeitsmodusAktiv, aktiv => {
+		state.setBearbeitungAktiv(aktiv);
 	});
 
 	watch(lerngruppen, items => {
@@ -326,6 +334,18 @@
 		arbeitsmodus.value = null;
 		state.setBearbeitungAktiv(false);
 	});
+
+	function schuelerImportOeffnen(): void {
+		const zielplan = plan.value;
+		if (!state.hatKompetenzAendern || arbeitsmodusAktiv.value || editZuordnungId.value !== null || zielplan === null || zielplan.id === -1) {
+			return;
+		}
+		modusStarten({ typ: 'schueler-import' });
+	}
+
+	function schuelerImportSchliessen(): void {
+		modusBeenden('schueler-import');
+	}
 
 	// Zugriff auf die beiden Seiten.
 	function gegenseite(seite: 'links' | 'rechts'): 'links' | 'rechts' {

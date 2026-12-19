@@ -44,4 +44,13 @@ public final class UvPlanungsabschnittSchuelerRepositoryImpl
 		return conn.queryByKeyList(DTOSchueler.class, schuelerIds);
 	}
 
+	@Override
+	public List<DTOUvPlanungsabschnittSchueler> getListByPlanungsabschnittAndSchuelerIds(final long idPlanungsabschnitt, final Collection<Long> idsSchueler) {
+		if (idsSchueler.isEmpty()) {
+			return List.of();
+		}
+		return conn.queryList("SELECT e FROM DTOUvPlanungsabschnittSchueler e WHERE e.Planungsabschnitt_ID = ?1 AND e.Schueler_ID IN ?2",
+				DTOUvPlanungsabschnittSchueler.class, idPlanungsabschnitt, idsSchueler);
+	}
+
 }
