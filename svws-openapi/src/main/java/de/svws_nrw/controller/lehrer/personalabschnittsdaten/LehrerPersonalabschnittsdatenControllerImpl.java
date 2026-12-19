@@ -41,7 +41,7 @@ public final class LehrerPersonalabschnittsdatenControllerImpl implements Lehrer
 
 	@Override
 	public Response createMultiple(final List<LehrerPersonalabschnittsdatenCreateRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.created(service.createMultiple(dtos));
 	}
 
@@ -53,7 +53,7 @@ public final class LehrerPersonalabschnittsdatenControllerImpl implements Lehrer
 
 	@Override
 	public Response patchMultiple(final List<LehrerPersonalabschnittsdatenBatchPatchRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.ok(service.patchMultiple(dtos));
 	}
 

@@ -41,7 +41,7 @@ public final class SchuelerSchulbesuchControllerImpl implements SchuelerSchulbes
 
 	@Override
 	public Response patchMultiple(final List<SchuelerSchulbesuchBatchPatchRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.ok(schuelerSchulbesuchService.patchMultiple(dtos));
 	}
 

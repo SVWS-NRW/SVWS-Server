@@ -50,7 +50,7 @@ public final class KursControllerImpl implements KursController {
 
 	@Override
 	public Response patchMultiple(final List<KursBatchPatchRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 		return Responses.ok(service.patchMultiple(requests));
 	}
 

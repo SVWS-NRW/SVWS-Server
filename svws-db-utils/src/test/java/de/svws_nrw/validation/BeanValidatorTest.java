@@ -11,6 +11,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openapitools.jackson.nullable.JsonNullable;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
@@ -99,6 +102,55 @@ class BeanValidatorTest {
 				.isInstanceOf(ApiOperationException.class)
 				.hasMessageContaining("patch.stringValidation: darf nicht null sein.")
 				.hasMessageContaining("patch.intValidation: muss kleiner-gleich 50 sein.");
+	}
+
+	@Test
+	@DisplayName("validateAll | valide Objekte")
+	void testValidateAllSuccess() {
+		final var inputs = List.of(new TestValidation("valid", 33), new TestValidation("valid", 34));
+
+		assertDoesNotThrow(() -> BeanValidator.validateAll(inputs));
+	}
+
+	@Test
+	@DisplayName("validateAll | leere Liste ist zulässig")
+	void testValidateAllEmpty() {
+		assertDoesNotThrow(() -> BeanValidator.validateAll(List.of()));
+	}
+
+	@Test
+	@DisplayName("validateAll | fehlende Liste (null) liefert 400")
+	void testValidateAllNull() {
+		final var throwable = ThrowableAssert.catchThrowable(() -> BeanValidator.validateAll(null));
+
+		assertThat(throwable)
+				.isInstanceOf(ApiOperationException.class)
+				.hasMessage("Der Request darf nicht null sein.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("validateAll | fehlendes Objekt (null) in der Liste liefert 400")
+	void testValidateAllNullElement() {
+		final var inputs = Arrays.asList(new TestValidation("valid", 33), null);
+		final var throwable = ThrowableAssert.catchThrowable(() -> BeanValidator.validateAll(inputs));
+
+		assertThat(throwable)
+				.isInstanceOf(ApiOperationException.class)
+				.hasMessage("Der Request darf nicht null sein.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("validateAll | ein invalides Objekt nach einem validen Objekt")
+	void testValidateAllFail() {
+		final var inputs = List.of(new TestValidation("valid", 33), new TestValidation(null, 33));
+		final var throwable = ThrowableAssert.catchThrowable(() -> BeanValidator.validateAll(inputs));
+
+		assertThat(throwable)
+				.isInstanceOf(ApiOperationException.class)
+				.hasMessage("stringValidation: darf nicht null sein.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
 	}
 
 	private record TestValidation(

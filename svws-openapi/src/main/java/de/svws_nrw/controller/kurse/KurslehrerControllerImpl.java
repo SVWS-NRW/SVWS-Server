@@ -52,19 +52,19 @@ public final class KurslehrerControllerImpl implements KurslehrerController {
 
 	@Override
 	public Response createMultiple(final List<KurslehrerBatchCreateRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 		return Responses.created(service.createMultiple(requests));
 	}
 
 	@Override
 	public Response patchMultiple(final List<KurslehrerBatchPatchRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 		return Responses.ok(service.patchMultiple(requests));
 	}
 
 	@Override
 	public Response deleteMultiple(final List<KurslehrerIdRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 		return Responses.ok(service.deleteMultiple(requests));
 	}
 

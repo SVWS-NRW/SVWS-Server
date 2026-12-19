@@ -132,8 +132,7 @@ class LehrerPersonaldatenControllerImplTest {
 		when(service.patchMultiple(dtos)).thenReturn(List.of(apiModel, apiModel2));
 
 		try (var response = controller.patchMultiple(dtos)) {
-			beanValidator.verify(() -> BeanValidator.validate(dto1));
-			beanValidator.verify(() -> BeanValidator.validate(dto2));
+			beanValidator.verify(() -> BeanValidator.validateAll(dtos));
 			assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
 			assertThat(response.getEntity()).isEqualTo(List.of(apiModel, apiModel2));
 		}
@@ -145,7 +144,7 @@ class LehrerPersonaldatenControllerImplTest {
 		final var dto = new LehrerPersonaldatenBatchPatchRequest();
 		dto.id = ID;
 
-		beanValidator.when(() -> BeanValidator.validate(dto)).thenThrow(new IllegalArgumentException("ungültig"));
+		beanValidator.when(() -> BeanValidator.validateAll(List.of(dto))).thenThrow(new IllegalArgumentException("ungültig"));
 
 		assertThatException().isThrownBy(() -> controller.patchMultiple(List.of(dto)))
 				.isInstanceOf(IllegalArgumentException.class);

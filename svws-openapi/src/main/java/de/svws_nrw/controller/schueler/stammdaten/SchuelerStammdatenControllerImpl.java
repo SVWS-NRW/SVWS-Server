@@ -44,7 +44,7 @@ public final class SchuelerStammdatenControllerImpl implements SchuelerStammdate
 
 	@Override
 	public Response patchMultiple(final List<SchuelerStammdatenBatchPatchRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.ok(service.patchMultiple(dtos));
 	}
 

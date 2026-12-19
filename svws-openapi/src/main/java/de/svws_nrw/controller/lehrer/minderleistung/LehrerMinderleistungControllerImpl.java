@@ -47,7 +47,7 @@ public final class LehrerMinderleistungControllerImpl implements LehrerMinderlei
 
 	@Override
 	public Response patchMultiple(final List<LehrerMinderleistungBatchPatchRequest> patches) {
-		patches.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(patches);
 		final var results = service.patchMultiple(patches);
 
 		return Responses.ok(results);
@@ -63,7 +63,7 @@ public final class LehrerMinderleistungControllerImpl implements LehrerMinderlei
 
 	@Override
 	public Response createMultiple(final List<LehrerMinderleistungCreateRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 		final var results = service.createMultiple(requests);
 
 		return Responses.created(results);

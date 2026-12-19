@@ -58,7 +58,7 @@ public final class LehrerMehrleistungControllerImpl implements LehrerMehrleistun
 
 	@Override
 	public Response createMultiple(final List<LehrerMehrleistungCreateRequest> createRequests) {
-		createRequests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(createRequests);
 		final var daten = service.createMultiple(createRequests);
 		return Responses.created(daten);
 	}

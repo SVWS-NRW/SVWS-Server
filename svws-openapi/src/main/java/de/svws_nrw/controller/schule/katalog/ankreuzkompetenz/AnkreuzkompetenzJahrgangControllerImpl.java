@@ -28,7 +28,7 @@ public final class AnkreuzkompetenzJahrgangControllerImpl implements Ankreuzkomp
 
 	@Override
 	public Response createMultiple(final List<AnkreuzkompetenzJahrgangCreateRequest> request) {
-		request.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(request);
 
 		final List<AnkreuzkompetenzJahrgangszuordnung> created = ankreuzkompetenzJahrgangService.createMultiple(request);
 

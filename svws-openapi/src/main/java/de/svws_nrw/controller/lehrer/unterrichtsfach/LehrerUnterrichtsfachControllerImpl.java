@@ -73,14 +73,14 @@ public final class LehrerUnterrichtsfachControllerImpl implements LehrerUnterric
 
 	@Override
 	public Response createMultiple(final List<LehrerUnterrichtsfachCreateRequest> createRequests) {
-		createRequests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(createRequests);
 		final var daten = service.createMultiple(createRequests);
 		return Responses.created(daten);
 	}
 
 	@Override
 	public Response patchMultiple(final List<LehrerUnterrichtsfachBatchPatchRequest> patches) {
-		patches.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(patches);
 		final var daten = service.patchMultiple(patches);
 		return Responses.ok(daten);
 	}

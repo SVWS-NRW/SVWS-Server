@@ -121,8 +121,7 @@ class LehrerStammdatenControllerImplTest {
 		when(service.patchMultiple(requests)).thenReturn(List.of(apiModel));
 
 		try (var response = controller.patchMultiple(requests)) {
-			beanValidator.verify(() -> BeanValidator.validate(request1));
-			beanValidator.verify(() -> BeanValidator.validate(request2));
+			beanValidator.verify(() -> BeanValidator.validateAll(requests));
 			assertThat(response)
 					.returns(Response.Status.OK.getStatusCode(), Response::getStatus)
 					.extracting(Response::getEntity)
@@ -134,7 +133,7 @@ class LehrerStammdatenControllerImplTest {
 	@DisplayName("patchMultiple ruft den Service nicht auf, wenn die Validierung eines Requests fehlschlägt")
 	void patchMultiple_validierungFehlgeschlagen() {
 		final var requests = List.of(new LehrerStammdatenBatchPatchRequest());
-		beanValidator.when(() -> BeanValidator.validate(requests.getFirst())).thenThrow(new IllegalArgumentException("ungültig"));
+		beanValidator.when(() -> BeanValidator.validateAll(requests)).thenThrow(new IllegalArgumentException("ungültig"));
 
 		assertThatThrownBy(() -> controller.patchMultiple(requests)).isInstanceOf(IllegalArgumentException.class);
 		verifyNoInteractions(service);

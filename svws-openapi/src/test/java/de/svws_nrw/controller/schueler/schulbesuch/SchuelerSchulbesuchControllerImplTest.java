@@ -135,14 +135,14 @@ class SchuelerSchulbesuchControllerImplTest {
 
 		assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
 		assertThat(response.getEntity()).isEqualTo(daten);
-		dtos.forEach(dto -> beanValidatorMock.verify(() -> BeanValidator.validate(dto), times(1)));
+		beanValidatorMock.verify(() -> BeanValidator.validateAll(dtos), times(1));
 	}
 
 	@Test
 	@DisplayName("patchMultiple | Validierungsfehler")
 	void patchMultiple_validationError() {
 		final var dtos = List.of(new SchuelerSchulbesuchBatchPatchRequest());
-		beanValidatorMock.when(() -> BeanValidator.validate(dtos.getFirst())).thenThrow(new ValidationException("Validation failed"));
+		beanValidatorMock.when(() -> BeanValidator.validateAll(dtos)).thenThrow(new ValidationException("Validation failed"));
 
 		assertThatThrownBy(() -> controller.patchMultiple(dtos)).isInstanceOf(ValidationException.class);
 		verify(service, never()).patchMultiple(any());

@@ -39,9 +39,7 @@ public final class SchuelerLeistungsdatenControllerImpl implements SchuelerLeist
 
 	@Override
 	public Response createMultiple(final List<SchuelerLeistungsdatenCreateRequest> dtos) {
-		if (dtos != null) {
-			dtos.forEach(BeanValidator::validate);
-		}
+		BeanValidator.validateAll(dtos);
 
 		return Responses.created(service.createMultiple(dtos));
 	}

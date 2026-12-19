@@ -57,7 +57,7 @@ public final class KlassenControllerImpl implements KlassenController {
 
 	@Override
 	public Response patchMultiple(final List<KlassenBatchPatchRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 
 		return Responses.ok(service.patchMultiple(requests));
 	}

@@ -59,7 +59,7 @@ public final class LehrerAnrechnungsstundenControllerImpl implements LehrerAnrec
 
 	@Override
 	public Response createMultiple(final Collection<LehrerAnrechnungsstundeCreateRequest> patches) {
-		patches.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(patches);
 		final var daten = service.createMultiple(patches);
 		return Responses.created(daten);
 	}

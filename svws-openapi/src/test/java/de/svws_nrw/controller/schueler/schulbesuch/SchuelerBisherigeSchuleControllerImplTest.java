@@ -154,7 +154,7 @@ class SchuelerBisherigeSchuleControllerImplTest {
 
 		assertThat(response.getStatus()).isEqualTo(Response.Status.CREATED.getStatusCode());
 		assertThat(response.getEntity()).isEqualTo(created);
-		dtos.forEach(dto -> beanValidatorMock.verify(() -> BeanValidator.validate(dto), times(1)));
+		beanValidatorMock.verify(() -> BeanValidator.validateAll(dtos), times(1));
 	}
 
 }

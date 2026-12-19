@@ -31,7 +31,7 @@ public final class SchuelerBisherigeSchuleControllerImpl implements SchuelerBish
 
 	@Override
 	public Response createMultiple(final List<SchuelerBisherigeSchuleCreateRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.created(this.service.createMultiple(dtos));
 	}
 

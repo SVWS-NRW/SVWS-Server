@@ -53,7 +53,7 @@ public final class LehrerStammdatenControllerImpl implements LehrerStammdatenCon
 
 	@Override
 	public Response patchMultiple(final List<LehrerStammdatenBatchPatchRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 
 		return Responses.ok(service.patchMultiple(requests));
 	}

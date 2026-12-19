@@ -1,5 +1,6 @@
 package de.svws_nrw.validation;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -45,6 +46,21 @@ public final class BeanValidator {
 
 			throw new ApiOperationException(Response.Status.BAD_REQUEST, String.join(" ", errors));
 		}
+	}
+
+	/**
+	 * Validiert alle übergebenen DTOs mit {@link #validate(Object)}. Eine fehlende Liste (null), z. B. durch einen Request-Body mit dem
+	 * Inhalt null, führt ebenso zu einer Antwort mit dem Status 400 (Bad Request) wie ein fehlendes DTO in der Liste. Eine leere Liste
+	 * ist zulässig.
+	 *
+	 * @param inputs die zu überprüfenden DTOs
+	 * @param <T> Generic Type
+	 */
+	public static <T> void validateAll(final Collection<T> inputs) {
+		if (inputs == null) {
+			throw new ApiOperationException(Response.Status.BAD_REQUEST, REQUEST_NICHT_NULL);
+		}
+		inputs.forEach(BeanValidator::validate);
 	}
 
 }

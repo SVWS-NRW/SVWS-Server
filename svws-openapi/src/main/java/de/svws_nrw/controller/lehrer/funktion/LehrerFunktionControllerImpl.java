@@ -46,7 +46,7 @@ public final class LehrerFunktionControllerImpl implements LehrerFunktionControl
 
 	@Override
 	public Response createMultiple(final List<LehrerFunktionCreateRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.created(service.createMultiple(dtos));
 	}
 
@@ -58,7 +58,7 @@ public final class LehrerFunktionControllerImpl implements LehrerFunktionControl
 
 	@Override
 	public Response patchMultiple(final List<LehrerFunktionBatchPatchRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.ok(service.patchMultiple(dtos));
 	}
 

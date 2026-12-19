@@ -41,7 +41,7 @@ public final class LehrerPersonaldatenControllerImpl implements LehrerPersonalda
 
 	@Override
 	public Response patchMultiple(final List<LehrerPersonaldatenBatchPatchRequest> dtos) {
-		dtos.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(dtos);
 		return Responses.ok(service.patchMultiple(dtos));
 	}
 }

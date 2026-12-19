@@ -69,7 +69,7 @@ public final class SchuelerLernabschnittControllerImpl implements SchuelerLernab
 
 	@Override
 	public Response patchMultiple(final List<SchuelerLernabschnittsdatenBatchPatchRequest> requests) {
-		requests.forEach(BeanValidator::validate);
+		BeanValidator.validateAll(requests);
 		return Responses.ok(service.patchMultiple(requests));
 	}
 }

@@ -123,7 +123,7 @@ class LehrerFunktionControllerImplTest {
 		when(service.createMultiple(List.of(dto))).thenReturn(List.of(apiModel));
 
 		try (var response = controller.createMultiple(List.of(dto))) {
-			beanValidator.verify(() -> BeanValidator.validate(dto));
+			beanValidator.verify(() -> BeanValidator.validateAll(List.of(dto)));
 			assertThat(response.getStatus()).isEqualTo(Response.Status.CREATED.getStatusCode());
 			assertThat(response.getEntity()).isEqualTo(List.of(apiModel));
 		}
@@ -163,7 +163,7 @@ class LehrerFunktionControllerImplTest {
 		when(service.patchMultiple(List.of(dto))).thenReturn(List.of(apiModel));
 
 		try (var response = controller.patchMultiple(List.of(dto))) {
-			beanValidator.verify(() -> BeanValidator.validate(dto));
+			beanValidator.verify(() -> BeanValidator.validateAll(List.of(dto)));
 			assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
 			assertThat(response.getEntity()).isEqualTo(List.of(apiModel));
 		}
