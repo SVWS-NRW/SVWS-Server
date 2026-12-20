@@ -405,7 +405,7 @@ public class ReportingStundenplanungStundenplan extends ReportingBaseType {
 				.forEach(zr -> listMapUnterrichtsrasterstundenZuTagUndStunde.add((zr.wochentag == null) ? -1 : zr.wochentag.id, zr.stundeImUnterrichtsraster, zr));
 
 		this.rasterUnterrichteStundennummern.clear();
-		this.rasterUnterrichteStundennummern.addAll(this.unterrichtsrasterstunden.stream().map(zr -> zr.stundeImUnterrichtsraster).distinct().toList());
+		this.rasterUnterrichteStundennummern.addAll(this.unterrichtsrasterstunden.stream().map(zr -> zr.stundeImUnterrichtsraster).distinct().sorted().toList());
 
 		this.rasterUnterrichteWochentage.clear();
 		this.rasterUnterrichteWochentage.addAll(this.unterrichtsrasterstunden.stream().map(zr -> zr.wochentag).distinct().toList());
@@ -449,12 +449,47 @@ public class ReportingStundenplanungStundenplan extends ReportingBaseType {
 			final List<ReportingStundenplanungRasterElement> listeStundeMitRasterelementProTag = new ArrayList<>();
 			// Durchlaufe zur aktuellen Stunde die Wochentage und speichere dann die Unterrichte in der Ergebnisliste.
 			for (final Wochentag wochentag : this.unterrichtsrasterWochentage()) {
-				listeStundeMitRasterelementProTag.add(new ReportingStundenplanungRasterElement(this.unterrichtsrasterstunde(wochentag, stunde),
-						new ArrayList<>()));
+				ReportingStundenplanungUnterrichtsrasterstunde rasterstunde = this.unterrichtsrasterstunde(wochentag, stunde);
+				// Fehlt die Stunde an diesem Tag im Zeitraster, erhält die Zelle eine Platzhalter-Rasterstunde ohne Unterrichte. Die Vorlagen fragen jede
+				// Zelle nach ihren Unterrichten. Der Zeitpunkt ohne Dauer lässt das Pausenraster die Lücke überbrücken. ID und Zeiten des Platzhalters
+				// sind nicht für die Ausgabe gedacht, und er wird nicht in die Rasterstunden des Stundenplans aufgenommen.
+				if (rasterstunde == null) {
+					final Integer zeitpunkt = zeitpunktFehlendeRasterstunde(wochentag, stunde);
+					rasterstunde = new ReportingStundenplanungUnterrichtsrasterstunde(-1, this, zeitpunkt, zeitpunkt, stunde, wochentag, new ArrayList<>());
+				}
+				listeStundeMitRasterelementProTag.add(new ReportingStundenplanungRasterElement(rasterstunde, new ArrayList<>()));
 			}
 			rasterUnterrichteNachStundeUndTagen.add(new ReportingStundenplanungRasterZeile(stunde, stunde.toString(), listeStundeMitRasterelementProTag));
 		}
 		rasterUnterrichte.addAll(rasterUnterrichteNachStundeUndTagen);
+	}
+
+	/**
+	 * Bestimmt den Zeitpunkt für eine Stunde, die an einem Wochentag im Zeitraster fehlt. Das ist das Ende der nächstgelegenen vorhandenen Stunde dieses
+	 * Tages in den Zeilen davor, ohne eine solche der Beginn der nächstgelegenen vorhandenen Stunde in den Zeilen danach. Die Reihenfolge der Zeilen ist
+	 * die der Stundennummern im Raster, so wie auch das Pausenraster seine Nachbarn bestimmt.
+	 *
+	 * @param wochentag Der Wochentag, an dem die Stunde fehlt.
+	 * @param stunde    Die fehlende Stunde.
+	 *
+	 * @return Der Zeitpunkt in Minuten seit 0 Uhr oder null, wenn der Wochentag keine Stunde im Zeitraster hat.
+	 */
+	private Integer zeitpunktFehlendeRasterstunde(final Wochentag wochentag, final int stunde) {
+		final List<Integer> stundennummern = this.unterrichtsrasterStundennummern();
+		final int index = stundennummern.indexOf(stunde);
+		for (int i = index - 1; i >= 0; i--) {
+			final ReportingStundenplanungUnterrichtsrasterstunde vorherige = this.unterrichtsrasterstunde(wochentag, stundennummern.get(i));
+			if (vorherige != null) {
+				return vorherige.ende;
+			}
+		}
+		for (int i = index + 1; i < stundennummern.size(); i++) {
+			final ReportingStundenplanungUnterrichtsrasterstunde naechste = this.unterrichtsrasterstunde(wochentag, stundennummern.get(i));
+			if (naechste != null) {
+				return naechste.beginn;
+			}
+		}
+		return null;
 	}
 
 	/**
