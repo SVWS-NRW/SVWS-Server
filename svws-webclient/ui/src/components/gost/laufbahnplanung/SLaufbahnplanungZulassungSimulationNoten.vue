@@ -26,6 +26,7 @@
 	import { RGBFarbe } from "@core/asd/data/RGBFarbe";
 	import { Fach } from "@core/asd/types/fach/Fach";
 	import { Note } from "@core/asd/types/Note";
+	import { AbiturdatenManager } from "@core/core/abschluss/gost/AbiturdatenManager";
 	import type { Abiturdaten } from "@core/core/data/gost/Abiturdaten";
 	import type { AbiturFachbelegung } from "@core/core/data/gost/AbiturFachbelegung";
 	import type { AbiturFachbelegungHalbjahr } from "@core/core/data/gost/AbiturFachbelegungHalbjahr";
@@ -177,7 +178,8 @@
 	 */
 	function getFachfarbe(fach: GostFach): string {
 		const f = Fach.getBySchluesselOrDefault(fach.kuerzel);
-		const gruppe = f.getFachgruppe(schuljahr.value);
+		const istNichtRelevant = AbiturdatenManager.istAbitur2030(props.eingabe().abiturjahr) && ((f === Fach.IN) || (f === Fach.VO));
+		const gruppe = istNichtRelevant ? null : f.getFachgruppe(schuljahr.value);
 		const farbe: RGBFarbe = (gruppe === null) ? new RGBFarbe() : gruppe.getFarbe(schuljahr.value);
 		return "rgb(" + farbe.red + "," + farbe.green + "," + farbe.blue + ")";
 	}

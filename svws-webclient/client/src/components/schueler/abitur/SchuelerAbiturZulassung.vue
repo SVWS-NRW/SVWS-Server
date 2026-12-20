@@ -44,9 +44,7 @@
 			</div>
 			<div class="flex flex-col" v-if="!managerLaufbahnplanung().getErgebnisMarkierpruefung().erfolgreich">
 				<div class="font-bold">Hinweise:</div>
-				<template v-for="logentry in managerLaufbahnplanung().getErgebnisMarkierpruefung().log" :key="logentry">
-					{{ logentry }}
-				</template>
+				<div v-for="(logentry, index) in managerLaufbahnplanung().getErgebnisMarkierpruefung().log" :key="index" class="whitespace-pre-wrap">{{ logentry }}</div>
 			</div>
 		</template>
 
@@ -62,9 +60,7 @@
 				<div class="flex flex-col gap-4">
 					<div v-if="!managerAbitur()!.getErgebnisMarkierpruefung().erfolgreich">
 						<div class="font-bold">Hinweise:</div>
-						<template v-for="logentry in managerAbitur()!.getErgebnisMarkierpruefung().log" :key="logentry">
-							{{ logentry }}
-						</template>
+						<div v-for="(logentry, index) in managerAbitur()!.getErgebnisMarkierpruefung().log" :key="index" class="whitespace-pre-wrap">{{ logentry }}</div>
 					</div>
 
 					<div v-if="serverState.hasDev" class="bg-ui-warning">
@@ -82,9 +78,7 @@
 								</div>
 								<div class="flex flex-col" v-if="!managerLaufbahnplanung().getErgebnisMarkierpruefung().erfolgreich">
 									<div class="font-bold">Hinweise:</div>
-									<template v-for="logentry in managerLaufbahnplanung().getErgebnisMarkierpruefung().log" :key="logentry">
-										{{ logentry }}
-									</template>
+									<div v-for="(logentry, index) in managerLaufbahnplanung().getErgebnisMarkierpruefung().log" :key="index" class="whitespace-pre-wrap">{{ logentry }}</div>
 								</div>
 							</div>
 						</div>

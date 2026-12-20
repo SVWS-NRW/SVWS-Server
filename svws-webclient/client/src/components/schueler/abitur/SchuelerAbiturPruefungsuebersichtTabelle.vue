@@ -238,9 +238,9 @@
 			return null;
 		}
 		const f = Fach.getBySchluesselOrDefault(fach.kuerzel);
-		// TODO ggf. für Abi30ff zusätzlich check...
-		// if ((isAbi30ff) && ((f === Fach.IN) || (f === Fach.VO)))
-		// 	return null;
+		if (props.manager().istAbi2030() && ((f === Fach.IN) || (f === Fach.VO))) {
+			return null;
+		}
 		return f.getFachgruppe(schuljahr.value) ?? null;
 	}
 

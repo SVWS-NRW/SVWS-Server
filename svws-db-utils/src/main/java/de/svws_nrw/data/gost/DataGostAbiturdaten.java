@@ -851,6 +851,11 @@ public final class DataGostAbiturdaten extends DataManagerRevised<Long, DTOSchue
 			if (fach == null) {
 				continue;
 			}
+			// Instrumental- und vokalpraktische Kurse sind ab dem Abitur 2030 Vertiefungskurse und für das Abitur nicht mehr relevant
+			final @NotNull Fach f = Fach.getBySchluesselOrDefault(fach.kuerzel);
+			if (manager.istAbi2030() && ((f == Fach.IN) || (f == Fach.VO))) {
+				continue;
+			}
 			// Informationen zum Fach bestimmen...
 			final @NotNull DTOSchuelerAbiturFach dto = new DTOSchuelerAbiturFach(idNext++, idSchueler, fach.id);
 			dto.FachKuerzel = fach.kuerzelAnzeige;
