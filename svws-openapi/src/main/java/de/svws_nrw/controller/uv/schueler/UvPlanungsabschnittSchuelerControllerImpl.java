@@ -7,6 +7,7 @@ import de.svws_nrw.db.dto.current.uv.DTOUvPlanungsabschnittSchuelerPK;
 import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerCreateRequest;
 import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerPatchRequest;
 import de.svws_nrw.service.uv.schueler.UvPlanungsabschnittSchuelerService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -33,6 +34,7 @@ public final class UvPlanungsabschnittSchuelerControllerImpl implements UvPlanun
 
 	@Override
 	public Response createMultiple(final Collection<UvPlanungsabschnittSchuelerCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(service.createMultiple(createRequests));
 	}
 

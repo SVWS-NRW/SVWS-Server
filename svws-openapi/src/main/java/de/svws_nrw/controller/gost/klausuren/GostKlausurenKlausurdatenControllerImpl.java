@@ -9,6 +9,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenAllDataService;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenKlausurdatenIssuesService;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenSchuelerKlausurdatenService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -37,11 +38,13 @@ public final class GostKlausurenKlausurdatenControllerImpl implements GostKlausu
 
 	@Override
 	public Response getAllData(final List<GostKlausurenHalbjahresdaten> hjData) {
+		BeanValidator.validateNotNull(hjData);
 		return Responses.ok(allDataService.getAllData(hjData));
 	}
 
 	@Override
 	public Response getAllDataGZip(final List<GostKlausurenHalbjahresdaten> hjData) {
+		BeanValidator.validateNotNull(hjData);
 		return JSONMapper.gzipFileResponseFromObject(allDataService.getAllData(hjData), "klausurdaten.json.gz");
 	}
 

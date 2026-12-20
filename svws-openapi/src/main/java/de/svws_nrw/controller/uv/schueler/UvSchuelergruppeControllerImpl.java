@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.core.data.uv.UvSchuelergruppeCreateRequest;
 import de.svws_nrw.service.uv.schueler.UvSchuelergruppePatchRequest;
 import de.svws_nrw.service.uv.schueler.UvSchuelergruppeService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -42,6 +43,7 @@ public final class UvSchuelergruppeControllerImpl implements UvSchuelergruppeCon
 
 	@Override
 	public Response patchMultiple(final Collection<UvSchuelergruppePatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

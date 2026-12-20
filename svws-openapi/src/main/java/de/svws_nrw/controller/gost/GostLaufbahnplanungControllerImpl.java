@@ -42,6 +42,7 @@ import de.svws_nrw.service.gost.GostSchuelerGKLWahlService;
 import de.svws_nrw.service.gost.GostSchuelerService;
 import de.svws_nrw.service.gost.GostZulassungSimulationService;
 import de.svws_nrw.base.compression.Zip;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -337,6 +338,8 @@ public final class GostLaufbahnplanungControllerImpl implements GostLaufbahnplan
 	 */
 	@Override
 	public Response exportGZip(final Collection<Long> idsSchueler) {
+		BeanValidator.validateNotNull(idsSchueler);
+
 		// Bestimme die einzelnen Export-Dateien
 		final List<GostLaufbahnplanungExportV2> gostLaufbahnplanungen = gostLaufbahnplanungExportV2Service.getList(idsSchueler);
 

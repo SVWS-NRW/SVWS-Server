@@ -50,6 +50,7 @@ public final class SchuelerStammdatenControllerImpl implements SchuelerStammdate
 
 	@Override
 	public Response softDelete(final List<Long> ids) {
+		BeanValidator.validateNotNull(ids);
 		final var responses = service.softDelete(ids);
 		return Responses.ok(responses);
 	}

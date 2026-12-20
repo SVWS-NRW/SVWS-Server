@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterEintragCreateRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterEintragPatchRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterEintragService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -46,6 +47,7 @@ public final class UvZeitrasterEintragControllerImpl implements UvZeitrasterEint
 
 	@Override
 	public Response createMultiple(final Collection<UvZeitrasterEintragCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(service.createMultiple(createRequests));
 	}
 
@@ -56,6 +58,7 @@ public final class UvZeitrasterEintragControllerImpl implements UvZeitrasterEint
 
 	@Override
 	public Response patchMultiple(final Collection<UvZeitrasterEintragPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

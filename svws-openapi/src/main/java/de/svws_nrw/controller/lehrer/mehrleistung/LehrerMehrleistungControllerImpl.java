@@ -46,6 +46,7 @@ public final class LehrerMehrleistungControllerImpl implements LehrerMehrleistun
 
 	@Override
 	public Response patchMultiple(final Collection<LehrerMehrleistungPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		final var daten = service.patchMultiple(patches);
 		return Responses.ok(daten);
 	}

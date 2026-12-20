@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.lehrer.UvLehrerCreateRequest;
 import de.svws_nrw.service.uv.lehrer.UvLehrerPatchRequest;
 import de.svws_nrw.service.uv.lehrer.UvLehrerService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -64,6 +65,7 @@ public final class UvLehrerControllerImpl implements UvLehrerController {
 
 	@Override
 	public Response createMultiple(final Collection<UvLehrerCreateRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		final var daten = service.createMultiple(patches);
 		return Responses.created(daten);
 	}

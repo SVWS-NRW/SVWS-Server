@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.raeume.UvRaumCreateRequest;
 import de.svws_nrw.service.uv.raeume.UvRaumPatchRequest;
 import de.svws_nrw.service.uv.raeume.UvRaumService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -40,6 +41,7 @@ public final class UvRaumControllerImpl implements UvRaumController {
 
 	@Override
 	public Response createMultiple(final Collection<UvRaumCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(service.createMultiple(createRequests));
 	}
 
@@ -50,6 +52,7 @@ public final class UvRaumControllerImpl implements UvRaumController {
 
 	@Override
 	public Response patchMultiple(final Collection<UvRaumPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

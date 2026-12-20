@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.core.data.uv.UvLerngruppeCreateRequest;
 import de.svws_nrw.service.uv.lerngruppen.UvLerngruppePatchRequest;
 import de.svws_nrw.service.uv.lerngruppen.UvLerngruppeService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -37,6 +38,7 @@ public final class UvLerngruppeControllerImpl implements UvLerngruppeController 
 
 	@Override
 	public Response patchMultiple(final Collection<UvLerngruppePatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

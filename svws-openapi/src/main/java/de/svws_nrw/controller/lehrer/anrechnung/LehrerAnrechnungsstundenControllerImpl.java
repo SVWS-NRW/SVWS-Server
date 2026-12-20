@@ -47,6 +47,7 @@ public final class LehrerAnrechnungsstundenControllerImpl implements LehrerAnrec
 
 	@Override
 	public Response patchMultiple(final Collection<LehrerAnrechnungsstundePatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		final var daten = service.patchMultiple(patches);
 		return Responses.ok(daten);
 	}

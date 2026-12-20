@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.raeume.UvRaumgruppeCreateRequest;
 import de.svws_nrw.service.uv.raeume.UvRaumgruppePatchRequest;
 import de.svws_nrw.service.uv.raeume.UvRaumgruppeService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -50,6 +51,7 @@ public final class UvRaumgruppeControllerImpl implements UvRaumgruppeController 
 
 	@Override
 	public Response patchMultiple(final Collection<UvRaumgruppePatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

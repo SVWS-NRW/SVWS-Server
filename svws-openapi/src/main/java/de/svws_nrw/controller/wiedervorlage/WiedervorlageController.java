@@ -97,6 +97,8 @@ public final class WiedervorlageController {
 	 * @return {@link Response} mit Liste von {@link LongIdOperationResponse} logs
 	 */
 	public Response delete(final Set<Long> ids) {
+		BeanValidator.validateNotNull(ids);
+
 		final var logs = wiedervorlageService.delete(ids);
 
 		return Responses.ok(logs);

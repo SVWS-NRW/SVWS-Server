@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.db.dto.current.uv.DTOUvSchuelergruppeSchuelerPK;
 import de.svws_nrw.core.data.uv.UvSchuelergruppeSchuelerCreateRequest;
 import de.svws_nrw.service.uv.schueler.UvSchuelergruppeSchuelerService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -32,6 +33,7 @@ public final class UvSchuelergruppeSchuelerControllerImpl implements UvSchuelerg
 
 	@Override
 	public Response createMultiple(final Collection<UvSchuelergruppeSchuelerCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(service.createMultiple(createRequests));
 	}
 

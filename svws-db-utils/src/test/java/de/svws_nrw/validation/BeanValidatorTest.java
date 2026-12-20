@@ -105,6 +105,33 @@ class BeanValidatorTest {
 	}
 
 	@Test
+	@DisplayName("validateNotNull | vorhandene Liste ist zulässig, auch leer und mit fehlendem Eintrag (null)")
+	void testValidateNotNullSuccess() {
+		assertDoesNotThrow(() -> BeanValidator.validateNotNull(List.of(1L)));
+		assertDoesNotThrow(() -> BeanValidator.validateNotNull(List.of()));
+		assertDoesNotThrow(() -> BeanValidator.validateNotNull(Arrays.asList(1L, null)));
+	}
+
+	@Test
+	@DisplayName("validateNotNull | Inhalt der Liste wird nicht validiert")
+	void testValidateNotNullIgnoresContent() {
+		final var inputs = List.of(new TestValidation(null, 51));
+
+		assertDoesNotThrow(() -> BeanValidator.validateNotNull(inputs));
+	}
+
+	@Test
+	@DisplayName("validateNotNull | fehlende Liste (null) liefert 400")
+	void testValidateNotNullFail() {
+		final var throwable = ThrowableAssert.catchThrowable(() -> BeanValidator.validateNotNull(null));
+
+		assertThat(throwable)
+				.isInstanceOf(ApiOperationException.class)
+				.hasMessage("Der Request darf nicht null sein.")
+				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+	}
+
+	@Test
 	@DisplayName("validateAll | valide Objekte")
 	void testValidateAllSuccess() {
 		final var inputs = List.of(new TestValidation("valid", 33), new TestValidation("valid", 34));

@@ -5,6 +5,7 @@ import java.util.Collection;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenTerminCreateRequest;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenTerminService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -45,6 +46,7 @@ public final class GostKlausurenTerminControllerImpl implements GostKlausurenTer
 
 	@Override
 	public Response deleteMultiple(final Collection<Long> ids) {
+		BeanValidator.validateNotNull(ids);
 		return Responses.ok(service.deleteMultiple(ids));
 	}
 

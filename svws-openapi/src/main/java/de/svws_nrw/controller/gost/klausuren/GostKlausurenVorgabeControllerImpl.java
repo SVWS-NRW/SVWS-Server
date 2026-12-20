@@ -8,6 +8,7 @@ import de.svws_nrw.service.gost.klausuren.GostKlausurenVorgabeCreateRequest;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenVorgabePatchRequest;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenVorgabePatchService;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenVorgabeService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -42,6 +43,7 @@ public final class GostKlausurenVorgabeControllerImpl implements GostKlausurenVo
 
 	@Override
 	public Response createMultiple(final List<GostKlausurenVorgabeCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(gostKlausurenVorgabeService.createMultiple(createRequests));
 	}
 

@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.core.data.uv.UvLerngruppenLehrerCreateRequest;
 import de.svws_nrw.service.uv.lerngruppen.UvLerngruppenLehrerPatchRequest;
 import de.svws_nrw.service.uv.lerngruppen.UvLerngruppenLehrerService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -32,6 +33,7 @@ public final class UvLerngruppenLehrerControllerImpl implements UvLerngruppenLeh
 
 	@Override
 	public Response createMultiple(final Collection<UvLerngruppenLehrerCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(service.createMultiple(createRequests));
 	}
 
@@ -42,6 +44,7 @@ public final class UvLerngruppenLehrerControllerImpl implements UvLerngruppenLeh
 
 	@Override
 	public Response patchMultiple(final Collection<UvLerngruppenLehrerPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

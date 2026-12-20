@@ -27,6 +27,18 @@ public final class BeanValidator {
 	}
 
 	/**
+	 * Prüft nur, ob ein Request vorhanden ist, ohne dessen Inhalt zu validieren. Ein fehlender Request (null), z. B. durch einen
+	 * Request-Body mit dem Inhalt null, führt zu einer Antwort mit dem Status 400 (Bad Request).
+	 *
+	 * @param request der zu überprüfende Request, z. B. eine Liste von IDs
+	 */
+	public static void validateNotNull(final Object request) {
+		if (request == null) {
+			throw new ApiOperationException(Response.Status.BAD_REQUEST, REQUEST_NICHT_NULL);
+		}
+	}
+
+	/**
 	 * Validiert das übergebene DTO gegen die jakarta bean validation. Ein fehlendes DTO (null), z. B. durch einen leeren Request-Body,
 	 * führt zu einer Antwort mit dem Status 400 (Bad Request).
 	 *
@@ -34,9 +46,7 @@ public final class BeanValidator {
 	 * @param <T> Generic Type
 	 */
 	public static <T> void validate(final T input) {
-		if (input == null) {
-			throw new ApiOperationException(Response.Status.BAD_REQUEST, REQUEST_NICHT_NULL);
-		}
+		validateNotNull(input);
 		final Set<ConstraintViolation<T>> violations = VALIDATOR.validate(input);
 		if (!violations.isEmpty()) {
 			final List<String> errors = violations.stream()
@@ -57,9 +67,7 @@ public final class BeanValidator {
 	 * @param <T> Generic Type
 	 */
 	public static <T> void validateAll(final Collection<T> inputs) {
-		if (inputs == null) {
-			throw new ApiOperationException(Response.Status.BAD_REQUEST, REQUEST_NICHT_NULL);
-		}
+		validateNotNull(inputs);
 		inputs.forEach(BeanValidator::validate);
 	}
 

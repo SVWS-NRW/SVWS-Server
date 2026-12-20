@@ -8,6 +8,7 @@ import de.svws_nrw.service.gost.klausuren.GostKlausurenNachschreibterminBlockung
 import de.svws_nrw.service.gost.klausuren.GostKlausurenSchuelerklausurterminCreateRequest;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenSchuelerklausurterminPatchRequest;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenSchuelerklausurterminWorkflowService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -42,6 +43,7 @@ public final class GostKlausurenSchuelerklausurterminWorkflowControllerImpl impl
 
 	@Override
 	public Response patchMultiple(final List<GostKlausurenSchuelerklausurterminPatchRequest> patchRequests) {
+		BeanValidator.validateNotNull(patchRequests);
 		return Responses.ok(workflowService.patchMultiple(patchRequests));
 	}
 

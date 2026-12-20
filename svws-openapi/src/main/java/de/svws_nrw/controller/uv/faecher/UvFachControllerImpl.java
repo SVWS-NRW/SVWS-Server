@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.faecher.UvFachCreateRequest;
 import de.svws_nrw.service.uv.faecher.UvFachPatchRequest;
 import de.svws_nrw.service.uv.faecher.UvFachService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -46,6 +47,7 @@ public final class UvFachControllerImpl implements UvFachController {
 
 	@Override
 	public Response createMultiple(final Collection<UvFachCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		final var daten = service.createMultiple(createRequests);
 		return Responses.created(daten);
 	}
@@ -58,6 +60,7 @@ public final class UvFachControllerImpl implements UvFachController {
 
 	@Override
 	public Response patchMultiple(final Collection<UvFachPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		final var daten = service.patchMultiple(patches);
 		return Responses.ok(daten);
 	}

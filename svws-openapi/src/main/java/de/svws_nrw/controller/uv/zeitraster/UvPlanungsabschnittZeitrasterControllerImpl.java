@@ -7,6 +7,7 @@ import de.svws_nrw.db.dto.current.uv.DTOUvPlanungsabschnittZeitrasterPK;
 import de.svws_nrw.service.uv.zeitraster.UvPlanungsabschnittZeitrasterCreateRequest;
 import de.svws_nrw.service.uv.zeitraster.UvPlanungsabschnittZeitrasterPatchRequest;
 import de.svws_nrw.service.uv.zeitraster.UvPlanungsabschnittZeitrasterService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -34,6 +35,7 @@ public final class UvPlanungsabschnittZeitrasterControllerImpl implements UvPlan
 
 	@Override
 	public Response createMultiple(final Collection<UvPlanungsabschnittZeitrasterCreateRequest> createRequests) {
+		BeanValidator.validateNotNull(createRequests);
 		return Responses.created(service.createMultiple(createRequests));
 	}
 

@@ -8,6 +8,7 @@ import de.svws_nrw.core.data.uv.UvStundentafelImportOptions;
 import de.svws_nrw.service.uv.stundentafeln.UvStundentafelImportService;
 import de.svws_nrw.service.uv.stundentafeln.UvStundentafelPatchRequest;
 import de.svws_nrw.service.uv.stundentafeln.UvStundentafelService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -64,6 +65,7 @@ public final class UvStundentafelControllerImpl implements UvStundentafelControl
 
 	@Override
 	public Response patchMultiple(final Collection<UvStundentafelPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

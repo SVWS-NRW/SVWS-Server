@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.core.data.uv.UvKursCreateRequest;
 import de.svws_nrw.service.uv.kurse.UvKursPatchRequest;
 import de.svws_nrw.service.uv.kurse.UvKursService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -37,6 +38,7 @@ public final class UvKursControllerImpl implements UvKursController {
 
 	@Override
 	public Response patchMultiple(final Collection<UvKursPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

@@ -4,6 +4,7 @@ import java.util.Collection;
 
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenKursklausurService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -39,6 +40,7 @@ public final class GostKlausurenKursklausurControllerImpl implements GostKlausur
 
 	@Override
 	public Response deleteMultiple(final Collection<Long> ids) {
+		BeanValidator.validateNotNull(ids);
 		return Responses.ok(service.deleteMultiple(ids));
 	}
 

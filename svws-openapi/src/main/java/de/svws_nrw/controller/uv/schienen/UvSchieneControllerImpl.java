@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.core.data.uv.UvSchieneCreateRequest;
 import de.svws_nrw.service.uv.schienen.UvSchienePatchRequest;
 import de.svws_nrw.service.uv.schienen.UvSchieneService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -37,6 +38,7 @@ public final class UvSchieneControllerImpl implements UvSchieneController {
 
 	@Override
 	public Response patchMultiple(final Collection<UvSchienePatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

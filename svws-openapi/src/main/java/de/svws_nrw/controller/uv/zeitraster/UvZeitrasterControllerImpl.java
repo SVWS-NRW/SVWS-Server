@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterCreateRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterPatchRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -51,6 +52,7 @@ public final class UvZeitrasterControllerImpl implements UvZeitrasterController 
 
 	@Override
 	public Response patchMultiple(final Collection<UvZeitrasterPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

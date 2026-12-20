@@ -56,6 +56,7 @@ public final class KursControllerImpl implements KursController {
 
 	@Override
 	public Response getSchuelerMitDoppeltemFach(final long idFach, final List<Long> idsKurse) {
+		BeanValidator.validateNotNull(idsKurse);
 		return Responses.ok(service.getSchuelerMitDoppeltemFach(idFach, idsKurse));
 	}
 

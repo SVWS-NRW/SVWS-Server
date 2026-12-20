@@ -101,6 +101,7 @@ import de.svws_nrw.service.uv.zeitraster.UvZeitrasterCreateRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterEintragCreateRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterEintragPatchRequest;
 import de.svws_nrw.service.uv.zeitraster.UvZeitrasterPatchRequest;
+import de.svws_nrw.validation.BeanValidator;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -672,8 +673,9 @@ public class APIUnterrichtsverteilung {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) throws ApiOperationException {
-		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvSchuelergruppeSchuelerController()
-				.deleteMultiple(ids.stream().map(id -> new DTOUvSchuelergruppeSchuelerPK(idSchuelergruppe, id)).toList());
+		final var controller = UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvSchuelergruppeSchuelerController();
+		BeanValidator.validateNotNull(ids);
+		return controller.deleteMultiple(ids.stream().map(id -> new DTOUvSchuelergruppeSchuelerPK(idSchuelergruppe, id)).toList());
 	}
 
 	// ============================================================
@@ -2376,8 +2378,9 @@ public class APIUnterrichtsverteilung {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final java.util.List<Long> ids,
 			@Context final HttpServletRequest request) throws ApiOperationException {
-		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvPlanungsabschnittLehrerController()
-				.deleteMultiple(ids.stream().map(id -> new DTOUvPlanungsabschnittLehrerPK(idPlanungsabschnitt, id)).toList());
+		final var controller = UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvPlanungsabschnittLehrerController();
+		BeanValidator.validateNotNull(ids);
+		return controller.deleteMultiple(ids.stream().map(id -> new DTOUvPlanungsabschnittLehrerPK(idPlanungsabschnitt, id)).toList());
 	}
 
 
@@ -2703,8 +2706,9 @@ public class APIUnterrichtsverteilung {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final java.util.List<Long> ids,
 			@Context final HttpServletRequest request) throws ApiOperationException {
-		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvPlanungsabschnittSchuelerController()
-				.deleteMultiple(ids.stream().map(id -> new DTOUvPlanungsabschnittSchuelerPK(idPlanungsabschnitt, id)).toList());
+		final var controller = UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvPlanungsabschnittSchuelerController();
+		BeanValidator.validateNotNull(ids);
+		return controller.deleteMultiple(ids.stream().map(id -> new DTOUvPlanungsabschnittSchuelerPK(idPlanungsabschnitt, id)).toList());
 	}
 
 
@@ -3338,8 +3342,9 @@ public class APIUnterrichtsverteilung {
 							array = @ArraySchema(
 									schema = @Schema(implementation = UvLerngruppenSchiene.class)))) final java.util.List<UvLerngruppenSchiene> zuordnungen,
 			@Context final HttpServletRequest request) throws ApiOperationException {
-		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvLerngruppenSchieneController().deleteMultiple(
-				zuordnungen.stream().map(z -> new DTOUvLerngruppeSchienePK(z.idLerngruppe, z.idSchiene)).toList());
+		final var controller = UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvLerngruppenSchieneController();
+		BeanValidator.validateNotNull(zuordnungen);
+		return controller.deleteMultiple(zuordnungen.stream().map(z -> new DTOUvLerngruppeSchienePK(z.idLerngruppe, z.idSchiene)).toList());
 	}
 
 	// ============================================================
@@ -3425,8 +3430,9 @@ public class APIUnterrichtsverteilung {
 							array = @ArraySchema(
 									schema = @Schema(implementation = UvUnterrichtRaum.class)))) final java.util.List<UvUnterrichtRaum> zuordnungen,
 			@Context final HttpServletRequest request) throws ApiOperationException {
-		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvUnterrichtRaumController()
-				.deleteMultiple(zuordnungen.stream().map(z -> new DTOUvUnterrichtRaumPK(z.idUnterricht, z.idRaum)).toList());
+		final var controller = UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvUnterrichtRaumController();
+		BeanValidator.validateNotNull(zuordnungen);
+		return controller.deleteMultiple(zuordnungen.stream().map(z -> new DTOUvUnterrichtRaumPK(z.idUnterricht, z.idRaum)).toList());
 	}
 
 	// ============================================================
@@ -3512,8 +3518,9 @@ public class APIUnterrichtsverteilung {
 							array = @ArraySchema(schema = @Schema(
 									implementation = UvUnterrichtLerngruppenlehrer.class)))) final java.util.List<UvUnterrichtLerngruppenlehrer> zuordnungen,
 			@Context final HttpServletRequest request) throws ApiOperationException {
-		return UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvUnterrichtLerngruppenlehrerController()
-				.deleteMultiple(zuordnungen.stream().map(z -> new DTOUvUnterrichteLerngruppenlehrerPK(z.idUnterricht, z.idLerngruppenLehrer)).toList());
+		final var controller = UvPlanungsabschnittControllerFactory.withWriteAccess(request).getUvUnterrichtLerngruppenlehrerController();
+		BeanValidator.validateNotNull(zuordnungen);
+		return controller.deleteMultiple(zuordnungen.stream().map(z -> new DTOUvUnterrichteLerngruppenlehrerPK(z.idUnterricht, z.idLerngruppenLehrer)).toList());
 	}
 
 	// ============================================================

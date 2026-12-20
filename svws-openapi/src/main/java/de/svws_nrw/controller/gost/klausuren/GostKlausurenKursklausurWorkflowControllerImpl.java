@@ -8,6 +8,7 @@ import de.svws_nrw.service.gost.klausuren.GostKlausurenKursklausurBlockungServic
 import de.svws_nrw.service.gost.klausuren.GostKlausurenKursklausurCreationService;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenKursklausurPatchRequest;
 import de.svws_nrw.service.gost.klausuren.GostKlausurenKursklausurPatchService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -41,6 +42,7 @@ public final class GostKlausurenKursklausurWorkflowControllerImpl implements Gos
 
 	@Override
 	public Response patchMultiple(final Collection<GostKlausurenKursklausurPatchRequest> patchRequests) {
+		BeanValidator.validateNotNull(patchRequests);
 		return Responses.ok(patchService.patchMultiple(patchRequests));
 	}
 

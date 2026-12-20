@@ -6,6 +6,7 @@ import de.svws_nrw.data.Responses;
 import de.svws_nrw.service.uv.stundentafeln.UvStundentafelFachCreateRequest;
 import de.svws_nrw.service.uv.stundentafeln.UvStundentafelFachPatchRequest;
 import de.svws_nrw.service.uv.stundentafeln.UvStundentafelFachService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.Response;
 
 /**
@@ -51,6 +52,7 @@ public final class UvStundentafelFachControllerImpl implements UvStundentafelFac
 
 	@Override
 	public Response patchMultiple(final Collection<UvStundentafelFachPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 

@@ -10,6 +10,7 @@ import de.svws_nrw.service.uv.UvPlanungsabschnittServiceFactory;
 import de.svws_nrw.service.uv.planungsabschnitte.UvPlanungsabschnittCreateRequest;
 import de.svws_nrw.service.uv.planungsabschnitte.UvPlanungsabschnittPatchRequest;
 import de.svws_nrw.service.uv.planungsabschnitte.UvPlanungsabschnittService;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -53,6 +54,7 @@ public final class UvPlanungsabschnittControllerImpl implements UvPlanungsabschn
 
 	@Override
 	public Response patchMultiple(final Collection<UvPlanungsabschnittPatchRequest> patches) {
+		BeanValidator.validateNotNull(patches);
 		return Responses.ok(service.patchMultiple(patches));
 	}
 
