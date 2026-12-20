@@ -178,6 +178,41 @@ class SchuelerLernabschnittsdatenMapperTest {
 		}
 
 		@ParameterizedTest
+		@NullSource
+		@ValueSource(strings = { ",", " " })
+		@DisplayName("Mappt eine Nachprüfung auch ohne mögliche Nachprüfungsfächer")
+		void toApi_mapptNachpruefungOhneMoeglicheFaecher(final String moeglicheFaecher) {
+			final var entity = createEntity();
+			entity.MoeglNPFaecher = moeglicheFaecher;
+			entity.NPV_Fach_ID = 5L;
+			entity.NPV_Datum = "2024-08-20";
+			entity.NPV_NoteKrz = "3";
+
+			final var result = mapper.toApi(entity, 2024, Schulform.GY, SchuelerLernabschnittsdatenMappingContext.empty());
+
+			assertThat(result.nachpruefungen).isNotNull();
+			assertThat(result.nachpruefungen.moegliche).isEmpty();
+			assertThat(result.nachpruefungen.pruefungen).singleElement()
+					.hasFieldOrPropertyWithValue("grund", "V")
+					.hasFieldOrPropertyWithValue("fachID", 5L)
+					.hasFieldOrPropertyWithValue("datum", "2024-08-20")
+					.hasFieldOrPropertyWithValue("note", "3");
+		}
+
+		@Test
+		@DisplayName("Mappt mögliche Nachprüfungsfächer auch ohne eingetragene Nachprüfung")
+		void toApi_mapptMoeglicheFaecherOhneNachpruefung() {
+			final var entity = createEntity();
+			entity.MoeglNPFaecher = "D,M";
+
+			final var result = mapper.toApi(entity, 2024, Schulform.GY, SchuelerLernabschnittsdatenMappingContext.empty());
+
+			assertThat(result.nachpruefungen).isNotNull();
+			assertThat(result.nachpruefungen.moegliche).containsExactly("D", "M");
+			assertThat(result.nachpruefungen.pruefungen).isEmpty();
+		}
+
+		@ParameterizedTest
 		@ValueSource(strings = { "V", "A", "B" })
 		@DisplayName("Mappt eine Nachprüfung mit dem passenden Grund")
 		void toApi_mapptNachpruefungJeGrund(final String grund) {

@@ -131,8 +131,9 @@ public interface SchuelerLernabschnittsdatenMapper {
 	);
 
 	/**
-	 * Befüllt die Nachprüfungsdaten des Lernabschnitts. Nachprüfungen werden nur gesetzt,
-	 * wenn mögliche Nachprüfungsfächer eingetragen sind, sonst bleibt das Feld null.
+	 * Befüllt die Nachprüfungsdaten des Lernabschnitts. Die möglichen Nachprüfungsfächer und die eingetragenen
+	 * Nachprüfungen werden unabhängig voneinander übernommen, weil eine Nachprüfung auch ohne eingetragene
+	 * mögliche Fächer vorliegen kann. Ist beides leer, bleibt das Feld null.
 	 *
 	 * @param entity   das Datenbank-DTO des Lernabschnitts
 	 * @param target   das zu befüllende Core-DTO
@@ -141,18 +142,19 @@ public interface SchuelerLernabschnittsdatenMapper {
 	default void mapNachpruefungen(
 			final DTOSchuelerLernabschnittsdaten entity,
 			@MappingTarget final SchuelerLernabschnittsdaten target) {
-		if (entity.MoeglNPFaecher == null) {
-			return;
-		}
-		final String[] moeglicheNPFaecher = entity.MoeglNPFaecher.split(",");
-		if ((moeglicheNPFaecher.length == 0) || moeglicheNPFaecher[0].trim().isBlank()) {
-			return;
-		}
 		final SchuelerLernabschnittNachpruefungsdaten nachpruefungen = new SchuelerLernabschnittNachpruefungsdaten();
-		Collections.addAll(nachpruefungen.moegliche, moeglicheNPFaecher);
+		if (entity.MoeglNPFaecher != null) {
+			final String[] moeglicheNPFaecher = entity.MoeglNPFaecher.split(",");
+			if ((moeglicheNPFaecher.length > 0) && !moeglicheNPFaecher[0].trim().isBlank()) {
+				Collections.addAll(nachpruefungen.moegliche, moeglicheNPFaecher);
+			}
+		}
 		addNachpruefung(nachpruefungen.pruefungen, "V", entity.NPV_Fach_ID, entity.NPV_Datum, entity.NPV_NoteKrz);
 		addNachpruefung(nachpruefungen.pruefungen, "A", entity.NPAA_Fach_ID, entity.NPAA_Datum, entity.NPAA_NoteKrz);
 		addNachpruefung(nachpruefungen.pruefungen, "B", entity.NPBQ_Fach_ID, entity.NPBQ_Datum, entity.NPBQ_NoteKrz);
+		if (nachpruefungen.moegliche.isEmpty() && nachpruefungen.pruefungen.isEmpty()) {
+			return;
+		}
 		target.nachpruefungen = nachpruefungen;
 	}
 
