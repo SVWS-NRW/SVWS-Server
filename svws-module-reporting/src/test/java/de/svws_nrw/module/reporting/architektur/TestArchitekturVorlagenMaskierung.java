@@ -32,11 +32,14 @@ class TestArchitekturVorlagenMaskierung {
 	/** Das Verzeichnis der Vorlagen, ausgehend vom Arbeitsverzeichnis der Tests. */
 	private static final Path VORLAGENVERZEICHNIS = Path.of("src", "main", "resources", "de", "svws_nrw", "module", "reporting");
 
+	/** Der Wert eines Attributs in doppelten Anführungszeichen, einfachen Anführungszeichen oder ohne Anführungszeichen bis zum nächsten Leerraum. */
+	private static final String WERT = "(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>][^\\s>]*))";
+
 	/**
-	 * Ein Attribut {@code th:utext} oder {@code data-th-utext} mit seinem Wert in doppelten oder einfachen Anführungszeichen. Groß- und Kleinschreibung
-	 * zählen nicht, weil Thymeleaf im HTML-Modus auch {@code TH:UTEXT} ausführt.
+	 * Ein Attribut {@code th:utext} oder {@code data-th-utext} mit seinem Wert in doppelten, einfachen oder ohne Anführungszeichen. Groß- und
+	 * Kleinschreibung zählen nicht, weil Thymeleaf im HTML-Modus auch {@code TH:UTEXT} und Werte ohne Anführungszeichen ausführt.
 	 */
-	private static final Pattern UTEXT = Pattern.compile("(?:th:|data-th-)utext\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
+	private static final Pattern UTEXT = Pattern.compile("(?:th:|data-th-)utext\\s*=\\s*" + WERT, Pattern.CASE_INSENSITIVE);
 
 	/**
 	 * Der Aufruf eines erlaubten Helfers. Die Icon-Methoden sind einzeln genannt, damit eine neue Methode erst nach Prüfung ihrer Ausgabe freigegeben wird.
@@ -63,7 +66,7 @@ class TestArchitekturVorlagenMaskierung {
 	private static final Pattern VORVERARBEITUNG = Pattern.compile("__");
 
 	/** Ein Attribut {@code th:attr}, {@code th:attrappend} oder {@code th:attrprepend} mit seinem Wert, in beliebiger Schreibweise. */
-	private static final Pattern ATTR = Pattern.compile("(?:th:|data-th-)attr(?:append|prepend)?\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
+	private static final Pattern ATTR = Pattern.compile("(?:th:|data-th-)attr(?:append|prepend)?\\s*=\\s*" + WERT, Pattern.CASE_INSENSITIVE);
 
 	/** Ein erlaubter Wert für {@code th:attr}: genau ein {@code rowspan} mit einem Ausdruck. */
 	private static final Pattern ATTR_ERLAUBT = Pattern.compile("rowspan\\s*=\\s*\\$\\{[^{}]*\\}");
@@ -142,6 +145,22 @@ class TestArchitekturVorlagenMaskierung {
 	}
 
 	/**
+	 * Gibt den Wert eines gefundenen Attributs zurück, gleich in welcher Schreibweise er steht.
+	 *
+	 * @param matcher Der Matcher nach einem Treffer von {@link #UTEXT} oder {@link #ATTR}.
+	 *
+	 * @return Der Wert ohne Anführungszeichen.
+	 */
+	private static String wert(final Matcher matcher) {
+		for (int gruppe = 1; gruppe <= 3; gruppe++) {
+			if (matcher.group(gruppe) != null) {
+				return matcher.group(gruppe);
+			}
+		}
+		return "";
+	}
+
+	/**
 	 * Sammelt alle Fundstellen eines Musters in den Vorlagen.
 	 *
 	 * @param muster Das gesuchte Muster.
@@ -198,7 +217,7 @@ class TestArchitekturVorlagenMaskierung {
 
 	@ParameterizedTest
 	@ValueSource(strings = {
-		"<p th:utext=\"${x}\">", "<p TH:UTEXT=\"${x}\">", "<p Data-Th-Utext='${x}'>"
+		"<p th:utext=\"${x}\">", "<p TH:UTEXT=\"${x}\">", "<p Data-Th-Utext='${x}'>", "<p th:utext=${x}>", "<p th:utext = ${x} >"
 	})
 	void testUtextWirdInJederSchreibweiseErkannt(final String html) {
 		assertTrue(UTEXT.matcher(html).find(), html);
@@ -231,10 +250,20 @@ class TestArchitekturVorlagenMaskierung {
 
 	@ParameterizedTest
 	@ValueSource(strings = {
-		"<td th:attr=\"rowspan=${x}\">", "<td TH:ATTRAPPEND=\"title=${x}\">", "<td data-th-attrprepend='title=${x}'>"
+		"<td th:attr=\"rowspan=${x}\">", "<td TH:ATTRAPPEND=\"title=${x}\">", "<td data-th-attrprepend='title=${x}'>", "<td th:attr=onclick=${x}>"
 	})
 	void testAttrWirdInJederSchreibweiseErkannt(final String html) {
 		assertTrue(ATTR.matcher(html).find(), html);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"<p th:utext=\"${x.y()}\">", "<p th:utext='${x.y()}'>", "<p th:utext=${x.y()}>", "<p th:utext=${x.y()}/>", "<p th:utext=${x.y()} class=\"a\">"
+	})
+	void testWertWirdInJederSchreibweiseGelesen(final String html) {
+		final Matcher matcher = UTEXT.matcher(html);
+		assertTrue(matcher.find(), html);
+		assertTrue(wert(matcher).startsWith("${x.y()}"), html);
 	}
 
 	@Test
@@ -256,7 +285,7 @@ class TestArchitekturVorlagenMaskierung {
 		for (final Vorlage vorlage : vorlagen()) {
 			final Matcher matcher = UTEXT.matcher(vorlage.inhalt());
 			while (matcher.find()) {
-				final String ausdruck = (matcher.group(1) != null) ? matcher.group(1) : matcher.group(2);
+				final String ausdruck = wert(matcher);
 				if (!istErlaubt(ausdruck)) {
 					verstoesse.add("%s: %s".formatted(vorlage.fundstelle(matcher.start()), ausdruck));
 				}
@@ -291,7 +320,7 @@ class TestArchitekturVorlagenMaskierung {
 		for (final Vorlage vorlage : vorlagen()) {
 			final Matcher matcher = ATTR.matcher(vorlage.inhalt());
 			while (matcher.find()) {
-				final String wert = (matcher.group(1) != null) ? matcher.group(1) : matcher.group(2);
+				final String wert = wert(matcher);
 				if (!istErlaubtesAttr(wert)) {
 					verstoesse.add("%s: %s".formatted(vorlage.fundstelle(matcher.start()), wert));
 				}
