@@ -168,16 +168,10 @@ public final class DataFaecher extends DataManagerRevised<Long, DTOFach, FachDat
 		dto.Kuerzel = kuerzel;
 	}
 
-	private void updateBezeichnung(final DTOFach dto, final String name, final Object value) throws ApiOperationException {
+	private static void updateBezeichnung(final DTOFach dto, final String name, final Object value) throws ApiOperationException {
 		final String bezeichnung = JSONMapper.convertToString(value, false, false, Schema.tab_EigeneSchule_Faecher.col_Bezeichnung.datenlaenge(), name);
 		if (ValidationUtils.isBlankOrUnchanged(dto.Bezeichnung, bezeichnung)) {
 			return;
-		}
-		final boolean notUnqiue = this.conn.queryAll(DTOFach.class)
-				.stream()
-				.anyMatch(f -> (f.ID != dto.ID) && Strings.CI.equals(bezeichnung, f.Bezeichnung));
-		if (notUnqiue) {
-			throw new ApiOperationException(Status.BAD_REQUEST, "Die Bezeichnung %s wird bereits verwendet.".formatted(bezeichnung));
 		}
 		dto.Bezeichnung = bezeichnung;
 	}

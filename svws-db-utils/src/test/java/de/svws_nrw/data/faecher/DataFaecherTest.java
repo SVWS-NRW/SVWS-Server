@@ -902,45 +902,30 @@ class DataFaecherTest {
 		assertThat(dto.Bezeichnung).isEqualTo("bezeichnung");
 	}
 
-	@Test
-	@DisplayName("patch | bezeichnung already used")
-	void patchBezeichnungAlreadyUsed() {
-		final var dtoFach = mock(DTOFach.class);
+	@ParameterizedTest
+	@ValueSource(strings = { "test", "TEST" })
+	@DisplayName("patch | bezeichnung already used by another fach is allowed")
+	void patchBezeichnungAlreadyUsedIsAllowed(final String bezeichnungOther) throws ApiOperationException {
+		final var dtoFach = new DTOFach(1L, true);
+		dtoFach.Bezeichnung = "abc";
 		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
+		when(this.conn.transactionPersist(any())).thenReturn(true);
 		final var dto = new DTOFach(2L, true);
-		dto.Bezeichnung = "test";
-		when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
+		dto.Bezeichnung = bezeichnungOther;
+		lenient().when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dtoFach, dto));
 
-		assertThatException()
-				.isThrownBy(() -> this.data.patch(1L, Map.of("bezeichnung", "test")))
-				.isInstanceOf(ApiOperationException.class)
-				.withMessage("Die Bezeichnung test wird bereits verwendet.")
-				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
-	}
+		this.data.patch(1L, Map.of("bezeichnung", "test"));
 
-	@Test
-	@DisplayName("patch | bezeichnung already used different case")
-	void patchBezeichnungAlreadyUsedWithDifferentCase() {
-		final var dtoFach = mock(DTOFach.class);
-		when(this.conn.queryByKey(DTOFach.class, 1L)).thenReturn(dtoFach);
-		final var dto = new DTOFach(2L, true);
-		dto.Bezeichnung = "TEST";
-		when(this.conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
-
-		assertThatException()
-				.isThrownBy(() -> this.data.patch(1L, Map.of("bezeichnung", "test")))
-				.isInstanceOf(ApiOperationException.class)
-				.withMessage("Die Bezeichnung test wird bereits verwendet.")
-				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+		assertThat(dtoFach.Bezeichnung).isEqualTo("test");
 	}
 
 	@Test
 	@DisplayName("patch | bezeichnung change case in same object")
 	void patchBezeichnungChangeCase() throws ApiOperationException {
 		final var dto = new DTOFach(1L, true);
-		when(conn.queryAll(DTOFach.class)).thenReturn(List.of(dto));
 		final var newDto = new DTOFach(2L, true);
 		newDto.Bezeichnung = "abc";
+		lenient().when(conn.queryAll(DTOFach.class)).thenReturn(List.of(dto, newDto));
 		when(this.conn.queryByKey(DTOFach.class, 2L)).thenReturn(newDto);
 		when(this.conn.transactionPersist(any())).thenReturn(true);
 

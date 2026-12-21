@@ -46,7 +46,7 @@ export class FachModelProxy extends ModelProxy<FachDaten> {
 
 	private addValidatoren(liste: () => Iterable<FachDaten>) {
 		this.addBlockingValidator(new ValidatorFachKuerzel(() => this.proxy, liste), 'kuerzel');
-		this.addBlockingValidator(new ValidatorFachBezeichnung(() => this.proxy, liste), 'bezeichnung');
+		this.addBlockingValidator(new ValidatorFachBezeichnung(() => this.proxy), 'bezeichnung');
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kuerzelStatistik), 'kuerzelStatistik');
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.bezeichnungZeugnis, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), 'bezeichnungZeugnis');
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.bezeichnungZeugnis, null, 255), 'bezeichnungZeugnis');
