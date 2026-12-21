@@ -30,6 +30,7 @@
 			@apply bg-ui text-ui border-ui;
 			display: block;
 			flex-shrink: 0;
+			min-width: fit-content; /* Wie tbody, damit Kopf und Fuß beim horizontalen Scrollen nicht abgeschnitten werden */
 			overflow: hidden;
 			scrollbar-gutter: stable; /* Zur Anpassung an die Scrollbar von tbody */
 		}
