@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Foerderschwerpunkt des Schülers: Das Feld 'Förderschwerpunkt ASD-Kürzel' muss zulässig sein.",
+      "text" : "Förderschwerpunkt: Das Feld 'Förderschwerpunkt ASD-Kürzel' muss zulässig sein.",
       "erlaeuterung" : "",
       "bedingung" : "FoerderschwerpunktStatistikGesamt.idKatalog ≠ einer id eines Eintrages in Foerderschwerpunkt.json",
       "gueltigVon" : null,

@@ -20,7 +20,7 @@ export class ValidatorIfa02IntKatalogFoerderschwerpunkteAsdKatalog extends Valid
 
 	protected pruefe(): boolean {
 		if (!Foerderschwerpunkt.data().isGueltig(this._idKatalog.get(), this.kontext().getSchuljahr())) {
-			this.addFehler(0, "Foerderschwerpunkt des Schülers: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Förderschwerpunkt: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

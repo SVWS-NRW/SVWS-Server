@@ -8,7 +8,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Validator IFA02: Prüft, ob Förderschwerpunkt des Schülers korrekt ist.
+ * Validator IFA02: Prüft, ob der Förderschwerpunkt des internen Kataloges korrekt ist.
  */
 public final class ValidatorIfa02IntKatalogFoerderschwerpunkteAsdKatalog extends Validator {
 
@@ -31,7 +31,7 @@ public final class ValidatorIfa02IntKatalogFoerderschwerpunkteAsdKatalog extends
 		// Prüfen, ob für das aktuelle Schuljahr ein gültiger Historieneintrag existiert.
 		if (!Foerderschwerpunkt.data().isGueltig(_idKatalog.get(), kontext().getSchuljahr())) {
 			addFehler(0,
-					"Foerderschwerpunkt des Schülers: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Förderschwerpunkt: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

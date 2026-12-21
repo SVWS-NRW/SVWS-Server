@@ -28,7 +28,7 @@ export class ValidatorIka01IntKatalogKonfessionenAsdKatalog extends Validator {
 	protected pruefe(): boolean {
 		const idKatalog: number | null = this._idKatalog.get();
 		if (Religion.data().getSchluesselByIDOrNull(idKatalog) === null) {
-			this.addFehler(0, "Konfession des Schülers: Das Feld 'Konfession ASD-Kürzel' muss zulässig sein.");
+			this.addFehler(0, "Konfession: Das Feld 'Konfession ASD-Kürzel' muss zulässig sein.");
 			return false;
 		}
 		return true;

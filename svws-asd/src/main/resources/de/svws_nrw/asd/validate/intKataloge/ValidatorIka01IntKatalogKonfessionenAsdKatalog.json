@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Konfession des Schülers: Das Feld 'Konfession ASD-Kürzel' muss zulässig sein.",
+      "text" : "Konfession: Das Feld 'Konfession ASD-Kürzel' muss zulässig sein.",
       "erlaeuterung" : "",
       "bedingung" : "ReligionStatistikGesamt.idKatalog ≠ einer id eines Eintrages in Religion.json",
       "gueltigVon" : null,

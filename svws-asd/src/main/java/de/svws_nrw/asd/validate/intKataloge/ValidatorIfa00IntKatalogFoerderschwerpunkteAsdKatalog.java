@@ -8,7 +8,7 @@ import de.svws_nrw.transpiler.annotations.AllowNull;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Validator IFA: Prüft, ob Förderschwerpunkt des Schülers korrekt ist.
+ * Validator IFA: Prüft, ob der Förderschwerpunkt des internen Kataloges korrekt ist.
  */
 public final class ValidatorIfa00IntKatalogFoerderschwerpunkteAsdKatalog extends Validator {
 
@@ -31,7 +31,7 @@ public final class ValidatorIfa00IntKatalogFoerderschwerpunkteAsdKatalog extends
 	protected boolean pruefe() {
 
 		if (null == _idKatalog.get()) {
-			addFehler(0, "Förderschwerpunkt des Schülers: Kein Wert vorhanden.");
+			addFehler(0, "Förderschwerpunkt: Kein Wert vorhanden.");
 			return false;
 		}
 

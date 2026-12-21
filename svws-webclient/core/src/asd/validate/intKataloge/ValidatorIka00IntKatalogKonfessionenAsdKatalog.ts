@@ -27,7 +27,7 @@ export class ValidatorIka00IntKatalogKonfessionenAsdKatalog extends Validator {
 	protected pruefe(): boolean {
 		const idKatalog: number | null = this._idKatalog.get();
 		if (idKatalog === null) {
-			this.addFehler(0, "Konfession des Schülers: Kein Wert vorhanden.");
+			this.addFehler(0, "Konfession: Kein Wert vorhanden.");
 			return false;
 		}
 		return true;

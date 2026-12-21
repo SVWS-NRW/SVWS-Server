@@ -8,7 +8,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Validator IFA01: Prüft, ob Förderschwerpunkt des Schülers korrekt ist.
+ * Validator IFA01: Prüft, ob der Förderschwerpunkt des internen Kataloges korrekt ist.
  */
 public final class ValidatorIfa01IntKatalogFoerderschwerpunkteAsdKatalog extends Validator {
 
@@ -34,7 +34,7 @@ public final class ValidatorIfa01IntKatalogFoerderschwerpunkteAsdKatalog extends
 				Foerderschwerpunkt.data().getWertByIDOrNull(_idKatalog.get());
 
 		if (foerderschwerpunkt == null) {
-			addFehler(0, "Foerderschwerpunkt des Schülers: Das Feld 'Förderschwerpunkt ASD-Kürzel' muss zulässig sein.");
+			addFehler(0, "Förderschwerpunkt: Das Feld 'Förderschwerpunkt ASD-Kürzel' muss zulässig sein.");
 			return false;
 		}
 

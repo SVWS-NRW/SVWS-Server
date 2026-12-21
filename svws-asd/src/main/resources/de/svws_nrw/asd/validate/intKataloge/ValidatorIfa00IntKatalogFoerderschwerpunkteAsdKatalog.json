@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Förderschwerpunkt des Schülers: Kein Wert vorhanden.",
+      "text" : "Förderschwerpunkt: Kein Wert vorhanden.",
       "erlaeuterung" : "",
       "bedingung" : "FoerderschwerpunktStatistikGesamt.idKatalog = @",
       "gueltigVon" : null,

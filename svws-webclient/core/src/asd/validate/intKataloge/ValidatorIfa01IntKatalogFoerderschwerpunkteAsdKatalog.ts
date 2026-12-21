@@ -23,7 +23,7 @@ export class ValidatorIfa01IntKatalogFoerderschwerpunkteAsdKatalog extends Valid
 	protected pruefe(): boolean {
 		const foerderschwerpunkt: Foerderschwerpunkt | null = Foerderschwerpunkt.data().getWertByIDOrNull(this._idKatalog.get());
 		if (foerderschwerpunkt === null) {
-			this.addFehler(0, "Foerderschwerpunkt des Schülers: Das Feld 'Förderschwerpunkt ASD-Kürzel' muss zulässig sein.");
+			this.addFehler(0, "Förderschwerpunkt: Das Feld 'Förderschwerpunkt ASD-Kürzel' muss zulässig sein.");
 			return false;
 		}
 		return true;

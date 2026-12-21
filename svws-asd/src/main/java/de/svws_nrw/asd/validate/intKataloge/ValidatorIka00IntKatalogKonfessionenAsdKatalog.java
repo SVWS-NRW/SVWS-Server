@@ -35,7 +35,7 @@ public final class ValidatorIka00IntKatalogKonfessionenAsdKatalog extends Valida
 		final Long idKatalog = _idKatalog.get();
 
 		if (idKatalog == null) {
-			addFehler(0, "Konfession des Schülers: Kein Wert vorhanden.");
+			addFehler(0, "Konfession: Kein Wert vorhanden.");
 			return false;
 		}
 

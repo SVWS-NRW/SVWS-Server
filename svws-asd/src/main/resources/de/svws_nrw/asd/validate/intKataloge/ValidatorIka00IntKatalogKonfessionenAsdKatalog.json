@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Konfession des Schülers: Kein Wert vorhanden.",
+      "text" : "Konfession: Kein Wert vorhanden.",
       "erlaeuterung" : "",
       "bedingung" : "ReligionStatistikGesamt.idKatalog = @",
       "gueltigVon" : null,

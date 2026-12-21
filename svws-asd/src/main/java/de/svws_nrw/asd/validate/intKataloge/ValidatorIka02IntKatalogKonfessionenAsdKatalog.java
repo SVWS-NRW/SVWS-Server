@@ -33,7 +33,7 @@ public final class ValidatorIka02IntKatalogKonfessionenAsdKatalog extends Valida
 		// Prüft auf fehlende Werte, inaktive Schuljahre und falsche Historien-IDs
 		if (!Religion.data().isGueltig(_idKatalog.get(), kontext().getSchuljahr())) {
 			addFehler(0,
-					"Konfession des Schülers: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

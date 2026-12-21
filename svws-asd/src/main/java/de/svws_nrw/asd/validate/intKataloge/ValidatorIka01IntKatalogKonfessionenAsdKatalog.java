@@ -34,7 +34,7 @@ public final class ValidatorIka01IntKatalogKonfessionenAsdKatalog extends Valida
 		final Long idKatalog = _idKatalog.get();
 
 		if (Religion.data().getSchluesselByIDOrNull(idKatalog) == null) {
-			addFehler(0, "Konfession des Schülers: Das Feld 'Konfession ASD-Kürzel' muss zulässig sein.");
+			addFehler(0, "Konfession: Das Feld 'Konfession ASD-Kürzel' muss zulässig sein.");
 			return false;
 		}
 

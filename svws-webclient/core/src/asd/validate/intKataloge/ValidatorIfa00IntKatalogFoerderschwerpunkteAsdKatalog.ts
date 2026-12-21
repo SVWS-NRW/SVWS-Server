@@ -21,7 +21,7 @@ export class ValidatorIfa00IntKatalogFoerderschwerpunkteAsdKatalog extends Valid
 
 	protected pruefe(): boolean {
 		if (null === this._idKatalog.get()) {
-			this.addFehler(0, "Förderschwerpunkt des Schülers: Kein Wert vorhanden.");
+			this.addFehler(0, "Förderschwerpunkt: Kein Wert vorhanden.");
 			return false;
 		}
 		return true;

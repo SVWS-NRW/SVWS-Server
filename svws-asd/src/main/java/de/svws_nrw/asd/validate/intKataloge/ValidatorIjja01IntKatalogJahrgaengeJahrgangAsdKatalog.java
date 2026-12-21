@@ -8,7 +8,7 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Validator IFA01: Prüft, ob Förderschwerpunkt des Schülers korrekt ist.
+ * Validator IJJA01: Prüft, ob Jahrgang des internen Kataloges korrekt ist.
  */
 public final class ValidatorIjja01IntKatalogJahrgaengeJahrgangAsdKatalog extends Validator {
 
