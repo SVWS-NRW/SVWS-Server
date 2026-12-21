@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Bilinguale Sachfachsprache des Fachs: Der eingetragene Wert für das Feld 'Bilinguale Sachfachsprache' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "text" : "Bilinguale Sachfachsprache des Fachs: Der eingetragene Wert für das Feld 'Bilinguale Sachfachsprache' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "",
       "bedingung" : "FachStatistikGesamt.bilingualeSprache ≠ einem zeitlich gültigen Historieneintrag in BilingualeSprache.json ∧ FachStatistikGesamt.bilingualeSprache ≠ @",
       "gueltigVon" : null,

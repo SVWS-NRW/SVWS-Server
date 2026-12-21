@@ -31,7 +31,7 @@ public final class ValidatorIfa02IntKatalogFoerderschwerpunkteAsdKatalog extends
 		// Prüfen, ob für das aktuelle Schuljahr ein gültiger Historieneintrag existiert.
 		if (!Foerderschwerpunkt.data().isGueltig(_idKatalog.get(), kontext().getSchuljahr())) {
 			addFehler(0,
-					"Förderschwerpunkt: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Förderschwerpunkt: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

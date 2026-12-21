@@ -31,7 +31,7 @@ public final class ValidatorIol02IntKatalogOrteLand extends Validator {
 		// Prüfen, ob für das aktuelle Schuljahr ein gültiger Historieneintrag existiert.
 		if (!Laender.data().isGueltig(_idKatalog.get(), kontext().getSchuljahr())) {
 			addFehler(0,
-					"Der eingetragene Wert für das Feld 'Land' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Der eingetragene Wert für das Feld 'Land' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

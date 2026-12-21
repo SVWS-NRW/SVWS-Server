@@ -25,7 +25,7 @@ export class ValidatorIka02IntKatalogKonfessionenAsdKatalog extends Validator {
 
 	protected pruefe(): boolean {
 		if (!Religion.data().isGueltig(this._idKatalog.get(), this.kontext().getSchuljahr())) {
-			this.addFehler(0, "Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

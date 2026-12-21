@@ -32,15 +32,17 @@ import de.svws_nrw.asd.validate.ValidatorKontext;
 class TestValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis {
 
 	private static final String TESTDATEN_STAATSANGEOERIGKEITID = """
-			'000', null, true
-			'000', 'L' , true
-			'000', 'U' , true
-			'126', 'N' , true
-			'327', 'U' , true
-			'327', 'L' , false
-			'888', 'L' , true
-			null , 'A' , true
-			'120', 'L' , true
+			2010, '000', null, true
+			2010, '000', 'L' , true
+			2010, '000', 'U' , true
+			2010, '126', 'N' , true
+			2010, '327', 'U' , true
+			2010, '327', 'L' , false
+			2010, '888', 'L' , true
+			2010, null , 'A' , true
+			2010, '120', 'L' , true
+			1991, '159', 'L' , false
+			1992, '159', 'L' , true
 		""";
 
 	/** Stammdaten der Schule */
@@ -62,6 +64,7 @@ class TestValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhael
 	 *
 	 * CoreType: LehrerStammdaten
 	 *
+	 * @param schuljahr                        das Schuljahr der Abschnittsdaten; der Schlüssel 159 (Sowjetunion) ist bis 1991 gültig
 	 * @param staatsangehoerigkeitSchluessel   der staatsangehoerigkeitSchluessel, welcher bei den eingelesenen Testdaten ersetzt wird
 	 * @param rechtsverhaeltnis                das Rechtsverhältnis, welches bei den eingelesenen Testdaten ersetzt wird
 	 * @param result                           gibt an, welches Ergebnis bei den Testdaten erwartet wird
@@ -69,15 +72,16 @@ class TestValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhael
 	@DisplayName("Tests für ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis")
 	@ParameterizedTest
 	@CsvSource(textBlock = TESTDATEN_STAATSANGEOERIGKEITID, nullValues = { "null" })
-	void testValidatorLss11LehrerStammdatenStaatsangehoerigkeitID(final String staatsangehoerigkeitSchluessel, final LehrerRechtsverhaeltnis rechtsverhaeltnis,
-			final boolean result) {
+	void testValidatorLss11LehrerStammdatenStaatsangehoerigkeitID(final int schuljahr, final String staatsangehoerigkeitSchluessel,
+			final LehrerRechtsverhaeltnis rechtsverhaeltnis, final boolean result) {
 
 		// Erzeuge den Kontext für die Validierung
 		final ValidatorKontext kontext =
 				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
 						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
 		final ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis validator =
-				new ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(() -> staatsangehoerigkeitSchluessel, () -> rechtsverhaeltnis, kontext);
+				new ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(() -> schuljahr, () -> staatsangehoerigkeitSchluessel,
+						() -> rechtsverhaeltnis, kontext);
 		assertEquals(result, validator.pruefe());
 	}
 

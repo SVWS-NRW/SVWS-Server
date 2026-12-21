@@ -37,7 +37,7 @@ public final class ValidatorIaa02IntKatalogFaecherAsdKatalog extends Validator {
 		// Prüft auf fehlende Werte, inaktive Schuljahre und falsche Historien-IDs
 		if ((fachKatalogEintrag == null)) {
 			addFehler(0,
-					"Fach: Der eingetragene Wert für das Feld 'Fach ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Fach: Der eingetragene Wert für das Feld 'Fach ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "text" : "Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog.",
       "bedingung" : "ReligionStatistikGesamt.idKatalog ≠ einem zeitlich gültigen Historieneintrag in Religion.json",
       "gueltigVon" : null,

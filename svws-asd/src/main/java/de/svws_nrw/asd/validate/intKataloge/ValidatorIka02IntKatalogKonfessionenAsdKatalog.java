@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * Dieser Validator führt eine Statistikprüfung für eine KatalogID des CoreType Religion aus.
- * Es wird überprüft, ob der eingetragene Wert für das ausgewählte Schuljahr gültig ist.
+ * Es wird überprüft, ob der eingetragene Wert für das aktuelle Schuljahr gültig ist.
  */
 public final class ValidatorIka02IntKatalogKonfessionenAsdKatalog extends Validator {
 
@@ -33,7 +33,7 @@ public final class ValidatorIka02IntKatalogKonfessionenAsdKatalog extends Valida
 		// Prüft auf fehlende Werte, inaktive Schuljahre und falsche Historien-IDs
 		if (!Religion.data().isGueltig(_idKatalog.get(), kontext().getSchuljahr())) {
 			addFehler(0,
-					"Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Konfession: Der eingetragene Wert für das Feld 'Konfession ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

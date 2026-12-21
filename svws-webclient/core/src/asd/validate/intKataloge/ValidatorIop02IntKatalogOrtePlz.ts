@@ -33,7 +33,7 @@ export class ValidatorIop02IntKatalogOrtePlz extends Validator {
 					return true;
 				}
 			}
-			this.addFehler(0, "Der eingetragene Wert für das Feld 'PLZ' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Der eingetragene Wert für das Feld 'PLZ' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

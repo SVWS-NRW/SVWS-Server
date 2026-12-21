@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Fach: Der eingetragene Wert für das Feld 'Fach ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "text" : "Fach: Der eingetragene Wert für das Feld 'Fach ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog.",
       "bedingung" : "FachStatistikGesamt.kuerzelStatistik ≠ einem zeitlich gültigen Historieneintrag in Fach.json",
       "gueltigVon" : null,

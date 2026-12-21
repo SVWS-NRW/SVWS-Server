@@ -22,7 +22,7 @@ export class ValidatorIaa02IntKatalogFaecherAsdKatalog extends Validator {
 	protected pruefe(): boolean {
 		const fachKatalogEintrag: FachKatalogEintrag | null = Fach.data().getEintragBySchuljahrUndSchluessel(this.kontext().getSchuljahr(), this._kuerzelStatistik.get());
 		if ((fachKatalogEintrag === null)) {
-			this.addFehler(0, "Fach: Der eingetragene Wert für das Feld 'Fach ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Fach: Der eingetragene Wert für das Feld 'Fach ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

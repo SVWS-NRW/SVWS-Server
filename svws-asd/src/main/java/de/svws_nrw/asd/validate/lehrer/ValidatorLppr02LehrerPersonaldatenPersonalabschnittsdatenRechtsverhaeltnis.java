@@ -47,7 +47,7 @@ public final class ValidatorLppr02LehrerPersonaldatenPersonalabschnittsdatenRech
 		final @NotNull Supplier<@NotNull String> staatsangehoerigkeitSchluessel =
 				getNotNullSupplier(() -> Nationalitaeten.data().getSchluesselByIDOrNull(idStaatsangehoerigkeit.get()));
 
-		_validatoren.add(new ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(staatsangehoerigkeitSchluessel,
+		_validatoren.add(new ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(schuljahr, staatsangehoerigkeitSchluessel,
 				rechtsverhaeltnisNotNull, kontext));
 		_validatoren.add(new ValidatorLppr15LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(rechtsverhaeltnisNotNull, lehraemter, kontext));
 	}

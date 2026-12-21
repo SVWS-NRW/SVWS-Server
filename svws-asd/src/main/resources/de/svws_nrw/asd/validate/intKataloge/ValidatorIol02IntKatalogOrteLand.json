@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Der eingetragene Wert für das Feld 'Land' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "text" : "Der eingetragene Wert für das Feld 'Land' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "",
       "bedingung" : "OrteStatistikGesamt.idLand ≠ einem zeitlich gültigen Historieneintrag in Laender.json",
       "gueltigVon" : null,

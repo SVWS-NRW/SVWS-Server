@@ -31,7 +31,7 @@ public final class ValidatorIjja02IntKatalogJahrgaengeJahrgangAsdKatalog extends
 		// Prüfen, ob für das aktuelle Schuljahr ein gültiger Historieneintrag existiert.
 		if (!Jahrgaenge.data().isGueltig(_idKatalog.get(), kontext().getSchuljahr())) {
 			addFehler(0,
-					"Jahrgang ASD-Kürzel: Der eingetragene Wert für das Feld 'Jahrgang ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+					"Jahrgang ASD-Kürzel: Der eingetragene Wert für das Feld 'Jahrgang ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

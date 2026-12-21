@@ -14,7 +14,7 @@
             "muss": ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
             "kann": [],
             "hinweis": [],
-            "text": "Der eingetragene Wert für das Feld 'PLZ' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+            "text": "Der eingetragene Wert für das Feld 'PLZ' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
             "erlaeuterung": "Der Fehler soll nur bei ungültigen PLZ kommen, sofern als Bundesland Nordrhein-Westfalen eingetragen wurde.",
             "bedingung": "OrteStatistikGesamt.idLand ≙ Bezeichner 'NW' in Laender.json ∧ OrteStatistikGesamt.plz ≠ einem zeitlich gültigen Historieneintrag im Attribut 'plz' in der Orte.json",
             "gueltigVon": null,

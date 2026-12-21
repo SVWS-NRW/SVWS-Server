@@ -30,7 +30,7 @@ public final class ValidatorIab02IntKatalogFaecherBilingualeSprache extends Vali
 
 		// Prüfen, ob für das aktuelle Schuljahr ein gültiger Historieneintrag existiert.
 		if (!BilingualeSprache.data().isGueltig(this.idBilingualeSprache.get(), kontext().getSchuljahr())) {
-			addFehler(0, "Bilinguale Sachfachsprache des Fachs: Der eingetragene Wert für das Feld 'Bilinguale Sachfachsprache' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			addFehler(0, "Bilinguale Sachfachsprache des Fachs: Der eingetragene Wert für das Feld 'Bilinguale Sachfachsprache' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 

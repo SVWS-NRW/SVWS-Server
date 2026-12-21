@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Förderschwerpunkt: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "text" : "Förderschwerpunkt: Der eingetragene Wert für das Feld 'Förderschwerpunkt ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "Hier soll geprüft werden, ob der ausgewählte Katalogeintrag zum Zeitpunkt der Prüfung zeitlich gültig ist, über gueltigVon und gueltigBis im Katalog.",
       "bedingung" : "FoerderschwerpunktStatistikGesamt.idKatalog ≠ einem zeitlich gültigen Historieneintrag in Foerderschwerpunkt.json",
       "gueltigVon" : null,

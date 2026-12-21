@@ -33,7 +33,7 @@ export class ValidatorIoo02IntKatalogOrteOrtsname extends Validator {
 					return true;
 				}
 			}
-			this.addFehler(0, "Der eingetragene Wert für das Feld 'Ortsname' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Der eingetragene Wert für das Feld 'Ortsname' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

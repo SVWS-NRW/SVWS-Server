@@ -11,6 +11,11 @@ import { Validator } from '../../../asd/validate/Validator';
 export class ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis extends Validator {
 
 	/**
+	 * Das Schuljahr der Abschnittsdaten
+	 */
+	private readonly _schuljahr: Supplier<number>;
+
+	/**
 	 * Die Lehrer-Stammdaten
 	 */
 	private readonly _staatsangehoerigkeitSchluessel: Supplier<string>;
@@ -25,12 +30,14 @@ export class ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverh
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
+	 * @param schuljahr                        das Schuljahr der Abschnittsdaten
 	 * @param staatsangehoerigkeitSchluessel   der staatsangehoerigkeitSchluessel des Lehrers
 	 * @param rechtsverhaeltnis                das Rechtsverhältnis des Lehrers
 	 * @param kontext                          der Kontext des Validators
 	 */
-	public constructor(staatsangehoerigkeitSchluessel: Supplier<string>, rechtsverhaeltnis: Supplier<LehrerRechtsverhaeltnis | null>, kontext: ValidatorKontext) {
+	public constructor(schuljahr: Supplier<number>, staatsangehoerigkeitSchluessel: Supplier<string>, rechtsverhaeltnis: Supplier<LehrerRechtsverhaeltnis | null>, kontext: ValidatorKontext) {
 		super(kontext);
+		this._schuljahr = schuljahr;
 		this._staatsangehoerigkeitSchluessel = staatsangehoerigkeitSchluessel;
 		this._rechtsverhaeltnis = rechtsverhaeltnis;
 	}
@@ -39,7 +46,7 @@ export class ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverh
 		if (this._rechtsverhaeltnis.get() === null) {
 			return true;
 		}
-		const schuljahr: number = this.kontext().getSchuljahr();
+		const schuljahr: number = this._schuljahr.get().valueOf();
 		const nationalitaet: Nationalitaeten | null = Nationalitaeten.data().getWertBySchluessel(this._staatsangehoerigkeitSchluessel.get());
 		if ((nationalitaet !== null)) {
 			const katalogEintrag: NationalitaetenKatalogEintrag | null = nationalitaet.daten(schuljahr);

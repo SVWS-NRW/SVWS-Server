@@ -14,7 +14,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [],
       "hinweis" : [],
-      "text" : "Jahrgang ASD-Kürzel: Der eingetragene Wert für das Feld 'Jahrgang ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.",
+      "text" : "Jahrgang ASD-Kürzel: Der eingetragene Wert für das Feld 'Jahrgang ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.",
       "erlaeuterung" : "",
       "bedingung" : "JahrgaengeStatistikGesamt.idKatalog ≠ einem zeitlich gültigen Historieneintrag in Jahrgaenge.json",
       "gueltigVon" : null,

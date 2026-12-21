@@ -20,7 +20,7 @@ export class ValidatorIab02IntKatalogFaecherBilingualeSprache extends Validator 
 
 	protected pruefe(): boolean {
 		if (!BilingualeSprache.data().isGueltig(this.idBilingualeSprache.get(), this.kontext().getSchuljahr())) {
-			this.addFehler(0, "Bilinguale Sachfachsprache des Fachs: Der eingetragene Wert für das Feld 'Bilinguale Sachfachsprache' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Bilinguale Sachfachsprache des Fachs: Der eingetragene Wert für das Feld 'Bilinguale Sachfachsprache' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

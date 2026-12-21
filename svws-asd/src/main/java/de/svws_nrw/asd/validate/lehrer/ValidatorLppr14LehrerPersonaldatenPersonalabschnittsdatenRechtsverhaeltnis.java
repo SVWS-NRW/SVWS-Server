@@ -17,6 +17,9 @@ import jakarta.validation.constraints.NotNull;
  */
 public final class ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis extends Validator {
 
+	/** Das Schuljahr der Abschnittsdaten */
+	private final @NotNull Supplier<@NotNull Integer> _schuljahr;
+
 	/** Die Lehrer-Stammdaten */
 	private final @NotNull Supplier<@NotNull String> _staatsangehoerigkeitSchluessel;
 	private final @NotNull Supplier<@AllowNull LehrerRechtsverhaeltnis> _rechtsverhaeltnis;
@@ -29,14 +32,17 @@ public final class ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRech
 	/**
 	 * Erstellt einen neuen Validator mit den übergebenen Daten und dem übergebenen Kontext
 	 *
+	 * @param schuljahr                        das Schuljahr der Abschnittsdaten
 	 * @param staatsangehoerigkeitSchluessel   der staatsangehoerigkeitSchluessel des Lehrers
 	 * @param rechtsverhaeltnis                das Rechtsverhältnis des Lehrers
 	 * @param kontext                          der Kontext des Validators
 	 */
-	public ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(final @NotNull Supplier<@NotNull String> staatsangehoerigkeitSchluessel,
+	public ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(final @NotNull Supplier<@NotNull Integer> schuljahr,
+			final @NotNull Supplier<@NotNull String> staatsangehoerigkeitSchluessel,
 			final @NotNull Supplier<@AllowNull LehrerRechtsverhaeltnis> rechtsverhaeltnis,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
+		this._schuljahr = schuljahr;
 		this._staatsangehoerigkeitSchluessel = staatsangehoerigkeitSchluessel;
 		this._rechtsverhaeltnis = rechtsverhaeltnis;
 	}
@@ -48,7 +54,7 @@ public final class ValidatorLppr14LehrerPersonaldatenPersonalabschnittsdatenRech
 			return true;
 		}
 
-		final int schuljahr = kontext().getSchuljahr();
+		final int schuljahr = _schuljahr.get();
 
 		final Nationalitaeten nationalitaet =
 				Nationalitaeten.data().getWertBySchluessel(this._staatsangehoerigkeitSchluessel.get());

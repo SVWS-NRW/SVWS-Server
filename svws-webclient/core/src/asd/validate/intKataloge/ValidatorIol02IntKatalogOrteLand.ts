@@ -20,7 +20,7 @@ export class ValidatorIol02IntKatalogOrteLand extends Validator {
 
 	protected pruefe(): boolean {
 		if (!Laender.data().isGueltig(this._idKatalog.get(), this.kontext().getSchuljahr())) {
-			this.addFehler(0, "Der eingetragene Wert für das Feld 'Land' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Der eingetragene Wert für das Feld 'Land' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;

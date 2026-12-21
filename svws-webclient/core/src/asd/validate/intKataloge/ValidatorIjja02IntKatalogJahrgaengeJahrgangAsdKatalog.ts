@@ -20,7 +20,7 @@ export class ValidatorIjja02IntKatalogJahrgaengeJahrgangAsdKatalog extends Valid
 
 	protected pruefe(): boolean {
 		if (!Jahrgaenge.data().isGueltig(this._idKatalog.get(), this.kontext().getSchuljahr())) {
-			this.addFehler(0, "Jahrgang ASD-Kürzel: Der eingetragene Wert für das Feld 'Jahrgang ASD-Kürzel' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen.");
+			this.addFehler(0, "Jahrgang ASD-Kürzel: Der eingetragene Wert für das Feld 'Jahrgang ASD-Kürzel' ist für das aktuelle Schuljahr nicht gültig. Bitte prüfen.");
 			return false;
 		}
 		return true;
