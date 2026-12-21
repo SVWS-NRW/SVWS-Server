@@ -219,6 +219,7 @@ public final class StatistikServiceFactory {
 				schuelerRepositoryFactory.getSchuelerAbiturRepository(),
 				schuelerRepositoryFactory.getSchuelerAbiturFachRepository(),
 				katalogRepositoryFactory.getFachRepository(),
+				katalogRepositoryFactory.getFachklasseRepository(),
 				katalogRepositoryFactory.getSchuleRepository()
 		);
 		return new SchuelerStatistikService(repositories, new SchulbesuchMapperImpl());

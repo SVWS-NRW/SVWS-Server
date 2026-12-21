@@ -7,9 +7,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -29,6 +31,7 @@ import de.svws_nrw.asd.types.Geschlecht;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.db.Benutzer;
+import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOFachklassen;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
@@ -42,6 +45,7 @@ import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
+import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
 
 /**
@@ -57,6 +61,7 @@ class SchuelerStatistikServiceTest {
 
 	private DTOSchueler schueler;
 	private DTOSchuelerLernabschnittsdaten lernabschnitt;
+	private DTOSchuelerLernabschnittsdaten lernabschnittVorher;
 
 	@Mock
 	private BenutzerAllgemeinRepository benutzerRepository;
@@ -81,6 +86,9 @@ class SchuelerStatistikServiceTest {
 
 	@Mock
 	private FachRepository fachRepository;
+
+	@Mock
+	private FachklasseRepository fachklasseRepository;
 
 	@Mock
 	private SchuleRepository schuleRepository;
@@ -112,9 +120,10 @@ class SchuelerStatistikServiceTest {
 			abschnittVorher.id = ID_ABSCHNITT_VORHER;
 			abschnittVorher.schuljahr = 2025;
 			abschnittVorher.abschnitt = 2;
-			final var lernabschnittVorher = new DTOSchuelerLernabschnittsdaten(9L, 1L, ID_ABSCHNITT_VORHER, true, false, idBetreuungVorher);
+			lernabschnittVorher = new DTOSchuelerLernabschnittsdaten(9L, 1L, ID_ABSCHNITT_VORHER, true, false, idBetreuungVorher);
 			lernabschnittVorher.Klassenart = "PK";
 			when(benutzer.schuleGetAbschnittBySchuljahrUndHalbjahr(2025, 2)).thenReturn(abschnittVorher);
+			when(benutzer.schuleGetSchuljahresabschnittByIdOrDefault(ID_ABSCHNITT_VORHER)).thenReturn(abschnittVorher);
 			when(lernabschnittRepository.getMapBySchuelerIDsAndSchuljahreabschnitt(anyCollection(), eq(ID_ABSCHNITT_VORHER)))
 					.thenReturn(Map.of(1L, lernabschnittVorher));
 		}
@@ -124,7 +133,8 @@ class SchuelerStatistikServiceTest {
 		when(abiturFachRepository.getListBySchuelerIdsNurPruefungsfaecher(anyCollection())).thenReturn(List.of());
 		when(fachRepository.findListByIds(anyCollection())).thenReturn(List.of());
 		return new SchuelerStatistikService(new SchuelerStatistikRepositories(benutzerRepository, schuelerRepository, lernabschnittRepository,
-				leistungsdatenRepository, abiturRepository, abiturFachRepository, fachRepository, schuleRepository), SchulbesuchMapper.INSTANCE);
+				leistungsdatenRepository, abiturRepository, abiturFachRepository, fachRepository, fachklasseRepository, schuleRepository),
+				SchulbesuchMapper.INSTANCE);
 	}
 
 	@Test
@@ -240,6 +250,106 @@ class SchuelerStatistikServiceTest {
 		final var result = service.getList();
 
 		assertThat(result.getFirst().lernabschnitte.getFirst().idSchulgliederung).isEqualTo(expected);
+	}
+
+	@ParameterizedTest(name = "Kennung {0} -> ID {1}")
+	@CsvSource(nullValues = "null", value = {
+		"10-607-00, 884000",
+		"99-999-99, null"
+	})
+	@DisplayName("getList: Die Fachklasse wird wie im Lernabschnitt über die Kennung des schulinternen Katalogs als ID des Core-Types übergeben")
+	void testGetListMapsFachklasseToCoreType(final String kennung, final Long expected) {
+		final var service = createService(1L, null);
+		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.BK);
+		final var fachklasse = new DTOFachklassen(5L);
+		fachklasse.Kennung = kennung;
+		lernabschnitt.Fachklasse_ID = fachklasse.id;
+		when(fachklasseRepository.findMapByIds(anyCollection())).thenReturn(Map.of(fachklasse.id, fachklasse));
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().lernabschnitte.getFirst().idFachklasse).isEqualTo(expected);
+	}
+
+	@Test
+	@DisplayName("getList: Ohne Fachklasse im Lernabschnitt wird keine Fachklasse übergeben")
+	void testGetListOhneFachklasse() {
+		final var service = createService(1L, null);
+		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.BK);
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().lernabschnitte.getFirst().idFachklasse).isNull();
+	}
+
+	@Test
+	@DisplayName("getList: Ist die Fachklasse nicht im schulinternen Katalog vorhanden, so wird keine Fachklasse übergeben")
+	void testGetListFachklasseNichtImKatalog() {
+		final var service = createService(1L, null);
+		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.BK);
+		lernabschnitt.Fachklasse_ID = 5L;
+		when(fachklasseRepository.findMapByIds(anyCollection())).thenReturn(Map.of());
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().lernabschnitte.getFirst().idFachklasse).isNull();
+	}
+
+	@Test
+	@DisplayName("getList: Die Fachklasse des Lernabschnitts der letzten Versetzung wird im Schuljahr dieses Lernabschnitts bestimmt")
+	void testGetListMapsFachklasseVorherigerLernabschnitt() {
+		final var service = createService(1L, 1L);
+		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.BK);
+		// Die Fachklasse Bauzeichner/-in ist nur bis zum Schuljahr 2025/26 gültig
+		final var fachklasseVorher = new DTOFachklassen(6L);
+		fachklasseVorher.Kennung = "10-117-00";
+		final var fachklasse = new DTOFachklassen(5L);
+		fachklasse.Kennung = "10-117-00";
+		lernabschnittVorher.Fachklasse_ID = fachklasseVorher.id;
+		lernabschnitt.Fachklasse_ID = fachklasse.id;
+		final Map<Long, DTOFachklassen> katalog = Map.of(fachklasseVorher.id, fachklasseVorher, fachklasse.id, fachklasse);
+		when(fachklasseRepository.findMapByIds(anyCollection())).thenAnswer(invocation -> invocation.<Collection<Long>>getArgument(0).stream()
+				.filter(katalog::containsKey).collect(Collectors.toMap(id -> id, katalog::get)));
+
+		final var result = service.getList();
+
+		assertThat(result.getFirst().lernabschnitte).hasSize(2);
+		assertThat(result.getFirst().lernabschnitte.get(0).idFachklasse).isEqualTo(42000L);
+		assertThat(result.getFirst().lernabschnitte.get(1).idFachklasse).isNull();
+	}
+
+	@Test
+	@DisplayName("getList: Auch bei Abgängern wird die Fachklasse als ID des Core-Types übergeben")
+	void testGetListMapsFachklasseAbgaenger() {
+		final var service = createService(1L, null);
+		when(benutzer.schuleGetSchulform()).thenReturn(Schulform.BK);
+		final var abschnitt = new Schuljahresabschnitt();
+		abschnitt.id = ID_ABSCHNITT;
+		abschnitt.schuljahr = 2026;
+		abschnitt.abschnitt = 1;
+		abschnitt.idVorigerAbschnitt = ID_ABSCHNITT_VORHER;
+		final var abschnittVorher = new Schuljahresabschnitt();
+		abschnittVorher.id = ID_ABSCHNITT_VORHER;
+		abschnittVorher.schuljahr = 2025;
+		abschnittVorher.abschnitt = 2;
+		when(benutzer.schuleGetSchuljahresabschnitt()).thenReturn(abschnitt);
+		when(benutzer.schuleGetAbschnittById(ID_ABSCHNITT_VORHER)).thenReturn(abschnittVorher);
+		final var abgaenger = new DTOSchueler(2L, "GU-2", 9, false);
+		abgaenger.Geschlecht = Geschlecht.W;
+		abgaenger.Schuljahresabschnitts_ID = ID_ABSCHNITT;
+		final var lernabschnittAbgaenger = new DTOSchuelerLernabschnittsdaten(20L, 2L, ID_ABSCHNITT, true, false, 1L);
+		final var fachklasse = new DTOFachklassen(5L);
+		fachklasse.Kennung = "10-607-00";
+		lernabschnittAbgaenger.Fachklasse_ID = fachklasse.id;
+		when(schuelerRepository.getMapByStatusAndSchuljahresabschnitte(anyCollection(), anyCollection())).thenReturn(Map.of(2L, abgaenger));
+		when(lernabschnittRepository.getMapAktuelleBySchuelerIDs(anyCollection())).thenReturn(Map.of(2L, lernabschnittAbgaenger));
+		when(fachklasseRepository.findMapByIds(anyCollection())).thenReturn(Map.of(fachklasse.id, fachklasse));
+
+		final var result = service.getList();
+
+		assertThat(result).hasSize(2);
+		final var ergebnisAbgaenger = result.stream().filter(s -> s.id == 2L).findFirst().orElseThrow();
+		assertThat(ergebnisAbgaenger.lernabschnitte.getFirst().idFachklasse).isEqualTo(884000L);
 	}
 
 }

@@ -3,11 +3,13 @@ package de.svws_nrw.service.statistik;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -34,7 +36,7 @@ import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.asd.types.schule.Verkehrssprache;
 import de.svws_nrw.asd.types.schule.WeiterbildungskollegOrganisationsformen;
-import de.svws_nrw.db.dto.current.schild.katalog.DTOSchuleNRW;
+import de.svws_nrw.db.dto.current.schild.berufskolleg.DTOFachklassen;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
@@ -49,7 +51,9 @@ import de.svws_nrw.repo.schueler.abitur.SchuelerAbiturRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
+import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
+import de.svws_nrw.service.schule.katalog.fachklasse.FachklasseKennungUtils;
 import jakarta.ws.rs.core.Response.Status;
 
 /**
@@ -77,6 +81,10 @@ public final class SchuelerStatistikService {
 
 	/** Das Repository für den Zugriff auf allgemeine Fächer-Daten */
 	private final FachRepository fachRepository;
+
+	/** Das Repository für den Zugriff auf den schulinternen Katalog der Fachklassen */
+	private final FachklasseRepository fachklasseRepository;
+
 	private final SchuleRepository schuleRepository;
 	private final SchulbesuchMapper mapper;
 
@@ -95,6 +103,7 @@ public final class SchuelerStatistikService {
 		this.schuelerAbiturRepository = schuelerStatistikRepositories.schuelerAbiturRepository();
 		this.schuelerAbiturFachRepository = schuelerStatistikRepositories.schuelerAbiturFachRepository();
 		this.fachRepository = schuelerStatistikRepositories.fachRepository();
+		this.fachklasseRepository = schuelerStatistikRepositories.fachklasseRepository();
 		this.schuleRepository = schuelerStatistikRepositories.schuleRepository();
 		this.mapper = schulbesuchMapper;
 	}
@@ -129,7 +138,7 @@ public final class SchuelerStatistikService {
 	}
 
 	private SchuelerLernabschnittStatistikGesamt mapLernabschnittsdaten(final DTOSchuelerLernabschnittsdaten dto,
-			final List<DTOSchuelerLeistungsdaten> dtosLeistungen, final int schuljahr) {
+			final List<DTOSchuelerLeistungsdaten> dtosLeistungen, final int schuljahr, final Map<Long, DTOFachklassen> mapFachklassen) {
 		final var daten = new SchuelerLernabschnittStatistikGesamt();
 		daten.id = dto.ID;
 		daten.idSchuljahresabschnitt = dto.Schuljahresabschnitts_ID;
@@ -141,7 +150,9 @@ public final class SchuelerStatistikService {
 		final long epJahreIdAusInteger = dto.EPJahre == null ? 0L : Long.valueOf(dto.EPJahre);
 		daten.idEpJahre = PrimarstufeSchuleingangsphaseBesuchsjahre.data()
 				.getIDByWertAndSchuljahr(PrimarstufeSchuleingangsphaseBesuchsjahre.data().getWertByIDOrNull(epJahreIdAusInteger), schuljahr);
-		daten.idFachklasse = dto.Fachklasse_ID;
+		// Die Fachklasse wird wie im Lernabschnitt über die Kennung im schulinternen Katalog als ID des Core-Types übergeben
+		final DTOFachklassen fachklasse = (dto.Fachklasse_ID == null) ? null : mapFachklassen.get(dto.Fachklasse_ID);
+		daten.idFachklasse = (fachklasse == null) ? null : FachklasseKennungUtils.findIdFachklasseStatistik(fachklasse.Kennung, schuljahr);
 
 		if (Schulform.WB == schulform) {
 			daten.idOrganisationsform = WeiterbildungskollegOrganisationsformen.data().getIDByWertAndSchuljahr(
@@ -182,7 +193,7 @@ public final class SchuelerStatistikService {
 			final DTOSchuelerLernabschnittsdaten lernabschnittLetzteVersetzung,
 			final List<DTOSchuelerLeistungsdaten> dtosLeistungen,
 			final DTOSchuelerAbitur dtoAbitur, final List<String> abiturfaecher,
-			final Map<String, DTOSchuleNRW> schulenBySchulnummer) {
+			final SchuelerStatistikKataloge kataloge) {
 		final Schuljahresabschnitt schuljahresabschnitt =
 				benutzerRepository.getAktuellerBenutzer().schuleGetSchuljahresabschnittByIdOrDefault(dtoSchueler.Schuljahresabschnitts_ID);
 		if (schuljahresabschnitt == null) {
@@ -212,11 +223,11 @@ public final class SchuelerStatistikService {
 		daten.idGeburtslandMutter = Nationalitaeten.data().getIDByWertAndSchuljahr(dtoSchueler.GeburtslandMutter, schuljahr);
 
 		daten.vorherigeSchuleNr = dtoSchueler.LSSchulNr;
-		daten.vorherigeSchuleSchulnummerStatistik = Optional.ofNullable(schulenBySchulnummer.get(dtoSchueler.LSSchulNr))
+		daten.vorherigeSchuleSchulnummerStatistik = Optional.ofNullable(kataloge.schulenBySchulnummer().get(dtoSchueler.LSSchulNr))
 				.map(s -> s.SchulNr_SIM)
 				.orElse(null);
 		final var letztesSchuljahr = getSchuljahrFromDate(dtoSchueler.LSSchulEntlassDatum);
-		final var ctx = new SchulbesuchMappingContext(new HashMap<>(), schulenBySchulnummer, new ArrayList<>(), new ArrayList<>(), letztesSchuljahr);
+		final var ctx = new SchulbesuchMappingContext(new HashMap<>(), kataloge.schulenBySchulnummer(), new ArrayList<>(), new ArrayList<>(), letztesSchuljahr);
 
 		final SchuelerSchulbesuchsdaten schulbesuchsdaten = mapper.toApi(dtoSchueler, ctx);
 		daten.idVorherigeSchule = schulbesuchsdaten.idVorherigeSchule;
@@ -247,9 +258,9 @@ public final class SchuelerStatistikService {
 		if (lernabschnittLetzteVersetzung != null) {
 			final int schuljahrVorher = benutzerRepository.getAktuellerBenutzer()
 					.schuleGetSchuljahresabschnittByIdOrDefault(lernabschnittLetzteVersetzung.Schuljahresabschnitts_ID).schuljahr;
-			daten.lernabschnitte.add(mapLernabschnittsdaten(lernabschnittLetzteVersetzung, new ArrayList<>(), schuljahrVorher));
+			daten.lernabschnitte.add(mapLernabschnittsdaten(lernabschnittLetzteVersetzung, new ArrayList<>(), schuljahrVorher, kataloge.fachklassen()));
 		}
-		daten.lernabschnitte.add(mapLernabschnittsdaten(dtoLernabschnitt, dtosLeistungen, schuljahr));
+		daten.lernabschnitte.add(mapLernabschnittsdaten(dtoLernabschnitt, dtosLeistungen, schuljahr, kataloge.fachklassen()));
 
 
 		// Ergänze die Daten aus der Abiturtabelle, sofern für den Schüler welche vorliegen
@@ -260,6 +271,22 @@ public final class SchuelerStatistikService {
 		}
 
 		return daten;
+	}
+
+	/**
+	 * Bestimmt die Einträge des schulinternen Katalogs der Fachklassen, die den übergebenen Lernabschnitten zugeordnet sind.
+	 *
+	 * @param lernabschnitte   die Lernabschnitte
+	 *
+	 * @return die Map der Fachklassen mit ihrer ID als Schlüssel
+	 */
+	private Map<Long, DTOFachklassen> getMapFachklassen(final Collection<DTOSchuelerLernabschnittsdaten> lernabschnitte) {
+		final var idsFachklassen = lernabschnitte.stream()
+				.map(lernabschnitt -> lernabschnitt.Fachklasse_ID)
+				.filter(Objects::nonNull)
+				.distinct()
+				.toList();
+		return fachklasseRepository.findMapByIds(idsFachklassen);
 	}
 
 	private List<SchuelerStatistikGesamt> getAktiveSchueler(final Schuljahresabschnitt schuljahresabschnitt,
@@ -288,7 +315,10 @@ public final class SchuelerStatistikService {
 
 		final var mapSchuelerAbitur = abiturDaten.mapSchuelerAbitur();
 		final var mapSchuelerAbiturFach = abiturDaten.mapSchuelerAbiturFach();
-		final var schulenBySchulnummer = schuleRepository.getSchulenBySchulnummer();
+		// Bestimme die Fachklassen zu den aktuellen und den vorherigen Lernabschnitten
+		final var lernabschnitte = new ArrayList<>(mapLernabschnitte.values());
+		lernabschnitte.addAll(mapLernabschnitteVorher.values());
+		final var kataloge = new SchuelerStatistikKataloge(schuleRepository.getSchulenBySchulnummer(), getMapFachklassen(lernabschnitte));
 		final List<SchuelerStatistikGesamt> result = new ArrayList<>();
 		for (final long id : mapLernabschnitte.keySet()) {
 			final var schueler = mapSchueler.get(id);
@@ -298,7 +328,7 @@ public final class SchuelerStatistikService {
 			final var schuelerAbitur = mapSchuelerAbitur.get(id);
 			final var schuelerAbiturFaecher = mapSchuelerAbiturFach.get(id);
 			result.add(
-					map(schueler, lernabschnitt, lernabschnittLetzteVersetzung, leistungsdaten, schuelerAbitur, schuelerAbiturFaecher, schulenBySchulnummer));
+					map(schueler, lernabschnitt, lernabschnittLetzteVersetzung, leistungsdaten, schuelerAbitur, schuelerAbiturFaecher, kataloge));
 		}
 		return result;
 	}
@@ -330,7 +360,7 @@ public final class SchuelerStatistikService {
 
 		final var mapSchuelerAbitur = abiturDaten.mapSchuelerAbitur();
 		final var mapSchuelerAbiturFach = abiturDaten.mapSchuelerAbiturFach();
-		final var schulenBySchulnummer = schuleRepository.getSchulenBySchulnummer();
+		final var kataloge = new SchuelerStatistikKataloge(schuleRepository.getSchulenBySchulnummer(), getMapFachklassen(mapLernabschnitte.values()));
 		final List<SchuelerStatistikGesamt> result = new ArrayList<>();
 		for (final long id : mapLernabschnitte.keySet()) {
 			final var schueler = mapSchueler.get(id);
@@ -339,7 +369,7 @@ public final class SchuelerStatistikService {
 			final var schuelerAbitur = mapSchuelerAbitur.get(id);
 			final var schuelerAbiturFaecher = mapSchuelerAbiturFach.get(id);
 
-			result.add(map(schueler, lernabschnitt, null, leistungsdaten, schuelerAbitur, schuelerAbiturFaecher, schulenBySchulnummer));
+			result.add(map(schueler, lernabschnitt, null, leistungsdaten, schuelerAbitur, schuelerAbiturFaecher, kataloge));
 		}
 		return result;
 	}

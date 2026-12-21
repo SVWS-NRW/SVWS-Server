@@ -7,6 +7,7 @@ import de.svws_nrw.repo.schueler.abitur.SchuelerAbiturRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
+import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
 
 public record SchuelerStatistikRepositories(
@@ -17,5 +18,6 @@ public record SchuelerStatistikRepositories(
 		SchuelerAbiturRepository schuelerAbiturRepository,
 		SchuelerAbiturFachRepository schuelerAbiturFachRepository,
 		FachRepository fachRepository,
+		FachklasseRepository fachklasseRepository,
 		SchuleRepository schuleRepository) {
 }
