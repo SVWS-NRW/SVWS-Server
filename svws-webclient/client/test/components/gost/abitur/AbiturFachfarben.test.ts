@@ -18,11 +18,7 @@ import { HashMap } from "@core/java/util/HashMap";
 import GostAbiturNoteneingabe from "~/components/gost/abitur/GostAbiturNoteneingabe.vue";
 import SchuelerAbiturPruefungsuebersichtTabelle from "~/components/schueler/abitur/SchuelerAbiturPruefungsuebersichtTabelle.vue";
 
-const student = vi.hoisted(() => ({ id: 1, nachname: "Muster", vorname: "Max" }));
-
-vi.mock("~/states/schueler/SchuelerAuswahlState", () => ({
-	useSchuelerAuswahlState: () => ({ selected: student }),
-}));
+const student = Object.assign(new SchuelerListeEintrag(), { id: 1, nachname: "Muster", vorname: "Max" });
 
 vi.mock("@ui/states/ServerState", () => ({
 	useServerState: () => ({ hasDev: false }),
@@ -60,7 +56,7 @@ function createManager(abiturjahr: number): AbiturdatenManager {
 }
 
 function mountPruefungsuebersicht(manager: AbiturdatenManager): VueWrapper {
-	return mount(SchuelerAbiturPruefungsuebersichtTabelle, { props: { manager: () => manager, updateAbiturpruefungsdaten: async () => {} } });
+	return mount(SchuelerAbiturPruefungsuebersichtTabelle, { props: { schueler: student, manager: () => manager, updateAbiturpruefungsdaten: async () => {} } });
 }
 
 function mountNoteneingabe(manager: AbiturdatenManager): VueWrapper {
