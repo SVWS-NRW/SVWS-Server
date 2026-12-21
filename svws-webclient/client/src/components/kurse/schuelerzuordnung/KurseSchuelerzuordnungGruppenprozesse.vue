@@ -29,39 +29,48 @@
 			</svws-ui-sub-nav>
 		</Teleport>
 		<!-- Der gemeinsame Filter aller Matrizen -->
-		<div class="flex flex-wrap items-end gap-2 max-w-lg">
-			<svws-ui-text-input type="search" :model-value="bereich.filter.search" @update:model-value="v => bereich.setFilter({ search: v ?? '' })"
-				placeholder="Suche nach Namen" class="w-64" />
-			<ui-select-multi label="Status" v-model="filterStatus" :manager="statusSelectManager" class="w-64" />
-			<ui-select-multi label="Klasse" v-model="filterKlassen" :manager="klassenSelectManager" class="w-64" />
-			<svws-ui-checkbox type="toggle" :model-value="bereich.filter.onlyWithoutKurs" @update:model-value="v => bereich.setFilter({ onlyWithoutKurs: v === true })"
-				title="Nur Schüler zeigen, die keinem der Kurse ihrer Matrix zugeordnet sind">
-				Nur ohne Kurs
-			</svws-ui-checkbox>
-			<svws-ui-checkbox v-if="isSchienenmodus" type="toggle" :model-value="bereich.filter.onlyFreeSchieneOrSchienenkonflikt"
-				@update:model-value="v => bereich.setFilter({ onlyFreeSchieneOrSchienenkonflikt: v === true })"
-				title="Nur Schüler zeigen, die in einer Schiene keinem der Kurse zugeordnet sind oder mehreren Kursen derselben Schiene">
-				Nur mit freier Schiene oder Konflikt
-			</svws-ui-checkbox>
+		<div class="flex flex-col gap-2">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<div class="w-96">
+					<svws-ui-text-input type="search" :model-value="bereich.filter.search" @update:model-value="v => bereich.setFilter({ search: v ?? '' })"
+						placeholder="Suche nach Namen" />
+				</div>
+				<!-- Das Suchfeld hat oben 0.8em und unten 0.2em Abstand für sein Label, die Schalter stehen daher um 0.3em tiefer auf seiner Mitte -->
+				<div class="flex flex-col gap-1 mt-[0.6em]">
+					<svws-ui-checkbox type="toggle" :model-value="bereich.filter.onlyWithoutKurs" @update:model-value="v => bereich.setFilter({ onlyWithoutKurs: v === true })"
+						title="Nur Schüler zeigen, die keinem der Kurse ihrer Matrix zugeordnet sind">
+						Nur ohne Kurs
+					</svws-ui-checkbox>
+					<svws-ui-checkbox v-if="isSchienenmodus" type="toggle" :model-value="bereich.filter.onlyFreeSchieneOrSchienenkonflikt"
+						@update:model-value="v => bereich.setFilter({ onlyFreeSchieneOrSchienenkonflikt: v === true })"
+						title="Nur Schüler zeigen, die in einer Schiene keinem der Kurse zugeordnet sind oder mehreren Kursen derselben Schiene">
+						Nur mit freier Schiene oder Konflikt
+					</svws-ui-checkbox>
+				</div>
+			</div>
+			<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+				<div class="w-96">
+					<ui-select-multi label="Status" v-model="filterStatus" :manager="statusSelectManager" />
+				</div>
+				<div class="w-96">
+					<ui-select-multi label="Klasse" v-model="filterKlassen" :manager="klassenSelectManager" />
+				</div>
+			</div>
 		</div>
 		<span v-if="bereich.matrices.length === 0" class="opacity-50">Keine Schüler gefunden, die den gewählten Kursen zugeordnet sind oder zugeordnet werden können.</span>
-		<!-- Eine Matrix je Jahrgang -->
-		<section v-for="matrix of bereich.matrices" :key="matrix.key" class="flex flex-col gap-2" :data-matrix="matrix.key">
-			<button type="button" class="flex items-center gap-1 text-headline-sm text-left" :aria-expanded="isOpen(matrix)" @click="toggleOpen(matrix)">
-				<span class="icon" :class="isOpen(matrix) ? 'i-ri-arrow-down-s-line' : 'i-ri-arrow-right-s-line'" />
-				{{ matrix.label }} ({{ matrix.rows.length }})
-			</button>
-			<template v-if="isOpen(matrix)">
-				<div v-if="matrix.isGost" class="flex items-center gap-1">
-					<span class="icon-sm i-ri-information-line" />
+		<!-- Ein Tab je Jahrgang, gezeigt wird nur die Matrix des gewählten Jahrgangs -->
+		<svws-ui-tab-bar v-if="activeMatrix !== null" :tab-manager="() => tabManager" secondary show-single-tab class="flex flex-col min-h-0 grow">
+			<section v-for="matrix of [activeMatrix]" :key="matrix.key" class="flex flex-col gap-2 h-full" :data-matrix="matrix.key">
+				<div v-if="matrix.isGost" class="flex items-center gap-1 text-ui-caution">
+					<span class="icon-sm i-ri-error-warning-fill icon-ui-caution" />
 					In der gymnasialen Oberstufe erfolgt die Zuordnung der Schüler zu den Kursen bevorzugt über die Kursplanung.
 				</div>
-				<div class="overflow-x-auto max-w-full" data-cells @mouseover="showLockReason" @mouseleave="hideLockReason">
-					<ui-table-grid :manager="() => getGrid(matrix)" :header-count="isSchienenmodus ? 3 : 2" :name="matrix.label" hide-selection>
-						<template #header="{ i }">
+				<div class="flex flex-col min-h-0 grow max-w-full" data-cells @mouseover="showLockReason" @mouseleave="hideLockReason">
+					<ui-table-grid :manager="() => getGrid(matrix)" :header-count="isSchienenmodus ? 3 : 2" :name="matrix.label" hide-selection :fixed-columns>
+						<template #header="{ i, fixedCell }">
 							<template v-if="isSchienenmodus && (i === 1)">
-								<th v-if="!readonly" />
-								<th style="grid-column: span 2 / span 2" class="ui-divider" />
+								<th v-if="!readonly" v-bind="fixedCell(0)" />
+								<th style="grid-column: span 2 / span 2" class="ui-divider" v-bind="fixedCell(indexName)" />
 								<th v-for="group of bereich.getSchienenGroups(matrix)" :key="group.key" class="justify-center ui-divider"
 									:style="`grid-column: span ${group.count} / span ${group.count}`" :title="getSchienenTitle(group.label)">
 									{{ group.label }}
@@ -69,23 +78,24 @@
 								<th />
 							</template>
 							<template v-else-if="i === (isSchienenmodus ? 2 : 1)">
-								<th v-if="!readonly" />
-								<th class="text-left ui-divider" style="grid-column: span 2 / span 2">Schüler</th>
+								<th v-if="!readonly" v-bind="fixedCell(0)" />
+								<th class="text-left ui-divider" style="grid-column: span 2 / span 2" v-bind="fixedCell(indexName)">Schüler</th>
 								<template v-for="(column, index) of matrix.columns" :key="column.key">
 									<th v-if="column.isFirst" class="justify-center" :class="{ 'ui-divider': matrix.columns[index + column.count - 1].isLastInSchienenGroup }"
 										:style="`grid-column: span ${column.count} / span ${column.count}`" :title="getKursTitle(column)">
-										{{ column.kurs.kuerzel }} ({{ column.zuordnung.schueler.size() }})
+										<span class="block truncate">{{ column.kurs.kuerzel }}</span>
+										<span class="block">({{ column.zuordnung.schueler.size() }})</span>
 									</th>
 								</template>
 								<th />
 							</template>
 							<template v-else>
-								<th v-if="!readonly" class="flex items-start justify-center">
+								<th v-if="!readonly" class="flex items-start justify-center" v-bind="fixedCell(0)">
 									<svws-ui-checkbox :model-value="isAllSelected(matrix)" :indeterminate="isPartiallySelected(matrix)"
 										:aria-label="`Alle Schüler der Matrix ${matrix.label} auswählen`" @update:model-value="v => toggleAll(matrix, v === true)" />
 								</th>
-								<th class="text-left">Name</th>
-								<th class="text-left ui-divider">Klasse</th>
+								<th class="text-left" v-bind="fixedCell(indexName)">Name</th>
+								<th class="text-left ui-divider" v-bind="fixedCell(indexName + 1)">Klasse</th>
 								<th v-for="column of matrix.columns" :key="column.key" class="flex-col items-center gap-1" :class="{ 'ui-divider': column.isLastInSchienenGroup }">
 									<span>{{ column.kursart ?? "" }}</span>
 									<div v-if="!readonly && (selected.size > 0)" class="flex gap-1">
@@ -102,27 +112,31 @@
 								<th class="text-left">Hinweise</th>
 							</template>
 						</template>
-						<template #default="{ row: groupedRow }">
-							<td v-if="groupedRow.type === 'klasse'" class="flex items-center gap-2 text-left font-bold bg-ui-50" :data-klasse="groupedRow.klasse ?? ''"
-								:style="`grid-column: span ${getGrid(matrix).cols.size()} / span ${getGrid(matrix).cols.size()}`">
-								<svws-ui-checkbox v-if="!readonly" :model-value="isAllSelectedIds(groupedRow.idsSchueler)"
-									:indeterminate="isPartiallySelectedIds(groupedRow.idsSchueler)" :aria-label="`Alle Schüler der Klasse ${groupedRow.klasse ?? 'ohne Klasse'} auswählen`"
-									@update:model-value="v => toggleIds(groupedRow.idsSchueler, v === true)" />
-								<span>{{ groupedRow.klasse ?? "Ohne Klasse" }} ({{ groupedRow.idsSchueler.length }})</span>
-							</td>
+						<template #default="{ row: groupedRow, fixedCell }">
+							<!-- Die Klasse steht in den festen Spalten, damit sie beim horizontalen Scrollen sichtbar bleibt -->
+							<template v-if="groupedRow.type === 'klasse'">
+								<td class="flex items-center gap-2 text-left font-bold bg-ui-50" :data-klasse="groupedRow.klasse ?? ''" v-bind="fixedCell(0)"
+									:style="`grid-column: span ${fixedColumns} / span ${fixedColumns}`">
+									<svws-ui-checkbox v-if="!readonly" :model-value="isAllSelectedIds(groupedRow.idsSchueler)"
+										:indeterminate="isPartiallySelectedIds(groupedRow.idsSchueler)" :aria-label="`Alle Schüler der Klasse ${groupedRow.klasse ?? 'ohne Klasse'} auswählen`"
+										@update:model-value="v => toggleIds(groupedRow.idsSchueler, v === true)" />
+									<span>{{ groupedRow.klasse ?? "Ohne Klasse" }} ({{ groupedRow.idsSchueler.length }})</span>
+								</td>
+								<td class="bg-ui-50" :style="`grid-column: span ${getGrid(matrix).cols.size() - fixedColumns} / span ${getGrid(matrix).cols.size() - fixedColumns}`" />
+							</template>
 							<template v-else v-for="row of [groupedRow.row]" :key="row.idSchueler">
-								<td v-if="!readonly" class="flex items-start justify-center" @click.stop>
+								<td v-if="!readonly" class="flex items-start justify-center" v-bind="fixedCell(0)" @click.stop>
 									<svws-ui-checkbox :model-value="selected.has(row.idSchueler)" @update:model-value="v => toggle(row.idSchueler, v === true)"
 										:aria-label="`${row.nachname}, ${row.vorname} auswählen`" />
 								</td>
-								<td class="text-left">
+								<td class="text-left" v-bind="fixedCell(indexName)">
 									<button type="button" class="inline-flex items-center gap-1 text-left" :title="`Zu den Leistungsdaten von ${row.nachname}, ${row.vorname}`"
 										@click.stop="gotoLeistungsdaten(row)">
 										<span class="icon-sm i-ri-link" />
 										{{ row.nachname }}, {{ row.vorname }}
 									</button>
 								</td>
-								<td class="text-left ui-divider">{{ row.klasse ?? "—" }}</td>
+								<td class="text-left ui-divider" v-bind="fixedCell(indexName + 1)">{{ row.klasse ?? "—" }}</td>
 								<!-- Die Zellen ohne Button und Tooltip je Zelle, da bei vielen Kursen sonst zehntausende Elemente und Komponenten entstehen -->
 								<template v-for="column of matrix.columns" :key="column.key">
 									<td v-for="cell of [bereich.getCell(row, column)]" :key="cell.title" class="flex items-center justify-center" :data-cell="`${row.idSchueler}-${column.key}`"
@@ -144,8 +158,8 @@
 						</template>
 					</ui-table-grid>
 				</div>
-			</template>
-		</section>
+			</section>
+		</svws-ui-tab-bar>
 		<kurse-schuelerzuordnung-lock-tooltip ref="lockTooltip" />
 	</div>
 </template>
@@ -158,6 +172,8 @@
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
+	import type { TabData } from "@ui/ui/nav/TabManager";
+	import { TabManager } from "@ui/ui/nav/TabManager";
 
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 	import type { KurseSchuelerZuordnungCell, KurseSchuelerZuordnungColumn, KurseSchuelerZuordnungGroupAction, KurseSchuelerZuordnungGroupedRow, KurseSchuelerZuordnungMatrix,
@@ -177,6 +193,10 @@
 
 	const isLoading = computed<boolean>(() => bereich.hasPendingChange);
 
+	// Beim horizontalen Scrollen bleiben die Auswahl, sofern vorhanden, sowie Name und Klasse fest stehen
+	const indexName = computed<number>(() => readonly.value ? 0 : 1);
+	const fixedColumns = computed<number>(() => indexName.value + 2);
+
 	/** Die IDs der ausgewählten Schüler über alle Matrizen */
 	const selected = shallowRef<Set<number>>(new Set());
 	watch(() => kurseAuswahlState.idSchuljahresabschnitt, () => {
@@ -184,26 +204,23 @@
 	});
 
 	/**
-	 * Der Schlüssel der aufgeklappten Matrix, null, wenn alle zugeklappt wurden, oder undefined für die Voreinstellung. Es ist immer nur
-	 * eine Matrix aufgeklappt, da bei vielen Kursen sonst sehr viele Zellen auf einmal dargestellt werden.
+	 * Der Schlüssel der Matrix des gewählten Tabs oder undefined für die Voreinstellung. Es wird immer nur eine Matrix gezeigt, da bei
+	 * vielen Kursen sonst sehr viele Zellen auf einmal dargestellt werden.
 	 */
-	const openKey = shallowRef<string | null | undefined>(undefined);
+	const activeKey = shallowRef<string | undefined>(undefined);
 
-	// Aufgeklappt ist zunächst die erste Matrix, ebenso wenn die aufgeklappte Matrix durch den Filter ausgeblendet ist
-	function isOpen(matrix: KurseSchuelerZuordnungMatrix): boolean {
-		const key = openKey.value;
-		if (key === null) {
-			return false;
-		}
-		if ((key !== undefined) && bereich.matrices.some(m => m.key === key)) {
-			return key === matrix.key;
-		}
-		return bereich.matrices[0]?.key === matrix.key;
-	}
+	// Gewählt ist zunächst die erste Matrix, ebenso wenn die gewählte Matrix durch den Filter ausgeblendet ist
+	const activeMatrix = computed<KurseSchuelerZuordnungMatrix | null>(() => bereich.matrices.find(m => m.key === activeKey.value)
+		?? ((bereich.matrices.length > 0) ? bereich.matrices[0] : null));
 
-	function toggleOpen(matrix: KurseSchuelerZuordnungMatrix): void {
-		openKey.value = isOpen(matrix) ? null : matrix.key;
-	}
+	// Je Jahrgang ein Tab mit der Anzahl der Schüler, neu erzeugt, wenn sich die Matrizen oder deren Anzahlen ändern
+	const tabManager = computed<TabManager>(() => {
+		const tabs: TabData[] = bereich.matrices.map(m => ({ name: m.key, text: `${m.label} (${m.rows.length})` }));
+		const tab = tabs.find(t => t.name === activeMatrix.value?.key) ?? tabs[0];
+		return new TabManager(tabs, tab, async (value: TabData) => {
+			activeKey.value = value.name;
+		});
+	});
 
 	const grids = new Map<string, GridManager<string, KurseSchuelerZuordnungGroupedRow, KurseSchuelerZuordnungGroupedRow[]>>();
 
@@ -220,10 +237,10 @@
 				getRowKey: z => z.key,
 				columns: [
 					...(readonly.value ? [] : [{ kuerzel: "Auswahl", name: "Auswahl", width: "2rem", hideable: false }]),
-					{ kuerzel: "Name", name: "Name", width: "minmax(10rem, 14rem)" },
+					{ kuerzel: "Name", name: "Name", width: "14rem" },
 					{ kuerzel: "Klasse", name: "Klasse", width: "4.5rem" },
-					...matrix.columns.map(s => ({ kuerzel: s.key, name: `${s.kurs.kuerzel} ${s.kursart ?? ""}`.trim(), width: "4rem" })),
-					{ kuerzel: "Hinweise", name: "Hinweise", width: "minmax(8rem, 1fr)" },
+					...matrix.columns.map(s => ({ kuerzel: s.key, name: `${s.kurs.kuerzel} ${s.kursart ?? ""}`.trim(), width: "4.5rem" })),
+					{ kuerzel: "Hinweise", name: "Hinweise", width: "minmax(28rem, 1fr)" },
 				],
 			});
 			grids.set(key, grid);
@@ -287,21 +304,20 @@
 		return (count > 0) && (count < matrix.rows.length);
 	}
 
-	// Die Gruppenaktionen der aufgeklappten Matrizen je Spalte, einmal je Auswahl berechnet, da sie im Kopf mehrfach benötigt werden
+	// Die Gruppenaktionen der gezeigten Matrix je Spalte, einmal je Auswahl berechnet, da sie im Kopf mehrfach benötigt werden
 	const groupActions = computed<Map<string, { assign: KurseSchuelerZuordnungGroupAction, remove: KurseSchuelerZuordnungGroupAction }>>(() => {
 		const result = new Map<string, { assign: KurseSchuelerZuordnungGroupAction, remove: KurseSchuelerZuordnungGroupAction }>();
 		if (readonly.value || (selected.value.size === 0)) {
 			return result;
 		}
-		for (const matrix of bereich.matrices) {
-			if (!isOpen(matrix)) {
-				continue;
-			}
-			const idsSchueler = getSelectedIn(matrix);
-			for (const column of matrix.columns) {
-				result.set(`${matrix.key}|${column.key}`, { assign: bereich.getGroupActionAssign(column, idsSchueler),
-					remove: bereich.getGroupActionRemove(column, idsSchueler) });
-			}
+		const matrix = activeMatrix.value;
+		if (matrix === null) {
+			return result;
+		}
+		const idsSchueler = getSelectedIn(matrix);
+		for (const column of matrix.columns) {
+			result.set(`${matrix.key}|${column.key}`, { assign: bereich.getGroupActionAssign(column, idsSchueler),
+				remove: bereich.getGroupActionRemove(column, idsSchueler) });
 		}
 		return result;
 	});

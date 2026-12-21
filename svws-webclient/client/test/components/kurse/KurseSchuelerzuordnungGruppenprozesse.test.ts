@@ -1,4 +1,4 @@
-import type { VueWrapper } from "@vue/test-utils";
+import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { reactive } from "vue";
@@ -14,6 +14,7 @@ import type { KursSchuelerZuordnungRequest } from "@core/core/data/kurse/KursSch
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 import SvwsUiCheckbox from "@ui/ui/controls/SvwsUiCheckbox.vue";
+import type { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 import SvwsUiTooltip from "@ui/ui/SvwsUiTooltip.vue";
 
 import KurseSchuelerzuordnungGruppenprozesse from "~/components/kurse/schuelerzuordnung/KurseSchuelerzuordnungGruppenprozesse.vue";
@@ -119,43 +120,65 @@ describe("KurseSchuelerzuordnungGruppenprozesse", () => {
 		return [...(mock.mock.calls[0][0] as List<KursSchuelerZuordnungRequest>)].map(r => ({ idKurs: r.idKurs, idsSchueler: [...r.idsSchueler], kursart: r.kursart }));
 	}
 
-	test("Je Jahrgang eine Matrix; aufgeklappt ist zunächst nur die erste, auch wenn weitere Schüler in den Kursen haben, der Hinweis zur Kursplanung erscheint in der Oberstufe", async () => {
+	/** Die Texte der Tabs mit der Angabe, ob der Tab gewählt ist */
+	function getTabs(wrapper: VueWrapper): [string, boolean][] {
+		return wrapper.findAll(".svws-ui-tab-button").map(tab => [tab.text(), tab.classes("svws-active")]);
+	}
+
+	/** Die Schlüssel der angezeigten Matrizen */
+	function getMatrices(wrapper: VueWrapper): (string | undefined)[] {
+		return wrapper.findAll("section[data-matrix]").map(section => section.attributes("data-matrix"));
+	}
+
+	test("Je Jahrgang ein Tab mit der Anzahl der Schüler; gewählt ist zunächst der erste und nur dessen Matrix wird gezeigt, der Hinweis zur Kursplanung erscheint in der Oberstufe", async () => {
 		const wrapper = mountComponent();
-		const buttons = wrapper.findAll("section > button");
-		expect(buttons.map(b => [b.text(), b.attributes("aria-expanded")])).toEqual([["Jahrgang 9 (2)", "true"], ["Einführungsphase (2)", "false"]]);
+		expect(getTabs(wrapper)).toEqual([["Jahrgang 9 (2)", true], ["Einführungsphase (2)", false]]);
+		expect(getMatrices(wrapper)).toEqual(["jahrgang-9"]);
 		expect(wrapper.text()).not.toContain("bevorzugt über die Kursplanung");
-		await buttons[1].trigger("click");
+		await wrapper.findAll(".svws-ui-tab-button")[1].trigger("click");
+		await flushPromises();
+		expect(getTabs(wrapper)).toEqual([["Jahrgang 9 (2)", false], ["Einführungsphase (2)", true]]);
+		expect(getMatrices(wrapper)).toEqual(["jahrgang-11"]);
 		expect(wrapper.text()).toContain("bevorzugt über die Kursplanung");
 		expect(wrapper.find("[data-matrix='jahrgang-11'] [data-cell='300-2-GKS']").exists()).toBe(true);
 	});
 
-	test("Es ist immer nur eine Matrix aufgeklappt: Aufklappen schließt die anderen, erneutes Klicken schließt alle", async () => {
+	test("Der Hinweis zur Kursplanung in der Oberstufe erscheint wie ein Validator-Fehler der Art KANN mit dessen Symbol und Farbe", async () => {
 		const wrapper = mountComponent();
-		const expanded = () => wrapper.findAll("section > button").map(b => b.attributes("aria-expanded"));
-		await wrapper.findAll("section > button")[1].trigger("click");
-		expect(expanded()).toEqual(["false", "true"]);
-		expect(wrapper.find("[data-matrix='jahrgang-9'] [data-cell]").exists()).toBe(false);
-		await wrapper.findAll("section > button")[0].trigger("click");
-		expect(expanded()).toEqual(["true", "false"]);
-		await wrapper.findAll("section > button")[0].trigger("click");
-		expect(expanded()).toEqual(["false", "false"]);
+		await wrapper.findAll(".svws-ui-tab-button")[1].trigger("click");
+		await flushPromises();
+		const hinweis = wrapper.findAll("[data-matrix='jahrgang-11'] div").find(div => div.text().includes("bevorzugt über die Kursplanung"))!;
+		expect(hinweis.classes()).toContain("text-ui-caution");
+		expect(hinweis.find(".icon-sm").classes()).toEqual(expect.arrayContaining(["i-ri-error-warning-fill", "icon-ui-caution"]));
 	});
 
-	test("Blendet der Filter die aufgeklappte Matrix aus, ist die erste der verbleibenden aufgeklappt", async () => {
+	test("Blendet der Filter den gewählten Jahrgang aus, ist der erste der verbleibenden gewählt; auch ein einzelner Jahrgang erscheint als Tab", async () => {
 		const wrapper = mountComponent();
-		await wrapper.findAll("section > button")[1].trigger("click");
+		await wrapper.findAll(".svws-ui-tab-button")[1].trigger("click");
+		await flushPromises();
 		(context.bereich as KurseSchuelerZuordnungBereich).setFilter({ search: "zander" });
 		await flushPromises();
-		expect(wrapper.findAll("section > button").map(b => [b.text(), b.attributes("aria-expanded")])).toEqual([["Jahrgang 9 (1)", "true"]]);
+		expect(getTabs(wrapper)).toEqual([["Jahrgang 9 (1)", true]]);
+		expect(wrapper.find(".svws-single-tab").exists()).toBe(false);
+		expect(getMatrices(wrapper)).toEqual(["jahrgang-9"]);
 	});
 
 	test("Kopfzeilen: Kurs mit Anzahl der Schüler über seine Kursarten, darunter die Kursarten", () => {
 		const wrapper = mountComponent();
 		const header = wrapper.findAll("[data-matrix='jahrgang-9'] th").map(th => th.text()).filter(text => text !== "");
-		expect(header).toEqual(["S1+2", "Schüler", "E-WP1 (1)", "Name", "Klasse", "E", "G", "Hinweise"]);
-		const kurs = wrapper.findAll("[data-matrix='jahrgang-9'] th").find(th => th.text() === "E-WP1 (1)")!;
+		expect(header).toEqual(["S1+2", "Schüler", "E-WP1(1)", "Name", "Klasse", "E", "G", "Hinweise"]);
+		const kurs = wrapper.findAll("[data-matrix='jahrgang-9'] th").find(th => th.text() === "E-WP1(1)")!;
 		expect(kurs.attributes("style")).toContain("grid-column: span 2");
 		expect(kurs.attributes("title")).toBe("E-WP1: 1 Schüler, Schiene 1, 2");
+	});
+
+	test("Der Kurs steht im Kopf zweizeilig: oben das Kürzel, bei Platzmangel mit Ellipse gekürzt, darunter die Anzahl der Schüler in Klammern", () => {
+		const wrapper = mountComponent();
+		const kurs = wrapper.findAll("[data-matrix='jahrgang-9'] th").find(th => th.attributes("title") === "E-WP1: 1 Schüler, Schiene 1, 2")!;
+		const lines = kurs.findAll(":scope > span");
+		expect(lines.map(line => line.text())).toEqual(["E-WP1", "(1)"]);
+		expect(lines[0].classes()).toEqual(expect.arrayContaining(["block", "truncate"]));
+		expect(lines[1].classes()).toContain("block");
 	});
 
 	test("Klick auf eine Zelle ordnet mit der Kursart der Spalte zu, gesperrte Zellen sind nicht anklickbar", async () => {
@@ -270,7 +293,7 @@ describe("KurseSchuelerzuordnungGruppenprozesse", () => {
 		const wrapper = mountComponent();
 		(context.bereich as KurseSchuelerZuordnungBereich).setFilter({ search: "ernst" });
 		await flushPromises();
-		expect(wrapper.findAll("section > button").map(b => [b.text(), b.attributes("aria-expanded")])).toEqual([["Einführungsphase (1)", "true"]]);
+		expect(getTabs(wrapper)).toEqual([["Einführungsphase (1)", true]]);
 	});
 
 	test("Schienenmodus: Kopfzeile der Schienen und Filter nur im Modus „Konflikte auflösen“, umschaltbar in der SubNavBar", async () => {
@@ -309,6 +332,39 @@ describe("KurseSchuelerzuordnungGruppenprozesse", () => {
 		expect(dividers("tbody tr:nth-child(1) > td")).toEqual([false, false, true, false, false, false, false, false]);
 	});
 
+	/** Der Abstand vom linken Rand der Tabelle für feste Zellen, null für Zellen, die mitscrollen */
+	function getFixedLeft(cell: DOMWrapper<Element>): string | null {
+		return cell.classes("ui-table-grid-fixed-cell") ? (cell.element as HTMLElement).style.left : null;
+	}
+
+	/** Die Abstände der festen Zellen aller Zeilen zum Selektor, null für Zellen, die mitscrollen */
+	function getFixedColumns(wrapper: VueWrapper, selector: string): (string | null)[][] {
+		return wrapper.findAll(`[data-matrix='jahrgang-9'] ${selector}`).map(tr => tr.findAll(":scope > th, :scope > td").map(c => getFixedLeft(c)));
+	}
+
+	test("Auswahl, Name und Klasse bleiben beim horizontalen Scrollen fest stehen, die Namensspalte ist 14rem breit, die Kurse 4.5rem für übliche Kürzel wie SW-ZK3, die Hinweise mindestens 28rem", () => {
+		const wrapper = mountComponent();
+		const table = wrapper.find("[data-matrix='jahrgang-9'] table");
+		expect(table.classes()).toContain("ui-table-grid--fixed-columns");
+		const manager = (wrapper.findComponent({ name: "UiTableGrid" }).props("manager") as () => GridManager<string, unknown, unknown[]>)();
+		expect(manager.getGridTemplateColumns()).toMatch(/^2rem 14rem 4\.5rem( 4\.5rem)+ minmax\(28rem, 1fr\)$/);
+		expect(getFixedColumns(wrapper, "thead tr")).toEqual([
+			// Auswahl, Schüler, Schiene bzw. Kurs, Hinweise
+			["0px", "2rem", null, null],
+			["0px", "2rem", null, null],
+			// Auswahl, Name, Klasse, Kursarten E und G, Hinweise
+			["0px", "2rem", "calc(2rem + 14rem)", null, null, null],
+		]);
+		expect(getFixedColumns(wrapper, "tbody tr")[0]).toEqual(["0px", "2rem", "calc(2rem + 14rem)", null, null, null]);
+	});
+
+	test("Ohne Kompetenz zum Ändern gibt es keine Auswahl, fest stehen dann Name und Klasse", () => {
+		context.hatKompetenzUpdate = false;
+		const wrapper = mountComponent();
+		expect(getFixedColumns(wrapper, "thead tr:last-child")).toEqual([["0px", "14rem", null, null, null]]);
+		expect(getFixedColumns(wrapper, "tbody tr")[0]).toEqual(["0px", "14rem", null, null, null]);
+	});
+
 	test("Gruppierung nach Klassen: eine Zeile je Klasse über alle Spalten, deren Auswahl alle Schüler der Klasse markiert", async () => {
 		const wrapper = mountComponent();
 		const button = wrapper.findAll("button").find(b => b.text().startsWith("Gruppierung:"))!;
@@ -319,7 +375,10 @@ describe("KurseSchuelerzuordnungGruppenprozesse", () => {
 		expect(button.text()).toBe("Gruppierung: Klassen");
 		const klasse = wrapper.find("[data-matrix='jahrgang-9'] [data-klasse='9a']");
 		expect(klasse.text()).toBe("9a (2)");
-		expect(klasse.attributes("style")).toContain("grid-column: span 6");
+		// Die Klasse steht in den festen Spalten, der Rest der Zeile füllt die übrigen Spalten
+		expect(getFixedLeft(klasse)).toBe("0px");
+		expect(klasse.attributes("style")).toContain("grid-column: span 3");
+		expect((klasse.element.nextElementSibling as HTMLElement).style.gridColumn).toBe("span 3 / span 3");
 		await klasse.findComponent(SvwsUiCheckbox).vm.$emit("update:modelValue", true);
 		const checkboxes = wrapper.find("[data-matrix='jahrgang-9']").findAllComponents(SvwsUiCheckbox);
 		expect(checkboxes.map((c: VueWrapper) => (c.props() as { modelValue?: boolean }).modelValue)).toEqual([true, true, true, true]);

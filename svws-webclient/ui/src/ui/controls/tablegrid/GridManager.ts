@@ -293,6 +293,36 @@ export class GridManager<KEY, DATA, LIST extends Collection<DATA> | DATA[]> {
 
 
 	/**
+	 * Gibt für die ersten sichtbaren Spalten, die beim horizontalen Scrollen fest stehen bleiben sollen, die Abstände
+	 * vom linken Rand der Tabelle zurück. Diese ergeben sich aus den Breiten der vorigen Spalten, welche daher fest
+	 * sein müssen, z. B. 2rem oder 100px.
+	 *
+	 * @param count   die Anzahl der festen Spalten
+	 *
+	 * @returns die Abstände als CSS-Werte
+	 */
+	public getFixedColumnOffsets(count: number): string[] {
+		const result: string[] = [];
+		const widths: string[] = [];
+		for (const col of this._cols.value.values()) {
+			if (result.length >= count) {
+				break;
+			}
+			if (!this.isColVisible(col.kuerzel)) {
+				continue;
+			}
+			const width = col.width ?? "4rem";
+			if (!/^\d+(\.\d+)?(px|rem|em)$/.test(width)) {
+				throw new DeveloperNotificationException("Die feste Spalte mit dem Kürzel '" + col.kuerzel + "' benötigt eine feste Breite, nicht '" + width + "'.");
+			}
+			result.push((widths.length === 0) ? "0px" : (widths.length === 1) ? widths[0] : "calc(" + widths.join(" + ") + ")");
+			widths.push(width);
+		}
+		return result;
+	}
+
+
+	/**
 	 * Gibt die Daten zurück, die von diesem Manager verwaltet werden.
 	 *
 	 * @returns die Daten

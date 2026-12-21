@@ -93,6 +93,47 @@
 			border-bottom: 0;
 		}
 
+		/* Feste Spalten: Die Tabelle scrollt selbst in beide Richtungen, damit Kopf und Zellen mit sticky an ihr stehen bleiben */
+		&.ui-table-grid--fixed-columns {
+			overflow: auto;
+
+			& > thead,
+			& > tfoot {
+				position: sticky;
+				z-index: 2;
+				overflow: visible;
+				scrollbar-gutter: auto;
+			}
+
+			& > thead {
+				top: 0;
+			}
+
+			& > tfoot {
+				bottom: 0;
+			}
+
+			& > tbody {
+				max-height: none;
+				overflow-y: visible;
+				scrollbar-gutter: auto;
+			}
+
+			& > * > tr > .ui-table-grid-fixed-cell {
+				position: sticky;
+				z-index: 1;
+				background-color: var(--color-bg-ui);
+			}
+
+			& > tbody > tr.hover\:bg-ui-hover:hover > .ui-table-grid-fixed-cell {
+				background-image: linear-gradient(var(--color-bg-ui-hover), var(--color-bg-ui-hover));
+			}
+
+			& > tbody > tr.bg-ui-selected > .ui-table-grid-fixed-cell {
+				background-color: var(--color-bg-ui-selected);
+			}
+		}
+
 	}
 
 }

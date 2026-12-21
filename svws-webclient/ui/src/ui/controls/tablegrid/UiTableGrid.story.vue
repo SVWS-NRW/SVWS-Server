@@ -50,6 +50,22 @@
 				<HstCheckbox v-model="state.delete" title="Löschen" />
 			</template>
 		</Variant>
+		<Variant title="Feste Spalten" id="FesteSpalten">
+			<div class="h-48 w-96 flex flex-col">
+				<ui-table-grid name="Schüler mit festen Spalten" :manager="() => gridManagerFesteSpalten" :fixed-columns="2" :footer-count="0">
+					<template #header="{ fixedCell }">
+						<th v-bind="fixedCell(0)" class="text-left">Vorname</th>
+						<th v-bind="fixedCell(1)" class="text-left ui-divider">Nachname</th>
+						<th v-for="i in 10" :key="i">K{{ i }}</th>
+					</template>
+					<template #default="{ row, fixedCell }">
+						<td v-bind="fixedCell(0)" class="text-left">{{ row.vorname }}</td>
+						<td v-bind="fixedCell(1)" class="text-left ui-divider">{{ row.nachname }}</td>
+						<td v-for="i in 10" :key="i">{{ row.birthYear }}</td>
+					</template>
+				</ui-table-grid>
+			</div>
+		</Variant>
 	</Story>
 </template>
 
@@ -126,6 +142,16 @@
 			{ kuerzel: "Note", name: "Note", width: '1fr' },
 		],
 	}));
+
+	const gridManagerFesteSpalten = new GridManager<string, Schueler, Array<Schueler>>({
+		daten: computed(() => [...schuelerArray2.value, ...schuelerArray2.value.map(s => ({ ...s, id: s.id + 10 }))]),
+		getRowKey: row => `ID_${row.id}`,
+		columns: [
+			{ kuerzel: "Vorname", name: "Vorname", width: "6rem" },
+			{ kuerzel: "Nachname", name: "Nachname", width: "6rem" },
+			...Array.from({ length: 10 }, (_, i) => ({ kuerzel: `K${i + 1}`, name: `Kurs ${i + 1}`, width: "4rem" })),
+		],
+	});
 
 	function inputNote(note: string | null, index: number) {
 		const key = 'Note_' + index;

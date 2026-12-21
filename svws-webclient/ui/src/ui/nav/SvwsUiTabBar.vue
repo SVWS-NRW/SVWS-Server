@@ -1,5 +1,5 @@
 <template>
-	<div :class="{ 'svws-ui-page': !secondary, 'svws-single-tab': tabManager().tabs.length === 1 }">
+	<div :class="{ 'svws-ui-page': !secondary, 'svws-single-tab': (tabManager().tabs.length === 1) && !showSingleTab }">
 		<div v-if="tabManager().hasVisibleTabs()" class="svws-ui-tabs" :class="{ 'svws-ui-tabs--secondary': secondary }">
 			<div class="svws-ui-tabs--wrapper" :class="{'focus-region': focusSwitchingEnabled, 'highlighted': (tabManager().tabs.length > 1) && focusHelpVisible}">
 				<p v-if="(tabManager().tabs.length > 1) && focusHelpVisible && secondary" class="region-enumeration">6</p>
@@ -47,10 +47,12 @@
 		secondary?: boolean;
 		focusSwitchingEnabled?: boolean;
 		focusHelpVisible?: boolean;
+		showSingleTab?: boolean;
 	}>(), {
 		secondary: false,
 		focusSwitchingEnabled: false,
 		focusHelpVisible: false,
+		showSingleTab: false,
 	});
 
 	defineSlots<{
