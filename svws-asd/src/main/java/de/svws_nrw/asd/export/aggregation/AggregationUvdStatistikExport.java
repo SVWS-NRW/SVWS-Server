@@ -490,11 +490,10 @@ public class AggregationUvdStatistikExport {
 	/**
 	 * Ermitteln des Jahrgangs für Kurse die ohne Klassenverband unterrichtet werden.
 	 *
-	 * @param schueler        - die Schülerdaten
 	 * @param lernabschnitt   - der aktuelle Schüler-Lernabschnitt
 	 * @return der Jahrgang
 	 */
-	private String ermittelnJahrgangKurseOhneKlassenverband(final SchuelerStatistikGesamt schueler, final SchuelerLernabschnittStatistikGesamt lernabschnitt) {
+	private String ermittelnJahrgangKurseOhneKlassenverband(final SchuelerLernabschnittStatistikGesamt lernabschnitt) {
 		String jahrgangKurseOhneKlassenverband = "JU";
 		final Long jgIdLa = jahrgangIdMap.get(lernabschnitt.idJahrgang);
 
@@ -509,13 +508,8 @@ public class AggregationUvdStatistikExport {
 		if (Set.of("01", "02").contains(jahrgangKurseOhneKlassenverband)
 				&& !(Schulform.BK.equals(schulform) || Schulform.SB.equals(schulform) || Schulform.WB.equals(schulform))) {
 
-			final Long epJahre =
-					((schueler.lernabschnitte != null) && (!schueler.lernabschnitte.isEmpty()) && (schueler.lernabschnitte.getFirst().idEpJahre != null))
-							? schueler.lernabschnitte.getFirst().idEpJahre
-							: null;
-
-			if (epJahre != null) {
-				final String epSchluessel = PrimarstufeSchuleingangsphaseBesuchsjahre.data().getSchluesselByIDOrNull(epJahre);
+			if (lernabschnitt.idEpJahre != null) {
+				final String epSchluessel = PrimarstufeSchuleingangsphaseBesuchsjahre.data().getSchluesselByIDOrNull(lernabschnitt.idEpJahre);
 
 				if (epSchluessel != null) {
 					jahrgangKurseOhneKlassenverband = epSchluessel;
@@ -563,7 +557,7 @@ public class AggregationUvdStatistikExport {
 					AggregationUtils.ermittelnLernabschnitt(schueler, statistikGesamt.schule.idSchuljahresabschnitt);
 			final KlassenStatistikGesamt klasse = klasseIdMap.get(lernabschnitt.idKlasse);
 			final String jahrgangKurseImKlassenverband = ermittelnJahrgangKurseImKlassenverband(klasse);
-			final String jahrgangKurseOhneKlassenverband = ermittelnJahrgangKurseOhneKlassenverband(schueler, lernabschnitt);
+			final String jahrgangKurseOhneKlassenverband = ermittelnJahrgangKurseOhneKlassenverband(lernabschnitt);
 
 			final String sgl =
 					AggregationUtils.auffuellenStellengerecht(AggregationUtils.getSchulgliederungById(lernabschnitt.idSchulgliederung, schulform), 3);
