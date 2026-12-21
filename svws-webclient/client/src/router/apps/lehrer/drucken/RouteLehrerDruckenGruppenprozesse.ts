@@ -14,7 +14,11 @@ const LehrerDruckenGruppenprozesse = () => import("~/components/lehrer/drucken/L
 export class RouteLehrerDruckenGruppenprozesse extends RouteNode<any, RouteLehrer> {
 
 	public constructor() {
-		super(Schulform.values(), [BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN], "lehrer.gruppenprozesse.drucken", "gruppenprozesse/drucken", LehrerDruckenGruppenprozesse);
+		super(Schulform.values(),
+			[BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN, BenutzerKompetenz.BERICHTE_STANDARDFORMULARE_DRUCKEN],
+			"lehrer.gruppenprozesse.drucken",
+			"gruppenprozesse/drucken",
+			LehrerDruckenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
 		super.text = "Drucken";

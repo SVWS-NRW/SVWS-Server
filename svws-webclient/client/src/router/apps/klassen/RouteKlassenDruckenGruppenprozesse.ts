@@ -15,7 +15,10 @@ export class RouteKlassenDruckenGruppenprozesse extends RouteNode<any, RouteKlas
 
 	public constructor() {
 		// Der Name darf nicht mit dem des Tabs "klassen.gruppenprozesse" beginnen, da die Tabs über den Anfang des Namens bestimmt werden
-		super(Schulform.values(), [BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN], "klassen.drucken.gruppenprozesse", "gruppenprozesse/drucken",
+		super(Schulform.values(),
+			[BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN, BenutzerKompetenz.BERICHTE_STANDARDFORMULARE_DRUCKEN],
+			"klassen.drucken.gruppenprozesse",
+			"gruppenprozesse/drucken",
 			KlassenDruckenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;

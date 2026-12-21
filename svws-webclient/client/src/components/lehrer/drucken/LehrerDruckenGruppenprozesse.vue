@@ -4,7 +4,11 @@
 			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 		</div>
 		<svws-ui-input-wrapper class="flex flex-col gap-4">
-			<report-cards :ui-nutzung="ReportingReportvorlageUiNutzung.LEHRER" :ids="idsJeDatenContext" :stundenplaene v-model:current-action="currentAction" />
+			<report-cards :ui-nutzung="ReportingReportvorlageUiNutzung.LEHRER"
+				:ids="idsJeDatenContext"
+				:stundenplaene
+				v-model:current-action="currentAction"
+				@update:hat-vorlagen="hatVorlagen => hatReportCards = hatVorlagen" />
 		</svws-ui-input-wrapper>
 	</div>
 </template>

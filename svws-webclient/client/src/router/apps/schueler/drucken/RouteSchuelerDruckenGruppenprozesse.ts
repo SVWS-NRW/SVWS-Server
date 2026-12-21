@@ -14,7 +14,11 @@ const SchuelerDruckenGruppenprozesse = () => import("~/components/schueler/druck
 export class RouteSchuelerDruckenGruppenprozesse extends RouteNode<any, RouteSchueler> {
 
 	public constructor() {
-		super(Schulform.values(), [BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN], "schueler.gruppenprozesse.drucken", "gruppenprozesse/drucken", SchuelerDruckenGruppenprozesse);
+		super(Schulform.values(),
+			[BenutzerKompetenz.BERICHTE_ALLE_FORMULARE_DRUCKEN, BenutzerKompetenz.BERICHTE_STANDARDFORMULARE_DRUCKEN],
+			"schueler.gruppenprozesse.drucken",
+			"gruppenprozesse/drucken",
+			SchuelerDruckenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
 		super.mode = ServerMode.STABLE;
 		super.text = "Drucken";
