@@ -14,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -201,9 +200,8 @@ class SchuelerLernabschnittControllerImplTest {
 	}
 
 	@ParameterizedTest
-	@NullSource
 	@ValueSource(strings = { "", "   ", "123456789012345678901" })
-	@DisplayName("patch | BeanValidation - BAD_REQUEST bei fehlender, leerer oder zu langer Prüfungsordnung, Service wird nicht aufgerufen")
+	@DisplayName("patch | BeanValidation - BAD_REQUEST bei leerer oder zu langer Prüfungsordnung, Service wird nicht aufgerufen")
 	void patch_validierungPruefungsOrdnungUngueltig(final String pruefungsOrdnung) {
 		final var dto = new SchuelerLernabschnittsdatenPatchRequest();
 		dto.pruefungsOrdnung = JsonNullable.of(pruefungsOrdnung);
@@ -213,6 +211,19 @@ class SchuelerLernabschnittControllerImplTest {
 				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
 
 		verifyNoInteractions(service);
+	}
+
+	@Test
+	@DisplayName("patch | BeanValidation - null entfernt die Prüfungsordnung und ist zulässig")
+	void patch_validierungPruefungsOrdnungNull() {
+		final var id = 1L;
+		final var dto = new SchuelerLernabschnittsdatenPatchRequest();
+		dto.pruefungsOrdnung = JsonNullable.of(null);
+
+		assertThat(controller.patch(id, dto))
+				.hasFieldOrPropertyWithValue("status", Response.Status.NO_CONTENT.getStatusCode());
+
+		verify(service, times(1)).patch(id, dto);
 	}
 
 	@Test

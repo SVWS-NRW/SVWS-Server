@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import de.svws_nrw.validation.constraints.NotBlankIfPresent;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -90,6 +91,7 @@ public final class KlassenCreateRequest {
 
 	/** Das Kürzel der Prüfungsordnung (kompatibel zu den Kürzeln in Schild 3). */
 	@Schema(description = "das Kürzel der Prüfungsordnung", example = "GE/APO-SI20/5-10")
+	@NotBlankIfPresent
 	@Size(max = 20)
 	public String pruefungsordnung;
 

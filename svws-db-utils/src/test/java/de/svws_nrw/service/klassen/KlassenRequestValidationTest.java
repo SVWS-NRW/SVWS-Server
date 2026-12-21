@@ -146,6 +146,23 @@ class KlassenRequestValidationTest {
 		}
 
 		@Test
+		@DisplayName("Prüfungsordnung: Leer, nur Leerzeichen oder länger als 20 Zeichen ist ungültig, null ist gültig")
+		void pruefungsordnung() {
+			for (final String ungueltig : List.of("", "   ", "x".repeat(21))) {
+				final var request = createValidCreateRequest();
+				request.pruefungsordnung = ungueltig;
+
+				assertValidationError(() -> BeanValidator.validate(request), "pruefungsordnung");
+			}
+			for (final String gueltig : Arrays.asList(null, "GY/APO-SI05/5-10")) {
+				final var request = createValidCreateRequest();
+				request.pruefungsordnung = gueltig;
+
+				assertThatCode(() -> BeanValidator.validate(request)).doesNotThrowAnyException();
+			}
+		}
+
+		@Test
 		@DisplayName("Beschreibung: Mehr als 150 Zeichen sind ungültig, leer ist gültig")
 		void beschreibung() {
 			final var zuLang = createValidCreateRequest();
@@ -218,6 +235,23 @@ class KlassenRequestValidationTest {
 				request.kuerzel = JsonNullable.of(ungueltig);
 
 				assertValidationError(() -> BeanValidator.validate(request), "kuerzel");
+			}
+		}
+
+		@Test
+		@DisplayName("Prüfungsordnung: Leer, nur Leerzeichen oder länger als 20 Zeichen ist ungültig, null entfernt die Prüfungsordnung")
+		void pruefungsordnung() {
+			for (final String ungueltig : List.of("", "   ", "x".repeat(21))) {
+				final var request = new KlassenPatchRequest();
+				request.pruefungsordnung = JsonNullable.of(ungueltig);
+
+				assertValidationError(() -> BeanValidator.validate(request), "pruefungsordnung");
+			}
+			for (final String gueltig : Arrays.asList(null, "GY/APO-SI05/5-10")) {
+				final var request = new KlassenPatchRequest();
+				request.pruefungsordnung = JsonNullable.of(gueltig);
+
+				assertThatCode(() -> BeanValidator.validate(request)).doesNotThrowAnyException();
 			}
 		}
 

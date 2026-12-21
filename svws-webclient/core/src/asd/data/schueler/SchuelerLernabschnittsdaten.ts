@@ -59,9 +59,9 @@ export class SchuelerLernabschnittsdaten extends JavaObject {
 	public istWiederholung: boolean = false;
 
 	/**
-	 * Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist.
+	 * Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist, oder null, wenn keine Prüfungsordnung gesetzt ist.
 	 */
-	public pruefungsOrdnung: string = "";
+	public pruefungsOrdnung: string | null = null;
 
 	/**
 	 * Die ID der Klasse des Schülers oder null, falls keine Klasse zugeordnet ist.
@@ -291,9 +291,7 @@ export class SchuelerLernabschnittsdaten extends JavaObject {
 		if (obj.istWiederholung === undefined)
 			throw new Error('invalid json format, missing attribute istWiederholung');
 		result.istWiederholung = obj.istWiederholung;
-		if (obj.pruefungsOrdnung === undefined)
-			throw new Error('invalid json format, missing attribute pruefungsOrdnung');
-		result.pruefungsOrdnung = obj.pruefungsOrdnung;
+		result.pruefungsOrdnung = (obj.pruefungsOrdnung === undefined) ? null : obj.pruefungsOrdnung === null ? null : obj.pruefungsOrdnung;
 		result.klassenID = (obj.klassenID === undefined) ? null : obj.klassenID === null ? null : obj.klassenID;
 		result.tutorID = (obj.tutorID === undefined) ? null : obj.tutorID === null ? null : obj.tutorID;
 		result.folgeklassenID = (obj.folgeklassenID === undefined) ? null : obj.folgeklassenID === null ? null : obj.folgeklassenID;
@@ -370,7 +368,7 @@ export class SchuelerLernabschnittsdaten extends JavaObject {
 		result += '"datumZeugnis" : ' + ((obj.datumZeugnis === null) ? 'null' : JSON.stringify(obj.datumZeugnis)) + ',';
 		result += '"istGewertet" : ' + obj.istGewertet.toString() + ',';
 		result += '"istWiederholung" : ' + obj.istWiederholung.toString() + ',';
-		result += '"pruefungsOrdnung" : ' + JSON.stringify(obj.pruefungsOrdnung) + ',';
+		result += '"pruefungsOrdnung" : ' + ((obj.pruefungsOrdnung === null) ? 'null' : JSON.stringify(obj.pruefungsOrdnung)) + ',';
 		result += '"klassenID" : ' + ((obj.klassenID === null) ? 'null' : obj.klassenID.toString()) + ',';
 		result += '"tutorID" : ' + ((obj.tutorID === null) ? 'null' : obj.tutorID.toString()) + ',';
 		result += '"folgeklassenID" : ' + ((obj.folgeklassenID === null) ? 'null' : obj.folgeklassenID.toString()) + ',';
@@ -453,7 +451,7 @@ export class SchuelerLernabschnittsdaten extends JavaObject {
 			result += '"istWiederholung" : ' + obj.istWiederholung.toString() + ',';
 		}
 		if (obj.pruefungsOrdnung !== undefined) {
-			result += '"pruefungsOrdnung" : ' + JSON.stringify(obj.pruefungsOrdnung) + ',';
+			result += '"pruefungsOrdnung" : ' + ((obj.pruefungsOrdnung === null) ? 'null' : JSON.stringify(obj.pruefungsOrdnung)) + ',';
 		}
 		if (obj.klassenID !== undefined) {
 			result += '"klassenID" : ' + ((obj.klassenID === null) ? 'null' : obj.klassenID.toString()) + ',';

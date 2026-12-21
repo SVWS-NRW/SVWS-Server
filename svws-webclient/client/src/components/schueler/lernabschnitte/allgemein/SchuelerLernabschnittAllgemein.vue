@@ -56,7 +56,7 @@
 						v-model="model.proxy.pruefungsOrdnung"
 						:manager="pruefungsordnungManager"
 						:validation="() => model.getFehler('pruefungsOrdnung')"
-						:readonly="!hatUpdateKompetenz" required :removable="false" />
+						:readonly="!hatUpdateKompetenz" />
 					<ui-select label="Organisationsform"
 						v-model="model.organisationsform.value"
 						:manager="organisationsformManager"

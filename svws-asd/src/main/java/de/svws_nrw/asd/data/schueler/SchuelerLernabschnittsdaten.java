@@ -59,9 +59,9 @@ public class SchuelerLernabschnittsdaten {
 	@Schema(description = "gibt an, ob es sich bei dem Abschnitt um einen wiederholten Abschnitt handelt oder nicht", example = "false")
 	public boolean istWiederholung = false;
 
-	/** Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist. */
-	@Schema(description = "die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist.", example = "APO-GOSt(B)10/G8")
-	public @NotNull String pruefungsOrdnung = "";
+	/** Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist, oder null, wenn keine Prüfungsordnung gesetzt ist. */
+	@Schema(description = "die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist, oder null", example = "APO-GOSt(B)10/G8", nullable = true)
+	public String pruefungsOrdnung = null;
 
 	/** Die ID der Klasse des Schülers oder null, falls keine Klasse zugeordnet ist. */
 	@Schema(description = "die ID der Klasse des Schülers oder null, falls keine Klasse zugeordnet ist", example = "46")

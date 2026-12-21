@@ -76,4 +76,32 @@ describe("SchuelerLernabschnittAllgemeinModelProxy", () => {
 		expect(fehlermeldungenKlassenart()).not.toContain(MELDUNG_PROFILKLASSE);
 	});
 
+	describe("Prüfungsordnung", () => {
+
+		function createModel(pruefungsOrdnung: string | null, patch?: (data: Partial<SchuelerLernabschnittsdaten>) => Promise<boolean>): SchuelerLernabschnittAllgemeinModelProxy {
+			const lernabschnitt = Object.assign(new SchuelerLernabschnittsdaten(), { id: 1, pruefungsOrdnung });
+			return new SchuelerLernabschnittAllgemeinModelProxy(() => lernabschnitt, () => [], () => [], () => [], () => [], patch);
+		}
+
+		test("ohne Prüfungsordnung wird kein Fehler gemeldet", () => {
+			expect([...createModel(null).getFehler("pruefungsOrdnung")]).toEqual([]);
+		});
+
+		test("ohne Prüfungsordnung enthält die Auswahl keinen leeren Eintrag", () => {
+			expect(createModel(null).pruefungsordnungen.value).not.toContain(null);
+		});
+
+		test("die Prüfungsordnung kann entfernt werden und wird mit null gespeichert", async () => {
+			const patch = vi.fn().mockResolvedValue(true);
+			const m = createModel("GY/APO-SI05/5-10", patch);
+
+			m.proxy.pruefungsOrdnung = null;
+			await new Promise(resolve => setTimeout(resolve));
+
+			expect(patch).toHaveBeenCalledWith({ pruefungsOrdnung: null });
+			expect([...m.getFehler("pruefungsOrdnung")]).toEqual([]);
+		});
+
+	});
+
 });

@@ -5,7 +5,6 @@ import de.svws_nrw.validation.constraints.ValidDateFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.openapitools.jackson.nullable.JsonNullable;
@@ -40,9 +39,10 @@ public class SchuelerLernabschnittsdatenPatchRequest {
 	@Schema(description = "Gibt an, ob es sich bei dem Abschnitt um einen wiederholten Abschnitt handelt oder nicht.", example = "false")
 	public JsonNullable<@NotNull Boolean> istWiederholung = JsonNullable.undefined();
 
-	/** Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist. */
-	@Schema(description = "Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist.", example = "APO-GOSt(B)10/G8")
-	public JsonNullable<@NotBlank @Size(max = 20) String> pruefungsOrdnung = JsonNullable.undefined();
+	/** Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist, null entfernt die Prüfungsordnung. */
+	@Schema(description = "Die Prüfungsordnung, die in dem Lernabschnitt bei dem Schüler anzuwenden ist, null entfernt die Prüfungsordnung.",
+			example = "APO-GOSt(B)10/G8", nullable = true)
+	public JsonNullable<@NotBlankIfPresent @Size(max = 20) String> pruefungsOrdnung = JsonNullable.undefined();
 
 	/** Die ID der Klasse des Schülers oder null, falls keine Klasse zugeordnet ist. */
 	@Schema(description = "Die ID der Klasse des Schülers oder null, falls keine Klasse zugeordnet ist.", example = "46")

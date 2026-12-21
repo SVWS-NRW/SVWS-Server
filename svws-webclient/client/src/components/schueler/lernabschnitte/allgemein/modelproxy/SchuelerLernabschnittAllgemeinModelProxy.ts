@@ -97,7 +97,6 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 		"datumEnde", "datumAnfang");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idEpJahre), "idEpJahre");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idSchulgliederung), "idSchulgliederung");
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.pruefungsOrdnung), "pruefungsOrdnung");
 		// Die Prüfung der Prüfungsordnung hängt auch von Schulgliederung und Jahrgang ab und wird auch bei deren Änderung ausgeführt
 		this.addValidator(new ValidatorPruefungsordnung(() => this.proxy.pruefungsOrdnung, () => this.schuljahr,
 			() => this.schuleState.schulform, () => this.statistikGliederung.value, () => this.statistikJahrgang.value),
@@ -148,7 +147,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 		const result = [...PruefungsordnungUtils.getAuswahl(schuljahr, this.schuleState.schulform, this.statistikGliederung.value,
 			this.statistikJahrgang.value, klassenart, fachklasse)];
 		const aktuell = this.proxy.pruefungsOrdnung;
-		if ((aktuell !== "") && !result.includes(aktuell)) {
+		if ((aktuell !== null) && !result.includes(aktuell)) {
 			result.push(aktuell);
 		}
 		return result;

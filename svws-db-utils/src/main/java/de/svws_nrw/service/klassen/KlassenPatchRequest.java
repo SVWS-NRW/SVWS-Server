@@ -7,6 +7,7 @@ import org.openapitools.jackson.nullable.JsonNullable;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import de.svws_nrw.validation.constraints.NotBlankIfPresent;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -17,7 +18,7 @@ import jakarta.validation.constraints.Size;
 /**
  * Enthält die Attribute, die beim Ändern einer Klasse über den {@link KlassenService} angegeben werden können.
  * <p>
- * Nicht änderbar sind die ID, der Schuljahresabschnitt, die Kürzel der Vorgänger- und Folgeklasse sowie die Prüfungsordnung.
+ * Nicht änderbar sind die ID, der Schuljahresabschnitt sowie die Kürzel der Vorgänger- und Folgeklasse.
  * Diese Attribute sind im Request nicht vorhanden. Werden sie im JSON dennoch übergeben, so werden sie ignoriert.
  * <p>
  * Alle Felder sind als {@link JsonNullable} deklariert, um zwischen "nicht gesetzt" und "explizit null" zu unterscheiden.
@@ -85,7 +86,7 @@ public class KlassenPatchRequest {
 
 	/** Das Kürzel der Prüfungsordnung (kompatibel zu den Kürzeln in Schild 3), null entfernt die Prüfungsordnung. */
 	@Schema(description = "das Kürzel der Prüfungsordnung, null entfernt die Prüfungsordnung", example = "GE/APO-SI20/5-10", nullable = true)
-	public JsonNullable<@Size(min = 1, max = 20) String> pruefungsordnung = JsonNullable.undefined();
+	public JsonNullable<@NotBlankIfPresent @Size(max = 20) String> pruefungsordnung = JsonNullable.undefined();
 
 	/** Gibt an, ob die Noteneingabe für die Klasse gesperrt ist. */
 	@Schema(description = "gibt an, ob die Noteneingabe gesperrt ist", example = "false")
