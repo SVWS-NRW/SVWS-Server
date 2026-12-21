@@ -15,7 +15,7 @@ export class RouteSchuleGliederungen extends RouteNode<any, RouteSchuleStammdate
 
 	public constructor() {
 		super(Schulform.values(),
-			[BenutzerKompetenz.KEINE],
+			[BenutzerKompetenz.SCHULBEZOGENE_DATEN_ANSEHEN],
 			"schule.stammdaten.gliederungen",
 			"gliederungen",
 			SchuleGliederungen

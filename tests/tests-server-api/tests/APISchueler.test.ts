@@ -1,7 +1,9 @@
-import { privilegedApiServer } from "@testUtils/APIUtils";
-import { describe, expect, test } from "vitest";
+import { backendURL, privilegedApiServer } from "@testUtils/APIUtils";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
+import { ApiServer } from "@core/api/ApiServer";
 import type { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistungsdaten";
+import { BenutzerAllgemeinCredentials } from "@core/core/data/benutzer/BenutzerAllgemeinCredentials";
 import { ArrayList } from "@core/java/util/ArrayList";
 
 describe("Schueler Tests ", () => {
@@ -32,6 +34,56 @@ describe("Schueler Tests ", () => {
 		test("getSchuelerStammdaten", async () => {
 			const result = await api.getSchuelerStammdaten(schema, 1199);
 			expect(result).toMatchSnapshot();
+		});
+
+		test("getSchuelerStammdatenMultiple: der Admin erhält die Stammdaten", async () => {
+			const ids = new ArrayList<number>();
+			ids.add(1199);
+			const result = await api.getSchuelerStammdatenMultiple(ids, schema);
+			expect(result.size()).toBe(1);
+			expect(result.get(0).id).toBe(1199);
+		});
+
+		test("getSchuelerAuswahllisteFuerAbschnitt: der Admin erhält die Auswahlliste", async () => {
+			const result = await api.getSchuelerAuswahllisteFuerAbschnitt(schema, 13);
+			expect(result.idSchuljahresabschnitt).toBe(13);
+			expect(result.schueler.size()).toBeGreaterThan(0);
+		});
+
+		describe("ohne die Kompetenz SCHUELER_INDIVIDUALDATEN_ANSEHEN", () => {
+			const credentials = new BenutzerAllgemeinCredentials();
+			credentials.anzeigename = "Ohne Kompetenz";
+			credentials.benutzername = `ohne-kompetenz-${Date.now().toString(36)}`;
+			credentials.password = "geheim";
+			const apiOhneKompetenz = new ApiServer(backendURL, credentials.benutzername, credentials.password);
+			let idBenutzer: number | undefined = undefined;
+
+			beforeAll(async () => {
+				const benutzer = await api.createBenutzerAllgemein(credentials, schema);
+				idBenutzer = benutzer.id;
+			});
+
+			afterAll(async () => {
+				if (idBenutzer !== undefined) {
+					const ids = new ArrayList<number>();
+					ids.add(idBenutzer);
+					await api.removeBenutzerMenge(ids, schema);
+				}
+			});
+
+			test("getSchuelerStammdaten wird mit 403 abgelehnt", async () => {
+				await expect(apiOhneKompetenz.getSchuelerStammdaten(schema, 1199)).rejects.toHaveProperty("status", 403);
+			});
+
+			test("getSchuelerStammdatenMultiple wird mit 403 abgelehnt", async () => {
+				const ids = new ArrayList<number>();
+				ids.add(1199);
+				await expect(apiOhneKompetenz.getSchuelerStammdatenMultiple(ids, schema)).rejects.toHaveProperty("status", 403);
+			});
+
+			test("getSchuelerAuswahllisteFuerAbschnitt wird mit 403 abgelehnt", async () => {
+				await expect(apiOhneKompetenz.getSchuelerAuswahllisteFuerAbschnitt(schema, 13)).rejects.toHaveProperty("status", 403);
+			});
 		});
 
 		test("getSchuelerFuerAbschnitt", async () => {

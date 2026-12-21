@@ -15,7 +15,7 @@ export class RouteSchuleLogoverwaltung extends RouteNode<RouteDataSchuleLogoverw
 
 	public constructor() {
 		super(Schulform.values(),
-			[BenutzerKompetenz.KEINE],
+			[BenutzerKompetenz.SCHULBEZOGENE_DATEN_ANSEHEN],
 			"schule.stammdaten.logoverwaltung",
 			"logoverwaltung",
 			SchuleLogoverwaltung,

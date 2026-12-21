@@ -13,7 +13,7 @@ const SchuleSchuldatei = () => import("~/components/schule/stammdaten/schuldatei
 export class RouteSchuleSchuldatei extends RouteNode<any, RouteSchuleStammdaten> {
 
 	public constructor() {
-		super(Schulform.values(), [BenutzerKompetenz.KEINE], "schule.stammdaten.schuldatei", "schuldatei", SchuleSchuldatei);
+		super(Schulform.values(), [BenutzerKompetenz.SCHULBEZOGENE_DATEN_ANSEHEN], "schule.stammdaten.schuldatei", "schuldatei", SchuleSchuldatei);
 		super.mode = ServerMode.DEV;
 		super.text = "Schuldatei";
 	}

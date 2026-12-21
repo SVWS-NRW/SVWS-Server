@@ -12,6 +12,7 @@ import { api } from "~/router/Api";
 import { routeInit } from "~/router/init/RouteInit";
 import { RouteManager } from "~/router/RouteManager";
 import { RouteNode } from "~/router/RouteNode";
+import { RoutingStatus } from "~/router/RoutingStatus";
 import { benutzerStateImpl } from "~/states/BenutzerStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
 import { serverStateImpl } from "~/states/ServerStateImpl";
@@ -55,7 +56,11 @@ export class RouteLogin extends RouteNode<any, any> {
 						this.routepath = "/";
 					}
 				}
-				await RouteManager.doRoute(this.routepath);
+				const status = await RouteManager.doRoute(this.routepath);
+				if ((status === RoutingStatus.ERROR) && (this.routepath !== "/")) {
+					this.routepath = "/";
+					await RouteManager.doRoute(this.routepath);
+				}
 				return;
 			} catch {
 				if (benutzerStateImpl.istAdmin) {

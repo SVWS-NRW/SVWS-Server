@@ -187,8 +187,9 @@ public class APISchueler {
 	@Path("/abschnitt/{abschnitt : \\d+}/auswahlliste")
 	@Operation(
 			summary = "Gibt die Informationen zur Verwaltung einer Schüler-Auswahlliste mit Filterfunktionen in Bezug auf einen Schuljahresabschnitt zurück.",
-			description = "Gibt die Informationen zur Verwaltung einer Schüler-Auswahlliste mit Filterfunktionen in Bezug auf einen Schuljahresabschnitt zurück."
-					+ "Es wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
+			description =
+					"Gibt die Informationen zur Verwaltung einer Schüler-Auswahlliste mit Filterfunktionen in Bezug auf einen Schuljahresabschnitt zurück."
+							+ "Es wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Eine Liste von Schüler-Listen-Einträgen",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = SchuelerListe.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schülerdaten anzusehen.")
@@ -196,7 +197,7 @@ public class APISchueler {
 	public Response getSchuelerAuswahllisteFuerAbschnitt(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
-				.withNoAccess(request)
+				.withReadAccess(request)
 				.getSchuelerListeController()
 				.getBySchuljahresabschnitt(abschnitt);
 	}
@@ -224,7 +225,7 @@ public class APISchueler {
 	public Response getSchuelerStammdaten(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
-				.withNoAccess(request)
+				.withReadAccess(request)
 				.getSchuelerStammdatenController()
 				.get(id);
 	}
@@ -253,7 +254,7 @@ public class APISchueler {
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
-				.withNoAccess(request)
+				.withReadAccess(request)
 				.getSchuelerStammdatenController()
 				.getList(ids);
 	}
@@ -307,7 +308,7 @@ public class APISchueler {
 	@ApiResponse(responseCode = "400", description = "Die Daten sind nicht korrekt.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchueler(@PathParam("schema") final String schema,
-			@RequestBody(description = "Die Daten des zu erstellenden Schülers und dem dazugehörigen Lernabschnitt", required =	true,
+			@RequestBody(description = "Die Daten des zu erstellenden Schülers und dem dazugehörigen Lernabschnitt", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = SchuelerNeu.class))) final SchuelerCreateRequest input,
 			@Context final HttpServletRequest request) {
@@ -398,7 +399,8 @@ public class APISchueler {
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Schüler zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
-	public Response softDeleteSchuelerStammdatenMultiple(@PathParam("schema") final String schema, @RequestBody(description = "Die IDs der zu löschenden Schüler", required = true,
+	public Response softDeleteSchuelerStammdatenMultiple(@PathParam("schema") final String schema,
+			@RequestBody(description = "Die IDs der zu löschenden Schüler", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
@@ -946,7 +948,8 @@ public class APISchueler {
 	@Operation(summary = "Passt mehrere Schülerlernabschnittsdaten an.",
 			description = "Passt die Schülerlernabschnittsdaten mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerlernabschnittsdaten besitzt.")
-	@ApiResponse(responseCode = "200", description = "Die Patches wurden erfolgreich integriert. Die Antwort enthält die geänderten Schülerlernabschnittsdaten.",
+	@ApiResponse(responseCode = "200",
+			description = "Die Patches wurden erfolgreich integriert. Die Antwort enthält die geänderten Schülerlernabschnittsdaten.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SchuelerLernabschnittsdaten.class))))
 	@ApiResponse(responseCode = "400", description = "Ein Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern.")
@@ -955,7 +958,8 @@ public class APISchueler {
 	public Response patchSchuelerLernabschnittsdatenMultiple(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Patches für die Schülerlernabschnittsdaten", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = SchuelerLernabschnittsdaten.class)))) final List<SchuelerLernabschnittsdatenBatchPatchRequest> patchRequests,
+							array = @ArraySchema(schema = @Schema(
+									implementation = SchuelerLernabschnittsdaten.class)))) final List<SchuelerLernabschnittsdatenBatchPatchRequest> patchRequests,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory.withLeistungsdatenWriteAccess(request)
 				.getSchuelerLernabschnittController()
@@ -1108,7 +1112,8 @@ public class APISchueler {
 	public Response addSchuelerLeistungsdatenMultiple(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die Daten der zu erstellenden Leistungsdaten ohne ID, welche automatisch generiert wird", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							array = @ArraySchema(schema = @Schema(implementation = SchuelerLeistungsdaten.class)))) final List<SchuelerLeistungsdatenCreateRequest> dtos,
+							array = @ArraySchema(
+									schema = @Schema(implementation = SchuelerLeistungsdaten.class)))) final List<SchuelerLeistungsdatenCreateRequest> dtos,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory.withLeistungsdatenWriteAccess(request)
 				.getSchuelerLeistungsdatenController()
@@ -1677,8 +1682,9 @@ public class APISchueler {
 	@GET
 	@Path("/{id : \\d+}/sprache/{sprache : [A-Z]+}/belegung")
 	@Operation(summary = "Liefert zu der ID des Schülers und dem Sprachkürzel die zugehörige Sprachbelegung.",
-			description = "Liest die Spachbelegungen zu der Sprache mit dem angegebenen Sprachkürzel des Schülers mit der angegebenen ID aus der Datenbank und liefert diese zurück. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
+			description =
+					"Liest die Spachbelegungen zu der Sprache mit dem angegebenen Sprachkürzel des Schülers mit der angegebenen ID aus der Datenbank und liefert diese zurück. "
+							+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Spachbelegung des Schülers",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Spachbelegung anzusehen.")
@@ -1706,8 +1712,9 @@ public class APISchueler {
 	@PATCH
 	@Path("/{id : \\d+}/sprache/{sprache : [A-Z]+}/belegung")
 	@Operation(summary = "Liefert zu der ID des Schülers und dem Sprachkürzel die zugehörige Sprachbelegung.",
-			description = "Passt die Sprachbelegung zu der angegebenen Schüler-ID und dem angegebenen Sprachkürzel an und speichert das Ergebnis in der Datenbank. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachbelegungen besitzt.")
+			description =
+					"Passt die Sprachbelegung zu der angegebenen Schüler-ID und dem angegebenen Sprachkürzel an und speichert das Ergebnis in der Datenbank. "
+							+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachbelegungen besitzt.")
 	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Sprachbelegung integriert.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
@@ -1718,8 +1725,8 @@ public class APISchueler {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchSchuelerSprachbelegung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("sprache") final @NotNull String sprache, @RequestBody(description = "Der Patch für die Sprachbelegung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
-			final SchuelerSprachenfolgePatchRequest patch,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Sprachbelegung.class))) final SchuelerSprachenfolgePatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
 				.withLeistungsdatenWriteAccess(request)
@@ -1750,8 +1757,8 @@ public class APISchueler {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchuelerSprachbelegung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Sprachbelegung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachbelegung.class)))
-			final SchuelerSprachenfolgeCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Sprachbelegung.class))) final SchuelerSprachenfolgeCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
 				.withLeistungsdatenWriteAccess(request)
@@ -1830,8 +1837,9 @@ public class APISchueler {
 	@GET
 	@Path("/{id : \\d+}/sprache/{idEintrag : \\d+}/pruefung")
 	@Operation(summary = "Liefert zu der ID des Schülers und der ID des Eintrages die zugehörige Sprachprüfung.",
-			description = "Liest die Sprachprüfung mit der angegebenen Eintrag-ID des Schülers mit seiner angegebenen ID aus der Datenbank und liefert diese zurück. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
+			description =
+					"Liest die Sprachprüfung mit der angegebenen Eintrag-ID des Schülers mit seiner angegebenen ID aus der Datenbank und liefert diese zurück. "
+							+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Sprachprüfung des Schülers",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Sprachprüfung anzusehen.")
@@ -1860,19 +1868,21 @@ public class APISchueler {
 	@PATCH
 	@Path("/{id : \\d+}/sprache/{idEintrag : \\d+}/pruefung")
 	@Operation(summary = "Passt die zu der ID des Schülers und der ID des Eintrages zugehörige Sprachprüfung an.",
-			description = "Passt die Sprachprüfung zu der angegebenen Schüler-ID und der angegebenen Eintrags-ID an und speichert das Ergebnis in der Datenbank. "
-					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachprüfungen besitzt.")
+			description =
+					"Passt die Sprachprüfung zu der angegebenen Schüler-ID und der angegebenen Eintrags-ID an und speichert das Ergebnis in der Datenbank. "
+							+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Sprachprüfungen besitzt.")
 	@ApiResponse(responseCode = "200", description = "Der Patch wurde erfolgreich in die Sprachprüfung integriert.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
 	@ApiResponse(responseCode = "400", description = "Der Patch ist fehlerhaft aufgebaut.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Sprachprüfungen zu ändern.")
-	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden oder kein Sprachprüfungs-Eintrag mit der angegebenen "
-			+ "Eintrags-ID für diesen Schüler gefunden")
+	@ApiResponse(responseCode = "404",
+			description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden oder kein Sprachprüfungs-Eintrag mit der angegebenen "
+					+ "Eintrags-ID für diesen Schüler gefunden")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response patchSchuelerSprachpruefung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("idEintrag") final long idEintrag, @RequestBody(description = "Der Patch für die Sprachprüfung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
-			final SchuelerSprachpruefungPatchRequest patch,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Sprachpruefung.class))) final SchuelerSprachpruefungPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
 				.withLeistungsdatenWriteAccess(request)
@@ -1904,8 +1914,8 @@ public class APISchueler {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response addSchuelerSprachpruefung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Sprachprüfung", required = true,
-					content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Sprachpruefung.class)))
-			final SchuelerSprachpruefungCreateRequest input,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = Sprachpruefung.class))) final SchuelerSprachpruefungCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory
 				.withLeistungsdatenWriteAccess(request)
@@ -2391,8 +2401,9 @@ public class APISchueler {
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Förderempfehlungen zu entfernen.")
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteFoerderempfehlungen(@PathParam("schema") final String schema,
-			@RequestBody(description = "Die GUIDs der zu löschenden Förderempfehlungen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
-					array = @ArraySchema(schema = @Schema(implementation = String.class)))) final List<String> guids,
+			@RequestBody(description = "Die GUIDs der zu löschenden Förderempfehlungen", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							array = @ArraySchema(schema = @Schema(implementation = String.class)))) final List<String> guids,
 			@Context final HttpServletRequest request) {
 		return SchuelerControllerFactory.withWriteAccess(request)
 				.getSchuelerFoerderempfehlungController()
@@ -2490,7 +2501,8 @@ public class APISchueler {
 	 */
 	@DELETE
 	@Path("/schueler-betriebe/delete/multiple")
-	@Operation(summary = "Entfernt mehrere SchuelerBetriebe.", description = "Entfernt mehrere SchuelerBetriebe, insofern die notwendigen Berechtigungen vorhanden sind.")
+	@Operation(summary = "Entfernt mehrere SchuelerBetriebe.",
+			description = "Entfernt mehrere SchuelerBetriebe, insofern die notwendigen Berechtigungen vorhanden sind.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um SchuelerBetriebe zu entfernen.")

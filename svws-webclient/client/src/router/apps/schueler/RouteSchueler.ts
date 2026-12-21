@@ -64,7 +64,7 @@ export class RouteSchueler extends RouteTabNode<RouteDataSchueler, RouteApp> {
 	private readonly _gruppenprozessRouting = new GruppenprozessRouting(this, () => useSchuelerAuswahlState().gruppenprozesse);
 
 	public constructor() {
-		super(Schulform.values(), [BenutzerKompetenz.KEINE], "schueler", String.raw`schueler/:id(\d+)?`, SSchuelerApp, new RouteDataSchueler());
+		super(Schulform.values(), [BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN], "schueler", String.raw`schueler/:id(\d+)?`, SSchuelerApp, new RouteDataSchueler());
 		super.setView("liste", SSchuelerAuswahl, (_route) => <any>{});
 		super.mode = ServerMode.STABLE;
 		super.text = "Schüler";

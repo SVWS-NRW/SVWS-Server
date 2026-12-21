@@ -6,8 +6,7 @@ import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ServerMode } from "@core/core/types/ServerMode";
 import { useAbschnittState } from "@ui/states/AbschnittState";
 import { AppMenuManager } from "@ui/ui/nav/AppMenuManager";
-import type { TabData } from "@ui/ui/nav/TabManager";
-import type { TabManager } from "@ui/ui/nav/TabManager";
+import type { TabData, TabManager } from "@ui/ui/nav/TabManager";
 import { ViewType } from "@ui/ui/nav/ViewType";
 
 import { routeError } from "../error/RouteError";
@@ -92,6 +91,9 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 	/** Die Knoten, welche im Haupt-Menu zur Verfügung gestellt werden */
 	private readonly _menuMain: RouteNode<any, any>[];
 
+	/** Die Apps, in die nach dem Login gesprungen wird: die erste erlaubte gewinnt */
+	private readonly _startApps: RouteNode<any, any>[] = [routeSchueler, routeLehrer, routeSchule];
+
 	public menuHidden(): boolean[] {
 		return super.menu.map(c => c.hidden(RouteManager.instance.getRouteParams()) !== false);
 	}
@@ -109,6 +111,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		}
 		return result;
 	}
+
 	public menuEinstellungenHidden(): boolean[] {
 		return this.menuEinstellungen.map(c => c.hidden(RouteManager.instance.getRouteParams()) !== false);
 	}
@@ -126,6 +129,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		}
 		return result;
 	}
+
 	public menuBenutzerprofilHidden(): boolean[] {
 		return this.menuBenutzerprofil.map(c => c.hidden(RouteManager.instance.getRouteParams()) !== false);
 	}
@@ -143,6 +147,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		}
 		return result;
 	}
+
 	public menuSchuleHidden(): boolean[] {
 		return this.menuSchule.map(c => c.hidden(RouteManager.instance.getRouteParams()) !== false);
 	}
@@ -160,6 +165,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		}
 		return result;
 	}
+
 	public menuNotenmodulHidden(): boolean[] {
 		return this.menuNotenmodul.map(c => c.hidden(RouteManager.instance.getRouteParams()) !== false);
 	}
@@ -267,6 +273,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 			const { idSchuljahresabschnitt } = RouteNode.getIntParams(to_params, ["idSchuljahresabschnitt"]);
 			// Prüfe, ob der Schuljahresabschnitt gültig gesetzt ist
 			if (idSchuljahresabschnitt === undefined) {
+				this.defaultChild = this.getFirstAllowedApp();
 				return this.getRouteDefaultChild({ idSchuljahresabschnitt: useAbschnittState().auswahl.id });
 			}
 			// Übernimm den Schuljahresabschnitt der Route als Auswahl
@@ -282,6 +289,11 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		} catch (e) {
 			return await routeError.getErrorRoute(e as DeveloperNotificationException);
 		}
+	}
+
+	private getFirstAllowedApp(): RouteNode<any, any> {
+		return this._startApps
+			.find(app => app.hatSchulform() && app.hatEineKompetenz() && (app.hidden() === false)) ?? routeSchule;
 	}
 
 	public async leave(from: RouteNode<any, any>, from_params: RouteParams): Promise<void> {
@@ -314,7 +326,11 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 	}
 
 	private getApp(): TabData {
-		return { name: (this.data.view.name === "stundenplan.kataloge") ? "stundenplan" : this.data.view.name, text: this.data.view.text, hide: !this.data.view.hasView('liste') };
+		return {
+			name: (this.data.view.name === "stundenplan.kataloge") ? "stundenplan" : this.data.view.name,
+			text: this.data.view.text,
+			hide: !this.data.view.hasView('liste'),
+		};
 	}
 
 	private getApps(): TabData[] {
@@ -337,7 +353,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 		}
 		if (node === routeEinstellungen) {
 			node = this.menuEinstellungen.at(0);
-		} else	if (node === routeBenutzerprofil) {
+		} else if (node === routeBenutzerprofil) {
 			node = this.menuBenutzerprofil.at(0);
 		} else if (node === routeSchule) {
 			node = this.menuSchule.at(0);

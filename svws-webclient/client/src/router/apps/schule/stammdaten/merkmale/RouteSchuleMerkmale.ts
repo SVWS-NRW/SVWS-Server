@@ -14,7 +14,7 @@ export class RouteSchuleMerkmale extends RouteNode<any, RouteSchuleStammdaten> {
 
 	public constructor() {
 		super(Schulform.values(),
-			[BenutzerKompetenz.KEINE],
+			[BenutzerKompetenz.SCHULBEZOGENE_DATEN_ANSEHEN],
 			"schule.stammdaten.merkmale",
 			"merkmale",
 			SchuleMerkmale

@@ -11,7 +11,7 @@ export class RouteSchuleSchuljahreswechsel extends RouteNode<any, RouteSchuleSta
 
 	public constructor() {
 		super(Schulform.values(),
-			[BenutzerKompetenz.KEINE],
+			[BenutzerKompetenz.SCHULBEZOGENE_DATEN_ANSEHEN],
 			"schule.stammdaten.schuljahreswechsel",
 			"schuljahreswechsel",
 			SchuleSchuljahreswechsel
