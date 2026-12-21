@@ -38,6 +38,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
@@ -770,6 +772,48 @@ class KlassenServiceTest {
 		}
 
 		@Test
+		@DisplayName("Klassenleitungen: werden nach dem Anlegen und Schreiben der Klasse in der Reihenfolge der Liste angelegt")
+		void create_withKlassenleitungen_replacesKlassenleitungenOfNewKlasse() {
+			stubCreate();
+			stubJahrgang("05");
+			final var request = createRequest();
+			request.klassenLeitungen = List.of(7L, 8L);
+
+			service.create(request);
+
+			final var inOrder = inOrder(klassenRepository, klassenleitungService);
+			inOrder.verify(klassenRepository).create(any(DTOKlassen.class));
+			inOrder.verify(klassenRepository).flush();
+			inOrder.verify(klassenleitungService).replace(Map.of(ID_NEUE_KLASSE, List.of(7L, 8L)));
+		}
+
+		@ParameterizedTest
+		@NullAndEmptySource
+		@DisplayName("Klassenleitungen: ohne Liste oder mit leerer Liste wird der KlassenleitungService nicht aufgerufen")
+		void create_withoutKlassenleitungen_doesNotCallKlassenleitungService(final List<Long> klassenLeitungen) {
+			stubCreate();
+			stubJahrgang("05");
+			final var request = createRequest();
+			request.klassenLeitungen = klassenLeitungen;
+
+			service.create(request);
+
+			verifyNoInteractions(klassenleitungService);
+		}
+
+		@Test
+		@DisplayName("Klassenleitungen: ein Fehler des KlassenleitungService bricht das Anlegen ab")
+		void create_klassenleitungServiceFails_throwsApiOperationException() {
+			stubCreate();
+			stubJahrgang("05");
+			doThrow(new ApiOperationException(Response.Status.BAD_REQUEST, "Fehler")).when(klassenleitungService).replace(Map.of(ID_NEUE_KLASSE, List.of(99L)));
+			final var request = createRequest();
+			request.klassenLeitungen = List.of(99L);
+
+			assertApiError(() -> service.create(request), Response.Status.BAD_REQUEST, "Fehler");
+		}
+
+		@Test
 		@DisplayName("Ein Jahrgang null legt eine jahrgangsübergreifende Klasse an (JU)")
 		void jahrgangNull() {
 			stubCreate();
@@ -1325,6 +1369,18 @@ class KlassenServiceTest {
 
 			assertThat(klasse.PruefOrdnung).isEqualTo("GY/APO-SI05/5-10");
 			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), "GY/APO-SI05/5-10");
+		}
+
+		@Test
+		@DisplayName("Mit null wird die Prüfungsordnung entfernt und auch in den Lernabschnitten entfernt")
+		void patch_pruefungsordnungNull_removesPruefungsordnung() {
+			klasse.PruefOrdnung = "GY/APO-SI05/5-10";
+			final var request = patchPruefungsordnung(null);
+
+			service.patch(ID_KLASSE, request);
+
+			assertThat(klasse.PruefOrdnung).isNull();
+			verify(lernabschnittRepository).updatePruefungsordnungByKlassen(List.of(ID_KLASSE), null);
 		}
 
 		@Test

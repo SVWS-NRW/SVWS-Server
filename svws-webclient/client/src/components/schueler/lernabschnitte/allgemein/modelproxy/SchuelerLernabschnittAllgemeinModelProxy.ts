@@ -21,10 +21,12 @@ import { Pruefungsordnung } from "@core/asd/types/schule/Pruefungsordnung";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
+import { ValidatorKk20KlassenKlassenart } from "@core/asd/validate/klassen/ValidatorKk20KlassenKlassenart";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
 import { PruefungsordnungUtils } from "@core/core/utils/schule/PruefungsordnungUtils";
+import { ArrayList } from "@core/java/util/ArrayList";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useSchuleState } from "@ui/states/SchuleState";
@@ -96,10 +98,19 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idEpJahre), "idEpJahre");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idSchulgliederung), "idSchulgliederung");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.pruefungsOrdnung), "pruefungsOrdnung");
+		// Die Prüfung der Prüfungsordnung hängt auch von Schulgliederung und Jahrgang ab und wird auch bei deren Änderung ausgeführt
 		this.addValidator(new ValidatorPruefungsordnung(() => this.proxy.pruefungsOrdnung, () => this.schuljahr,
-			() => this.schuleState.schulform, () => this.statistikGliederung.value, () => this.statistikJahrgang.value), "pruefungsOrdnung");
+			() => this.schuleState.schulform, () => this.statistikGliederung.value, () => this.statistikJahrgang.value),
+		"pruefungsOrdnung", "idSchulgliederung", "jahrgangID");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idOrganisationsform), "idOrganisationsform");
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idKlassenart), "idKlassenart");
+		// Ist der Schüler in einer Profilklasse, so muss auch die Klasse eine Profilklasse sein. Die Prüfung hängt daher auch von der Klasse ab
+		// und erfolgt nur, wenn dem Schüler eine Klasse zugeordnet ist.
+		this.addValidator(new ValidatorKk20KlassenKlassenart(
+			{ get: () => this.klasse.value?.idKlassenart ?? null },
+			{ get: () => ((this.klasse.value === null) || (this.proxy.idKlassenart === null)) ? null : ArrayList.of(this.proxy.idKlassenart) },
+			this.schuleState.validatorKontext
+		), "idKlassenart", "klassenID");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.noteLernbereichNW, 0, null), "noteLernbereichNW");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.noteLernbereichGSbzwAL, 0, null), "noteLernbereichGSbzwAL");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenGrenzwert, 0, null), "fehlstundenGrenzwert");

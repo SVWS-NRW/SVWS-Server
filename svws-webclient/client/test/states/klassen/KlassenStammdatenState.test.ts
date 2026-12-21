@@ -36,10 +36,12 @@ describe("Tests für KlassenStammdatenState", () => {
 		const neueDaten = new KlassenDaten();
 		neueDaten.id = 1;
 		neueDaten.kuerzel = "B";
+		neueDaten.idJahrgang = 5;
+		neueDaten.parallelitaet = "C";
 		state.setDaten(neueDaten);
 
 		expect(state.daten).toBe(neueDaten);
-		expect(eintrag.kuerzel).toBe("B");
+		expect(eintrag).toMatchObject({ kuerzel: "B", idJahrgang: 5, parallelitaet: "C" });
 	});
 
 	test("Reihenfolge | Klassenleitung Reihenfolge should be updated correctly", () => {
@@ -105,6 +107,36 @@ describe("Tests für KlassenStammdatenState", () => {
 		}).toThrow(
 			"Es wurde keine Klassenleitung mit der angegebenen Klassen- und Lehrer-ID gefunden."
 		);
+	});
+
+	describe("Klassenleitungen", () => {
+
+		let state: KlassenStammdatenState;
+		let eintrag: KlassenListeEintrag;
+
+		beforeEach(() => {
+			server.patchKlasse.mockReset();
+			eintrag = Object.assign(new KlassenListeEintrag(), { id: 1, idsKlassenleitungen: ArrayList.of(10, 11, 12) });
+			state = new KlassenStammdatenState({ onSelect: () => () => undefined, getEntry: () => eintrag, updateEntry: (_, update) => update(eintrag) });
+			state.setDaten(Object.assign(new KlassenDaten(), { id: 1, klassenLeitungen: ArrayList.of(10, 11, 12) }));
+		});
+
+		test("geänderte Klassenleitungen werden gepatcht und auch im Eintrag der Auswahlliste übernommen", async () => {
+			const klassenLeitungen = ArrayList.of(11, 10);
+			expect(await state.patch({ klassenLeitungen })).toBe(true);
+			expect(server.patchKlasse).toHaveBeenCalledExactlyOnceWith({ klassenLeitungen }, "test", 1);
+			expect([...state.datenOrException().klassenLeitungen]).toEqual([11, 10]);
+			expect([...eintrag.idsKlassenleitungen]).toEqual([11, 10]);
+		});
+
+		test("bei einem Fehler des Servers bleiben die Klassenleitungen unverändert", async () => {
+			server.patchKlasse.mockRejectedValue(new Error("Fehler"));
+			const patch = { klassenLeitungen: ArrayList.of(10) };
+			await expect(state.patch(patch)).rejects.toThrow("Fehler");
+			expect([...state.datenOrException().klassenLeitungen]).toEqual([10, 11, 12]);
+			expect([...eintrag.idsKlassenleitungen]).toEqual([10, 11, 12]);
+		});
+
 	});
 
 	describe("Übernahme in die Lernabschnitte", () => {

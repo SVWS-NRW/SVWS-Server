@@ -9,7 +9,7 @@ import de.svws_nrw.transpiler.annotations.AllowNull;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Validator Kl10: Prüft, ob Klassenleitungen eingetragen sind.
+ * Validator Kll10: Prüft, ob die Lehrkräfte der Klassenleitungen in der Liste der Lehrkräfte enthalten sind.
  */
 public final class ValidatorKll10KlassenKlassenleitungslisteLehrkraft extends Validator {
 
@@ -47,7 +47,7 @@ public final class ValidatorKll10KlassenKlassenleitungslisteLehrkraft extends Va
 		for (final Long klassenleitung : klassenLeitungen) {
 			if (!listLehrer.contains(klassenleitung)) {
 				addFehler(0,
-						"Leitung der Klasse: Die id des Eintrages muss einer gültigen Lehrer ID zuordenbar sein.");
+						"Leitung der Klasse: Als Klassenleitung ist eine Lehrkraft eingetragen, die nicht für die Statistik gemeldet wird.");
 				return false;
 			}
 		}

@@ -13,7 +13,7 @@
       "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
       "kann" : [ ],
       "hinweis" : [ ],
-      "text" : "Leitung der Klasse: Die id des Eintrages muss einer gültigen Lehrer ID zuordenbar sein.",
+      "text" : "Leitung der Klasse: Als Klassenleitung ist eine Lehrkraft eingetragen, die nicht für die Statistik gemeldet wird.",
       "erlaeuterung" : "",
       "bedingung" : "KlassenDaten.klassenLeitungen ≠ einer id aus der Liste der Lehrer-IDs der Schule",
       "gueltigVon" : null,

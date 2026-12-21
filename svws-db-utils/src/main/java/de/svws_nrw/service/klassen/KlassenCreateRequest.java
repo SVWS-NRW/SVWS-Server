@@ -1,5 +1,7 @@
 package de.svws_nrw.service.klassen;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,7 +15,7 @@ import jakarta.validation.constraints.Size;
  * Enthält die Attribute, die beim Anlegen einer Klasse über den {@link KlassenService} angegeben werden können.
  * Pflicht sind der Schuljahresabschnitt und das Kürzel. Alle übrigen Attribute sind optional. Wird ein optionales Attribut
  * nicht angegeben oder ist es {@code null}, so gilt der Standardwert der Schulform. Beim Jahrgang steht {@code null}
- * für eine jahrgangsübergreifende Klasse. Die Klassenleitungen können nur beim Ändern einer Klasse gesetzt werden.
+ * für eine jahrgangsübergreifende Klasse.
  * Die Feldnamen stimmen mit dem Core-DTO {@code KlassenDaten} überein.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -110,5 +112,9 @@ public final class KlassenCreateRequest {
 	/** Gibt an, ob in der Klasse reformpädagogisch unterrichtet wird. */
 	@Schema(description = "gibt an, ob in der Klasse reformpädagogisch unterrichtet wird", example = "false")
 	public Boolean istReformpaedagogik;
+
+	/** Die IDs der Lehrkräfte, die die Klasse leiten. Die Reihenfolge der Liste ist die Reihenfolge der Klassenleitungen. */
+	@Schema(description = "die IDs der Lehrkräfte, die die Klasse leiten (in der Reihenfolge der Klassenleitungen)", example = "[1, 2]")
+	public List<@NotNull Long> klassenLeitungen;
 
 }

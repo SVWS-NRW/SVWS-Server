@@ -32,7 +32,7 @@ export class ValidatorKll10KlassenKlassenleitungslisteLehrkraft extends Validato
 		const listLehrer: List<number> = this._listLehrer.get();
 		for (const klassenleitung of klassenLeitungen) {
 			if (!listLehrer.contains(klassenleitung)) {
-				this.addFehler(0, "Leitung der Klasse: Die id des Eintrages muss einer gültigen Lehrer ID zuordenbar sein.");
+				this.addFehler(0, "Leitung der Klasse: Als Klassenleitung ist eine Lehrkraft eingetragen, die nicht für die Statistik gemeldet wird.");
 				return false;
 			}
 		}

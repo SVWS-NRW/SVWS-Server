@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,6 +17,7 @@ import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.asd.utils.json.JsonReader;
+import de.svws_nrw.asd.validate.ValidatorFehler;
 import de.svws_nrw.asd.validate.ValidatorKontext;
 
 /**
@@ -127,6 +129,28 @@ class TestValidatorKll10KlassenKlassenleitungslisteLehrkraft {
 		final var result = validator.pruefe();
 
 		assertThat(result).isTrue();
+	}
+
+	/**
+	 * Prüft, dass zu einer Klassenleitung, deren Lehrkraft nicht in der Liste der Lehrkräfte enthalten ist, die Fehlermeldung
+	 * erzeugt wird.
+	 */
+	@DisplayName("pruefe: Klassenleitung ohne passende Lehrkraft erzeugt die Fehlermeldung")
+	@Test
+	void pruefe_klassenleitungNotInLehrerList_addsFehlermeldung() {
+		final List<Long> listKlassenleitungen = List.of(4L);
+		final List<Long> listLehrer = List.of(1L, 2L);
+		final ValidatorKontext kontext =
+				new ValidatorKontext(testdaten_001.schule.schulNr, Schulform.data().getWertByKuerzelOrException(testdaten_001.schule.schulform),
+						testdaten_001.schule.abschnitte, testdaten_001.schule.idSchuljahresabschnitt, true);
+		final var validator = new ValidatorKll10KlassenKlassenleitungslisteLehrkraft(() -> listKlassenleitungen, () -> listLehrer, kontext);
+
+		final var result = validator.pruefe();
+
+		assertThat(result).isFalse();
+		assertThat(validator.getFehler())
+				.extracting(ValidatorFehler::getFehlermeldung)
+				.containsExactly("Leitung der Klasse: Als Klassenleitung ist eine Lehrkraft eingetragen, die nicht für die Statistik gemeldet wird.");
 	}
 
 }

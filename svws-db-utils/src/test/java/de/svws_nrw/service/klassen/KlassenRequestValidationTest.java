@@ -10,6 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.openapitools.jackson.nullable.JsonNullableModule;
 
@@ -156,6 +158,23 @@ class KlassenRequestValidationTest {
 		}
 
 		@Test
+		@DisplayName("Klassenleitungen: Ohne Liste, leer oder mit IDs ist gültig, null als Element ist ungültig")
+		void validate_klassenLeitungen_rejectsNullElement() {
+			final var ohneListe = createValidCreateRequest();
+			final var leer = createValidCreateRequest();
+			leer.klassenLeitungen = List.of();
+			final var gueltig = createValidCreateRequest();
+			gueltig.klassenLeitungen = List.of(1L, 2L);
+			final var nullElement = createValidCreateRequest();
+			nullElement.klassenLeitungen = Arrays.asList(1L, null);
+
+			assertThatCode(() -> BeanValidator.validate(ohneListe)).doesNotThrowAnyException();
+			assertThatCode(() -> BeanValidator.validate(leer)).doesNotThrowAnyException();
+			assertThatCode(() -> BeanValidator.validate(gueltig)).doesNotThrowAnyException();
+			assertValidationError(() -> BeanValidator.validate(nullElement), "klassenLeitungen");
+		}
+
+		@Test
 		@DisplayName("Deserialisierung: Unbekannte Eigenschaften (auch klassenLeitungen) werden ignoriert")
 		void unbekannteEigenschaften() throws JsonProcessingException {
 			final var json = """
@@ -236,6 +255,25 @@ class KlassenRequestValidationTest {
 			assertThatCode(() -> BeanValidator.validate(gueltig)).doesNotThrowAnyException();
 			assertValidationError(() -> BeanValidator.validate(ohneListe), "klassenLeitungen");
 			assertValidationError(() -> BeanValidator.validate(nullElement), "klassenLeitungen");
+		}
+
+		@Test
+		@DisplayName("Prüfungsordnung: Explizit null ist gültig und entfernt die Prüfungsordnung")
+		void validate_pruefungsordnungNull_isValid() {
+			final var request = new KlassenPatchRequest();
+			request.pruefungsordnung = JsonNullable.of(null);
+
+			assertThatCode(() -> BeanValidator.validate(request)).doesNotThrowAnyException();
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "", "123456789012345678901" })
+		@DisplayName("Prüfungsordnung: Leer oder länger als 20 Zeichen ist ungültig")
+		void validate_pruefungsordnungEmptyOrTooLong_throwsBadRequest(final String ungueltig) {
+			final var request = new KlassenPatchRequest();
+			request.pruefungsordnung = JsonNullable.of(ungueltig);
+
+			assertValidationError(() -> BeanValidator.validate(request), "pruefungsordnung");
 		}
 
 		@Test

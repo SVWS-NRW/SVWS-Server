@@ -15,7 +15,7 @@
 			<div style="display: flex; justify-content: flex-end; padding-top: 4pt">
 				<SvwsUiButton type="secondary" @click="closeModal()"> Abbrechen </SvwsUiButton>
 				<div style="padding-left:4pt">
-					<SvwsUiButton type="primary" @click="add()" :disabled="auswaehlenDeaktiviert"> Auswählen </SvwsUiButton>
+					<SvwsUiButton type="primary" @click="addKlassenleitung()" :disabled="auswaehlenDeaktiviert"> Auswählen </SvwsUiButton>
 				</div>
 			</div>
 		</template>
@@ -27,17 +27,21 @@
 	import { computed, ref } from "vue";
 
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
-	import type { List } from "@core/java/util/List";
 
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
+
+	const props = defineProps<{
+		/** Die IDs der Lehrkräfte, die bereits Klassenleitung sind. Sie werden nicht zur Auswahl angeboten. */
+		idsKlassenleitungen: number[];
+		/** Fügt die ausgewählte Lehrkraft als Klassenleitung hinzu */
+		add: (idLehrer: number) => Promise<void>;
+	}>();
 
 	const klassenState = useKlassenAuswahlState();
 
 	const clickedRow = ref<LehrerListeEintrag | undefined>(undefined);
 
 	const search = ref<string>("");
-
-	const klassenleitungen = computed<List<number>>(() => klassenState.stammdaten.datenOrException().klassenLeitungen);
 
 	const rowsFiltered = computed<LehrerListeEintrag[]>(() => {
 		const arr = [];
@@ -48,7 +52,7 @@
 			if ((e.nachname.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
 				|| e.vorname.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
 				|| e.kuerzel.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()))
-				&& !klassenleitungen.value.contains(e.id)) {
+				&& !props.idsKlassenleitungen.includes(e.id)) {
 				arr.push(e);
 			}
 		}
@@ -69,14 +73,16 @@
 		show.value = true;
 	}
 
-	async function add() {
-		const klassenId = klassenState.selected.id;
-		await klassenState.stammdaten.addKlassenleitung(clickedRow.value!.id, klassenId);
+	async function addKlassenleitung() {
+		if (clickedRow.value === undefined) {
+			return;
+		}
+		await props.add(clickedRow.value.id);
 		closeModal();
 	}
 
 	const cols = [
-		{ key: "kuerzel", label: "Kürzel", sortable: true, defaultSort: "asc", statistic: true },
+		{ key: "kuerzel", label: "Kürzel", sortable: true, defaultSort: "asc" },
 		{ key: "nachname", label: "Nachname", sortable: true, span: 2 },
 		{ key: "vorname", label: "Vorname", sortable: true, span: 2 },
 	];

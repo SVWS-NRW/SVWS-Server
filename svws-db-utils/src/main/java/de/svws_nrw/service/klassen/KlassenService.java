@@ -178,7 +178,8 @@ public final class KlassenService {
 	}
 
 	/**
-	 * Legt eine neue Klasse an. Nicht angegebene Attribute werden mit den Standardwerten der Schulform vorbelegt.
+	 * Legt eine neue Klasse an. Nicht angegebene Attribute werden mit den Standardwerten der Schulform vorbelegt. Angegebene
+	 * Klassenleitungen werden in der Reihenfolge der Liste angelegt.
 	 *
 	 * @param request   der Request mit den Attributen der neuen Klasse
 	 *
@@ -189,6 +190,7 @@ public final class KlassenService {
 			final var abschnitt = getAbschnittFuerNeueKlasse(request.idSchuljahresabschnitt);
 			final var dto = createDto(request, abschnitt, eigeneSchuleService.getSchulform());
 			klassenRepository.create(dto);
+			createKlassenleitungen(dto.ID, request.klassenLeitungen);
 
 			return toKlassenDaten(List.of(dto), true).getFirst();
 		});
@@ -332,6 +334,15 @@ public final class KlassenService {
 		dto.FKlasse = loadKuerzelFolgeklasse(request.idFolgeklasse, abschnitt);
 
 		return dto;
+	}
+
+	private void createKlassenleitungen(final long idKlasse, final List<Long> idsLehrer) {
+		if ((idsLehrer == null) || idsLehrer.isEmpty()) {
+			return;
+		}
+		// Der KlassenleitungService prüft die Klasse per Abfrage, daher wird die neue Klasse zuvor geschrieben
+		klassenRepository.flush();
+		klassenleitungService.replace(Map.of(idKlasse, idsLehrer));
 	}
 
 	private void validateCreateRequest(final KlassenCreateRequest request, final Schuljahresabschnitt abschnitt) {

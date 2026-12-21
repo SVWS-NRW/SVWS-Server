@@ -78,55 +78,10 @@ export class KlassenStammdatenState extends GenericDatenStateImpl<KlassenListeEi
 		if (eintrag.kuerzel !== daten.kuerzel) {
 			eintrag.kuerzel = daten.kuerzel;
 		}
-	}
-
-
-	/**
-	 * Fügt der ausgewählten Klasse eine Klassenleitung hinzu.
-	 *
-	 * @param idLehrer   die ID des Lehrers, welcher die Klassenleitung übernimmt
-	 * @param idKlasse   die ID der Klasse
-	 */
-	public async addKlassenleitung(idLehrer: number, idKlasse: number): Promise<void> {
-		const daten = this.datenOrException();
-		// Prüfe zunächst, ob die Lehrer-ID bereits in der Liste der Klassenleitungen vorkommt
-		if (daten.klassenLeitungen.contains(idLehrer)) {
-			throw new DeveloperNotificationException("Die Klassenleitung mit der Lehrer-ID " + idLehrer + " kommt bereits in der Klasse mit der ID " + idKlasse + "vor.");
-		}
-
-		// Erstelle die neue Klassenliste durch anhängen der neuen Lehrer-ID
-		const listKlassenleitungenNeu = new ArrayList<number>(daten.klassenLeitungen);
-		listKlassenleitungenNeu.add(idLehrer);
-
-		// Führe den API-Aufruf durch
-		const requestBody: Partial<KlassenDaten> = { klassenLeitungen: listKlassenleitungenNeu };
-		await api.server.patchKlasse(requestBody, api.schema, idKlasse);
-
-		// Aktualisiere die Liste der Klassenleitungen im Erfolgsfall
-		daten.klassenLeitungen.add(idLehrer);
-		this.commit();
-	}
-
-	/**
-	 * Entfernt eine Klassenleitung bei der ausgewählten Klasse.
-	 *
-	 * @param idLehrer   die ID des Lehrers, welcher aus der Klassenleitung herausgenommen wird
-	 */
-	public async removeKlassenleitung(idLehrer: number): Promise<void> {
-		const daten = this.datenOrException();
-
-		// Bestimme die Position der Klassenleitung in der zugehörigen Liste
-		const listKlassenleitungenNeu = new ArrayList<number>(daten.klassenLeitungen);
-		const lehrerIndex: number = listKlassenleitungenNeu.indexOf(idLehrer);
-		listKlassenleitungenNeu.removeElementAt(lehrerIndex);
-
-		// Führe den API-Aufruf durch
-		const requestBody: Partial<KlassenDaten> = { klassenLeitungen: listKlassenleitungenNeu };
-		await api.server.patchKlasse(requestBody, api.schema, daten.id);
-
-		// Aktualisiere die Liste der Klassenleitungen im Erfolgsfall
-		daten.klassenLeitungen = listKlassenleitungenNeu;
-		this.commit();
+		// Jahrgang und Parallelität werden für die Prüfung der Kombination bei den anderen Klassen benötigt
+		eintrag.idJahrgang = daten.idJahrgang;
+		eintrag.parallelitaet = daten.parallelitaet;
+		eintrag.idsKlassenleitungen = new ArrayList<number>(daten.klassenLeitungen);
 	}
 
 	/**
@@ -167,29 +122,5 @@ export class KlassenStammdatenState extends GenericDatenStateImpl<KlassenListeEi
 		klassenleitungen.set(posLehrer, lehrerIdNachfolger);
 		klassenleitungen.set(posLehrer + 1, lehrerId);
 		return true;
-	}
-
-	/**
-	 * Verschiebt eine Klassenleitung bei der ausgewählten Klasse um eine Position nach oben oder unten.
-	 *
-	 * @param idLehrer   die ID des Lehrers, dessen Position angepasst werden soll
-	 * @param erhoehe    true, wenn die Position erhöht (nach oben) werden soll, sonst false
-	 */
-	public async updateReihenfolgeKlassenleitung(idLehrer: number, erhoehe: boolean): Promise<void> {
-		const daten = this.datenOrException();
-
-		// Erstelle eine Kopie der Liste der Klassenleitungen und führe an dieser die Änderungen durch
-		const listKlassenleitungenNeu = new ArrayList<number>(daten.klassenLeitungen);
-		if (!KlassenStammdatenState.updateReihenfolge(listKlassenleitungenNeu, idLehrer, erhoehe)) {
-			return;
-		}
-
-		// Führe den API-Aufruf durch
-		const requestBody: Partial<KlassenDaten> = { klassenLeitungen: listKlassenleitungenNeu };
-		await api.server.patchKlasse(requestBody, api.schema, daten.id);
-
-		// Aktualisiere die Liste der Klassenleitungen im Erfolgsfall
-		daten.klassenLeitungen = listKlassenleitungenNeu;
-		this.commit();
 	}
 }

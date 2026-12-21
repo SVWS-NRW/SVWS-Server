@@ -83,9 +83,9 @@ public class KlassenPatchRequest {
 	@Schema(description = "die ID der Fachklasse aus dem Fachklassen-Katalog", example = "100")
 	public JsonNullable<Long> idFachklasse = JsonNullable.undefined();
 
-	/** Das Kürzel der Prüfungsordnung (kompatibel zu den Kürzeln in Schild 3). */
-	@Schema(description = "das Kürzel der Prüfungsordnung", example = "GE/APO-SI20/5-10")
-	public JsonNullable<@NotBlank @Size(max = 20) String> pruefungsordnung = JsonNullable.undefined();
+	/** Das Kürzel der Prüfungsordnung (kompatibel zu den Kürzeln in Schild 3), null entfernt die Prüfungsordnung. */
+	@Schema(description = "das Kürzel der Prüfungsordnung, null entfernt die Prüfungsordnung", example = "GE/APO-SI20/5-10", nullable = true)
+	public JsonNullable<@Size(min = 1, max = 20) String> pruefungsordnung = JsonNullable.undefined();
 
 	/** Gibt an, ob die Noteneingabe für die Klasse gesperrt ist. */
 	@Schema(description = "gibt an, ob die Noteneingabe gesperrt ist", example = "false")
