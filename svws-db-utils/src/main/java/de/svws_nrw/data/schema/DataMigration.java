@@ -146,6 +146,12 @@ public final class DataMigration {
 			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(daten).build();
 		}
 
+		if ((verbindungsdaten == null) || !srcDBDriver.isValidConnection(verbindungsdaten.location, verbindungsdaten.schema)) {
+			logger.logLn("Der Ort oder der Schema-Name der Quell-Datenbank ist ungültig.");
+			final OperationResponse daten = simpleResponse(false, log);
+			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		}
+
 		final DBConfig srcConfig = new DBConfig(PersistenceUnits.SVWS_DB, srcDBDriver, verbindungsdaten.location, verbindungsdaten.schema, false,
 				verbindungsdaten.username, verbindungsdaten.password, true, false);
 		return migrateInto(conn, srcConfig, schulnummer);

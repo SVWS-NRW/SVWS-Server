@@ -74,10 +74,10 @@ public final class DBRootManager {
 	 * @return true, falls der Name reserviert oder ungültig ist.
 	 */
 	public static boolean isReservedSchemaName(final String name) {
-		if (name == null) {
+		if ((name == null) || !DBDriver.isValidSchemaName(name)) {
 			return true;
 		}
-		return _reserverSchemaNames.contains(name);
+		return _reserverSchemaNames.contains(name.toLowerCase());
 	}
 
 

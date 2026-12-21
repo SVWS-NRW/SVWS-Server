@@ -102,6 +102,26 @@ public class APIPrivilegedSchema {
 
 
 	/**
+	 * Prüft den Namen eines Ziel-Schemas, bevor bei einem Import oder einer Migration etwas angelegt, ersetzt oder
+	 * gelöscht wird. Der Name darf nicht reserviert sein und keine Zeichen enthalten, mit denen keine Verbindung zu dem
+	 * Schema aufgebaut werden kann (siehe {@link DBDriver#isValidSchemaName(String)}).
+	 *
+	 * @param schemaname   der Name des Ziel-Schemas
+	 * @param logger       der Logger für die Meldung, falls der Name ungültig ist
+	 * @param log          der Log der Operation
+	 *
+	 * @return null, wenn der Name gültig ist, und ansonsten die Response mit dem Status 400 und dem Log
+	 */
+	private static Response pruefeZielSchema(final String schemaname, final Logger logger, final LogConsumerList log) {
+		if (!DBRootManager.isReservedSchemaName(schemaname)) {
+			return null;
+		}
+		logger.logLn("Der Name des Ziel-Schemas ist ungültig oder reserviert. Es wurden keine Daten verändert.");
+		return simpleResponse(Status.BAD_REQUEST, false, log);
+	}
+
+
+	/**
 	 * Die OpenAPI-Methode für die Abfrage der Liste aller SVWS-Schemata im DBMS.
 	 *
 	 * @param request   die Informationen zur HTTP-Anfrage
@@ -372,7 +392,7 @@ public class APIPrivilegedSchema {
 				return simpleResponse(Status.FORBIDDEN, false, log);
 			}
 
-			if ((DBRootManager.isReservedSchemaName(schemaname)) || DBRootManager.isReservedUserName(kennwort.user)) {
+			if (DBRootManager.isReservedSchemaName(schemaname) || !DBDriver.isValidNewSchemaName(schemaname) || DBRootManager.isReservedUserName(kennwort.user)) {
 				return simpleResponse(Status.BAD_REQUEST, false, log);
 			}
 
@@ -545,6 +565,12 @@ public class APIPrivilegedSchema {
 				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, "Fehler beim Erstellen einer Log-Datei für das Schema");
 			}
 
+			// Prüfe den Namen des Ziel-Schemas, bevor etwas angelegt oder gelöscht wird
+			final Response fehlerZielSchema = pruefeZielSchema(schemaname, logger, log);
+			if (fehlerZielSchema != null) {
+				return fehlerZielSchema;
+			}
+
 			try (APITempDBFile mdb = new APITempDBFile(DBDriver.MDB, conn.getDBSchema(), logger, log, multipart.database, true)) {
 				logger.logLn("Migriere in die " + conn.getDBDriver() + "-Datenbank unter " + conn.getDBLocation() + ":");
 				logger.logLn(2, "- verwende den root-benutzer: " + conn.getUser().getUsername());
@@ -609,6 +635,12 @@ public class APIPrivilegedSchema {
 				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, "Fehler beim Erstellen einer Log-Datei für das Schema");
 			}
 
+			// Prüfe den Namen des Ziel-Schemas, bevor etwas angelegt oder gelöscht wird
+			final Response fehlerZielSchema = pruefeZielSchema(schemaname, logger, log);
+			if (fehlerZielSchema != null) {
+				return fehlerZielSchema;
+			}
+
 			// die maximale Größe einer Datenbank (1GB)
 			final long maxSize = 1024L * 1024 * 1024;
 			logger.logLn("Migriere in die " + conn.getDBDriver() + "-Datenbank unter " + conn.getDBLocation() + ":");
@@ -671,6 +703,12 @@ public class APIPrivilegedSchema {
 				}
 			} catch (final IOException e) {
 				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, "Fehler beim Erstellen einer Log-Datei für das Schema");
+			}
+
+			// Prüfe den Namen des Ziel-Schemas, bevor etwas angelegt oder gelöscht wird
+			final Response fehlerZielSchema = pruefeZielSchema(schemaname, logger, log);
+			if (fehlerZielSchema != null) {
+				return fehlerZielSchema;
 			}
 
 			// Erstelle temporär eine SQLite-Datei aus dem übergebenen Byte-Array
@@ -931,6 +969,16 @@ public class APIPrivilegedSchema {
 				default:
 					logger.logLn("Eine Migration aus dem angegebenen Datenbankformat '" + srcDbDriver + "' wird über diese Schnittstelle nicht unterstützt.");
 					return simpleResponse(Status.BAD_REQUEST, false, log);
+			}
+
+			// Prüfe die Verbindungsdaten der Quell-Datenbank und den Namen des Ziel-Schemas
+			if (!srcDbDriver.isValidConnection(dbMigrationInfos.srcLocation, dbMigrationInfos.srcSchema)) {
+				logger.logLn("Der Ort oder der Schema-Name der Quell-Datenbank ist ungültig.");
+				return simpleResponse(Status.BAD_REQUEST, false, log);
+			}
+			final Response fehlerZielSchema = pruefeZielSchema(schemaname, logger, log);
+			if (fehlerZielSchema != null) {
+				return fehlerZielSchema;
 			}
 
 			logger.logLn("Migriere in die " + conn.getDBDriver() + "-Datenbank unter " + conn.getDBLocation() + ":");
@@ -1537,6 +1585,10 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = BenutzerKennwort.class))) final BenutzerKennwort kennwort,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			// Prüfe den Namen des Schemas, bevor Benutzer oder Rechte angelegt werden
+			if (DBRootManager.isReservedSchemaName(schema)) {
+				throw new ApiOperationException(Status.BAD_REQUEST, "Der Name des Schemas ist ungültig oder reserviert.");
+			}
 			try {
 				// Prüfe zunächst den Status des Schemas
 				final DBSchemaStatus status = DBSchemaStatus.read(conn, schema);

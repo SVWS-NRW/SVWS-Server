@@ -1,5 +1,7 @@
 package de.svws_nrw.db;
 
+import java.util.regex.Pattern;
+
 /**
  * Diese Aufzählung repräsentiert die unterstützten bzw. zum Teil unterstützten
  * DBMS und deren Treiber.
@@ -146,6 +148,90 @@ public enum DBDriver {
 	}
 
 
+	/** Ein Host-Name, eine IPv4-Adresse oder eine IPv6-Adresse in eckigen Klammern */
+	private static final String REGEX_HOST = "(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?|\\[[0-9A-Fa-f:.]+\\])";
+
+	/** Ein optionaler Port */
+	private static final String REGEX_PORT = "(?::[0-9]{1,5})?";
+
+	/** Der Ort einer Datenbank bei MariaDB und MySQL: Host mit optionalem Port */
+	private static final Pattern PATTERN_LOCATION = Pattern.compile(REGEX_HOST + REGEX_PORT);
+
+	/** Der Ort einer Datenbank beim MS SQL Server: Host mit optionalem Instanz-Namen und optionalem Port */
+	private static final Pattern PATTERN_LOCATION_MSSQL = Pattern.compile(REGEX_HOST + "(?:\\\\[A-Za-z0-9_$-]+)?" + REGEX_PORT);
+
+	/** Ein Schema-Name für eine Verbindung: alle Zeichen außer denen, die in einer JDBC-URL eine Bedeutung haben (? &amp; ; / \ # =) */
+	private static final Pattern PATTERN_SCHEMA = Pattern.compile("[^?&;/\\\\#=]*");
+
+	/** Ein Name für ein neu anzulegendes Schema: Buchstaben, Ziffern, Unterstrich, Dollarzeichen und Bindestrich */
+	private static final Pattern PATTERN_SCHEMA_NEU = Pattern.compile("[\\p{L}\\p{N}_$-]+");
+
+
+	/**
+	 * Prüft, ob der übergebene Ort einer Datenbank für dieses DBMS gültig ist. Bei den Server-basierten DBMS
+	 * ist nur ein Host-Name oder eine IP-Adresse mit optionalem Port (beim MS SQL Server zusätzlich ein optionaler
+	 * Instanz-Name) zulässig. Damit wird verhindert, dass über den Ort weitere Parameter in die JDBC-URL eingefügt
+	 * werden. Bei den Datei-basierten DBMS (MDB, SQLite) wird keine Prüfung durchgeführt.
+	 *
+	 * @param location   der Ort der Datenbank
+	 *
+	 * @return true, wenn der Ort gültig ist
+	 */
+	public boolean isValidLocation(final String location) {
+		return switch (this) {
+			case MDB, SQLITE -> true;
+			case MSSQL -> (location != null) && PATTERN_LOCATION_MSSQL.matcher(location).matches();
+			default -> (location != null) && PATTERN_LOCATION.matcher(location).matches();
+		};
+	}
+
+
+	/**
+	 * Prüft, ob mit dem übergebenen Schema-Namen eine Verbindung aufgebaut werden darf, d.h. ob er keines der Zeichen
+	 * enthält, mit denen weitere Parameter in die JDBC-URL eingefügt werden könnten (? &amp; ; / \ # =). Andere Zeichen,
+	 * z.B. Leerzeichen und Punkt, sind zulässig, damit bestehende Schemata weiterhin erreichbar sind. Ein leerer
+	 * Schema-Name ist zulässig, null jedoch nicht.
+	 *
+	 * @param schema   der Schema-Name
+	 *
+	 * @return true, wenn der Schema-Name gültig ist
+	 */
+	public static boolean isValidSchemaName(final String schema) {
+		return (schema != null) && PATTERN_SCHEMA.matcher(schema).matches();
+	}
+
+
+	/**
+	 * Prüft, ob der übergebene Name für ein neu anzulegendes Schema zulässig ist. Hier gilt eine strengere Regel als
+	 * beim Verbinden mit einem bestehenden Schema: Nur Buchstaben, Ziffern, Unterstrich, Dollarzeichen und Bindestrich
+	 * sind erlaubt, und der Name darf nicht leer sein.
+	 *
+	 * @param schema   der Schema-Name
+	 *
+	 * @return true, wenn der Name für ein neues Schema zulässig ist
+	 */
+	public static boolean isValidNewSchemaName(final String schema) {
+		return (schema != null) && PATTERN_SCHEMA_NEU.matcher(schema).matches();
+	}
+
+
+	/**
+	 * Prüft, ob der übergebene Ort und Schema-Name für dieses DBMS gültig sind und daraus eine JDBC-URL erzeugt werden darf.
+	 * Bei den Datei-basierten DBMS (MDB, SQLite) wird keine Prüfung durchgeführt.
+	 *
+	 * @param location   der Ort der Datenbank
+	 * @param schema     der Schema-Name
+	 *
+	 * @return true, wenn die Verbindungsdaten gültig sind
+	 */
+	public boolean isValidConnection(final String location, final String schema) {
+		return switch (this) {
+			case MDB, SQLITE -> true;
+			default -> isValidLocation(location) && ((schema == null) || isValidSchemaName(schema));
+		};
+	}
+
+
 	/**
 	 * Gibt die JDBC-URL zurück.
 	 *
@@ -154,8 +240,13 @@ public enum DBDriver {
 	 * @param useTLS     gibt an, ob die Verbindung mit TLS aufgebaut werden soll (wird nur bei MARIA_DB berücksichtigt)
 	 *
 	 * @return die JDBC-URL
+	 *
+	 * @throws IllegalArgumentException   wenn der Ort oder der Schema-Name ungültig ist (siehe {@link #isValidConnection(String, String)})
 	 */
 	public String getJDBCUrl(final String location, final String schema, final boolean useTLS) {
+		if (!isValidConnection(location, schema)) {
+			throw new IllegalArgumentException("Ungültiger Ort oder Schema-Name für die Datenbank-Verbindung.");
+		}
 		switch (this) {
 			case MDB:
 				return "jdbc:ucanaccess://" + location + ";memory=false;immediatelyReleaseResources=true";
