@@ -206,8 +206,8 @@ class AnkreuzkompetenzMapperTest {
 		}
 
 		@Test
-		@DisplayName("Speichert nicht gesetzte optionale Felder als null")
-		void toDomain_optionaleFelderBleibenNull() {
+		@DisplayName("Speichert nicht gesetzte optionale Felder als null, istAktiv als true")
+		void toDomain_optionalFieldsMissing_usesDefaults() {
 			final var request = new AnkreuzkompetenzCreateRequest();
 			request.istASV = false;
 			request.floskelText = "Text";
@@ -217,7 +217,7 @@ class AnkreuzkompetenzMapperTest {
 			assertThat(result.idFach).isNull();
 			assertThat(result.schulgliederung).isNull();
 			assertThat(result.abschnitt).isNull();
-			assertThat(result.istAktiv).isNull();
+			assertThat(result.istAktiv).isTrue();
 			assertThat(result.istSichtbar).isNull();
 			assertThat(result.fachSortierung).isNull();
 			assertThat(result.sortierung).isNull();

@@ -65,6 +65,26 @@ class AnkreuzkompetenzRequestJsonTest {
 	}
 
 	@Test
+	@DisplayName("Create | Ohne Angabe von istAktiv ist die Ankreuzkompetenz aktiv")
+	void create_istAktivMissing_defaultsToTrue() throws JsonProcessingException {
+		final var json = "{\"istASV\":false,\"idFach\":10,\"floskelText\":\"Text\"}";
+
+		final var result = mapper.readValue(json, AnkreuzkompetenzCreateRequest.class);
+
+		assertThat(result.istAktiv).isTrue();
+	}
+
+	@Test
+	@DisplayName("Create | Ein explizites false für istAktiv bleibt erhalten")
+	void create_istAktivFalse_remainsFalse() throws JsonProcessingException {
+		final var json = "{\"istASV\":false,\"idFach\":10,\"floskelText\":\"Text\",\"istAktiv\":false}";
+
+		final var result = mapper.readValue(json, AnkreuzkompetenzCreateRequest.class);
+
+		assertThat(result.istAktiv).isFalse();
+	}
+
+	@Test
 	@DisplayName("Patch | Unterscheidet ein nicht gesetztes Feld von einem expliziten null")
 	void patch_unterscheidetUndefinedUndNull() throws JsonProcessingException {
 		final var result = mapper.readValue("{\"idFach\":null,\"floskelText\":\"Text\"}", AnkreuzkompetenzPatchRequest.class);

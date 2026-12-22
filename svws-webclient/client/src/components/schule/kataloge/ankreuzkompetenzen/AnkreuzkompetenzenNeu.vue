@@ -95,7 +95,7 @@
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
-	const initialData = ref<Ankreuzkompetenz>(Object.assign(new Ankreuzkompetenz(), { istSichtbar: true, sortierung: 32000 }));
+	const initialData = ref<Ankreuzkompetenz>(Object.assign(new Ankreuzkompetenz(), { istAktiv: true, istSichtbar: true, sortierung: 32000 }));
 	const model = new AnkreuzkompetenzenModelProxy(() => initialData.value, props.manager);
 	const isLoading = ref<boolean>(false);
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));

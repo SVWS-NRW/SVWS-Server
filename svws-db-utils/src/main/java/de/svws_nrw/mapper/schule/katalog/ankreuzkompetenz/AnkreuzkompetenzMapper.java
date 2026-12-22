@@ -43,7 +43,7 @@ public interface AnkreuzkompetenzMapper {
 
 	/**
 	 * Mappt einen {@link AnkreuzkompetenzCreateRequest} auf eine neue {@link DTOAnkreuzkompetenz}-Entity.
-	 * Nicht gesetzte optionale Felder bleiben {@code null}.
+	 * Nicht gesetzte optionale Felder ohne Default-Wert im Request bleiben {@code null}.
 	 *
 	 * @param dto der {@link AnkreuzkompetenzCreateRequest}
 	 *

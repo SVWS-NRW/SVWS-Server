@@ -33,9 +33,9 @@ public class AnkreuzkompetenzCreateRequest {
 	@Schema(description = "gibt an in welchem Abschnitten (1. HJ(1), 2. HJ(2) oder beide(0) die Ankreuzkompetenz benutzt wird", example = "1")
 	public Integer abschnitt;
 
-	/** Gibt an, ob die Ankreuzkompetenz aktiv ist. */
-	@Schema(description = "gibt an, ob die Ankreuzkompetenz aktiv ist", example = "true")
-	public Boolean istAktiv;
+	/** Gibt an, ob die Ankreuzkompetenz aktiv ist. Ohne Angabe ist sie aktiv. */
+	@Schema(description = "gibt an, ob die Ankreuzkompetenz aktiv ist", example = "true", defaultValue = "true")
+	public Boolean istAktiv = true;
 
 	/** Gibt an, ob die Ankreuzkompetenz in der Anwendung sichtbar sein soll oder nicht */
 	@Schema(description = "gibt an, ob die Ankreuzkompetenz in der Anwendung sichtbar sein soll oder nicht", example = "true")

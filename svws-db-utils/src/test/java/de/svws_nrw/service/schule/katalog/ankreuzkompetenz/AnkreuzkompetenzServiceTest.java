@@ -206,11 +206,12 @@ class AnkreuzkompetenzServiceTest {
 			assertThat(result.floskelText).isEqualTo("Neuer Text");
 			assertThat(result.idFach).isEqualTo(ID_FACH);
 			assertThat(result.istASV).isFalse();
+			assertThat(result.istAktiv).isTrue();
 			assertThat(result.referenziertInAnderenTabellen).isFalse();
 			assertThat(result.jahrgaengezuordnung).isEmpty();
 			final var captor = ArgumentCaptor.forClass(DTOAnkreuzkompetenz.class);
 			verify(repository).create(captor.capture());
-			assertThat(captor.getValue().istAktiv).isNull();
+			assertThat(captor.getValue().istAktiv).isTrue();
 			assertThat(captor.getValue().sortierung).isNull();
 		}
 
