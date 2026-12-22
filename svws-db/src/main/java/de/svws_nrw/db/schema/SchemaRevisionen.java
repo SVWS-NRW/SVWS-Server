@@ -439,21 +439,27 @@ public enum SchemaRevisionen {
 	 * In den Spalten mit einem ASD-Jahrgang wird bei der Berufspraxisstufe das Kürzel (BV, BT) durch den Schlüssel aus dem
 	 * Schlüsselverzeichnis (85, 86) ersetzt, auch im Präfix von Klassen.ASDKlasse.
 	 */
-	REV_92(92, "2026-12-15");
+	REV_92(92, "2026-12-15"),
+
+	/**
+	 * Ergänzt die View V_BenutzerAnmeldung, welche die für die Anmeldung benötigten Benutzerdaten einschließlich der Kompetenzen
+	 * in einer Abfrage liefert.
+	 */
+	REV_93(93, "2026-12-22");
 
 	/**
 	 * Gibt die größte Revisionsnummer an, die in dieser Enumeration definiert wurde und
 	 * bis zu welcher alle Schema-Revision als stabil gelten und ab Version 1.0 des SVWS-Servers
 	 * nicht mehr verändert werden.
 	 */
-	public static final SchemaRevisionen maxRevision = REV_92;
+	public static final SchemaRevisionen maxRevision = REV_93;
 
 	/**
 	 * Gibt die größte Revisions-Nummer an, welche in diese Enumeration definiert wurde.
 	 * Dies dient dazu Revisionen als Entwickler-Revisionen zu kennzeichnen, die noch nicht
 	 * stabil sind. Dieser Wert ist also größer oder gleich {@link SchemaRevisionen#maxRevision}.
 	 */
-	public static final SchemaRevisionen maxDeveloperRevision = REV_92;
+	public static final SchemaRevisionen maxDeveloperRevision = REV_93;
 
 
 	/**

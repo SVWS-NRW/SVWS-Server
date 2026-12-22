@@ -82,7 +82,7 @@ public final class LoginCache {
 			store.evict(scope, session.get().id());
 			return Optional.empty();
 		}
-		return Optional.of(new LoginCacheHit(entry.idUser(), stand.get().username(), stand.get().idLehrer(), stand.get().istAdmin(), entry.aes()));
+		return Optional.of(new LoginCacheHit(entry.idUser(), stand.get().username(), stand.get().idLehrer(), stand.get().permissions(), entry.aes()));
 	}
 
 

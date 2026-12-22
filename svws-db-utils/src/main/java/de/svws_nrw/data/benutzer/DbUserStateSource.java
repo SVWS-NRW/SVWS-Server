@@ -7,7 +7,7 @@ import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBConfig;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.DBException;
-import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails;
+import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerAnmeldung;
 import de.svws_nrw.db.login.UserState;
 import de.svws_nrw.db.login.UserStateSource;
 import jakarta.persistence.PersistenceException;
@@ -37,12 +37,12 @@ public final class DbUserStateSource implements UserStateSource {
 	 * @return der Stand oder ein leeres Optional, falls der Benutzer nicht existiert
 	 */
 	static Optional<UserState> load(final DBEntityManager conn, final long idUser) {
-		final DTOViewBenutzerdetails dbBenutzer = conn.queryByKey(DTOViewBenutzerdetails.class, idUser);
+		final DTOViewBenutzerAnmeldung dbBenutzer = conn.queryByKey(DTOViewBenutzerAnmeldung.class, idUser);
 		if (dbBenutzer == null) {
 			return Optional.empty();
 		}
 		final Long idLehrer = (dbBenutzer.Typ == BenutzerTyp.LEHRER) ? dbBenutzer.TypID : null;
-		return Optional.of(new UserState(dbBenutzer.Benutzername, dbBenutzer.PasswordHash, idLehrer, Boolean.TRUE.equals(dbBenutzer.IstAdmin)));
+		return Optional.of(new UserState(dbBenutzer.Benutzername, dbBenutzer.PasswordHash, idLehrer, DBBenutzerUtils.getPermissions(dbBenutzer)));
 	}
 
 }

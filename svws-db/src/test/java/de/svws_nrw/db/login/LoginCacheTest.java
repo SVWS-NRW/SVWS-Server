@@ -16,6 +16,7 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import javax.crypto.spec.SecretKeySpec;
 
@@ -86,7 +87,7 @@ class LoginCacheTest {
 		clock = new MutableClock();
 		store = new InMemorySessionStore<>(LoginCache.POLICY, clock);
 		database = new HashMap<>();
-		database.put(ID, new UserState("Lehrer", HASH, 7L, false));
+		database.put(ID, new UserState("Lehrer", HASH, 7L, UserPermissions.NONE));
 		queryCount = 0;
 		dbError = false;
 		final UserStateSource source = (config, idUser) -> {
@@ -115,12 +116,13 @@ class LoginCacheTest {
 	}
 
 	@Test
-	@DisplayName("Die Admin-Eigenschaft wird bei jedem Treffer frisch aus der Datenbank übernommen")
-	void check_returnsCurrentIstAdmin_whenHit() throws DBException {
+	@DisplayName("Admin-Eigenschaft und Kompetenzen werden bei jedem Treffer frisch aus der Datenbank übernommen")
+	void check_returnsCurrentPermissions_whenHit() throws DBException {
 		put();
-		assertFalse(cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().istAdmin());
-		database.put(ID, new UserState("Lehrer", HASH, 7L, true));
-		assertTrue(cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().istAdmin());
+		assertEquals(UserPermissions.NONE, cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().permissions());
+		final UserPermissions permissions = new UserPermissions(true, Set.of(11L, 12L));
+		database.put(ID, new UserState("Lehrer", HASH, 7L, permissions));
+		assertEquals(permissions, cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().permissions());
 	}
 
 	@Test
@@ -128,9 +130,9 @@ class LoginCacheTest {
 	void check_returnsCurrentIdLehrer_whenHit() throws DBException {
 		put();
 		assertEquals(7L, cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().idLehrer());
-		database.put(ID, new UserState("Lehrer", HASH, 8L, false));
+		database.put(ID, new UserState("Lehrer", HASH, 8L, UserPermissions.NONE));
 		assertEquals(8L, cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().idLehrer());
-		database.put(ID, new UserState("Lehrer", HASH, null, false));
+		database.put(ID, new UserState("Lehrer", HASH, null, UserPermissions.NONE));
 		assertNull(cache.check(SCHEMA_A, CREDENTIALS).orElseThrow().idLehrer());
 	}
 
@@ -147,7 +149,7 @@ class LoginCacheTest {
 	@DisplayName("(3) Geänderter Passwort-Hash in der Datenbank: kein Treffer, der Eintrag wird entfernt")
 	void check_removesEntry_whenPasswordHashChanged() throws DBException {
 		put();
-		database.put(ID, new UserState("Lehrer", "$2a$10$anderer", 7L, false));
+		database.put(ID, new UserState("Lehrer", "$2a$10$anderer", 7L, UserPermissions.NONE));
 		assertTrue(cache.check(SCHEMA_A, CREDENTIALS).isEmpty());
 		assertEquals(0, store.size());
 	}
@@ -165,7 +167,7 @@ class LoginCacheTest {
 	@DisplayName("(5) Geänderter Name in der Datenbank, auch nur in der Schreibweise: kein Treffer, der Eintrag wird entfernt")
 	void check_removesEntry_whenUsernameChanged() throws DBException {
 		put();
-		database.put(ID, new UserState("lehrer", HASH, 7L, false));
+		database.put(ID, new UserState("lehrer", HASH, 7L, UserPermissions.NONE));
 		assertTrue(cache.check(SCHEMA_A, CREDENTIALS).isEmpty());
 		assertEquals(0, store.size());
 	}
@@ -173,11 +175,11 @@ class LoginCacheTest {
 	@Test
 	@DisplayName("(6) Benutzer ohne Passwort-Hash trifft, ein später gesetztes Passwort entfernt den Eintrag")
 	void check_returnsHitUntilPasswordSet_whenUserHasNoHash() throws DBException {
-		database.put(ID, new UserState("Admin", null, null, false));
+		database.put(ID, new UserState("Admin", null, null, UserPermissions.NONE));
 		final byte[] credentials = "Admin:".getBytes(StandardCharsets.UTF_8);
 		cache.put(SCHEMA_A, credentials, new LoginCacheEntry(ID, "Admin", AES_KEY, null));
 		assertTrue(cache.check(SCHEMA_A, credentials).isPresent());
-		database.put(ID, new UserState("Admin", HASH, null, false));
+		database.put(ID, new UserState("Admin", HASH, null, UserPermissions.NONE));
 		assertTrue(cache.check(SCHEMA_A, credentials).isEmpty());
 		assertEquals(0, store.size());
 	}
@@ -258,7 +260,7 @@ class LoginCacheTest {
 	void check_removesOldEntry_whenPasswordChanged() throws DBException {
 		put();
 		final byte[] newCredentials = "lehrer:neu".getBytes(StandardCharsets.UTF_8);
-		database.put(ID, new UserState("Lehrer", "$2a$10$neuerHash", 7L, false));
+		database.put(ID, new UserState("Lehrer", "$2a$10$neuerHash", 7L, UserPermissions.NONE));
 		cache.put(SCHEMA_A, newCredentials, new LoginCacheEntry(ID, "Lehrer", AES_KEY, "$2a$10$neuerHash"));
 		assertEquals(2, store.size());
 		assertTrue(cache.check(SCHEMA_A, CREDENTIALS).isEmpty());

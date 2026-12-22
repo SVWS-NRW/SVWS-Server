@@ -41,6 +41,8 @@ public final class DBSchemaViews {
 		add_V_Benutzer();
 		add_V_Benutzerkompetenzen();
 		add_V_BenutzerDetails();
+		// Revision 93
+		add_V_BenutzerAnmeldung();
 	}
 
 
@@ -191,6 +193,39 @@ public final class DBSchemaViews {
 				.add("PasswordHash", "Der bcrypt-Password-Hash zur Überprüfung des Benutzer-Kennwortes", "String", "creds.PasswordHash", null, false)
 				.add("IstAdmin", "Gibt an, ob es sich um einen administrativen Benutzer handelt oder nicht", "Boolean", "admins.IstAdmin",
 						Boolean01Converter.class, false);
+		addView(view);
+	}
+
+	private void add_V_BenutzerAnmeldung() {
+		final View view = new View(
+				"V_BenutzerAnmeldung", "views.benutzer", "DTOViewBenutzerAnmeldung",
+				"Die für die Anmeldung benötigten Daten eines Benutzers einschließlich der Admin-Eigenschaft und der effektiven Kompetenzen, die ihm direkt"
+						+ " oder über Benutzergruppen zugewiesen wurden, damit die Anmeldung mit einer Abfrage auskommt",
+				93, null,
+				"""
+				Benutzer
+				  LEFT JOIN BenutzerAllgemein ON Benutzer.Allgemein_ID = BenutzerAllgemein.ID
+				  LEFT JOIN K_Lehrer ON Benutzer.Lehrer_ID = K_Lehrer.ID
+				  LEFT JOIN Schueler ON Benutzer.Schueler_ID = Schueler.ID
+				  LEFT JOIN SchuelerErzAdr ON Benutzer.Erzieher_ID = SchuelerErzAdr.ID
+				  JOIN Credentials ON Credentials.ID = CASE Benutzer.Typ WHEN 0 THEN BenutzerAllgemein.CredentialID WHEN 1 THEN K_Lehrer.CredentialID
+				    WHEN 2 THEN Schueler.CredentialID ELSE SchuelerErzAdr.CredentialID END
+				""").add("ID", "Die eindeutige ID des Benutzers", "Long", "Benutzer.ID", null, true)
+				.add("Typ", "Der Typ des Benutzers", "BenutzerTyp", "Benutzer.Typ", BenutzerTypConverter.class, false)
+				.add("TypID", "Die ID des Benutzers in der Benutzer-Typ-spezifischen Tabelle (z.B. eine Schüler-ID)", "Long",
+						"CASE Benutzer.Typ WHEN 0 THEN Benutzer.Allgemein_ID WHEN 1 THEN Benutzer.Lehrer_ID WHEN 2 THEN Benutzer.Schueler_ID"
+								+ " ELSE Benutzer.Erzieher_ID END", null, false)
+				.add("Benutzername", "Der Anmeldename des Benutzers (z.B. max.mustermann)", "String", "Credentials.Benutzername", null, false)
+				.add("PasswordHash", "Der bcrypt-Password-Hash zur Überprüfung des Benutzer-Kennwortes", "String", "Credentials.PasswordHash", null, false)
+				.add("IstAdmin", "Gibt an, ob es sich um einen administrativen Benutzer handelt oder nicht", "Boolean",
+						"CASE WHEN Benutzer.IstAdmin = 1 OR EXISTS (SELECT 1 FROM BenutzergruppenMitglieder JOIN Benutzergruppen"
+								+ " ON Benutzergruppen.ID = BenutzergruppenMitglieder.Gruppe_ID WHERE BenutzergruppenMitglieder.Benutzer_ID = Benutzer.ID"
+								+ " AND Benutzergruppen.IstAdmin = 1) THEN 1 ELSE 0 END", Boolean01Converter.class, false)
+				.add("Kompetenzen", "Die IDs der effektiven Kompetenzen des Benutzers als kommaseparierte Liste oder null, falls er keine hat", "String",
+						"NULLIF(CONCAT_WS(',', (SELECT GROUP_CONCAT(BenutzerKompetenzen.Kompetenz_ID) FROM BenutzerKompetenzen"
+								+ " WHERE BenutzerKompetenzen.Benutzer_ID = Benutzer.ID), (SELECT GROUP_CONCAT(BenutzergruppenKompetenzen.Kompetenz_ID)"
+								+ " FROM BenutzergruppenMitglieder JOIN BenutzergruppenKompetenzen ON BenutzergruppenKompetenzen.Gruppe_ID"
+								+ " = BenutzergruppenMitglieder.Gruppe_ID WHERE BenutzergruppenMitglieder.Benutzer_ID = Benutzer.ID)), '')", null, false);
 		addView(view);
 	}
 

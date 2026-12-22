@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import de.svws_nrw.db.DBException;
 import de.svws_nrw.db.login.LoginCache;
 import de.svws_nrw.db.login.LoginCacheEntry;
 import de.svws_nrw.db.login.LoginCacheHit;
+import de.svws_nrw.db.login.UserPermissions;
 
 /**
  * Tests für die Anbindung des Anmelde-Caches an die Anmeldung in
@@ -40,6 +42,7 @@ class BenutzerApiPrincipalTest {
 	private static final byte[] CREDENTIALS = ("lehrer:" + PASSWORD).getBytes(StandardCharsets.UTF_8);
 	private static final long ID_USER = 42L;
 	private static final long ID_LEHRER = 7L;
+	private static final UserPermissions PERMISSIONS = new UserPermissions(true, Set.of(11L));
 
 	private MockedStatic<DBBenutzerUtils> dbBenutzerUtils;
 	private Benutzer user;
@@ -63,7 +66,7 @@ class BenutzerApiPrincipalTest {
 	}
 
 	private void stubValidPassword() {
-		dbBenutzerUtils.when(() -> DBBenutzerUtils.pruefePasswort(user, PASSWORD)).thenReturn(new DBBenutzerUtils.PasswordCheck("Lehrer", HASH, true));
+		dbBenutzerUtils.when(() -> DBBenutzerUtils.pruefePasswort(user, PASSWORD)).thenReturn(new DBBenutzerUtils.PasswordCheck("Lehrer", HASH, PERMISSIONS));
 		when(user.getId()).thenReturn(ID_USER);
 		when(user.getUsername()).thenReturn("Lehrer");
 		when(user.getAES()).thenReturn(aes);
@@ -80,7 +83,7 @@ class BenutzerApiPrincipalTest {
 	@Test
 	@DisplayName("Ein Treffer übernimmt Benutzerstand und Schlüssel, das Kennwort wird nicht geprüft")
 	void authenticate_appliesCachedLoginWithoutPasswordCheck_whenCacheHit() throws DBException {
-		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Lehrer", ID_LEHRER, false, aes)));
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Lehrer", ID_LEHRER, UserPermissions.NONE, aes)));
 
 		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isPresent();
 
@@ -94,20 +97,20 @@ class BenutzerApiPrincipalTest {
 	}
 
 	@Test
-	@DisplayName("Ein Treffer liefert die aktuelle Admin-Eigenschaft aus dem Cache-Abgleich")
-	void authenticate_returnsIstAdminOfHit_whenCacheHit() throws DBException {
-		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Admin", null, true, aes)));
+	@DisplayName("Ein Treffer liefert die aktuellen Berechtigungen aus dem Cache-Abgleich")
+	void authenticate_returnsPermissionsOfHit_whenCacheHit() throws DBException {
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Admin", null, PERMISSIONS, aes)));
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).contains(true);
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).contains(PERMISSIONS);
 	}
 
 	@Test
-	@DisplayName("Eine Prüfung des Kennworts liefert die Admin-Eigenschaft aus der Prüfung")
-	void authenticate_returnsIstAdminOfPasswordCheck_whenCacheMiss() throws DBException {
+	@DisplayName("Eine Prüfung des Kennworts liefert die Berechtigungen aus der Prüfung")
+	void authenticate_returnsPermissionsOfPasswordCheck_whenCacheMiss() throws DBException {
 		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.empty());
 		stubValidPassword();
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).contains(true);
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).contains(PERMISSIONS);
 	}
 
 	@Test

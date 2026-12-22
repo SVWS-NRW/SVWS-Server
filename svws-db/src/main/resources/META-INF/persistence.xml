@@ -501,6 +501,7 @@
         <class>de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzer</class>
         <class>de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerKompetenz</class>
         <class>de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails</class>
+        <class>de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerAnmeldung</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
     </persistence-unit>
     <persistence-unit name="SVWS_ROOT" transaction-type="RESOURCE_LOCAL">

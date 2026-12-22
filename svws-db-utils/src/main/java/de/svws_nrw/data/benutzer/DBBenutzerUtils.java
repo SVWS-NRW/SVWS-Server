@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import de.svws_nrw.config.SVWSKonfiguration;
@@ -16,8 +17,10 @@ import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBConfig;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.DBException;
+import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerAnmeldung;
 import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerKompetenz;
 import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails;
+import de.svws_nrw.db.login.UserPermissions;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.db.utils.ApiUtils;
 import de.svws_nrw.ext.jbcrypt.BCrypt;
@@ -63,42 +66,55 @@ public final class DBBenutzerUtils {
 
 
 	/**
-	 * Diese Methode liest die Kompetenzen des Benutzers ein, dessen ID, Lehrer-ID und Admin-Eigenschaft bereits bei der
-	 * Anmeldung aus der Datenbank bestimmt wurden. Die Benutzerdetails werden dabei nicht erneut gelesen.
+	 * Diese Methode übernimmt die Kompetenzen des Benutzers, dessen ID, Lehrer-ID und Berechtigungen bereits bei der
+	 * Anmeldung aus der Datenbank bestimmt wurden. Die Benutzerdetails und Kompetenzen werden dabei nicht erneut gelesen,
+	 * nur bei Lehrern die funktionsbezogenen Rechte.
 	 *
-	 * @param user       der Benutzer, bei dem die ID und ggf. die Lehrer-ID gesetzt sind
-	 * @param istAdmin   gibt an, ob der Benutzer administrative Rechte hat
+	 * @param user          der Benutzer, bei dem die ID und ggf. die Lehrer-ID gesetzt sind
+	 * @param permissions   die bei der Anmeldung gelesenen Berechtigungen des Benutzers
 	 *
 	 * @throws DBException   wenn ein Verbindungsfehler auftritt
 	 */
-	public static void leseKompetenzen(final Benutzer user, final boolean istAdmin) throws DBException {
+	public static void leseKompetenzen(final Benutzer user, final UserPermissions permissions) throws DBException {
 		user.getKompetenzen().clear();
-		try (DBEntityManager conn = user.getEntityManager()) {
-			leseKompetenzen(conn, user, user.getId(), istAdmin, user.getIdLehrer());
+		addKompetenzen(user, permissions.istAdmin(), permissions.idsKompetenzen().stream().sorted());
+		if (user.getIdLehrer() != null) {
+			try (DBEntityManager conn = user.getEntityManager()) {
+				leseLehrerfunktionen(conn, user, user.getIdLehrer());
+			}
 		}
 	}
 
 
 	private static void leseKompetenzen(final DBEntityManager conn, final Benutzer user, final long idBenutzer, final boolean istAdmin,
 			final Long idLehrer) {
-		// Ordne dem Benutzer die Kompetenzen zu
+		addKompetenzen(user, istAdmin, conn.queryList(DTOViewBenutzerKompetenz.QUERY_BY_BENUTZER_ID, DTOViewBenutzerKompetenz.class, idBenutzer)
+				.stream().map(komp -> komp.Kompetenz_ID));
+		if (idLehrer != null) {
+			leseLehrerfunktionen(conn, user, idLehrer);
+		}
+	}
+
+
+	private static void addKompetenzen(final Benutzer user, final boolean istAdmin, final Stream<Long> idsKompetenzen) {
 		if (istAdmin) {
 			user.getKompetenzen().add(BenutzerKompetenz.ADMIN);
 		}
-		conn.queryList(DTOViewBenutzerKompetenz.QUERY_BY_BENUTZER_ID, DTOViewBenutzerKompetenz.class, idBenutzer).stream()
-				.map(komp -> BenutzerKompetenz.getByID((int) (long) komp.Kompetenz_ID))
+		idsKompetenzen.map(id -> BenutzerKompetenz.getByID((int) (long) id))
 				.filter(komp -> (komp != null) && (komp != BenutzerKompetenz.KEINE))
 				.forEach(komp -> user.getKompetenzen().add(komp));
+	}
+
+
+	private static void leseLehrerfunktionen(final DBEntityManager conn, final Benutzer user, final long idLehrer) {
 		// Funktionsbezogene Rechte bei Lehrern
-		if (idLehrer != null) {
-			final int typ = BenutzerTyp.LEHRER.id;
-			final List<Long> idsKlassenleitung = DataBenutzerDaten.getKlassenVonKlassenleitungen(conn, typ, idLehrer);
-			final List<Long> idsAbteilungsleitung = DataBenutzerDaten.getKlassenVonAbteilungsleitungen(conn, typ, idLehrer);
-			user.setKlassenIDs(Stream.concat(idsKlassenleitung.stream(), idsAbteilungsleitung.stream()).distinct().toList());
-			user.setLeitungsfunktionen(DataBenutzerDaten.getLeitungsfunktionen(conn, typ, idLehrer));
-			user.setAbteilungenKlassenIDs(idsAbteilungsleitung);
-			user.setAbiturjahrgaenge(DataBenutzerDaten.getBeratungslehrerAbiturjahrgaenge(conn, typ, idLehrer));
-		}
+		final int typ = BenutzerTyp.LEHRER.id;
+		final List<Long> idsKlassenleitung = DataBenutzerDaten.getKlassenVonKlassenleitungen(conn, typ, idLehrer);
+		final List<Long> idsAbteilungsleitung = DataBenutzerDaten.getKlassenVonAbteilungsleitungen(conn, typ, idLehrer);
+		user.setKlassenIDs(Stream.concat(idsKlassenleitung.stream(), idsAbteilungsleitung.stream()).distinct().toList());
+		user.setLeitungsfunktionen(DataBenutzerDaten.getLeitungsfunktionen(conn, typ, idLehrer));
+		user.setAbteilungenKlassenIDs(idsAbteilungsleitung);
+		user.setAbiturjahrgaenge(DataBenutzerDaten.getBeratungslehrerAbiturjahrgaenge(conn, typ, idLehrer));
 	}
 
 
@@ -108,9 +124,9 @@ public final class DBBenutzerUtils {
 	 * @param username       der ggf. in Bezug auf Groß- und Kleinschreibung korrigierte Benutzername
 	 * @param passwordHash   der Passwort-Hash aus der Datenbank, gegen den geprüft wurde, oder null, falls kein Kennwort gesetzt ist
 	 *                       bzw. die Anmeldung mit Datenbank-Zugangsdaten erfolgt
-	 * @param istAdmin       gibt an, ob der Benutzer administrative Rechte hat (bei Datenbank-Zugangsdaten immer false, da nicht bestimmt)
+	 * @param permissions    die Berechtigungen des Benutzers (bei Datenbank-Zugangsdaten keine, da nicht bestimmt)
 	 */
-	public record PasswordCheck(String username, String passwordHash, boolean istAdmin) {
+	public record PasswordCheck(String username, String passwordHash, UserPermissions permissions) {
 
 		/**
 		 * Liefert eine Textdarstellung ohne Passwort-Hash, damit dieser nicht in Logs gelangt.
@@ -145,12 +161,12 @@ public final class DBBenutzerUtils {
 		}
 		try (DBEntityManager conn = user.getEntityManager()) {
 			if (conn.useDBLogin()) {
-				return new PasswordCheck(user.getUsername(), null, false);
+				return new PasswordCheck(user.getUsername(), null, UserPermissions.NONE);
 			}
 			// Bestimme den Benutzer, wobei die Groß- und Kleinschreibung des Benutzernamens nicht beachtet wird
-			final List<DTOViewBenutzerdetails> treffer = conn.queryList("SELECT e FROM DTOViewBenutzerdetails e WHERE LOWER(e.Benutzername) = LOWER(?1)",
-					DTOViewBenutzerdetails.class, user.getUsername());
-			final DTOViewBenutzerdetails dbBenutzer = getBenutzerByName(treffer, user.getUsername());
+			final List<DTOViewBenutzerAnmeldung> treffer = conn.queryList("SELECT e FROM DTOViewBenutzerAnmeldung e WHERE LOWER(e.Benutzername) = LOWER(?1)",
+					DTOViewBenutzerAnmeldung.class, user.getUsername());
+			final DTOViewBenutzerAnmeldung dbBenutzer = getBenutzerByName(treffer, user.getUsername());
 			if (dbBenutzer == null) {
 				return null;
 			}
@@ -160,7 +176,7 @@ public final class DBBenutzerUtils {
 			user.setIdLehrer((dbBenutzer.Typ == BenutzerTyp.LEHRER) ? dbBenutzer.TypID : null);
 			if ((password == null) || ("".equals(password))) {
 				if ((pwHash == null) || ("".equals(pwHash))) {
-					return new PasswordCheck(dbBenutzer.Benutzername, pwHash, Boolean.TRUE.equals(dbBenutzer.IstAdmin));
+					return new PasswordCheck(dbBenutzer.Benutzername, pwHash, getPermissions(dbBenutzer));
 				}
 				return null;
 			}
@@ -168,7 +184,7 @@ public final class DBBenutzerUtils {
 				return null;
 			}
 			if (BCrypt.checkpw(password, pwHash)) {
-				return new PasswordCheck(dbBenutzer.Benutzername, pwHash, Boolean.TRUE.equals(dbBenutzer.IstAdmin));
+				return new PasswordCheck(dbBenutzer.Benutzername, pwHash, getPermissions(dbBenutzer));
 			}
 			return null;
 		} catch (final PersistenceException e) {
@@ -187,13 +203,27 @@ public final class DBBenutzerUtils {
 	 *
 	 * @return der Benutzer oder null, falls keiner oder keiner eindeutig gefunden wurde
 	 */
-	private static DTOViewBenutzerdetails getBenutzerByName(final List<DTOViewBenutzerdetails> treffer, final String username) {
-		for (final DTOViewBenutzerdetails benutzer : treffer) {
+	private static DTOViewBenutzerAnmeldung getBenutzerByName(final List<DTOViewBenutzerAnmeldung> treffer, final String username) {
+		for (final DTOViewBenutzerAnmeldung benutzer : treffer) {
 			if (username.equals(benutzer.Benutzername)) {
 				return benutzer;
 			}
 		}
 		return (treffer.size() == 1) ? treffer.getFirst() : null;
+	}
+
+
+	/**
+	 * Bestimmt die Berechtigungen aus dem bei der Anmeldung gelesenen Datensatz des Benutzers.
+	 *
+	 * @param dbBenutzer   der Datensatz aus der View für die Anmeldung
+	 *
+	 * @return die Admin-Eigenschaft und die IDs der Kompetenzen des Benutzers
+	 */
+	static UserPermissions getPermissions(final DTOViewBenutzerAnmeldung dbBenutzer) {
+		final Set<Long> idsKompetenzen = ((dbBenutzer.Kompetenzen == null) || dbBenutzer.Kompetenzen.isBlank()) ? Set.of()
+				: Arrays.stream(dbBenutzer.Kompetenzen.split(",")).map(id -> Long.valueOf(id.trim())).collect(Collectors.toUnmodifiableSet());
+		return new UserPermissions(Boolean.TRUE.equals(dbBenutzer.IstAdmin), idsKompetenzen);
 	}
 
 

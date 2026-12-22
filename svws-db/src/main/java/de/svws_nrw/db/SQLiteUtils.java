@@ -12,7 +12,8 @@ public final class SQLiteUtils {
 	private SQLiteUtils() {
 	}
 
-	private static final Pattern patternConcat = Pattern.compile(Pattern.quote("concat"), Pattern.CASE_INSENSITIVE);
+	// Nur die Funktion concat selbst, nicht group_concat oder concat_ws, die SQLite ebenfalls kennt
+	private static final Pattern patternConcat = Pattern.compile("(?<!\\w)concat(?=\\s*\\()", Pattern.CASE_INSENSITIVE);
 	private static final Pattern patternBraceCommaOrQuote = Pattern.compile("[\'\\(\\),]");
 
 	/**

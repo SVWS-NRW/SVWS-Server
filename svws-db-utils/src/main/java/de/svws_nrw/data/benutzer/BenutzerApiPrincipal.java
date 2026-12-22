@@ -17,6 +17,7 @@ import de.svws_nrw.db.PersistenceUnits;
 import de.svws_nrw.db.login.LoginCache;
 import de.svws_nrw.db.login.LoginCacheEntry;
 import de.svws_nrw.db.login.LoginCacheHit;
+import de.svws_nrw.db.login.UserPermissions;
 import de.svws_nrw.db.utils.ApiOperationException;
 import jakarta.persistence.PersistenceException;
 import jakarta.ws.rs.core.Response.Status;
@@ -269,8 +270,8 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 			user.setPassword(password);
 
 			// Melde den Benutzer aus dem Anmelde-Cache oder über die Prüfung des Kennworts an
-			final Optional<Boolean> istAdmin = authenticate(user, password, config, credentials, loginCache);
-			if (istAdmin.isEmpty()) {
+			final Optional<UserPermissions> permissions = authenticate(user, password, config, credentials, loginCache);
+			if (permissions.isEmpty()) {
 				return null;
 			}
 
@@ -283,12 +284,12 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 								.formatted(user.getConfig().getDBSchema()));
 			}
 
-			// Lese die Benutzerkompetenzen aus der Datenbank. Bei einer Anmeldung mit Datenbank-Zugangsdaten sind die Benutzerdetails
-			// noch nicht bestimmt, ansonsten werden sie aus der Anmeldung übernommen.
+			// Bestimme die Benutzerkompetenzen. Bei einer Anmeldung mit Datenbank-Zugangsdaten werden sie aus der Datenbank gelesen,
+			// ansonsten werden Admin-Eigenschaft und Kompetenzen aus der Anmeldung übernommen.
 			if (config.useDBLogin()) {
 				DBBenutzerUtils.leseKompetenzen(user);
 			} else {
-				DBBenutzerUtils.leseKompetenzen(user, istAdmin.get());
+				DBBenutzerUtils.leseKompetenzen(user, permissions.get());
 			}
 
 			return new BenutzerApiPrincipal(user);
@@ -321,12 +322,12 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 	 * @param credentials   die Bytes der Zugangsdaten oder ein leeres Array
 	 * @param loginCache    der Anmelde-Cache oder null
 	 *
-	 * @return die bei der Anmeldung aus der Datenbank bestimmte Admin-Eigenschaft des Benutzers, wenn er authentifiziert ist,
+	 * @return die bei der Anmeldung aus der Datenbank bestimmten Berechtigungen des Benutzers, wenn er authentifiziert ist,
 	 *         sonst ein leeres Optional
 	 *
 	 * @throws DBException   falls nicht auf die Datenbank zugegriffen werden kann
 	 */
-	static Optional<Boolean> authenticate(
+	static Optional<UserPermissions> authenticate(
 			final Benutzer user,
 			final String password,
 			final DBConfig config,
@@ -336,7 +337,7 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 		final Optional<LoginCacheHit> treffer = (cache == null) ? Optional.empty() : cache.check(config, credentials);
 		if (treffer.isPresent()) {
 			applyCachedLogin(user, treffer.get());
-			return Optional.of(treffer.get().istAdmin());
+			return Optional.of(treffer.get().permissions());
 		}
 		return verifyPasswordAndCache(user, password, config, credentials, cache);
 	}
@@ -383,11 +384,11 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 	 * @param credentials   die Bytes der Zugangsdaten
 	 * @param cache         der Anmelde-Cache oder null, wenn nicht eingetragen werden soll
 	 *
-	 * @return die Admin-Eigenschaft des Benutzers aus der Prüfung, wenn das Kennwort gültig ist, sonst ein leeres Optional
+	 * @return die Berechtigungen des Benutzers aus der Prüfung, wenn das Kennwort gültig ist, sonst ein leeres Optional
 	 *
 	 * @throws DBException   falls nicht auf die Datenbank zugegriffen werden kann
 	 */
-	private static Optional<Boolean> verifyPasswordAndCache(
+	private static Optional<UserPermissions> verifyPasswordAndCache(
 			final Benutzer user,
 			final String password,
 			final DBConfig config,
@@ -402,7 +403,7 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 		if (cache != null) {
 			cache.put(config, credentials, new LoginCacheEntry(user.getId(), user.getUsername(), user.getAES(), pruefung.passwordHash()));
 		}
-		return Optional.of(pruefung.istAdmin());
+		return Optional.of(pruefung.permissions());
 	}
 
 }
