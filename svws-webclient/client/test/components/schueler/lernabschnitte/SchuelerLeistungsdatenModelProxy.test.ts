@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistungsdaten";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 
@@ -94,6 +95,35 @@ describe("Tests für den SchuelerLeistungsdatenModelProxy", () => {
 		expect(patch).toHaveBeenCalledTimes(1);
 		const gepatcht = patch.mock.calls[0][0];
 		expect(gepatcht.kursart ?? leistung.kursart).toBe(kursartErwartet);
+		expect((gepatcht.abifach !== undefined) ? gepatcht.abifach : leistung.abifach).toBe(abifachErwartet);
+	});
+
+	test.each([
+		[Jahrgaenge.EF, 2024, 3, "GKM", null],
+		[Jahrgaenge.EF, 2024, 1, "GKM", null],
+		[Jahrgaenge.Q1, 2024, 3, "GKS", 3],
+		[Jahrgaenge.Q1, 2024, 4, "GKS", 4],
+		[Jahrgaenge.Q1, 2029, 5, "GKS", 5],
+		[Jahrgaenge.Q1, 2024, null, "GKM", null],
+		[Jahrgaenge.Q1, 2024, 2, "GKM", null],
+		[Jahrgaenge.Q2, 2024, 3, "AB3", 3],
+		[Jahrgaenge.Q2, 2024, 4, "AB4", 4],
+		[Jahrgaenge.Q2, 2024, 5, "GKS", 5],
+		[Jahrgaenge.Q2, 2029, 5, "AB5", 5],
+		[null, 2024, 3, "AB3", 3],
+	])("Ein Wechsel auf einen Grundkurs im Jahrgang %s (Schuljahr %s, Abiturfach %s) setzt Kursart %s mit Abiturfach %s", async (statistikJahrgang, schuljahr, abifach, kursartErwartet, abifachErwartet) => {
+		const patch = vi.fn(async (_: Partial<SchuelerLeistungsdaten>) => true);
+		const leistung = erstelleLeistungMitKurs();
+		leistung.kursart = "PUK";
+		leistung.abifach = abifach;
+		const model = new SchuelerLeistungsdatenModelProxy(() => leistung, () => ({ statistikJahrgang } as SchuelerLernabschnitteState), () => schuljahr, patch);
+
+		await model.patchKurs(erstelleKurs(11, ZulaessigeKursart.GKM, 2, 3), leistung);
+		await warteAufPatch();
+
+		expect(patch).toHaveBeenCalledTimes(1);
+		const gepatcht = patch.mock.calls[0][0];
+		expect(gepatcht.kursart).toBe(kursartErwartet);
 		expect((gepatcht.abifach !== undefined) ? gepatcht.abifach : leistung.abifach).toBe(abifachErwartet);
 	});
 

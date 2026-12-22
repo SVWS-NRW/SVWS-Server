@@ -61,6 +61,7 @@ public final class KursSchuelerZuordnungService {
 			+ "bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst sind.";
 	private static final String NO_SCHIENENKONFLIKT = "Der Kurs %s hat keine gemeinsame Schiene mit dem Kurs %s im selben Schuljahresabschnitt.";
 	private static final String KURSART_ONLY_IN_Q2 = "Die Kursart %s gibt es erst in der Q2, das trifft auf %d Schüler nicht zu.";
+	private static final String LEISTUNGSKURS_NOT_IN_EF = "Der Leistungskurs %s ist in der EF nicht zulässig, das trifft auf %d Schüler zu.";
 	private static final String SCHIENENKONFLIKT_IN_REQUEST = "Der Kurs mit der ID %d wird in der Anfrage selbst zugeordnet und kann daher nicht verlassen werden.";
 
 	private final KursSchuelerZuordnungRepositories repositories;
@@ -131,7 +132,7 @@ public final class KursSchuelerZuordnungService {
 	 * Ordnet die Schüler den Kursen zu. Hat ein Schüler Leistungsdaten im Fach ohne Kurs, so wird der Kurs dort eingetragen. Hat er das
 	 * Fach in einem anderen Kurs, so wechselt er den Kurs oder es werden zusätzliche Leistungsdaten angelegt, sonst werden neue
 	 * Leistungsdaten angelegt. Lehrer, Kursart, Schulnummer und Wochenstunden kommen vom Kurs, Noten und Fehlstunden bleiben erhalten.
-	 * In der gymnasialen Oberstufe werden Abiturfach und Schriftlichkeit aus der Fachwahl übernommen. Bei einem Differenzierungskurs
+	 * In der gymnasialen Oberstufe werden Abiturfach (erst ab der Q1) und Schriftlichkeit aus der Fachwahl übernommen. Bei einem Differenzierungskurs
 	 * bleibt die Kursart E oder G beim Kurswechsel erhalten, neue Schüler erhalten die Kursart E oder G des Vorjahres im Fach, sonst G.
 	 * Ist in der Anfrage eine Kursart angegeben, so erhalten die Schüler diese Kursart (siehe {@link #setKursart(Map)}). Sind Kurse mit
 	 * gemeinsamer Schiene angegeben, so verlassen die Schüler diese Kurse (Schienenkonflikt): im selben Fach wechselt der Schüler den
@@ -145,8 +146,8 @@ public final class KursSchuelerZuordnungService {
 	 * @return die geänderten Schülerzuordnungen
 	 *
 	 * @throws ApiOperationException   (NOT_FOUND) wenn ein Kurs oder ein Schüler nicht existiert, (BAD_REQUEST) wenn die angegebene
-	 *                                 Kursart beim Kurs nicht zulässig ist oder ein angegebener Kurs keine gemeinsame Schiene mit dem
-	 *                                 Kurs hat, (CONFLICT) wenn ein Schüler keinen aktuellen Lernabschnitt in einem Jahrgang des
+	 *                                 Kursart beim Kurs nicht zulässig ist, Schüler der EF einem Leistungskurs zugeordnet werden sollen
+	 *                                 oder ein angegebener Kurs keine gemeinsame Schiene mit dem Kurs hat, (CONFLICT) wenn ein Schüler keinen aktuellen Lernabschnitt in einem Jahrgang des
 	 *                                 Kurses oder keine passende Fachwahl hat, bei gesperrtem Kurswechsel im bisherigen Kurs bzw.
 	 *                                 gesperrtem Entfernen in einem Kurs mit gemeinsamer Schiene bereits Daten erfasst sind oder
 	 *                                 mehreren Kursen desselben Fachs zugeordnet werden soll, (FORBIDDEN) bei fehlender Kompetenz zum
@@ -180,6 +181,7 @@ public final class KursSchuelerZuordnungService {
 				lernabschnitte.put(context, list);
 			}
 			checkKursartHalbjahr(lernabschnitte, kursarten);
+			checkLeistungskursEF(lernabschnitte);
 			checkKompetenz(lernabschnitte.values().stream().flatMap(Collection::stream).toList());
 			final var fachwahlen = new KursSchuelerZuordnungFachwahlen(repositories.fachbelegungenRepository(), lernabschnitte);
 			for (final var entry : lernabschnitte.entrySet()) {
@@ -377,7 +379,7 @@ public final class KursSchuelerZuordnungService {
 	 * @return die geänderten Schülerzuordnungen
 	 *
 	 * @throws ApiOperationException   (NOT_FOUND) wenn ein Kurs oder ein Schüler nicht existiert, (BAD_REQUEST) wenn die Kursart beim
-	 *                                 Kurs nicht zulässig ist, (CONFLICT) wenn ein Schüler nicht im Kurs ist oder die Kursart nicht zur
+	 *                                 Kurs oder in der EF nicht zulässig ist, (CONFLICT) wenn ein Schüler nicht im Kurs ist oder die Kursart nicht zur
 	 *                                 Fachwahl passt, (FORBIDDEN) bei fehlender Kompetenz zum Ändern der Leistungsdaten
 	 */
 	public List<KursSchuelerZuordnung> setKursart(final Map<Long, KursSchuelerZuordnungRequest> requests) {
@@ -391,6 +393,7 @@ public final class KursSchuelerZuordnungService {
 				lernabschnitte.put(context, getLernabschnitteInKurs(context, request.idsSchueler));
 			}
 			checkKursartHalbjahr(lernabschnitte, kursarten);
+			checkLeistungskursEF(lernabschnitte);
 			checkKompetenz(lernabschnitte.values().stream().flatMap(Collection::stream).toList());
 			checkKursartFachwahl(lernabschnitte, requests, new KursSchuelerZuordnungFachwahlen(repositories.fachbelegungenRepository(), lernabschnitte));
 			final List<DTOSchuelerLeistungsdaten> leistungen = new ArrayList<>();
@@ -479,8 +482,28 @@ public final class KursSchuelerZuordnungService {
 	}
 
 	/**
-	 * Setzt die Kursart der Leistungsdaten. In der gymnasialen Oberstufe wird das zur Kursart gehörende Abiturfach gesetzt. Vor der Q2 bleibt
-	 * das Abiturfach bei GKM und GKS erhalten, da diese Kursarten dort auch für die Abiturfächer gelten.
+	 * Prüft, dass kein Schüler der EF in einem Leistungskurs ist, da es dort noch keine Abiturfächer gibt.
+	 *
+	 * @param lernabschnitte   die Lernabschnitte der Schüler, zugeordnet zu den Daten ihres Kurses
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn Schüler der EF einen Leistungskurs betreffen
+	 */
+	private static void checkLeistungskursEF(final Map<KursSchuelerZuordnungContext, List<DTOSchuelerLernabschnittsdaten>> lernabschnitte) {
+		for (final var entry : lernabschnitte.entrySet()) {
+			final DTOKurs kurs = entry.getKey().kurs();
+			if (GostKursart.fromKuerzel(kurs.KursartAllg) != GostKursart.LK) {
+				continue;
+			}
+			final long inEF = entry.getValue().stream().filter(KursSchuelerZuordnungContext::isEF).count();
+			if (inEF > 0) {
+				throw new ApiOperationException(Status.BAD_REQUEST, LEISTUNGSKURS_NOT_IN_EF.formatted(kurs.KurzBez, inEF));
+			}
+		}
+	}
+
+	/**
+	 * Setzt die Kursart der Leistungsdaten. In der gymnasialen Oberstufe wird das zur Kursart gehörende Abiturfach gesetzt. In der Q1 bleibt
+	 * das Abiturfach bei GKM und GKS erhalten, da diese Kursarten dort auch für die Abiturfächer gelten. In der EF gibt es kein Abiturfach.
 	 *
 	 * @param context   die Daten des Kurses
 	 * @param la        der Lernabschnitt der Leistungsdaten
@@ -500,7 +523,7 @@ public final class KursSchuelerZuordnungService {
 				case AB3 -> "3";
 				case AB4 -> "4";
 				case AB5 -> "5";
-				default -> context.isQ2(la) ? null : ld.AbiFach;
+				default -> (context.isQ2(la) || KursSchuelerZuordnungContext.isEF(la)) ? null : ld.AbiFach;
 			};
 		}
 	}
@@ -707,7 +730,8 @@ public final class KursSchuelerZuordnungService {
 
 	/**
 	 * Trägt den Kurs in die Leistungsdaten ein (siehe {@link SchuelerLeistungsdatenKursartResolver#assignKurs}). Wird dabei die Kursart in
-	 * einem Grundkurs neu bestimmt, so richtet sie sich nach dem Halbjahr und der Fachwahl.
+	 * einem Grundkurs neu bestimmt, so richtet sie sich nach dem Halbjahr und der Fachwahl. In der EF gibt es noch kein Abiturfach, es wird
+	 * daher nicht aus der Fachwahl übernommen.
 	 *
 	 * @param context          die Daten des Kurses
 	 * @param la               der Lernabschnitt der Leistungsdaten
@@ -718,14 +742,14 @@ public final class KursSchuelerZuordnungService {
 	private static void assignKurs(final KursSchuelerZuordnungContext context, final DTOSchuelerLernabschnittsdaten la, final DTOSchuelerLeistungsdaten ld,
 			final KursSchuelerZuordnungFachwahl fachwahl, final String kursartBefore) {
 		final int schuljahr = context.schuljahr();
-		if ((fachwahl != null) && (ld.AbiFach == null) && (fachwahl.abiturfach() != null)) {
+		if ((fachwahl != null) && (ld.AbiFach == null) && (fachwahl.abiturfach() != null) && !KursSchuelerZuordnungContext.isEF(la)) {
 			ld.AbiFach = String.valueOf(fachwahl.abiturfach());
 		}
 		final boolean isNewGrundkurs = (GostKursart.fromKuerzel(context.kurs().KursartAllg) == GostKursart.GK)
 				&& !context.kurs().KursartAllg.equals(ld.KursartAllg);
-		SchuelerLeistungsdatenKursartResolver.assignKurs(ld, context.kurs(), schuljahr);
-		// In der Q2 ohne Fachwahl gilt die Kursart nach dem Abiturfach der Leistungsdaten
-		if (isNewGrundkurs && (!context.isQ2(la) || ((fachwahl != null) && (fachwahl.kursart() != null)))) {
+		SchuelerLeistungsdatenKursartResolver.assignKurs(ld, context.kurs(), schuljahr, la.ASDJahrgang);
+		// Ohne Fachwahl gilt in der gymnasialen Oberstufe die Kursart nach dem Abiturfach der Leistungsdaten
+		if (isNewGrundkurs && ((context.getHalbjahr(la) == null) || ((fachwahl != null) && (fachwahl.kursart() != null)))) {
 			final GostAbiturFach abiturfach = GostAbiturFach.fromIDString(ld.AbiFach);
 			ld.Kursart = KursSchuelerZuordnungFachwahlen.getGrundkursart(context, la, (fachwahl == null) ? null : fachwahl.kursart(),
 					(abiturfach == null) ? null : abiturfach.id).daten(schuljahr).kuerzel;

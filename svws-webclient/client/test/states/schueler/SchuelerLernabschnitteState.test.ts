@@ -1,7 +1,11 @@
-import { describe, expect, test, vi } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 
+import { KursDaten } from "@core/asd/data/kurse/KursDaten";
+import { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistungsdaten";
 import { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLernabschnittsdaten";
 import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
+import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -76,6 +80,10 @@ async function aktiverState(): Promise<SchuelerLernabschnitteState> {
 
 describe("Tests für SchuelerLernabschnitteState", () => {
 
+	beforeAll(() => {
+		new JsonCoreTypeReaderStatic().readAll();
+	});
+
 	test("Laden | Wählt den Lernabschnitt im aktuellen Schuljahresabschnitt der App aus", async () => {
 		const state = await aktiverState();
 		expect(state.lernabschnitt.id).toBe(12);
@@ -116,6 +124,40 @@ describe("Tests für SchuelerLernabschnitteState", () => {
 		await state.setLernabschnittByID(11);
 		expect(mocks.getSchuelerLernabschnittsdatenByID).not.toHaveBeenCalled();
 		expect(state.hasDaten).toBe(false);
+	});
+
+	/** Ein State mit den Leistungsdaten 1 im Fach 5, dem Grundkurs 10 und den Leistungskursen 20 und 21 */
+	async function stateMitKursen(jahrgang: Jahrgaenge, idKurs: number, kursart: string): Promise<SchuelerLernabschnitteState> {
+		const kurse = new ArrayList();
+		for (const [id, kursartAllg] of [[10, "GK"], [20, "LK"], [21, "LK"]]) {
+			kurse.add(Object.assign(new KursDaten(), { id, kursartAllg, idFach: 5 }));
+		}
+		mocks.getKurseFuerAbschnitt.mockResolvedValueOnce(kurse);
+		const state = await aktiverState();
+		state.lernabschnitt.leistungsdaten.add(Object.assign(new SchuelerLeistungsdaten(), { id: 1, fachID: 5, kursID: idKurs, kursart }));
+		vi.spyOn(state, "statistikJahrgang", "get").mockReturnValue(jahrgang);
+		return state;
+	}
+
+	test.each([
+		["EF", Jahrgaenge.EF, 10, "GKM", ["GKM", "GKS"]],
+		["EF mit gespeicherter Kursart AB3", Jahrgaenge.EF, 10, "AB3", ["AB3", "GKM", "GKS"]],
+		["EF im Leistungskurs", Jahrgaenge.EF, 20, "LK1", ["LK1"]],
+		["Q1", Jahrgaenge.Q1, 10, "GKS", ["AB3", "AB4", "GKM", "GKS"]],
+		["Q2", Jahrgaenge.Q2, 20, "LK1", ["LK1", "LK2"]],
+	])("Kursarten | %s", async (_, jahrgang, idKurs, kursart, erwartet) => {
+		const state = await stateMitKursen(jahrgang, idKurs, kursart);
+		const kursarten = [...state.getKursartenByLeistung(1)].map(k => k.daten(2025)?.kuerzel ?? "");
+		expect(kursarten.sort((a, b) => a.localeCompare(b)).filter(k => k !== "EFSP")).toEqual(erwartet);
+	});
+
+	test.each([
+		["EF ohne Leistungskurse", Jahrgaenge.EF, 10, [10]],
+		["EF mit dem bereits zugeordneten Leistungskurs", Jahrgaenge.EF, 20, [10, 20]],
+		["Q1 mit allen Kursen", Jahrgaenge.Q1, 10, [10, 20, 21]],
+	])("Kurse | %s", async (_, jahrgang, idKurs, erwartet) => {
+		const state = await stateMitKursen(jahrgang, idKurs, "GKM");
+		expect([...state.getKurseByLeistung(1)].map(k => k.id).sort((a, b) => a - b)).toEqual(erwartet);
 	});
 
 });

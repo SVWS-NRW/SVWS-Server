@@ -6,11 +6,16 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import de.svws_nrw.core.types.gost.GostHalbjahr;
+import de.svws_nrw.core.types.gost.GostKursart;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
+import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenAbiturfach;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenKursartResolver;
+import jakarta.ws.rs.core.Response.Status;
 
 /**
  * Übernimmt Änderungen an Lehrer, Fach, Kursart und Schulnummer von Kursen in die Leistungsdaten der Schüler dieser Kurse. Die Kurse
@@ -18,6 +23,8 @@ import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenKursart
  * verschiedenen neuen Werte abhängt und nicht von der Anzahl der Kurse oder Schüler.
  */
 final class KursLeistungsdatenUpdater {
+
+	private static final String LEISTUNGSKURS_NICHT_IN_EF = "Die Kursart %s ist in der EF nicht zulässig, das trifft auf %d Schüler zu.";
 
 	private final SchuelerLeistungsdatenRepository leistungsdatenRepository;
 	private final SchuljahresabschnitteRepository schuljahresabschnitteRepository;
@@ -73,9 +80,11 @@ final class KursLeistungsdatenUpdater {
 
 	/**
 	 * Übernimmt die Kursarten der Kurse. Die Kursart der Leistungsdaten und ggf. das Abiturfach ergeben sich dabei wie beim
-	 * Zuordnen zu einem Kurs aus der allgemeinen Kursart und dem bisherigen Abiturfach.
+	 * Zuordnen zu einem Kurs aus der allgemeinen Kursart, dem bisherigen Abiturfach und dem Jahrgang des Schülers.
 	 *
 	 * @param kurse   die bereits geänderten Kurse
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn Schüler der EF dadurch in einem Leistungskurs wären
 	 */
 	void updateKursart(final List<DTOKurs> kurse) {
 		if (kurse.isEmpty()) {
@@ -90,9 +99,24 @@ final class KursLeistungsdatenUpdater {
 	}
 
 	private void updateKursart(final List<Long> idsKurse, final String kursartAllg, final int schuljahr) {
-		for (final String abifach : leistungsdatenRepository.findAbifaecherByKurseAndAbweichenderKursart(idsKurse, kursartAllg)) {
-			final var neu = SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, abifach, schuljahr);
-			leistungsdatenRepository.updateKursartByKurseAndAbifach(idsKurse, abifach, kursartAllg, neu.kursart(), neu.abifach());
+		final var leistungen = leistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(idsKurse, kursartAllg);
+		checkLeistungskursEinfuehrungsphase(leistungen, kursartAllg);
+		leistungen.stream()
+				.collect(Collectors.groupingBy(
+						leistung -> SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, leistung.abiturfach(), schuljahr, leistung.jahrgang()),
+						Collectors.mapping(SchuelerLeistungsdatenAbiturfach::id, Collectors.toList())))
+				.forEach((neu, ids) -> leistungsdatenRepository.updateKursartByIds(ids, kursartAllg, neu.kursart(), neu.abifach()));
+	}
+
+	private static void checkLeistungskursEinfuehrungsphase(final List<SchuelerLeistungsdatenAbiturfach> leistungen, final String kursartAllg) {
+		if (GostKursart.fromKuerzel(kursartAllg) != GostKursart.LK) {
+			return;
+		}
+		final long anzahl = leistungen.stream()
+				.filter(leistung -> GostHalbjahr.EF1.jahrgang.equals(leistung.jahrgang()))
+				.count();
+		if (anzahl > 0) {
+			throw new ApiOperationException(Status.BAD_REQUEST, LEISTUNGSKURS_NICHT_IN_EF.formatted(kursartAllg, anzahl));
 		}
 	}
 

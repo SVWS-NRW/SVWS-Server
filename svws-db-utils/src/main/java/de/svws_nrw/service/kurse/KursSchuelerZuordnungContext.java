@@ -109,6 +109,17 @@ final class KursSchuelerZuordnungContext {
 		return (kursart == ZulaessigeKursart.AB3) || (kursart == ZulaessigeKursart.AB4) || (kursart == ZulaessigeKursart.AB5);
 	}
 
+	/**
+	 * Gibt zurück, ob der Lernabschnitt in der EF liegt, in der es noch kein Abiturfach gibt.
+	 *
+	 * @param lernabschnitt   der Lernabschnitt
+	 *
+	 * @return true, wenn der Lernabschnitt in der EF liegt
+	 */
+	static boolean isEF(final DTOSchuelerLernabschnittsdaten lernabschnitt) {
+		return GostHalbjahr.EF1.jahrgang.equals(lernabschnitt.ASDJahrgang);
+	}
+
 	boolean isQ2(final DTOSchuelerLernabschnittsdaten lernabschnitt) {
 		final GostHalbjahr halbjahr = getHalbjahr(lernabschnitt);
 		return (halbjahr == GostHalbjahr.Q21) || (halbjahr == GostHalbjahr.Q22);

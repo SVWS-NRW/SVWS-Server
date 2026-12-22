@@ -82,31 +82,23 @@ public final class SchuelerLeistungsdatenRepositoryImpl extends RepositoryImpl<D
 	}
 
 	@Override
-	public List<String> findAbifaecherByKurseAndAbweichenderKursart(final Collection<Long> idsKurse, final String kursartAllg) {
+	public List<SchuelerLeistungsdatenAbiturfach> findAbiturfaecherByKurseAndAbweichenderKursart(final Collection<Long> idsKurse, final String kursartAllg) {
 		if (idsKurse.isEmpty()) {
 			return new ArrayList<>();
 		}
-		return conn.queryList("SELECT DISTINCT e.AbiFach FROM DTOSchuelerLeistungsdaten e"
-				+ " WHERE e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2)",
-				String.class, idsKurse, kursartAllg);
+		return conn.queryList("SELECT e.ID, e.AbiFach, a.ASDJahrgang FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a"
+				+ " WHERE a.ID = e.Abschnitt_ID AND e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2)",
+				Object[].class, idsKurse, kursartAllg).stream()
+				.map(row -> new SchuelerLeistungsdatenAbiturfach((Long) row[0], (String) row[1], (String) row[2]))
+				.toList();
 	}
 
 	@Override
-	public void updateKursartByKurseAndAbifach(final Collection<Long> idsKurse, final String abifach, final String kursartAllg, final String kursart,
-			final String abifachNeu) {
-		if (idsKurse.isEmpty()) {
-			return;
-		}
-		if (abifach == null) {
+	public void updateKursartByIds(final Collection<Long> ids, final String kursartAllg, final String kursart, final String abifach) {
+		if (!ids.isEmpty()) {
 			conn.transactionExecuteUpdateOrThrow(
-					"UPDATE DTOSchuelerLeistungsdaten e SET e.KursartAllg = ?2, e.Kursart = ?3, e.AbiFach = ?4"
-							+ " WHERE e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2) AND e.AbiFach IS NULL",
-					idsKurse, kursartAllg, kursart, abifachNeu);
-		} else {
-			conn.transactionExecuteUpdateOrThrow(
-					"UPDATE DTOSchuelerLeistungsdaten e SET e.KursartAllg = ?2, e.Kursart = ?3, e.AbiFach = ?4"
-							+ " WHERE e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2) AND e.AbiFach = ?5",
-					idsKurse, kursartAllg, kursart, abifachNeu, abifach);
+					"UPDATE DTOSchuelerLeistungsdaten e SET e.KursartAllg = ?2, e.Kursart = ?3, e.AbiFach = ?4 WHERE e.ID IN ?1",
+					ids, kursartAllg, kursart, abifach);
 		}
 	}
 

@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import type { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistungsdaten";
 import { Fach } from "@core/asd/types/fach/Fach";
+import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 import { Note } from "@core/asd/types/Note";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
@@ -152,15 +153,11 @@ export class SchuelerLeistungsdatenModelProxy extends ModelProxy<SchuelerLeistun
 		} else if (kurs.kursartAllg === ZulaessigeKursart.E.daten(this.schuljahr())?.kuerzelAllg) { // Spezialfall Gesamtschule DK-Kurs -> nehme G als Default
 			kursart = ZulaessigeKursart.G;
 		} else if (kurs.kursartAllg === ZulaessigeKursart.GKM.daten(this.schuljahr())?.kuerzelAllg) { // Spezialfall Gymnasiale Oberstufe GK -> Berücksichtige Abiturfach, Default GKM
-			kursart = ZulaessigeKursart.GKM;
-			if ((leistung.abifach === 1) || (leistung.abifach === 2)) {
+			// In der EF gibt es noch kein Abiturfach
+			if ((leistung.abifach === 1) || (leistung.abifach === 2) || (this.lernabschnitte().statistikJahrgang === Jahrgaenge.EF)) {
 				abifach = null;
 			}
-			if (leistung.abifach === 3) {
-				kursart = ZulaessigeKursart.AB3;
-			} else if (leistung.abifach === 4) {
-				kursart = ZulaessigeKursart.AB4;
-			}
+			kursart = this.bestimmeGrundkursart(abifach);
 		} else if (kurs.kursartAllg === ZulaessigeKursart.LK1.daten(this.schuljahr())?.kuerzelAllg) { // Spezialfall Gymnasiale Oberstufe LK -> Berücksichtige Abiturfach, Default LK1
 			// TODO Prüfen, ob das Fach für LK1 zulässig ist -> wenn nicht immer LK2, ansonsten prüfen, ob LK1 bereits bei den Lernabschnittsdaten zugeordnet ist und LK2 nicht. Ist dies der Fall -> LK2, sonst LK1
 			// Die Kursart LK1 bedeutet Abiturfach 1, die Kursart LK2 Abiturfach 2
@@ -171,4 +168,28 @@ export class SchuelerLeistungsdatenModelProxy extends ModelProxy<SchuelerLeistun
 		}
 		return { kursart, abifach };
 	};
+
+	/**
+	 * Bestimmt die Kursart in einem Grundkurs wie der Server: Das dritte bis fünfte Abiturfach ist immer schriftlich. In der Q1 ergibt es
+	 * daher GKS, sonst AB3 bis AB5, wobei es AB5 erst ab dem Schuljahr 2028/29 gibt.
+	 *
+	 * @param abifach   das Abiturfach oder null
+	 *
+	 * @returns die Kursart
+	 */
+	private bestimmeGrundkursart(abifach: number | null): ZulaessigeKursart {
+		if ((abifach === null) || (abifach < 3)) {
+			return ZulaessigeKursart.GKM;
+		}
+		if (this.lernabschnitte().statistikJahrgang === Jahrgaenge.Q1) {
+			return ZulaessigeKursart.GKS;
+		}
+		if (abifach === 3) {
+			return ZulaessigeKursart.AB3;
+		}
+		if (abifach === 4) {
+			return ZulaessigeKursart.AB4;
+		}
+		return (ZulaessigeKursart.AB5.daten(this.schuljahr()) === null) ? ZulaessigeKursart.GKS : ZulaessigeKursart.AB5;
+	}
 }

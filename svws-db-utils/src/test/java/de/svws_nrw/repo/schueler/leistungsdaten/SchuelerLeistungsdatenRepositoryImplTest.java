@@ -166,8 +166,8 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 		repository.updateFachlehrerByKurse(List.of(), 7L);
 		repository.updateFachByKurse(List.of(), 8L, 80);
 		repository.updateSchulnummerByKurse(List.of(), 123456);
-		repository.updateKursartByKurseAndAbifach(List.of(), null, "LK", "LK1", "1");
-		assertThat(repository.findAbifaecherByKurseAndAbweichenderKursart(List.of(), "LK")).isEmpty();
+		repository.updateKursartByIds(List.of(), "LK", "LK1", "1");
+		assertThat(repository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(), "LK")).isEmpty();
 		assertThat(repository.findIdsSchuelerMitDoppeltemFach(List.of(), 8L)).isEmpty();
 		assertThat(repository.findIdsWithTeilleistungsnoten(List.of())).isEmpty();
 		verifyNoInteractions(conn);
@@ -194,16 +194,25 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 		repository.updateFachByKurse(ids, 8L, 80);
 		repository.updateSchulnummerByKurse(ids, 123456);
 		repository.updateSchulnummerByKurse(ids, null);
-		repository.updateKursartByKurseAndAbifach(ids, null, "LK", "LK1", "1");
-		repository.updateKursartByKurseAndAbifach(ids, "2", "GK", "GKM", null);
+		repository.updateKursartByIds(ids, "GK", "GKM", null);
 
 		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.Fachlehrer_ID = ?1"), eq(7L), eq(ids));
 		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.Fachlehrer_ID = NULL"), eq(ids));
 		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.Fach_ID = ?1, e.Sortierung = ?2"), eq(8L), eq(80), eq(ids));
 		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.SchulNr = ?1"), eq(123456), eq(ids));
 		verify(conn).transactionExecuteUpdateOrThrow(contains("SET e.SchulNr = NULL"), eq(ids));
-		verify(conn).transactionExecuteUpdateOrThrow(endsWith("AND e.AbiFach IS NULL"), eq(ids), eq("LK"), eq("LK1"), eq("1"));
-		verify(conn).transactionExecuteUpdateOrThrow(endsWith("AND e.AbiFach = ?5"), eq(ids), eq("GK"), eq("GKM"), isNull(), eq("2"));
+		verify(conn).transactionExecuteUpdateOrThrow(endsWith("WHERE e.ID IN ?1"), eq(ids), eq("GK"), eq("GKM"), isNull());
+	}
+
+	@Test
+	@DisplayName("Test: Abiturfach und Jahrgang der Leistungsdaten mit abweichender Kursart werden mit einer Anfrage bestimmt.")
+	void testFindAbiturfaecherByKurseAndAbweichenderKursart() {
+		final List<Long> ids = List.of(1L, 2L);
+		when(conn.queryList(contains("SELECT e.ID, e.AbiFach, a.ASDJahrgang"), eq(Object[].class), eq(ids), eq("GK")))
+				.thenReturn(List.of(new Object[] { 11L, "3", "Q1" }, new Object[] { 12L, null, null }));
+
+		assertThat(repository.findAbiturfaecherByKurseAndAbweichenderKursart(ids, "GK"))
+				.containsExactly(new SchuelerLeistungsdatenAbiturfach(11L, "3", "Q1"), new SchuelerLeistungsdatenAbiturfach(12L, null, null));
 	}
 
 	@Test

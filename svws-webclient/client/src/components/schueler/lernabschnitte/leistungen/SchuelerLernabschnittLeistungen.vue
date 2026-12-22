@@ -374,10 +374,7 @@
 
 	function createKursartSelectManager(idLeistung: number) {
 		return new SelectManager({
-			options: ZulaessigeKursart.getByAllgemeinerKursart(
-				schuljahr.value,
-				lernabschnitte.getKursByLeistungOrNull(idLeistung)!.kursartAllg
-			),
+			options: lernabschnitte.getKursartenByLeistung(idLeistung),
 			optionDisplayText: kursart => kursart.daten(schuljahr.value)?.kuerzel ?? '—',
 			selectionDisplayText: kursart => kursart.daten(schuljahr.value)?.kuerzel ?? '—',
 		});

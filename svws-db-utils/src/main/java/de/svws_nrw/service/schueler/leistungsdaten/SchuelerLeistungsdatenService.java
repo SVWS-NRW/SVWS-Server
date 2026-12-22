@@ -44,6 +44,8 @@ public final class SchuelerLeistungsdatenService {
 	private static final String KEIN_SCHULJAHRESABSCHNITT = "Zum Lernabschnitt mit der ID %d wurde kein Schuljahresabschnitt gefunden.";
 	private static final String IDS_ZUM_LOESCHEN_UNGUELTIG = "Die Liste der zu löschenden IDs darf nicht null sein und keine null-Werte enthalten.";
 	private static final String KURSART_NICHT_ZULAESSIG = "Die Kursart %s ist im Schuljahr %d/%02d an der Schulform %s nicht zulässig.";
+	private static final String KURSART_NICHT_IN_EF = "Die Kursart %s ist in der EF nicht zulässig.";
+	private static final String ABIFACH_NICHT_IN_EF = "In der EF kann noch kein Abiturfach gesetzt werden.";
 	private static final String ATTRIBUT_NICHT_LESBAR = "Das Attribut %s des Requests konnte nicht gelesen werden.";
 	private static final Set<String> FACHLEHRER_ATTRIBUTE = Set.of("note", "noteQuartal", "fehlstundenGesamt", "fehlstundenUnentschuldigt");
 	private static final String BEZEICHNUNG_LERNABSCHNITT = "Lernabschnitt";
@@ -156,9 +158,10 @@ public final class SchuelerLeistungsdatenService {
 		if (dto.kursart != null) {
 			validateKursartZulaessig(dto.kursart, null, schuljahr);
 		}
+		validateEinfuehrungsphase(lernabschnitt, new AbiturAngaben(dto.kursart, dto.abifach, kurs), null);
 		final var entity = mapper.toDomain(dto);
 		applyFach(entity, fach);
-		applyAbgeleiteteFelder(dto, entity, kurs, schuljahr);
+		applyAbgeleiteteFelder(dto, entity, kurs, schuljahr, lernabschnitt.ASDJahrgang);
 		return new NeueLeistungsdaten(entity, schuljahr);
 	}
 
@@ -207,9 +210,11 @@ public final class SchuelerLeistungsdatenService {
 			validate(dto);
 			final var fach = loadFach(dto);
 			final var kurs = loadKurs(dto);
-			final var schuljahr = getSchuljahr(neuerLernabschnitt.orElse(lernabschnitt));
+			final var zielLernabschnitt = neuerLernabschnitt.orElse(lernabschnitt);
+			final var schuljahr = getSchuljahr(zielLernabschnitt);
 			dto.kursart.ifPresent(kuerzel -> validateKursartZulaessig(kuerzel, entity.Kursart, schuljahr));
-			patchEntity(dto, entity, fach, kurs, schuljahr);
+			validateEinfuehrungsphase(zielLernabschnitt, new AbiturAngaben(dto.kursart.orElse(null), dto.abifach.orElse(null), kurs.orElse(null)), entity);
+			patchEntity(dto, entity, fach, kurs, schuljahr, zielLernabschnitt.ASDJahrgang);
 
 			return mapper.toApi(entity, schuljahr);
 		});
@@ -438,11 +443,11 @@ public final class SchuelerLeistungsdatenService {
 	}
 
 	private void patchEntity(final SchuelerLeistungsdatenPatchRequest dto, final DTOSchuelerLeistungsdaten entity, final JsonNullable<DTOFach> fach,
-			final JsonNullable<DTOKurs> kurs, final int schuljahr) {
+			final JsonNullable<DTOKurs> kurs, final int schuljahr, final String jahrgang) {
 		mapper.patch(dto, entity);
 		dto.lernabschnittID.ifPresent(id -> entity.Abschnitt_ID = id);
 		fach.ifPresent(f -> applyFach(entity, f));
-		applyAbgeleiteteFelder(dto, entity, kurs, schuljahr);
+		applyAbgeleiteteFelder(dto, entity, kurs, schuljahr, jahrgang);
 	}
 
 	private void applyFach(final DTOSchuelerLeistungsdaten entity, final DTOFach fach) {
@@ -452,12 +457,12 @@ public final class SchuelerLeistungsdatenService {
 	}
 
 	private void applyAbgeleiteteFelder(final SchuelerLeistungsdatenCreateRequest dto, final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs,
-			final int schuljahr) {
+			final int schuljahr, final String jahrgang) {
 		if (dto.abifach != null) {
 			entity.AbiFach = String.valueOf(dto.abifach);
 		}
 		if (kurs != null) {
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, schuljahr);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, schuljahr, jahrgang);
 		}
 		if (dto.kursart != null) {
 			applyKursart(entity, dto.kursart, schuljahr);
@@ -465,9 +470,9 @@ public final class SchuelerLeistungsdatenService {
 	}
 
 	private void applyAbgeleiteteFelder(final SchuelerLeistungsdatenPatchRequest dto, final DTOSchuelerLeistungsdaten entity,
-			final JsonNullable<DTOKurs> kurs, final int schuljahr) {
+			final JsonNullable<DTOKurs> kurs, final int schuljahr, final String jahrgang) {
 		dto.abifach.ifPresent(abifach -> entity.AbiFach = (abifach == null) ? null : String.valueOf(abifach));
-		kurs.ifPresent(k -> applyKurs(entity, k, schuljahr));
+		kurs.ifPresent(k -> applyKurs(entity, k, schuljahr, jahrgang));
 		dto.kursart.ifPresent(kuerzel -> applyKursart(entity, kuerzel, schuljahr));
 	}
 
@@ -477,12 +482,13 @@ public final class SchuelerLeistungsdatenService {
 	 * @param entity     die zu ändernden Leistungsdaten
 	 * @param kurs       der Kurs oder {@code null} zum Lösen der Zuordnung
 	 * @param schuljahr  das Schuljahr der Leistungsdaten
+	 * @param jahrgang   der Statistik-Jahrgang der Leistungsdaten oder {@code null}
 	 */
-	private void applyKurs(final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs, final int schuljahr) {
+	private void applyKurs(final DTOSchuelerLeistungsdaten entity, final DTOKurs kurs, final int schuljahr, final String jahrgang) {
 		if (kurs == null) {
 			entity.Kurs_ID = null;
 		} else {
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, schuljahr);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, schuljahr, jahrgang);
 		}
 	}
 
@@ -519,6 +525,42 @@ public final class SchuelerLeistungsdatenService {
 		if ((daten == null) || (schulform == null) || !kursart.hatSchulform(schuljahr, schulform)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, KURSART_NICHT_ZULAESSIG.formatted(kuerzelNeu, schuljahr, (schuljahr + 1) % 100,
 					(schulform == null) ? "-" : schulform.name()));
+		}
+	}
+
+	/**
+	 * Die gesendeten Angaben, die ein Abiturfach festlegen können. Nicht gesendete Angaben sind null.
+	 *
+	 * @param kursart   das Kürzel der Kursart
+	 * @param abifach   das Abiturfach
+	 * @param kurs      der Kurs
+	 */
+	private record AbiturAngaben(String kursart, Integer abifach, DTOKurs kurs) { }
+
+	/**
+	 * Prüft, dass in der EF weder ein Abiturfach noch eine Kursart mit Abiturfach noch ein Leistungskurs gesetzt wird, da die Abiturfächer
+	 * erst danach festgelegt werden. Bereits gespeicherte Werte dürfen unverändert gesendet werden, damit solche Leistungsdaten weiterhin
+	 * bearbeitet werden können.
+	 *
+	 * @param lernabschnitt   der Lernabschnitt der Leistungsdaten
+	 * @param angaben         die gesendeten Angaben
+	 * @param bisher          die bisherigen Leistungsdaten oder {@code null} bei neuen Leistungsdaten
+	 */
+	private static void validateEinfuehrungsphase(final DTOSchuelerLernabschnittsdaten lernabschnitt, final AbiturAngaben angaben,
+			final DTOSchuelerLeistungsdaten bisher) {
+		if (!SchuelerLeistungsdatenKursartResolver.isEinfuehrungsphase(lernabschnitt.ASDJahrgang)) {
+			return;
+		}
+		if ((angaben.kursart() != null) && SchuelerLeistungsdatenKursartResolver.isAbiturfachKursart(getKursart(angaben.kursart()))
+				&& ((bisher == null) || !angaben.kursart().equals(bisher.Kursart))) {
+			throw new ApiOperationException(Status.BAD_REQUEST, KURSART_NICHT_IN_EF.formatted(angaben.kursart()));
+		}
+		if ((angaben.abifach() != null) && ((bisher == null) || !String.valueOf(angaben.abifach()).equals(bisher.AbiFach))) {
+			throw new ApiOperationException(Status.BAD_REQUEST, ABIFACH_NICHT_IN_EF);
+		}
+		if ((angaben.kurs() != null) && SchuelerLeistungsdatenKursartResolver.isLeistungskurs(angaben.kurs().KursartAllg)
+				&& ((bisher == null) || !angaben.kurs().KursartAllg.equals(bisher.KursartAllg))) {
+			throw new ApiOperationException(Status.BAD_REQUEST, KURSART_NICHT_IN_EF.formatted(angaben.kurs().KursartAllg));
 		}
 	}
 

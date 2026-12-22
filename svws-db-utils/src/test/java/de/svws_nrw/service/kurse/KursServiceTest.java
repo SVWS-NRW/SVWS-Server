@@ -58,6 +58,7 @@ import de.svws_nrw.repo.kurse.KursSchuelerRepository;
 import de.svws_nrw.repo.kurse.KurslehrerRepository;
 import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
+import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenAbiturfach;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
@@ -657,13 +658,51 @@ class KursServiceTest {
 		mockAbschnitt();
 		final var request = new KursPatchRequest();
 		request.kursartAllg = JsonNullable.of("LK");
-		when(schuelerLeistungsdatenRepository.findAbifaecherByKurseAndAbweichenderKursart(List.of(1L), "LK")).thenReturn(Arrays.asList(null, "2"));
+		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "LK")).thenReturn(List.of(
+				new SchuelerLeistungsdatenAbiturfach(11L, null, "Q2"), new SchuelerLeistungsdatenAbiturfach(12L, "2", "Q2")));
 
 		service.patch(1L, request);
 
-		verify(schuelerLeistungsdatenRepository).updateKursartByKurseAndAbifach(List.of(1L), null, "LK", "LK1", "1");
-		verify(schuelerLeistungsdatenRepository).updateKursartByKurseAndAbifach(List.of(1L), "2", "LK", "LK2", "2");
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(11L), "LK", "LK1", "1");
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(12L), "LK", "LK2", "2");
 		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Bei einem Grundkurs mit Schülern aus EF, Q1 und Q2 richtet sich die Kursart nach dem Jahrgang des Schülers")
+	void patch_kursartNachJahrgang() {
+		mockKursFuerPatch().KursartAllg = "LK";
+		mockAbschnitt();
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("GK");
+		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "GK")).thenReturn(List.of(
+				new SchuelerLeistungsdatenAbiturfach(11L, "3", "EF"),
+				new SchuelerLeistungsdatenAbiturfach(12L, "3", "Q1"),
+				new SchuelerLeistungsdatenAbiturfach(13L, "3", "Q2"),
+				new SchuelerLeistungsdatenAbiturfach(14L, "1", "Q2")));
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(11L, 14L), "GK", "GKM", null);
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(12L), "GK", "GKS", "3");
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(13L), "GK", "AB3", "3");
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Ein Kurs mit Schülern der EF kann kein Leistungskurs werden: 400, die Leistungsdaten werden nicht geändert")
+	void patch_leistungskursInEF() {
+		mockKursFuerPatch().KursartAllg = "GK";
+		mockAbschnitt();
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("LK");
+		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "LK")).thenReturn(List.of(
+				new SchuelerLeistungsdatenAbiturfach(11L, null, "Q1"), new SchuelerLeistungsdatenAbiturfach(12L, null, "EF")));
+
+		assertThatThrownBy(() -> service.patch(1L, request)).isInstanceOf(ApiOperationException.class)
+				.hasMessage("Die Kursart LK ist in der EF nicht zulässig, das trifft auf 1 Schüler zu.")
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		verify(schuelerLeistungsdatenRepository, never()).updateKursartByIds(anyCollection(), any(), any(), any());
 	}
 
 	private static KursBatchPatchRequest createBatchRequest(final long id) {
@@ -689,7 +728,8 @@ class KursServiceTest {
 		when(fachRepository.findMapByIds(List.of(8L))).thenReturn(Map.of(8L, createFach(8L)));
 		when(lehrerRepository.existsByIds(List.of(7L))).thenReturn(Set.of(7L));
 		when(schuleRepository.existsBySchulnummern(List.of("123456"))).thenReturn(Set.of("123456"));
-		when(schuelerLeistungsdatenRepository.findAbifaecherByKurseAndAbweichenderKursart(List.of(2L, 1L), "GK")).thenReturn(List.of("1"));
+		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(2L, 1L), "GK"))
+				.thenReturn(List.of(new SchuelerLeistungsdatenAbiturfach(11L, "1", "Q2"), new SchuelerLeistungsdatenAbiturfach(12L, null, "Q2")));
 		final var requests = List.of(createBatchRequest(2L), createBatchRequest(1L));
 		requests.forEach(request -> {
 			request.idFach = JsonNullable.of(8L);
@@ -706,7 +746,7 @@ class KursServiceTest {
 		verify(kurseRepository).update(List.of(kurs2, kurs1));
 		verify(schuelerLeistungsdatenRepository).updateFachlehrerByKurse(List.of(2L, 1L), 7L);
 		verify(schuelerLeistungsdatenRepository).updateFachByKurse(List.of(2L, 1L), 8L, 80);
-		verify(schuelerLeistungsdatenRepository).updateKursartByKurseAndAbifach(List.of(2L, 1L), "1", "GK", "GKM", null);
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(11L, 12L), "GK", "GKM", null);
 		verify(schuelerLeistungsdatenRepository).updateSchulnummerByKurse(List.of(2L, 1L), 123456);
 		verifyNoMoreInteractions(schuelerLeistungsdatenRepository, fachRepository, lehrerRepository, schuleRepository, jahrgangRepository,
 				schuljahresabschnitteRepository);

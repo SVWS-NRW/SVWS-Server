@@ -1227,18 +1227,22 @@ class KursSchuelerZuordnungServiceTest {
 				"Q1, 1, S, 3, GKS", "Q1, 2, S, 4, GKS", "Q1, 1, M, , GKM", "Q1, 2, S, 5, GKS",
 				"Q2, 1, S, 3, AB3", "Q2, 1, S, 4, AB4", "Q2, 1, M, 4, GKM", "Q2, 1, S, , GKS", "Q2, 1, M, , GKM", "Q2, 1, S, 5, GKS",
 				"Q2, 2, S, 3, AB3", "Q2, 2, M, 4, AB4", "Q2, 2, S, , GKS", "Q2, 2, M, , GKM", "Q2, 2, AT, 4, GKM" })
-		@DisplayName("Die Kursart nach der Fachwahl entspricht der Blockung: AB3 bis AB5 erst in der Q2, das Abiturfach wird immer übernommen")
+		@DisplayName("Die Kursart nach der Fachwahl entspricht der Blockung: AB3 bis AB5 erst in der Q2, das Abiturfach wird ab der Q1 übernommen")
 		void kursartByHalbjahr(final String jahrgang, final int halbjahr, final String fachwahl, final Integer abiturfach, final String expected) {
 			abschnitt.Abschnitt = halbjahr;
 			addSchueler(101L, null, jahrgang, 2);
 			addFachwahl(101L, fachwahl, abiturfach);
 
-			assertThat(find(get(ID_KURS).kandidaten, 101L).kursartFachwahl).isEqualTo(expected);
+			final String expectedAbiturfach = ((abiturfach == null) || "EF".equals(jahrgang)) ? null : abiturfach.toString();
+
+			final var kandidat = find(get(ID_KURS).kandidaten, 101L);
+			assertThat(kandidat.kursartFachwahl).isEqualTo(expected);
+			assertThat(kandidat.abiturfach).isEqualTo(expectedAbiturfach);
 			assign(ID_KURS, request(101L));
 
 			assertThat(captureCreated()).singleElement().satisfies(ld -> {
 				assertThat(ld.Kursart).isEqualTo(expected);
-				assertThat(ld.AbiFach).isEqualTo((abiturfach == null) ? null : abiturfach.toString());
+				assertThat(ld.AbiFach).isEqualTo(expectedAbiturfach);
 			});
 		}
 
@@ -1257,24 +1261,81 @@ class KursSchuelerZuordnungServiceTest {
 			assertThat(find(kandidaten, 102L).kursartFachwahl).isEqualTo("GKS");
 		}
 
-		@Test
-		@DisplayName("Ohne Prüfung der Fachwahl ergibt ein Abiturfach vor der Q2 keine Kursart AB3 bis AB5")
-		void abiturfachWithoutFachwahlBeforeQ2() {
+		@ParameterizedTest(name = "Fachwahl {0}, Abiturfach {1}: {2}")
+		@CsvSource({ ", 3, GKS", ", 4, GKS", ", 5, GKS", ", , GKM", "M, 3, GKM", "S, 3, GKS" })
+		@DisplayName("In der Q1 ergibt ein eingetragenes Abiturfach 3 bis 5 ohne Fachwahl GKS, sonst gilt die Fachwahl")
+		void abiturfachInQ1(final String fachwahl, final String abiturfach, final String expected) {
 			final var ld = addLeistung(addSchueler(100L, null, "Q1", 2), null, "LK1");
 			ld.KursartAllg = "LK";
+			ld.AbiFach = abiturfach;
+			if (fachwahl != null) {
+				addFachwahl(100L, fachwahl, null);
+			}
+
+			assign(ID_KURS, requestKursart(null, false, 100L));
+
+			assertThat(ld.Kursart).isEqualTo(expected);
+			assertThat(ld.AbiFach).isEqualTo(abiturfach);
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "GKM", "GKS" })
+		@DisplayName("In der EF entfernt das Setzen von GKM und GKS ein eingetragenes Abiturfach")
+		void removesAbiturfachInEF(final String kursart) {
+			final var ld = addSchuelerInKurs(100L, "EF", "GKM", "GK");
+			ld.AbiFach = "3";
+
+			setKursart(ID_KURS, requestKursart(kursart, false, 100L));
+
+			assertThat(ld.Kursart).isEqualTo(kursart);
+			assertThat(ld.AbiFach).isNull();
+		}
+
+		@Test
+		@DisplayName("In der EF wird beim Wechsel in einen Grundkurs ein eingetragenes Abiturfach entfernt")
+		void assignRemovesAbiturfachInEF() {
+			final var ld = addLeistung(addSchueler(100L, null, "EF", 2), null, "PUK");
 			ld.AbiFach = "3";
 
 			assign(ID_KURS, requestKursart(null, false, 100L));
 
 			assertThat(ld.Kursart).isEqualTo("GKM");
-			assertThat(ld.AbiFach).isEqualTo("3");
+			assertThat(ld.AbiFach).isNull();
 		}
 
-		@ParameterizedTest
-		@ValueSource(strings = { "EF", "Q1" })
-		@DisplayName("In EF und Q1 bleibt das Abiturfach beim Setzen von GKM und GKS erhalten")
-		void keepsAbiturfachBeforeQ2(final String jahrgang) {
-			final var ld = addSchuelerInKurs(100L, jahrgang, "GKM", "GK");
+		@Test
+		@DisplayName("In der EF wird beim Zuordnen einer Grundkurs-Leistung ohne Kurs kein Abiturfach aus der Fachwahl übernommen")
+		void assignKeepsAbiturfachEmptyInEF() {
+			final var ld = addLeistung(addSchueler(100L, null, "EF", 2), null, "GKM");
+			ld.KursartAllg = "GK";
+			addFachwahl(100L, "M", 3);
+
+			assign(ID_KURS, requestKursart(null, false, 100L));
+
+			assertThat(ld.Kurs_ID).isEqualTo(ID_KURS);
+			assertThat(ld.AbiFach).isNull();
+		}
+
+		@Test
+		@DisplayName("In der EF ist ein Leistungskurs weder beim Zuordnen noch beim Setzen der Kursart zulässig: 400, es wird nichts geändert")
+		void rejectsLeistungskursInEF() {
+			kurs.KursartAllg = "LK";
+			final var ld = addSchuelerInKurs(100L, "EF", "LK1", "LK");
+			addSchueler(101L, null, "EF", 2);
+			addSchueler(102L, null, "Q1", 2);
+
+			assertStatus(() -> assign(ID_KURS, requestKursart(null, false, 101L, 102L)), Response.Status.BAD_REQUEST);
+			assertStatus(() -> setKursart(ID_KURS, requestKursart("LK2", false, 100L)), Response.Status.BAD_REQUEST);
+
+			assertThat(ld.Kursart).isEqualTo("LK1");
+			verify(leistungsdatenRepository, never()).create(anyCollection());
+			verify(leistungsdatenRepository, never()).update(anyCollection());
+		}
+
+		@Test
+		@DisplayName("In der Q1 bleibt das Abiturfach beim Setzen von GKM und GKS erhalten")
+		void keepsAbiturfachInQ1() {
+			final var ld = addSchuelerInKurs(100L, "Q1", "GKM", "GK");
 			ld.AbiFach = "3";
 
 			setKursart(ID_KURS, requestKursart("GKS", false, 100L));

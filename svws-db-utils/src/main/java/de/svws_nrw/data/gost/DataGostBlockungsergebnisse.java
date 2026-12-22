@@ -854,6 +854,23 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 
 
 	/**
+	 * Gibt das Abiturfach der Fachwahl für die Leistungsdaten zurück. In der EF gibt es noch kein Abiturfach, auch wenn in der
+	 * Laufbahnplanung bereits eines gewählt ist.
+	 *
+	 * @param fachwahl   die Fachwahl des Schülers
+	 * @param halbjahr   das Halbjahr der Blockung
+	 *
+	 * @return das Abiturfach oder null
+	 */
+	static String getAbiturfach(final DTOGostSchuelerFachbelegungen fachwahl, final GostHalbjahr halbjahr) {
+		if ((fachwahl.AbiturFach == null) || (halbjahr == GostHalbjahr.EF1) || (halbjahr == GostHalbjahr.EF2)) {
+			return null;
+		}
+		return String.valueOf(fachwahl.AbiturFach);
+	}
+
+
+	/**
 	 * Bestimmt die Fachwahlen der Schüler einer Blockung. Ab dem Einstiegshalbjahr einer Wiederholung gelten die für den neuen Jahrgang
 	 * geplanten Fachwahlen, davor die der aktuellen Planung. Die Planung vollzogener Wiederholungen wird zuvor übernommen.
 	 *
@@ -1042,7 +1059,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 				};
 				leistung.Warnung = null;
 				leistung.Warndatum = null;
-				leistung.AbiFach = (fachwahl.AbiturFach == null) ? null : ("" + fachwahl.AbiturFach);
+				leistung.AbiFach = getAbiturfach(fachwahl, halbjahr);
 				leistung.Wochenstunden = kurs.wochenstunden;
 				leistung.AbiZeugnis = null;
 				leistung.Prognose = null;
@@ -1223,7 +1240,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 				leistung.Fachlehrer_ID = kursDTO.Lehrer_ID;
 				leistung.KursartAllg = kursart.kuerzel;
 				leistung.Kurs_ID = mapKursIDs.get(kurs.id);
-				leistung.AbiFach = (fachwahl.AbiturFach == null) ? null : ("" + fachwahl.AbiturFach);
+				leistung.AbiFach = getAbiturfach(fachwahl, halbjahr);
 				leistung.Wochenstunden = kurs.wochenstunden;
 				leistung.SchulNr = kursDTO.SchulNr;
 				conn.transactionPersist(leistung);

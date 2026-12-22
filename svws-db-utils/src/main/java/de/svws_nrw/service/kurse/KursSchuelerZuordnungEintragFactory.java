@@ -129,7 +129,7 @@ final class KursSchuelerZuordnungEintragFactory {
 		}
 		e.hatFachwahl = fachwahlen.matchesKursart(context, la);
 		final KursSchuelerZuordnungFachwahl fachwahl = fachwahlen.get(context, la);
-		if ((e.abiturfach == null) && (fachwahl != null) && (fachwahl.abiturfach() != null)) {
+		if ((e.abiturfach == null) && (fachwahl != null) && (fachwahl.abiturfach() != null) && !KursSchuelerZuordnungContext.isEF(la)) {
 			e.abiturfach = String.valueOf(fachwahl.abiturfach());
 		}
 		final ZulaessigeKursart kursartFachwahl = fachwahlen.getKursart(context, la);

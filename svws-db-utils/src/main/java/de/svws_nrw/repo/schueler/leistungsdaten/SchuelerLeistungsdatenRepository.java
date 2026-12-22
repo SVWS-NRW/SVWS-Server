@@ -58,27 +58,25 @@ public interface SchuelerLeistungsdatenRepository extends Repository<DTOSchueler
 	void updateSchulnummerByKurse(Collection<Long> idsKurse, Integer schulnummer);
 
 	/**
-	 * Ermittelt, welche Abiturfächer in den Leistungsdaten der Kurse vorkommen, deren allgemeine Kursart von der
-	 * übergebenen abweicht.
+	 * Ermittelt die Leistungsdaten der Kurse, deren allgemeine Kursart von der übergebenen abweicht, mit ihrem Abiturfach
+	 * und dem Jahrgang ihres Lernabschnitts.
 	 *
 	 * @param idsKurse      die IDs der Kurse
 	 * @param kursartAllg   die allgemeine Kursart
 	 *
-	 * @return die verschiedenen Abiturfächer, null steht für Leistungsdaten ohne Abiturfach
+	 * @return die Abiturfächer und Jahrgänge der Leistungsdaten
 	 */
-	List<String> findAbifaecherByKurseAndAbweichenderKursart(Collection<Long> idsKurse, String kursartAllg);
+	List<SchuelerLeistungsdatenAbiturfach> findAbiturfaecherByKurseAndAbweichenderKursart(Collection<Long> idsKurse, String kursartAllg);
 
 	/**
-	 * Setzt die Kursart und das Abiturfach in allen Leistungsdaten der Kurse, die das angegebene Abiturfach und eine
-	 * abweichende allgemeine Kursart haben, mit einer einzigen Anfrage.
+	 * Setzt die Kursart und das Abiturfach in allen angegebenen Leistungsdaten mit einer einzigen Anfrage.
 	 *
-	 * @param idsKurse      die IDs der Kurse
-	 * @param abifach       das bisherige Abiturfach der zu ändernden Leistungsdaten oder null
+	 * @param ids           die IDs der Leistungsdaten
 	 * @param kursartAllg   die neue allgemeine Kursart
-	 * @param kursart       die neue Kursart
-	 * @param abifachNeu    das neue Abiturfach oder null
+	 * @param kursart       die neue Kursart oder null
+	 * @param abifach       das neue Abiturfach oder null
 	 */
-	void updateKursartByKurseAndAbifach(Collection<Long> idsKurse, String abifach, String kursartAllg, String kursart, String abifachNeu);
+	void updateKursartByIds(Collection<Long> ids, String kursartAllg, String kursart, String abifach);
 
 	/**
 	 * Ermittelt die Schüler, die ein Fach in einem Lernabschnitt mehrfach hätten, wenn alle übergebenen Kurse dieses Fach

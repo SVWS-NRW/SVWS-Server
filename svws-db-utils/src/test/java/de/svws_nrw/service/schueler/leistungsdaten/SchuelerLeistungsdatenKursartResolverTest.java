@@ -49,7 +49,44 @@ class SchuelerLeistungsdatenKursartResolverTest {
 	})
 	@DisplayName("resolve bestimmt Kursart und Abiturfach wie beim Zuordnen zu einem Kurs")
 	void resolve(final String kursartAllg, final String abifach, final String kursart, final String abifachNeu) {
-		assertThat(SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, abifach, SCHULJAHR))
+		assertThat(SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, abifach, SCHULJAHR, "Q2"))
+				.isEqualTo(new SchuelerLeistungsdatenKursartResolver.KursartUndAbifach(kursart, abifachNeu));
+	}
+
+	@ParameterizedTest(name = "{0}, Schuljahr {1}, Abiturfach {2} -> Kursart {3}, Abiturfach {4}")
+	@CsvSource(nullValues = "null", value = {
+			// In der EF gibt es noch kein Abiturfach
+			"EF,   2024, null, GKM, null",
+			"EF,   2024, 1,    GKM, null",
+			"EF,   2024, 2,    GKM, null",
+			"EF,   2024, 3,    GKM, null",
+			"EF,   2024, 4,    GKM, null",
+			"EF,   2028, 5,    GKM, null",
+			// In der Q1 sind die Abiturfächer 3 bis 5 schriftlich
+			"Q1,   2024, null, GKM, null",
+			"Q1,   2024, 2,    GKM, null",
+			"Q1,   2024, 3,    GKS, 3",
+			"Q1,   2024, 4,    GKS, 4",
+			"Q1,   2024, 5,    GKS, 5",
+			"Q1,   2028, 5,    GKS, 5",
+			// In der Q2 und in anderen Jahrgängen ergeben sie AB3 bis AB5
+			"Q2,   2024, 3,    AB3, 3",
+			"Q2,   2024, 4,    AB4, 4",
+			"Q2,   2024, 5,    GKS, 5",
+			"Q2,   2028, 5,    AB5, 5",
+			"13,   2024, 3,    AB3, 3",
+			"null, 2024, 4,    AB4, 4",
+	})
+	@DisplayName("Bei einem Grundkurs hängen Kursart und Abiturfach vom Jahrgang ab")
+	void grundkursNachJahrgang(final String jahrgang, final int schuljahr, final String abifach, final String kursart, final String abifachNeu) {
+		final var entity = createLeistungsdaten("alt", abifach);
+
+		SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs("GK"), schuljahr, jahrgang);
+
+		assertThat(entity)
+				.hasFieldOrPropertyWithValue("Kursart", kursart)
+				.hasFieldOrPropertyWithValue("AbiFach", abifachNeu);
+		assertThat(SchuelerLeistungsdatenKursartResolver.resolve("GK", abifach, schuljahr, jahrgang))
 				.isEqualTo(new SchuelerLeistungsdatenKursartResolver.KursartUndAbifach(kursart, abifachNeu));
 	}
 
@@ -87,7 +124,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 				final String erwartetesAbifach) {
 			final var entity = createLeistungsdaten("alt", abifach);
 
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs(kursartAllgKurs), SCHULJAHR);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs(kursartAllgKurs), SCHULJAHR, "Q2");
 
 			assertThat(entity)
 					.hasFieldOrPropertyWithValue("Kursart", erwarteteKursart)
@@ -102,7 +139,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 		void grundkursAbiturfach5() {
 			final var entity = createLeistungsdaten("alt", "5");
 
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs("GK"), 2028);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs("GK"), 2028, "Q2");
 
 			assertThat(entity)
 					.hasFieldOrPropertyWithValue("Kursart", "AB5")
@@ -116,7 +153,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 			final var entity = createLeistungsdaten("GK", "3");
 			entity.Kursart = "AB3";
 
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs("GK"), SCHULJAHR);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs("GK"), SCHULJAHR, "Q2");
 
 			assertThat(entity)
 					.hasFieldOrPropertyWithValue("Kursart", "AB3")
@@ -135,7 +172,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 			final var kurs = createKurs("GK");
 			kurs.SchulNr = schulnummer;
 
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, SCHULJAHR);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, kurs, SCHULJAHR, "Q2");
 
 			assertThat(entity).hasFieldOrPropertyWithValue("SchulNr", schulnummer);
 		}
@@ -146,7 +183,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 			final var entity = createLeistungsdaten("GK", "3");
 			entity.Kursart = "AB3";
 
-			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs(null), SCHULJAHR);
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs(null), SCHULJAHR, "Q2");
 
 			assertThat(entity)
 					.hasFieldOrPropertyWithValue("Kursart", "AB3")

@@ -6,6 +6,7 @@ import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/Schuel
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import { Fach } from "@core/asd/types/fach/Fach";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
+import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
@@ -108,6 +109,10 @@ const compLehrer: Comparator<LehrerListeEintrag> = { compare: (a: LehrerListeEin
  * geladen. Dabei bleibt nach Möglichkeit der bisher ausgewählte Lernabschnitt ausgewählt.
  */
 export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerListeEintrag, SchuelerLernabschnitte> {
+
+	/** Die Kursarten, die ein Abiturfach voraussetzen */
+	private static readonly KURSARTEN_MIT_ABITURFACH: ReadonlySet<ZulaessigeKursart> = new Set([ZulaessigeKursart.LK1, ZulaessigeKursart.LK2,
+		ZulaessigeKursart.AB3, ZulaessigeKursart.AB4, ZulaessigeKursart.AB5]);
 
 	/** Der State für die Förderempfehlungen des ausgewählten Lernabschnitts, sie werden nur für die zugehörige Ansicht geladen */
 	public readonly foerderempfehlungen = new SchuelerFoerderempfehlungenState(() => this.lernabschnitt.id);
@@ -454,7 +459,8 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 
 	/**
 	 * Gibt die Kurse zurück, die zu den Leistungsdaten mit der ID passen: Die Kurse haben das Fach der Leistungsdaten und sind
-	 * für alle Jahrgänge oder für den Jahrgang des ausgewählten Lernabschnitts eingerichtet.
+	 * für alle Jahrgänge oder für den Jahrgang des ausgewählten Lernabschnitts eingerichtet. In der EF entfallen Leistungskurse, außer
+	 * dem bereits zugeordneten Kurs.
 	 *
 	 * @param idLeistung   die ID der Leistungsdaten
 	 *
@@ -464,10 +470,43 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	 */
 	public getKurseByLeistung(idLeistung: number): List<KursDaten> {
 		const leistung = this.getLeistungOrException(idLeistung);
+		const isEF = (this.statistikJahrgang === Jahrgaenge.EF);
 		const result = new ArrayList<KursDaten>();
 		for (const kurs of this.kurse) {
+			if (isEF && (kurs.kursartAllg === ZulaessigeKursart.LK1.daten(this.schuljahr)?.kuerzelAllg) && (kurs.id !== leistung.kursID)) {
+				continue;
+			}
 			if ((kurs.idFach === leistung.fachID) && (kurs.idJahrgaenge.isEmpty() || kurs.idJahrgaenge.contains(this.lernabschnitt.jahrgangID))) {
 				result.add(kurs);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Gibt die Kursarten zurück, die bei den Leistungsdaten mit der ID im zugeordneten Kurs wählbar sind. In der EF entfallen die
+	 * Kursarten, die ein Abiturfach voraussetzen, außer der bereits eingetragenen Kursart.
+	 *
+	 * @param idLeistung   die ID der Leistungsdaten
+	 *
+	 * @returns die Kursarten, leer ohne zugeordneten Kurs
+	 *
+	 * @throws DeveloperNotificationException   wenn es keine Leistungsdaten mit der ID gibt
+	 */
+	public getKursartenByLeistung(idLeistung: number): List<ZulaessigeKursart> {
+		const kurs = this.getKursByLeistungOrNull(idLeistung);
+		if (kurs === null) {
+			return new ArrayList<ZulaessigeKursart>();
+		}
+		const kursarten = ZulaessigeKursart.getByAllgemeinerKursart(this.schuljahr, kurs.kursartAllg);
+		if (this.statistikJahrgang !== Jahrgaenge.EF) {
+			return kursarten;
+		}
+		const kursartBisher = this.getLeistungOrException(idLeistung).kursart;
+		const result = new ArrayList<ZulaessigeKursart>();
+		for (const kursart of kursarten) {
+			if (!SchuelerLernabschnitteState.KURSARTEN_MIT_ABITURFACH.has(kursart) || (kursart.daten(this.schuljahr)?.kuerzel === kursartBisher)) {
+				result.add(kursart);
 			}
 		}
 		return result;

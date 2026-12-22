@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -1039,6 +1040,45 @@ class SchuelerLeistungsdatenServiceTest {
 						.hasFieldOrPropertyWithValue("AbiFach", erwartetesAbifach);
 			}
 
+			@ParameterizedTest(name = "{0}: Kursart {1}, Abiturfach {2}")
+			@CsvSource(nullValues = "null", value = { "EF, GKM, null", "Q1, GKS, 3", "Q2, AB3, 3" })
+			@DisplayName("Beim Wechsel in einen Grundkurs mit Abiturfach 3 richtet sich die Kursart nach dem Jahrgang des Lernabschnitts")
+			void grundkursNachJahrgang(final String jahrgang, final String erwarteteKursart, final String erwartetesAbifach) {
+				lernabschnitt.ASDJahrgang = jahrgang;
+				entity.AbiFach = "3";
+				when(kurseRepository.findById(ID_KURS)).thenReturn(Optional.of(createKurs("GK")));
+				final var request = new SchuelerLeistungsdatenPatchRequest();
+				request.kursID = JsonNullable.of(ID_KURS);
+
+				service.patch(ID_LEISTUNG, request);
+
+				assertThat(entity)
+						.hasFieldOrPropertyWithValue("Kursart", erwarteteKursart)
+						.hasFieldOrPropertyWithValue("AbiFach", erwartetesAbifach);
+			}
+
+			@Test
+			@DisplayName("In der Q1 bleibt eine von Hand gesetzte Kursart AB3 beim Wechsel in einen anderen Grundkurs erhalten")
+			void abiturKursartInQ1BleibtErhalten() {
+				lernabschnitt.ASDJahrgang = "Q1";
+				entity.Kursart = "GKS";
+				entity.KursartAllg = "GK";
+				final var requestKursart = new SchuelerLeistungsdatenPatchRequest();
+				requestKursart.kursart = JsonNullable.of("AB3");
+				requestKursart.abifach = JsonNullable.of(3);
+				service.patch(ID_LEISTUNG, requestKursart);
+				when(kurseRepository.findById(ID_KURS)).thenReturn(Optional.of(createKurs("GK")));
+				final var requestKurs = new SchuelerLeistungsdatenPatchRequest();
+				requestKurs.kursID = JsonNullable.of(ID_KURS);
+
+				service.patch(ID_LEISTUNG, requestKurs);
+
+				assertThat(entity)
+						.hasFieldOrPropertyWithValue("Kurs_ID", ID_KURS)
+						.hasFieldOrPropertyWithValue("Kursart", "AB3")
+						.hasFieldOrPropertyWithValue("AbiFach", "3");
+			}
+
 			@Test
 			@DisplayName("Das Abiturfach im selben Patch wird vor dem Kurs gesetzt und berücksichtigt")
 			void abifachVorKurs() {
@@ -1151,6 +1191,172 @@ class SchuelerLeistungsdatenServiceTest {
 				assertThat(entity.Fachlehrer_ID).isEqualTo(ID_KURSLEHRER);
 			}
 		}
+	}
+
+	// -------------------------------------------------------------------------
+	// Einführungsphase
+	// -------------------------------------------------------------------------
+
+	@Nested
+	@DisplayName("In der EF gibt es noch kein Abiturfach")
+	class Einfuehrungsphase {
+
+		@BeforeEach
+		void setUpEinfuehrungsphase() {
+			lernabschnitt.ASDJahrgang = "EF";
+			entity.Kursart = "GKM";
+			entity.KursartAllg = "GK";
+		}
+
+		private static void assertAbgelehnt(final Runnable aufruf, final String meldung) {
+			assertThatThrownBy(aufruf::run)
+					.isInstanceOf(ApiOperationException.class)
+					.hasMessage(meldung)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
+		}
+
+		private static SchuelerLeistungsdatenPatchRequest patchKursart(final String kursart) {
+			final var request = new SchuelerLeistungsdatenPatchRequest();
+			request.kursart = JsonNullable.of(kursart);
+			return request;
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "LK1", "LK2", "AB3", "AB4" })
+		@DisplayName("Eine Kursart mit Abiturfach wird beim Anlegen und beim Ändern abgelehnt")
+		void kursartMitAbiturfach(final String kursart) {
+			final var createRequest = createCreateRequest();
+			createRequest.kursart = kursart;
+			final var meldung = "Die Kursart %s ist in der EF nicht zulässig.".formatted(kursart);
+
+			assertAbgelehnt(() -> service.create(createRequest), meldung);
+			assertAbgelehnt(() -> service.patch(ID_LEISTUNG, patchKursart(kursart)), meldung);
+
+			assertThat(entity.Kursart).isEqualTo("GKM");
+			verify(repository, never()).create(any(DTOSchuelerLeistungsdaten.class));
+		}
+
+		@Test
+		@DisplayName("AB5 wird auch ab dem Schuljahr 2028/29 abgelehnt")
+		void ab5() {
+			when(schuljahresabschnitteRepository.findById(ID_SCHULJAHRESABSCHNITT))
+					.thenReturn(Optional.of(new DTOSchuljahresabschnitte(ID_SCHULJAHRESABSCHNITT, 2028, 1)));
+
+			assertAbgelehnt(() -> service.patch(ID_LEISTUNG, patchKursart("AB5")), "Die Kursart AB5 ist in der EF nicht zulässig.");
+		}
+
+		@ParameterizedTest
+		@ValueSource(ints = { 1, 2, 3, 4, 5 })
+		@DisplayName("Ein Abiturfach wird beim Anlegen und beim Ändern abgelehnt")
+		void abiturfach(final int abifach) {
+			final var createRequest = createCreateRequest();
+			createRequest.abifach = abifach;
+			final var patchRequest = new SchuelerLeistungsdatenPatchRequest();
+			patchRequest.abifach = JsonNullable.of(abifach);
+
+			assertAbgelehnt(() -> service.create(createRequest), "In der EF kann noch kein Abiturfach gesetzt werden.");
+			assertAbgelehnt(() -> service.patch(ID_LEISTUNG, patchRequest), "In der EF kann noch kein Abiturfach gesetzt werden.");
+
+			assertThat(entity.AbiFach).isNull();
+		}
+
+		@Test
+		@DisplayName("Ein Leistungskurs wird beim Anlegen und beim Ändern abgelehnt")
+		void leistungskurs() {
+			final var createRequest = createCreateRequest();
+			createRequest.kursID = ID_KURS;
+			final var patchRequest = new SchuelerLeistungsdatenPatchRequest();
+			patchRequest.kursID = JsonNullable.of(ID_KURS);
+
+			assertAbgelehnt(() -> service.create(createRequest), "Die Kursart LK ist in der EF nicht zulässig.");
+			assertAbgelehnt(() -> service.patch(ID_LEISTUNG, patchRequest), "Die Kursart LK ist in der EF nicht zulässig.");
+
+			assertThat(entity.Kurs_ID).isNull();
+		}
+
+		@Test
+		@DisplayName("Bereits gespeicherte Werte dürfen unverändert gesendet werden")
+		void unveraendert() {
+			entity.Kursart = "LK1";
+			entity.KursartAllg = "LK";
+			entity.AbiFach = "1";
+			final var request = patchKursart("LK1");
+			request.abifach = JsonNullable.of(1);
+			request.kursID = JsonNullable.of(ID_KURS);
+			request.note = JsonNullable.of("2");
+
+			service.patch(ID_LEISTUNG, request);
+
+			assertThat(entity)
+					.hasFieldOrPropertyWithValue("NotenKrz", "2")
+					.hasFieldOrPropertyWithValue("Kursart", "LK1")
+					.hasFieldOrPropertyWithValue("AbiFach", "1");
+		}
+
+		@Test
+		@DisplayName("GKM, GKS und das Entfernen des Abiturfachs sind zulässig")
+		void zulaessig() {
+			entity.AbiFach = "3";
+			final var request = patchKursart("GKS");
+			request.abifach = JsonNullable.of(null);
+
+			service.patch(ID_LEISTUNG, request);
+
+			assertThat(entity)
+					.hasFieldOrPropertyWithValue("Kursart", "GKS")
+					.hasFieldOrPropertyWithValue("AbiFach", null);
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "Q1", "Q2" })
+		@DisplayName("Ab der Q1 bleiben Abiturfach und zugehörige Kursart von Hand wählbar")
+		void abQ1Zulaessig(final String jahrgang) {
+			lernabschnitt.ASDJahrgang = jahrgang;
+			final var request = patchKursart("AB4");
+			request.abifach = JsonNullable.of(4);
+
+			service.patch(ID_LEISTUNG, request);
+
+			assertThat(entity)
+					.hasFieldOrPropertyWithValue("Kursart", "AB4")
+					.hasFieldOrPropertyWithValue("AbiFach", "4");
+		}
+
+		private SchuelerLeistungsdatenPatchRequest patchMoveWithAbiturfach(final String targetJahrgang) {
+			final var target = createLernabschnitt(11L, ID_SCHULJAHRESABSCHNITT, ID_KLASSE);
+			target.ASDJahrgang = targetJahrgang;
+			when(lernabschnittRepository.findById(11L)).thenReturn(Optional.of(target));
+			final var request = new SchuelerLeistungsdatenPatchRequest();
+			request.lernabschnittID = JsonNullable.of(11L);
+			request.abifach = JsonNullable.of(3);
+			return request;
+		}
+
+		@Test
+		@DisplayName("Beim Verschieben aus der Q1 in die EF wird ein Abiturfach abgelehnt, maßgeblich ist der Ziel-Lernabschnitt")
+		void moveIntoEF() {
+			lernabschnitt.ASDJahrgang = "Q1";
+			final var request = patchMoveWithAbiturfach("EF");
+
+			assertAbgelehnt(() -> service.patch(ID_LEISTUNG, request), "In der EF kann noch kein Abiturfach gesetzt werden.");
+
+			assertThat(entity)
+					.hasFieldOrPropertyWithValue("Abschnitt_ID", ID_LERNABSCHNITT)
+					.hasFieldOrPropertyWithValue("AbiFach", null);
+		}
+
+		@Test
+		@DisplayName("Beim Verschieben aus der EF in die Q1 ist ein Abiturfach zulässig, maßgeblich ist der Ziel-Lernabschnitt")
+		void moveOutOfEF() {
+			final var request = patchMoveWithAbiturfach("Q1");
+
+			service.patch(ID_LEISTUNG, request);
+
+			assertThat(entity)
+					.hasFieldOrPropertyWithValue("Abschnitt_ID", 11L)
+					.hasFieldOrPropertyWithValue("AbiFach", "3");
+		}
+
 	}
 
 	// -------------------------------------------------------------------------
