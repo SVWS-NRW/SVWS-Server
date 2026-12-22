@@ -20,17 +20,17 @@
 					:validation="() => model.getFehler('statistikAnsprechpartnerEmail')" @change="model.patch" type="email" required statistics />
 			</svws-ui-dashboard-tile>
 			<svws-ui-dashboard-tile title="Meldung der Statistik" :span="1" color="dark">
-				<div>Nächster Termin <span class="font-bold">{{ new Date().toLocaleDateString("de-DE", { day: '2-digit', month: '2-digit', year: 'numeric' }) }}</span></div>
+				<div>Nächster Termin <span class="font-bold">{{ `15.10.2027` }}</span></div>
 				<div class="mt-8">Frist zur Einreichung · Schuljahr 2027/28</div>
 			</svws-ui-dashboard-tile>
 
 			<svws-ui-dashboard-tile title="Daten senden">
 				<div class="font-bold">Amtliche Schulstatistik an das Bildungsportal NRW übermitteln.</div>
-				<div v-if="!validator.getFehler().isEmpty()" class="font-bold text-ui-danger">
+				<div v-if="!validator.getFehler().isEmpty()" class="font-bold text-ui-danger flex items-center gap-2">
 					<span class="icon i-ri-error-warning-line icon-ui-danger" /> {{ validator.getFehler().size() }} Fehler in der Gesamtprüfung
 				</div>
 				<div v-else class="font-bold">Keine Fehler</div>
-				<div><svws-ui-button type="primary" @click="senden()"><svws-ui-spinner :spinning="useApiStatusState().pending" /> Senden</svws-ui-button></div>
+				<div class="mt-4"><svws-ui-button type="primary" @click="senden()"><svws-ui-spinner :spinning="useApiStatusState().pending" /> Senden</svws-ui-button></div>
 			</svws-ui-dashboard-tile>
 			<svws-ui-dashboard-tile title="Schülerdaten">
 				<div class="font-bold">{{ statistikState.statistikGesamt.schueler.size() }} Schueler angemeldet</div>
