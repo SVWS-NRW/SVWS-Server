@@ -520,6 +520,13 @@ describe("KurseSchuelerZuordnungBereich", () => {
 			expect(getLast()).toEqual([]);
 		});
 
+		test("Die letzte Spalte jedes Kurses ist gekennzeichnet, bei mehreren Kursarten nur die letzte; mit und ohne Schienenmodus", async () => {
+			const getLast = () => matrix("Jahrgang 9").columns.filter(s => s.isLastInKursGroup).map(s => s.key);
+			expect(getLast()).toEqual(["2-", "1-G", "5-", "4-"]);
+			await bereich.setSetting("schienenkonflikte", false);
+			expect(getLast()).toEqual(["4-", "2-", "1-G", "5-"]);
+		});
+
 		test("Zuordnen löst Schienenkonflikte mit den gewählten Kursen auf, in denen der Schüler ist; ohne Schienenmodus nicht", async () => {
 			const m = matrix("Jahrgang 9");
 			const [albers, zander] = m.rows;

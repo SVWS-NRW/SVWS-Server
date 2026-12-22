@@ -311,8 +311,8 @@ describe("KurseSchuelerzuordnungGruppenprozesse", () => {
 		expect(wrapper.text()).not.toContain("Nur mit freier Schiene oder Konflikt");
 	});
 
-	test("Trennlinien im Schienenmodus: nach der Klasse und nach der letzten Spalte jeder Schienengruppe, in den Kopfzeilen und den Zeilen der Schüler", async () => {
-		// F7 liegt wie E-WP1 in den Schienen 1 und 2, PL in Schiene 3; die Trennlinie steht also nicht schon nach dem ersten Kurs
+	test("Trennlinien: nach der Klasse und nach der letzten Spalte jedes Kurses, im Schienenmodus an den Schienengrenzen kräftiger; in den Kopfzeilen und den Zeilen der Schüler", async () => {
+		// F7 liegt wie E-WP1 in den Schienen 1 und 2, PL in Schiene 3; E-WP1 hat die Kursarten E und G
 		kurse.set(3, Object.assign(new KursDaten(), { id: 3, kuerzel: "F7", sortierung: 3, idFach: 3, schienen: ArrayList.of(1, 2) }));
 		kurse.set(4, Object.assign(new KursDaten(), { id: 4, kuerzel: "PL", sortierung: 4, idFach: 4, schienen: ArrayList.of(3) }));
 		for (const id of [3, 4]) {
@@ -320,17 +320,20 @@ describe("KurseSchuelerzuordnungGruppenprozesse", () => {
 		}
 		(await (context.bereich as KurseSchuelerZuordnungBereich).loadForMultiSelection(ArrayList.of(1, 2, 3, 4)))();
 		const wrapper = mountComponent();
-		const dividers = (selector: string) => wrapper.findAll(`[data-matrix='jahrgang-9'] ${selector}`).map(e => e.classes("ui-divider"));
+		// Je Zelle: "" ohne Trennlinie, "d" mit einfacher und "s" mit kräftiger Trennlinie
+		const dividers = (selector: string) => wrapper.findAll(`[data-matrix='jahrgang-9'] ${selector}`)
+			.map(e => (e.classes("ui-divider") ? "d" : "") + (e.classes("ui-divider-strong") ? "s" : ""));
 		// Auswahl, Schüler bzw. Name und Klasse, die Spalten und die Hinweise
-		expect(dividers("thead tr:nth-child(1) > th")).toEqual([false, true, true, true, false]);
-		expect(dividers("thead tr:nth-child(2) > th")).toEqual([false, true, false, true, true, false]);
-		expect(dividers("thead tr:nth-child(3) > th")).toEqual([false, false, true, false, false, true, true, false]);
-		expect(dividers("tbody tr:nth-child(1) > td")).toEqual([false, false, true, false, false, true, true, false]);
+		expect(dividers("thead tr:nth-child(1) > th")).toEqual(["", "d", "s", "s", ""]);
+		expect(dividers("thead tr:nth-child(2) > th")).toEqual(["", "d", "d", "s", "s", ""]);
+		expect(dividers("thead tr:nth-child(3) > th")).toEqual(["", "", "d", "", "d", "s", "s", ""]);
+		expect(dividers("tbody tr:nth-child(1) > td")).toEqual(["", "", "d", "", "d", "s", "s", ""]);
 		context.settings.set("schienenkonflikte", false);
 		await flushPromises();
-		expect(dividers("thead tr:nth-child(2) > th")).toEqual([false, false, true, false, false, false, false, false]);
-		expect(dividers("tbody tr:nth-child(1) > td")).toEqual([false, false, true, false, false, false, false, false]);
+		expect(dividers("thead tr:nth-child(2) > th")).toEqual(["", "", "d", "", "d", "d", "d", ""]);
+		expect(dividers("tbody tr:nth-child(1) > td")).toEqual(["", "", "d", "", "d", "d", "d", ""]);
 	});
+
 
 	/** Der Abstand vom linken Rand der Tabelle für feste Zellen, null für Zellen, die mitscrollen */
 	function getFixedLeft(cell: DOMWrapper<Element>): string | null {

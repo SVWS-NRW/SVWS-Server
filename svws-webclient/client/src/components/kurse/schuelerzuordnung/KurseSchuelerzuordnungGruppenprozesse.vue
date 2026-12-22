@@ -71,7 +71,7 @@
 							<template v-if="isSchienenmodus && (i === 1)">
 								<th v-if="!readonly" v-bind="fixedCell(0)" />
 								<th style="grid-column: span 2 / span 2" class="ui-divider" v-bind="fixedCell(indexName)" />
-								<th v-for="group of bereich.getSchienenGroups(matrix)" :key="group.key" class="justify-center ui-divider"
+								<th v-for="group of bereich.getSchienenGroups(matrix)" :key="group.key" class="justify-center ui-divider-strong"
 									:style="`grid-column: span ${group.count} / span ${group.count}`" :title="getSchienenTitle(group.label)">
 									{{ group.label }}
 								</th>
@@ -81,7 +81,7 @@
 								<th v-if="!readonly" v-bind="fixedCell(0)" />
 								<th class="text-left ui-divider" style="grid-column: span 2 / span 2" v-bind="fixedCell(indexName)">Schüler</th>
 								<template v-for="(column, index) of matrix.columns" :key="column.key">
-									<th v-if="column.isFirst" class="justify-center" :class="{ 'ui-divider': matrix.columns[index + column.count - 1].isLastInSchienenGroup }"
+									<th v-if="column.isFirst" class="justify-center" :class="getDividerClass(matrix.columns[index + column.count - 1])"
 										:style="`grid-column: span ${column.count} / span ${column.count}`" :title="getKursTitle(column)">
 										<span class="block truncate">{{ column.kurs.kuerzel }}</span>
 										<span class="block">({{ column.zuordnung.schueler.size() }})</span>
@@ -96,7 +96,7 @@
 								</th>
 								<th class="text-left" v-bind="fixedCell(indexName)">Name</th>
 								<th class="text-left ui-divider" v-bind="fixedCell(indexName + 1)">Klasse</th>
-								<th v-for="column of matrix.columns" :key="column.key" class="flex-col items-center gap-1" :class="{ 'ui-divider': column.isLastInSchienenGroup }">
+								<th v-for="column of matrix.columns" :key="column.key" class="flex-col items-center gap-1" :class="getDividerClass(column)">
 									<span>{{ column.kursart ?? "" }}</span>
 									<div v-if="!readonly && (selected.size > 0)" class="flex gap-1">
 										<button type="button" class="button button--small" :disabled="isLoading || isAssignDisabled(column, matrix)"
@@ -140,7 +140,7 @@
 								<!-- Die Zellen ohne Button und Tooltip je Zelle, da bei vielen Kursen sonst zehntausende Elemente und Komponenten entstehen -->
 								<template v-for="column of matrix.columns" :key="column.key">
 									<td v-for="cell of [bereich.getCell(row, column)]" :key="cell.title" class="flex items-center justify-center" :data-cell="`${row.idSchueler}-${column.key}`"
-										:class="{ 'hover:bg-ui-hover cursor-pointer': isCellClickable(cell), 'ui-divider': column.isLastInSchienenGroup }" :role="(cell.action !== null) ? 'button' : undefined"
+										:class="[{ 'hover:bg-ui-hover cursor-pointer': isCellClickable(cell) }, getDividerClass(column)]" :role="(cell.action !== null) ? 'button' : undefined"
 										:title="isCellClickable(cell) ? cell.title : undefined" :aria-label="(cell.action !== null) ? cell.title : undefined"
 										:aria-pressed="(cell.action !== null) ? cell.isChecked : undefined" :aria-disabled="(cell.action !== null) ? !isCellClickable(cell) : undefined"
 										:data-lock-reason="(!readonly && (cell.action !== null)) ? (cell.lockReason ?? undefined) : undefined"
@@ -251,6 +251,11 @@
 	function getKursTitle(column: KurseSchuelerZuordnungColumn): string {
 		const schienen = [...column.kurs.schienen];
 		return `${column.kurs.kuerzel}: ${column.zuordnung.schueler.size()} Schüler` + ((schienen.length === 0) ? "" : `, Schiene ${schienen.join(", ")}`);
+	}
+
+	/** Die Trennlinie nach der letzten Spalte eines Kurses, an den Grenzen der Schienengruppen kräftiger */
+	function getDividerClass(column: KurseSchuelerZuordnungColumn): Record<string, boolean> {
+		return { "ui-divider": column.isLastInKursGroup && !column.isLastInSchienenGroup, "ui-divider-strong": column.isLastInSchienenGroup };
 	}
 
 	function getSchienenTitle(label: string): string {

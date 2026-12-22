@@ -39,6 +39,8 @@ export interface KurseSchuelerZuordnungColumn {
 	count: number;
 	/** Gibt an, ob die Spalte im Schienenmodus die letzte einer Gruppe benachbarter Spalten mit denselben Schienen ist */
 	isLastInSchienenGroup: boolean;
+	/** Gibt an, ob die Spalte die letzte des Kurses ist, bei mehreren Kursarten also die der letzten Kursart */
+	isLastInKursGroup: boolean;
 }
 
 /** Eine Zeile der Matrix: ein Schüler */
@@ -400,7 +402,7 @@ export class KurseSchuelerZuordnungBereich extends GruppenprozessBereich<KursDat
 				: [...zuordnung.kursarten].filter(k => isQ2 || !KurseSchuelerZuordnungBereich.KURSARTEN_ONLY_IN_Q2.has(k));
 			const isLastKurs = isSchienenmodus && (schienen[indexKurs] !== schienen.at(indexKurs + 1));
 			kursarten.forEach((kursart, index) => result.push({ key: `${kurs.id}-${kursart ?? ""}`, kurs, zuordnung, kursart,
-				isFirst: index === 0, count: kursarten.length, isLastInSchienenGroup: isLastKurs && (index === kursarten.length - 1) }));
+				isFirst: index === 0, count: kursarten.length, isLastInSchienenGroup: isLastKurs && (index === kursarten.length - 1), isLastInKursGroup: index === kursarten.length - 1 }));
 		});
 		return result;
 	}

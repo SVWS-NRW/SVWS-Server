@@ -83,6 +83,15 @@
 			border-right: 1px solid var(--color-border-ui-75);
 		}
 
+		& > thead > tr > th.ui-divider-strong,
+		& > thead > tr > td.ui-divider-strong,
+		& > tbody > tr > th.ui-divider-strong,
+		& > tbody > tr > td.ui-divider-strong,
+		& > tfoot > tr > th.ui-divider-strong,
+		& > tfoot > tr > td.ui-divider-strong {
+			border-right: 2px solid var(--color-border-ui-75);
+		}
+
 		& > thead > tr:not(:last-child) > th,
 		& > thead > tr:not(:last-child) > td {
 			border-bottom: 1px solid var(--color-border-ui-75);
