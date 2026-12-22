@@ -264,10 +264,11 @@
 	);
 
 	const destructedProps = toRefs(props);
+	const instanceId = useId();
 
 	const state = computed((): UiSelectState<T> => {
 		return {
-			instanceId: useId(),
+			instanceId,
 			multi: false,
 			label: destructedProps.label.value,
 			manager: destructedProps.manager.value,
