@@ -3,6 +3,9 @@ plugins {
 }
 
 sourcesJar.dependsOn project(':svws-openapi').tasks.assembleTranspiled
+compileJava.dependsOn project(':svws-openapi').tasks.assembleTranspiled
+processResources.dependsOn project(':svws-openapi').tasks.assembleTranspiled
+processTestResources.dependsOn project(':svws-openapi').tasks.assembleTranspiled
 
 tasks.register('assembleCore', NpmRun) {
 	dependsOn rootProject.npmPrepare, project(':svws-openapi').tasks.assemble

@@ -1,9 +1,5 @@
 package de.svws_nrw.db.schema;
 
-import java.util.Arrays;
-import java.util.Map;
-import java.util.stream.Collectors;
-
 import de.svws_nrw.db.DBDriver;
 
 /**
@@ -47,10 +43,6 @@ public enum SchemaDatentypen {
 
 	/** Binärdaten */
 	LONGBLOB;
-
-
-	/** Eine Map für den schnellen Zugriff auf die einzelnen Elemente der Aufzählung anhand des Namens. */
-	private static Map<String, SchemaDatentypen> _typen = null;
 
 
 	/**
@@ -252,20 +244,6 @@ public enum SchemaDatentypen {
 			default:
 				return null;
 		}
-	}
-
-	/**
-	 * Liefert den Datentyp anhand des übergebenen Namens zurück.
-	 *
-	 * @param name   der Name des Datentyps
-	 *
-	 * @return der Datentyp
-	 */
-	public static SchemaDatentypen getByName(final String name) {
-		if (_typen == null) {
-			_typen = Arrays.stream(SchemaDatentypen.values()).collect(Collectors.toMap(t -> t.getName(), t -> t));
-		}
-		return _typen.get(name);
 	}
 
 }

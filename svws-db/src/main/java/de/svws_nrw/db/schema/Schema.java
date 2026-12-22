@@ -324,9 +324,6 @@ public final class Schema {
 	/** Eine Map von dem Namen der Tabelle auf die einzelnen Tabellen. */
 	private static final List<SchemaTabelle> _tabellen = new ArrayList<>();
 
-	/** Die Liste mit allen Tabellen aus allen Schema-Revisionen */
-	private static List<SchemaTabelle> _alleTabellen = null;
-
 
 	/**
 	 * Fügt eine Tabelle zu dem Schema hinzu.
@@ -1268,6 +1265,9 @@ public final class Schema {
 	/** Tabelle Schuldatei_Organisationseinheiten */
 	public static final Tabelle_Schuldatei_Organisationseinheiten tab_Schuldatei_Organisationseinheiten = add(new Tabelle_Schuldatei_Organisationseinheiten());
 
+	/** Die Liste mit allen Tabellen aus allen Schema-Revisionen. Muss nach der letzten Tabellen-Definition stehen, damit alle Tabellen enthalten sind. */
+	private static final List<SchemaTabelle> _alleTabellen = List.copyOf(_tabellen);
+
 	/**
 	 * Liefert die SQL-Befehle zum Anlegen von Default-SVWS-Benutzern
 	 * bei einem leeren Schema in Abhängigkeit von der übergebenen Revision.
@@ -1326,9 +1326,6 @@ public final class Schema {
 	 * @return eine Liste mit den Tabellen
 	 */
 	public static @NotNull List<SchemaTabelle> tabellen() {
-		if (_alleTabellen == null) {
-			_alleTabellen = new ArrayList<>(_tabellen);
-		}
 		return _alleTabellen;
 	}
 
