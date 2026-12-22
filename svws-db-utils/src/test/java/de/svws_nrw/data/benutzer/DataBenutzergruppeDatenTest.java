@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @DisplayName("DataBenutzergruppeDaten")
 @ExtendWith(MockitoExtension.class)
@@ -185,6 +186,22 @@ class DataBenutzergruppeDatenTest {
 			dataBenutzergruppeDaten.removeKompetenzen(ID_GRUPPE, idsKompetenzen);
 
 			verify(conn, never()).transactionRemove(new DTOBenutzergruppenKompetenz(ID_GRUPPE, ANSEHEN));
+		}
+
+	}
+
+	@Nested
+	@DisplayName("remove")
+	class Remove {
+
+		@Test
+		@DisplayName("Fehlende Liste: 400 ohne Datenbankzugriff")
+		void remove_null_throwsBadRequest() {
+			final var e = catchThrowableOfType(ApiOperationException.class, () -> dataBenutzergruppeDaten.remove(null));
+
+			assertThat(e.getStatus()).isEqualTo(Status.BAD_REQUEST);
+			assertThat(e.getMessage()).isEqualTo("Der Request darf nicht null sein.");
+			verifyNoInteractions(conn);
 		}
 
 	}

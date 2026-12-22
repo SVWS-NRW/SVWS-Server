@@ -25,6 +25,7 @@ import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.benutzer.BenutzerKompetenzImplikationen;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -447,6 +448,7 @@ public final class DataBenutzergruppeDaten extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response remove(final List<Long> bgids) throws ApiOperationException {
+		BeanValidator.validateNotNull(bgids);
 		final DTOBenutzer user = conn.queryByKey(DTOBenutzer.class, conn.getUser().getId());
 		if (user == null) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Der User-Benutzer existiert nicht !!!");

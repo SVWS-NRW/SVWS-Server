@@ -30,6 +30,7 @@ import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.gost.GostServiceFactoryBuilder;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -463,6 +464,7 @@ public final class DataGostBlockungRegel extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response addRegeln(final long idBlockung, final List<GostBlockungRegel> regeln) throws ApiOperationException {
+		BeanValidator.validateNotNull(regeln);
 		// Prüfe, ob die Schule eine gymnasiale Oberstufe hat
 		DBUtilsGost.pruefeSchuleMitGOSt(conn);
 		// Prüfe, ob die Blockung vorhanden
@@ -556,6 +558,7 @@ public final class DataGostBlockungRegel extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response deleteMultiple(final List<Long> regelIDs) throws ApiOperationException {
+		BeanValidator.validateNotNull(regelIDs);
 		if (regelIDs.isEmpty()) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Es wurden keine IDs für Regeln angegeben.");
 		}

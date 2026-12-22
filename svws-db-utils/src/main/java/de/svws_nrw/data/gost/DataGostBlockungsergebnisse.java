@@ -60,6 +60,7 @@ import de.svws_nrw.repo.gost.GostRepositoryFactory;
 import de.svws_nrw.repo.gost.GostSchuelerPlanungFachbelegungenRepositoryImpl;
 import de.svws_nrw.service.gost.GostSchuelerService;
 import de.svws_nrw.service.gost.GostServiceFactoryBuilder;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -350,6 +351,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response deleteMultiple(final List<Long> ids) throws ApiOperationException {
+		BeanValidator.validateNotNull(ids);
 		DBUtilsGost.pruefeSchuleMitGOSt(conn);
 		// Bestimme das Zwischenergebnis
 		final List<DTOGostBlockungZwischenergebnis> ergebnisse = conn.queryByKeyList(DTOGostBlockungZwischenergebnis.class, ids);
@@ -628,6 +630,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 	 */
 	public Response deleteKursSchuelerZuordnungen(final Long idZwischenergebnis,
 			final @NotNull List<@NotNull GostBlockungsergebnisKursSchuelerZuordnung> zuordnungen) throws ApiOperationException {
+		BeanValidator.validateNotNull(zuordnungen);
 		for (final GostBlockungsergebnisKursSchuelerZuordnung zuordnung : zuordnungen) {
 			this._deleteKursSchuelerZuordnung(idZwischenergebnis, zuordnung.idSchueler, zuordnung.idKurs);
 		}
@@ -758,6 +761,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 	 */
 	public Response deleteKursSchieneZuordnungen(final Long idZwischenergebnis,
 			final @NotNull List<@NotNull GostBlockungsergebnisKursSchienenZuordnung> zuordnungen) throws ApiOperationException {
+		BeanValidator.validateNotNull(zuordnungen);
 		for (final GostBlockungsergebnisKursSchienenZuordnung zuordnung : zuordnungen) {
 			this._deleteKursSchieneZuordnung(idZwischenergebnis, zuordnung.idSchiene, zuordnung.idKurs);
 		}
@@ -1292,6 +1296,7 @@ public final class DataGostBlockungsergebnisse extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response addErgebnisse(final long idBlockung, final List<GostBlockungsergebnis> ergebnisse) throws ApiOperationException {
+		BeanValidator.validateNotNull(ergebnisse);
 		final DTOGostBlockung blockung = pruefeGymnasialeOberstufeAndGetBlockung(idBlockung);
 
 		ergebnisseToDB(idBlockung, blockung, ergebnisse);

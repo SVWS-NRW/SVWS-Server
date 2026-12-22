@@ -50,6 +50,7 @@ import de.svws_nrw.db.dto.current.svws.auth.DTOCredentials;
 import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.service.benutzer.BenutzerKompetenzImplikationen;
+import de.svws_nrw.validation.BeanValidator;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -841,6 +842,7 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 	 * @throws ApiOperationException   im Fehlerfall
 	 */
 	public Response removeBenutzerMenge(final List<Long> benutzerIDs) throws ApiOperationException {
+		BeanValidator.validateNotNull(benutzerIDs);
 		final long idSelf = conn.getUser().getId();
 		if (benutzerIDs.contains(idSelf)) {
 			throw new ApiOperationException(Status.CONFLICT, "Der aktuelle Benutzer kann sich nicht selber löschen.");

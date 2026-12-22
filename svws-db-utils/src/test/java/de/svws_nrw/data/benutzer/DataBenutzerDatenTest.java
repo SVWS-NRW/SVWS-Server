@@ -49,6 +49,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Diese Testklasse testet die Lehrer-Benutzer betreffenden Methoden der Klasse DataBenutzerDaten")
@@ -255,6 +256,16 @@ class DataBenutzerDatenTest {
 		final DTOCredentials alt = new DTOCredentials(ID_CREDENTIALS_ALT, benutzername);
 		alt.PasswordHash = BCrypt.hashpw("altesKennwort", BCrypt.gensalt());
 		return alt;
+	}
+
+	@Test
+	@DisplayName("removeBenutzerMenge | Fehlende Liste: 400 ohne Datenbankzugriff")
+	void removeBenutzerMenge_null_throwsBadRequest() {
+		final ApiOperationException e = catchThrowableOfType(ApiOperationException.class, () -> dataBenutzerDaten.removeBenutzerMenge(null));
+
+		assertThat(e.getStatus()).isEqualTo(Status.BAD_REQUEST);
+		assertThat(e.getMessage()).isEqualTo("Der Request darf nicht null sein.");
+		verifyNoInteractions(conn);
 	}
 
 	@Nested
