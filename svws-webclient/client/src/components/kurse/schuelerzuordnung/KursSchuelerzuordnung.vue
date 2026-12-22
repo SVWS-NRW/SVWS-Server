@@ -120,7 +120,7 @@
 						<span>Filter</span>
 					</svws-ui-button>
 				</div>
-				<div v-if="isFilterOpen" class="grid grid-cols-2 items-end gap-2 items-center">
+				<div v-if="isFilterOpen" class="grid grid-cols-2 items-end gap-2">
 					<ui-select-multi label="Status" v-model="filterStatus" :manager="statusSelectManager" />
 					<div class="flex flex-col gap-1">
 						<svws-ui-checkbox type="toggle" :model-value="schuelerzuordnung.filter.onlyWithoutKurszuordnung"
