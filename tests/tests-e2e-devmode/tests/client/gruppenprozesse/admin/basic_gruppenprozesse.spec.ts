@@ -73,10 +73,10 @@ test('Smoke Test Gruppenprozesse', async ({ page }) => {
 	await statusSelectFieldLocator.locator('li').filter({ hasText: '2 - Aktiv' }).click();
 	await saveBtnLocator.click();
 
-	// Prüfe, ob Status danach geleert wurde und Aktions Buttons disabled sind und Auswahl wieder aktiv ist
+	// Prüfe, ob Status danach geleert wurde, die Aktions-Buttons ohne offene Änderungen ausgeblendet sind und die Auswahl wieder aktiv ist
 	await expect(statusSelectFieldLocator).toContainText("");
-	await expect(saveBtnLocator).toBeDisabled();
-	await expect(resetBtnLocator).toBeDisabled();
+	await expect(saveBtnLocator).toBeHidden();
+	await expect(resetBtnLocator).toBeHidden();
 	await expect(auswahlItemCheckbox).toBeEnabled();
 
 	// Selektion der Schüler zurücknehmen

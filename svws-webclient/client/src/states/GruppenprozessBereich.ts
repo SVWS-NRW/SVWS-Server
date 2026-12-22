@@ -254,6 +254,15 @@ export abstract class GruppenprozessBereich<TEintrag extends { id: number }, TDa
 	}
 
 	/**
+	 * Beschreibt die ausstehenden Änderungen aller Modelle des Bereiches für die Anzeige.
+	 *
+	 * @returns die Beschreibungen in der Reihenfolge der Modelle, leer wenn es keine ausstehenden Änderungen gibt
+	 */
+	public get pendingSummary(): string[] {
+		return this.models.flatMap(model => model.pendingSummary);
+	}
+
+	/**
 	 * Diese Methode kann überschrieben werden, wenn der Benutzer ausstehende Änderungen vor dem Speichern bestätigen soll,
 	 * z.B. wegen Folgeänderungen an anderen Daten.
 	 *

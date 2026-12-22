@@ -44,6 +44,10 @@ export class KurseMultiModelProxy extends MultiModelProxy<KursDaten> {
 		["idKursFortschreibungsart", "Fortschreibungsart"],
 		["sortierung", "Sortierung"],
 		["wochenstundenLehrer", "Wochenstunden der Lehrkraft"],
+		["istSichtbar", "Ist sichtbar"],
+		["schulnummer", "Schulnummer (Kooperation)"],
+		["istEpochalunterricht", "Epochalunterricht"],
+		["idLehrer", "Lehrkraft"],
 	]);
 
 	/** Bestimmt den Anzeigetext zu der Schulnummer eines Kurses */

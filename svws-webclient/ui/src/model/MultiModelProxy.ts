@@ -283,6 +283,19 @@ export class MultiModelProxy<T extends object> {
 	}
 
 	/**
+	 * Beschreibt die ausstehenden Änderungen für die Anzeige, je Attribut in der Form "Bezeichnung: Wert", z.B. in einem Tooltip.
+	 *
+	 * @returns die Beschreibungen in der Reihenfolge der Änderungen, leer wenn es keine ausstehenden Änderungen gibt
+	 */
+	public get pendingSummary(): string[] {
+		return (Object.keys(this._pending.value) as Array<keyof T>).map(attr => {
+			const value = this._pending.value[attr] ?? null;
+			const text = (value === null) ? this.nullText(attr) : String(this.displayText(attr, value));
+			return `${this.attributBezeichnung(attr)}: ${text}`;
+		});
+	}
+
+	/**
 	 * Gibt die Bezeichnung des Attributes für die Anzeige zurück. Ohne konfigurierte Bezeichnung wird der Name des
 	 * Attributes verwendet.
 	 *

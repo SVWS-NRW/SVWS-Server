@@ -65,6 +65,20 @@ export class KlassenMultiModelProxy extends MultiModelProxy<KlassenDaten> {
 		["beschreibung", "Beschreibung"],
 		["sortierung", "Sortierung"],
 		["pruefungsordnung", "Prüfungsordnung"],
+		["idJahrgang", "Klassen-Jahrgang"],
+		["parallelitaet", "Parallelität"],
+		["teilstandort", "Teilstandort"],
+		["idSchulgliederung", "Schulgliederung"],
+		["idFachklasse", "Fachklasse"],
+		["idKlassenart", "Klassenart"],
+		["idAllgemeinbildendOrganisationsform", "Organisationsform"],
+		["idBerufsbildendOrganisationsform", "Organisationsform"],
+		["idWeiterbildungOrganisationsform", "Organisationsform"],
+		["istJva", "JVA-Klasse"],
+		["istReformpaedagogik", "Reformpädagogik"],
+		["noteneingabeGesperrt", "Noteneingabe gesperrt"],
+		["verwendungAnkreuzkompetenzen", "Ankreuzkompetenzen werden verwendet"],
+		["beginnSommersemester", "Beginn im Sommersemester"],
 	]);
 
 	/** Bestimmt den Anzeigetext zu einem Jahrgang wie in der Einzelansicht, die Jahrgänge E1 und E2 heißen bei Klassen 1E und 2E */

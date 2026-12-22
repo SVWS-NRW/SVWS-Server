@@ -174,6 +174,20 @@ describe("MultiModelProxy Testsuite", () => {
 			expect(proxy.nullText("name")).toBe("Ohne Namen");
 			expect(proxy.nullText("aktiv")).toBe("Keine Daten");
 		});
+
+		test("pendingSummary beschreibt die ausstehenden Änderungen mit Bezeichnung und aufbereitetem Wert", () => {
+			const proxy = new MultiModelProxy<TestModel>({
+				data: () => [model(1, "A")], getId: m => m.id, patchMultiple: async () => undefined,
+				displayMappers: new Map([["aktiv", MultiModelProxy.booleanDisplayMapper]]),
+				nullTexts: new Map([["datum", "Ohne Datum"]]),
+				attributBezeichnungen: new Map([["aktiv", "Ist aktiv"], ["datum", "Datum"]]),
+			});
+			expect(proxy.pendingSummary).toEqual([]);
+			proxy.setPending("aktiv", false);
+			proxy.setPending("datum", null);
+			proxy.setPending("name", "B");
+			expect(proxy.pendingSummary).toEqual(["Ist aktiv: Nein", "Datum: Ohne Datum", "name: B"]);
+		});
 	});
 
 	describe("vordefinierte Anzeige-Mapper", () => {

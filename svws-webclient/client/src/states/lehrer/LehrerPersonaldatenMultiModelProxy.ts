@@ -21,6 +21,14 @@ export class LehrerPersonaldatenMultiModelProxy extends MultiModelProxy<LehrerPe
 		["abgangsgrund", (value: string) => LehrerPersonaldatenMultiModelProxy.getAbgangsgrund(value)?.text ?? value],
 	]);
 
+	/** Die Bezeichnungen der Attribute, z.B. für die Zusammenfassung der ausstehenden Änderungen */
+	private static readonly ATTRIBUT_BEZEICHNUNGEN = new Map<keyof LehrerPersonaldaten, string>([
+		["zugangsdatum", "Zugangsdatum"],
+		["abgangsdatum", "Abgangsdatum"],
+		["zugangsgrund", "Zugangsgrund"],
+		["abgangsgrund", "Abgangsgrund"],
+	]);
+
 	/** Bestimmt den Katalogeintrag des Zugangsgrundes im Schuljahr der Schule */
 	private static getZugangsgrund(kuerzel: string | null): LehrerZugangsgrundKatalogEintrag | null {
 		return LehrerZugangsgrund.data().getWertByKuerzel(kuerzel ?? "")?.daten(useSchuleState().schuljahr) ?? null;
@@ -37,7 +45,7 @@ export class LehrerPersonaldatenMultiModelProxy extends MultiModelProxy<LehrerPe
 	 * @param config   die Konfiguration des Proxies
 	 */
 	public constructor(config: MultiModelProxyConfiguration<LehrerPersonaldaten>) {
-		super({ ...config, displayMappers: LehrerPersonaldatenMultiModelProxy.DISPLAY_MAPPERS });
+		super({ ...config, displayMappers: LehrerPersonaldatenMultiModelProxy.DISPLAY_MAPPERS, attributBezeichnungen: LehrerPersonaldatenMultiModelProxy.ATTRIBUT_BEZEICHNUNGEN });
 	}
 
 	/** Der Zugangsgrund als Katalogeintrag */

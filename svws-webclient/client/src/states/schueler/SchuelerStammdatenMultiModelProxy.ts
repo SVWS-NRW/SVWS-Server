@@ -50,6 +50,7 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 		['hatMasernimpfnachweis', MultiModelProxy.booleanDisplayMapper],
 		['erhaeltSchuelerBAFOEG', MultiModelProxy.booleanDisplayMapper],
 		['hatMigrationshintergrund', MultiModelProxy.booleanDisplayMapper],
+		['istDuplikat', MultiModelProxy.booleanDisplayMapper],
 		['aufnahmedatum', MultiModelProxy.dateDisplayMapper],
 		['religionabmeldung', MultiModelProxy.dateDisplayMapper],
 		['religionanmeldung', MultiModelProxy.dateDisplayMapper],
@@ -58,6 +59,29 @@ export class SchuelerStammdatenMultiModelProxy extends MultiModelProxy<SchuelerS
 	/** Die Bezeichnungen der Attribute, z.B. für die Hinweise zu Fehlern der Validierung */
 	private static readonly ATTRIBUT_BEZEICHNUNGEN = new Map<keyof SchuelerStammdaten, string>([
 		['zuzugsjahr', 'Zuzugsjahr'],
+		['istDuplikat', 'Ist Duplikat'],
+		['status', 'Status'],
+		['externeSchulNr', 'Stammschule'],
+		['fahrschuelerArtID', 'Fahrschüler'],
+		['haltestelleID', 'Haltestelle'],
+		['aufnahmedatum', 'Aufnahmedatum'],
+		['istVolljaehrig', 'Volljährig'],
+		['keineAuskunftAnDritte', 'Keine Auskunft an Dritte'],
+		['istSchulpflichtErfuellt', 'Schulpflicht erfüllt'],
+		['istBerufsschulpflichtErfuellt', 'Schulpflicht SII erfüllt'],
+		['hatMasernimpfnachweis', 'Masern-Schutznachweis'],
+		['erhaeltSchuelerBAFOEG', 'BAFöG'],
+		['idStaatsangehoerigkeit', '1. Staatsangehörigkeit'],
+		['idStaatsangehoerigkeit2', '2. Staatsangehörigkeit'],
+		['religionID', 'Konfession'],
+		['druckeKonfessionAufZeugnisse', 'Konfession aufs Zeugnis'],
+		['religionabmeldung', 'Abmeldung vom Religionsunterricht'],
+		['religionanmeldung', 'Wiederanmeldung zum Religionsunterricht'],
+		['hatMigrationshintergrund', 'Migrationshintergrund vorhanden'],
+		['idGeburtsland', 'Geburtsland'],
+		['idVerkehrspracheFamilie', 'Verkehrssprache'],
+		['idGeburtslandMutter', 'Geburtsland Mutter'],
+		['idGeburtslandVater', 'Geburtsland Vater'],
 	]);
 
 	/**

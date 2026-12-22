@@ -11,7 +11,6 @@
 
 <script setup lang="ts">
 
-	import GruppenprozesseListe from "~/components/gruppenprozesse/GruppenprozesseListe.vue";
 	import type { LehrerStundenListe } from "~/states/lehrer/LehrerPersonaldatenBereich";
 
 	defineProps<{

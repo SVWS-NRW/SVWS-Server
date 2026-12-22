@@ -1,25 +1,34 @@
 <template>
-	<div class="flex gap-4 pt-8 px-6 lg:px-9 3xl:px-12 4xl:px-20">
+	<div v-if="gruppenprozesse.hasPending" class="flex gap-4">
 		<SvwsUiTooltip color="light" :show-arrow="false">
 			<template #content>
 				<template v-if="gruppenprozesse.isPatchAllowed">
-					Änderungen übernehmen
+					<div class="font-bold">Änderungen übernehmen:</div>
 				</template>
 				<template v-else>
-					Speichern nicht möglich:
+					<div class="font-bold">Speichern nicht möglich:</div>
 					<div v-for="hinweis of gruppenprozesse.patchHinweise" :key="hinweis">{{ hinweis }}</div>
+					<div class="font-bold mt-2">Ausstehende Änderungen:</div>
+				</template>
+				<template v-for="bereich of summary" :key="bereich.label">
+					<div class="mt-1">{{ bereich.label }}</div>
+					<div v-for="entry of bereich.entries" :key="entry" class="pl-2">{{ entry }}</div>
 				</template>
 			</template>
-			<svws-ui-button :disabled="!gruppenprozesse.hasPending || !gruppenprozesse.isPatchAllowed || disableSave" @click="speichern" type="primary" size="big">
+			<svws-ui-button :disabled="!gruppenprozesse.isPatchAllowed || disableSave" @click="speichern" type="primary" size="big">
 				Speichern
 				<svws-ui-spinner :spinning="loading" />
 			</svws-ui-button>
 		</SvwsUiTooltip>
 		<SvwsUiTooltip color="light" :show-arrow="false">
 			<template #content>
-				Änderungen zurücksetzen
+				<div class="font-bold">Änderungen verwerfen:</div>
+				<template v-for="bereich of summary" :key="bereich.label">
+					<div class="mt-1">{{ bereich.label }}</div>
+					<div v-for="entry of bereich.entries" :key="entry" class="pl-2">{{ entry }}</div>
+				</template>
 			</template>
-			<svws-ui-button :disabled="!gruppenprozesse.hasPending" @click="gruppenprozesse.clearPending()" type="danger" size="big">
+			<svws-ui-button @click="gruppenprozesse.clearPending()" type="danger" size="big">
 				Zurücksetzen
 			</svws-ui-button>
 		</SvwsUiTooltip>
@@ -28,9 +37,9 @@
 
 <script setup lang="ts">
 
-	import { ref } from "vue";
+	import { computed, ref } from "vue";
 
-	import type { GenericGruppenprozessState } from "~/states/GenericGruppenprozessState";
+	import type { GenericGruppenprozessState, GruppenprozessPendingSummary } from "~/states/GenericGruppenprozessState";
 
 	const props = withDefaults(defineProps<{
 		/** Der Orchestrator der Gruppenprozesse, dessen ausstehende Änderungen aller Bereiche gespeichert oder verworfen werden */
@@ -42,6 +51,16 @@
 	});
 
 	const loading = ref<boolean>(false);
+
+	const maxEntries = 5;
+
+	const summary = computed<GruppenprozessPendingSummary[]>(() => props.gruppenprozesse.pendingSummary.map(bereich => {
+		if (bereich.entries.length <= maxEntries) {
+			return bereich;
+		}
+		const entries = [...bereich.entries.slice(0, maxEntries), `… und ${bereich.entries.length - maxEntries} weitere`];
+		return { label: bereich.label, entries };
+	}));
 
 	async function speichern() {
 		loading.value = true;

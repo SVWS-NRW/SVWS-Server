@@ -155,7 +155,6 @@
 	import { SelectManager } from '@ui/ui/controls/select/manager/SelectManager';
 
 	import { SchuelerSchulbesuchModelProxy } from "~/components/schueler/schulbesuch/modelProxy/SchuelerSchulbesuchModelProxy";
-	import SchulbesuchVorherigeSchule from "~/components/schueler/schulbesuch/SchulbesuchVorherigeSchule.vue";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 	const schuelerAuswahlState = useSchuelerAuswahlState();

@@ -28,7 +28,9 @@
 					</template>
 				</div>
 			</div>
-			<div class="svws-ui-header--actions" />
+			<div class="svws-ui-header--actions">
+				<gruppenprozesse-aktionen v-if="klassenState.navigator.activeViewType === ViewType.GRUPPENPROZESSE" :gruppenprozesse="klassenState.gruppenprozesse" />
+			</div>
 		</header>
 
 		<svws-ui-tab-bar :tab-manager="() => tabManager(klassenState.navigator.activeViewType)" :focus-switching-enabled :focus-help-visible>
@@ -54,8 +56,6 @@
 	import { ViewType } from "@ui/ui/nav/ViewType";
 
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
-
-	import KlassenFolgeaenderungenModal from "./KlassenFolgeaenderungenModal.vue";
 
 	const props = defineProps<{
 		tabManager: (viewType: ViewType) => TabManager;

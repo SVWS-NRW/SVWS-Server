@@ -3,7 +3,6 @@
 		Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 	</div>
 	<div v-else class="flex flex-col w-full h-full overflow-hidden">
-		<gruppenprozesse-aktionen :gruppenprozesse="kurseAuswahlState.gruppenprozesse" />
 		<div class="page page-grid-cards">
 			<div class="flex flex-col gap-y-16 lg:gap-y-20">
 				<svws-ui-content-card title="Allgemein">

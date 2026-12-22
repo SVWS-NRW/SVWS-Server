@@ -181,7 +181,6 @@
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import KlassenFolgeaenderungenModal from "../KlassenFolgeaenderungenModal.vue";
 	import { KlassenDatenModelProxy } from "~/components/klassen/modelproxy/KlassenDatenModelProxy";
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 

@@ -53,7 +53,9 @@
 					</div>
 				</template>
 			</div>
-			<div class="svws-ui-header--actions print:hidden!" />
+			<div class="svws-ui-header--actions print:hidden!">
+				<gruppenprozesse-aktionen v-if="schuelerAuswahlState.navigator.activeViewType === ViewType.GRUPPENPROZESSE" :gruppenprozesse="schuelerAuswahlState.gruppenprozesse" />
+			</div>
 		</header>
 
 		<svws-ui-tab-bar :tab-manager="() => tabManager(schuelerAuswahlState.navigator.activeViewType)" :focus-switching-enabled :focus-help-visible>

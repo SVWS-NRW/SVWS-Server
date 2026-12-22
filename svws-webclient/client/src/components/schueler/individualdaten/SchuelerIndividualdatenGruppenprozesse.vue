@@ -3,7 +3,6 @@
 		Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 	</div>
 	<div v-else class="flex flex-col w-full h-full overflow-hidden">
-		<gruppenprozesse-aktionen :gruppenprozesse="schuelerAuswahlState.gruppenprozesse" />
 		<div class="page page-grid-cards">
 			<svws-ui-content-card title="Statusdaten" v-if="hatKompetenzAnsehen">
 				<template #actions v-if="schulform === Schulform.BK || schulform === Schulform.SB">
@@ -175,7 +174,6 @@
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import GruppenprozesseAktionen from "~/components/gruppenprozesse/GruppenprozesseAktionen.vue";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 	import { SchuelerStammdatenBereich } from "~/states/schueler/SchuelerStammdatenBereich";
 

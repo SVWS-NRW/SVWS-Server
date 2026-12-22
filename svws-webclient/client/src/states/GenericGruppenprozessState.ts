@@ -8,6 +8,17 @@ import { NavigationGuardQuery } from "@ui/ui/modal/NavigationGuardQuery";
 import type { GenericAuswahlGruppenprozessHost } from "./GenericAuswahlState";
 import type { GruppenprozessBereich, GruppenprozessBereichSchluessel } from "./GruppenprozessBereich";
 
+/** Die Zusammenfassung der ausstehenden Änderungen eines Bereiches der Gruppenprozesse für die Anzeige */
+export interface GruppenprozessPendingSummary {
+
+	/** Die Bezeichnung des Bereiches */
+	label: string;
+
+	/** Die Beschreibungen der ausstehenden Änderungen */
+	entries: string[];
+
+}
+
 /**
  * Der Orchestrator der Gruppenprozesse eines Auswahl-States. Er hält keine Fachdaten, sondern die dynamisch
  * angemeldeten Bereiche (z.B. Stammdaten, Personaldaten) und bietet die Sicht über alle Bereiche: ausstehende
@@ -139,6 +150,22 @@ export class GenericGruppenprozessState<TAuswahl extends { id: number }> {
 			}
 		}
 		return bezeichnungen;
+	}
+
+	/**
+	 * Fasst die ausstehenden Änderungen je Bereich für die Anzeige zusammen, z.B. im Tooltip der Buttons zum Speichern und Zurücksetzen.
+	 *
+	 * @returns je Bereich mit ausstehenden Änderungen dessen Bezeichnung und die Beschreibungen der Änderungen
+	 */
+	public get pendingSummary(): GruppenprozessPendingSummary[] {
+		const result: GruppenprozessPendingSummary[] = [];
+		for (const bereich of this._bereiche.value.values()) {
+			const entries = bereich.pendingSummary;
+			if (entries.length > 0) {
+				result.push({ label: bereich.bezeichnung, entries });
+			}
+		}
+		return result;
 	}
 
 	/**

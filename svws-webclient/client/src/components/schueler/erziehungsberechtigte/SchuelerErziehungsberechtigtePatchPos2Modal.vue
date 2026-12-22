@@ -21,8 +21,6 @@
 
 	import { ErzieherStammdatenModelProxy } from "~/components/schueler/erziehungsberechtigte/modelproxy/ErzieherStammdatenModelProxy";
 
-	import SchuelerErziehungsberechtigteZweiterErzFelder from "./SchuelerErziehungsberechtigteZweiterErzFelder.vue";
-
 	const props = defineProps<{
 		show: boolean;
 		zweiterErz: ErzieherStammdaten;

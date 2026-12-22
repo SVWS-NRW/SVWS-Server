@@ -32,6 +32,8 @@ export class LehrerStammdatenMultiModelProxy extends MultiModelProxy<LehrerStamm
 		["personalTyp", "Personal-Typ"],
 		["idStaatsangehoerigkeit", "Staatsangehörigkeit"],
 		["amtsbezeichnung", "Amtsbezeichnung"],
+		["istSichtbar", "Ist sichtbar"],
+		["istRelevantFuerStatistik", "Ist relevant für Statistik"],
 	]);
 
 	/** Bestimmt den Katalogeintrag der Staatsangehörigkeit im Schuljahr der Schule */

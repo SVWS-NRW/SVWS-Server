@@ -396,6 +396,15 @@ describe("GenericGruppenprozessState (Orchestrator)", () => {
 			expect(state.bereicheMitPending).toEqual(["Bereich Test: Stammdaten", "Bereich Test: Personaldaten"]);
 		});
 
+		test("fasst die ausstehenden Änderungen je Bereich mit Bezeichnung zusammen", async () => {
+			const { state } = createState();
+			await state.register(STAMM, () => new Bereich(STAMM));
+			const personal = await state.register(PERSONAL, () => new Bereich(PERSONAL));
+			expect(state.pendingSummary).toEqual([]);
+			personal.model.setPending("name", "X");
+			expect(state.pendingSummary).toEqual([{ label: "Bereich Test: Personaldaten", entries: ["Name: X"] }]);
+		});
+
 	});
 
 	describe("Sperre des Speicherns durch blockierende Fehler der Validierung", () => {
@@ -457,6 +466,13 @@ describe("GenericGruppenprozessState (Orchestrator)", () => {
 			state.clearPending();
 			expect(state.hasPending).toBe(false);
 			expect(state.isPatchAllowed).toBe(true);
+		});
+
+		test("die Zusammenfassung enthält die ausstehenden Änderungen aller Modelle", async () => {
+			const { state, bereich } = await registered();
+			bereich.model.setPending("name", "A");
+			bereich.weiteres.setPending("name", "B");
+			expect(state.pendingSummary).toEqual([{ label: "Bereich Test: Stammdaten", entries: ["Name: A", "Name: B"] }]);
 		});
 
 		test("die Modelle werden nacheinander gespeichert, nach einem Fehler die folgenden nicht mehr", async () => {

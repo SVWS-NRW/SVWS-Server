@@ -234,6 +234,24 @@ export class GruppenprozessListe<TEintrag extends object, TAttr extends keyof TE
 	}
 
 	/**
+	 * Beschreibt die ausstehenden Änderungen für die Anzeige, je Art eine Zeile mit den Katalogwerten in ihrer Reihenfolge,
+	 * z.B. "Funktionen hinzufügen: A, B".
+	 *
+	 * @returns die Beschreibungen (hinzufügen, entfernen, ändern), leer wenn es keine ausstehenden Änderungen gibt
+	 */
+	public get pendingSummary(): string[] {
+		const ids = [...this._pending.value.keys()].sort((a, b) => this.compare(a, b));
+		const result: string[] = [];
+		for (const [type, text] of [["add", "hinzufügen"], ["remove", "entfernen"], ["patch", "ändern"]] as const) {
+			const texte = ids.filter(id => this.getPendingType(id) === type).map(id => this.getText(id));
+			if (texte.length > 0) {
+				result.push(`${this._config.bezeichnung} ${text}: ${texte.join(", ")}`);
+			}
+		}
+		return result;
+	}
+
+	/**
 	 * Gibt die Art der ausstehenden Änderung zu einem Katalogwert zurück.
 	 *
 	 * @param idKatalog   die ID des Katalogwertes

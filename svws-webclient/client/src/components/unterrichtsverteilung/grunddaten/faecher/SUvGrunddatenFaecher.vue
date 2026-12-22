@@ -58,6 +58,7 @@
 	import SUvFachBadge from "../../SUvFachBadge.vue";
 	import { uvFachGueltigkeitValidator } from "../../UvGueltigkeitValidator";
 
+
 	const props = defineProps<{
 		fach: UvFach | undefined;
 		konfliktMitFach: WritableComputedRef<UvFach | null>;

@@ -84,10 +84,7 @@
 	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
 	import { ValidationResult } from "@ui/validation/ValidationResult";
 
-	import LogoImage from "./LogoImage.vue";
 	import { base64ToBlob, getCssLogoSize, getExtension, parseBase64, setModelImageInfo, type TableLogo } from "./LogoUtils";
-	import LogoImageDeleteModal from "./modals/LogoImageDeleteModal.vue";
-	import LogoImageUploadModal from "./modals/LogoImageUploadModal.vue";
 	import { LogoModelProxy } from "./modelProxy/LogoModelProxy";
 	import type { SchuleLogoverwaltungProps } from "./SchuleLogoverwaltungProps";
 

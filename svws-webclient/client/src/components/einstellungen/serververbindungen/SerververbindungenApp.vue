@@ -36,8 +36,6 @@
 	import { useServerState } from "@ui/states/ServerState";
 	import { useSerververbindungenState } from "@ui/states/SerververbindungenState";
 
-	import CardSerververbindung from "~/components/einstellungen/serververbindungen/CardSerververbindung.vue";
-
 	interface Connection {
 		title: string;
 		domain: OAuthServiceDomain;

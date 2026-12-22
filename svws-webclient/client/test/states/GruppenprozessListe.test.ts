@@ -131,6 +131,15 @@ describe("GruppenprozessListe", () => {
 		expect(liste.hasPending).toBe(false);
 	});
 
+	test("die Zusammenfassung nennt ergänzte, entfernte und geänderte Katalogwerte je Art in der Reihenfolge der Katalogwerte", () => {
+		expect(liste.pendingSummary).toEqual([]);
+		liste.add(13);
+		liste.add(12);
+		liste.remove(11);
+		liste.setValue(10, "anzahl", 4);
+		expect(liste.pendingSummary).toEqual(["Gründe hinzufügen: Grund 12, Grund 13", "Gründe entfernen: Grund 11", "Gründe ändern: Grund 10"]);
+	});
+
 	test("es werden höchstens zehn Namen genannt", () => {
 		expect(liste.getBezeichnungen([1, 2])).toBe("Lehrer 1; Lehrer 2");
 		expect(liste.getBezeichnungen(Array.from({ length: 12 }, (_, i) => i))).toMatch(/Lehrer 9 und 2 weitere$/);

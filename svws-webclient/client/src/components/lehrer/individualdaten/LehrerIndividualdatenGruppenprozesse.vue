@@ -3,7 +3,6 @@
 		Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 	</div>
 	<div v-else class="flex flex-col w-full h-full overflow-hidden">
-		<gruppenprozesse-aktionen :gruppenprozesse="lehrerAuswahlState.gruppenprozesse" />
 		<div class="page page-grid-cards">
 			<svws-ui-content-card title="Allgemein">
 				<template #actions>
@@ -50,7 +49,6 @@
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import GruppenprozesseAktionen from "~/components/gruppenprozesse/GruppenprozesseAktionen.vue";
 	import { useLehrerAuswahlState } from "~/states/lehrer/LehrerAuswahlState";
 	import { LehrerStammdatenBereich } from "~/states/lehrer/LehrerStammdatenBereich";
 

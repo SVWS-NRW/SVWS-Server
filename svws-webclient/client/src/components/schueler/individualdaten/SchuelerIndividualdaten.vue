@@ -310,8 +310,6 @@
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { SchuelerIndividualdatenModelProxy } from "~/components/schueler/individualdaten/modelproxy/SchuelerIndividualdatenModelProxy";
-	import SchuelerTelefonnummern from "~/components/schueler/individualdaten/telefonnummern/SchuelerTelefonnummern.vue";
-	import WiedervorlageModal from "~/components/wiedervorlage/WiedervorlageModal.vue";
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 	import { orte_sort, ortsteilSort } from "~/utils/helfer";
 

@@ -221,7 +221,6 @@
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
-	import WiedervorlageModal from "~/components/wiedervorlage/WiedervorlageModal.vue";
 	import { useLehrerAuswahlState } from "~/states/lehrer/LehrerAuswahlState";
 
 	import type { LehrerIndividualdatenProps } from "./LehrerIndividualdatenProps";

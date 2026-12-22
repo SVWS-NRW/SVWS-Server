@@ -32,7 +32,9 @@
 					</div>
 				</template>
 			</div>
-			<div class="svws-ui-header--actions" />
+			<div class="svws-ui-header--actions">
+				<gruppenprozesse-aktionen v-if="kurseAuswahlState.navigator.activeViewType === ViewType.GRUPPENPROZESSE" :gruppenprozesse="kurseAuswahlState.gruppenprozesse" />
+			</div>
 		</header>
 		<svws-ui-tab-bar :tab-manager="() => tabManager(kurseAuswahlState.navigator.activeViewType)" :focus-switching-enabled :focus-help-visible>
 			<!-- Der Inhalt der bisherigen Route wird beim Wechsel der Ansicht nicht mehr angezeigt, da er ggf. ohne Auswahl nicht aufgebaut werden kann -->
@@ -57,8 +59,6 @@
 	import { ViewType } from "@ui/ui/nav/ViewType";
 
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
-
-	import KursFolgeaenderungenModal from "./KursFolgeaenderungenModal.vue";
 
 	const props = defineProps<{
 		tabManager: (viewType: ViewType) => TabManager;

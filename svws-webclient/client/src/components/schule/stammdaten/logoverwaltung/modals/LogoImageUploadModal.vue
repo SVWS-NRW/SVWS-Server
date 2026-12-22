@@ -100,7 +100,6 @@
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import { ValidationResult } from "@ui/validation/ValidationResult";
 
-	import LogoImage from "../LogoImage.vue";
 	import { getCssLogoSize, getImageRestrictions, parseBase64, readFileAsBase64, setModelImageInfo, SUPPORTED_IMAGE_TYPES } from "../LogoUtils";
 	import type { LogoModelProxy } from "../modelProxy/LogoModelProxy";
 	import { ValidatorLogoImageAspectRatio } from "../modelProxy/ValidatorLogoImageAspectRatio";

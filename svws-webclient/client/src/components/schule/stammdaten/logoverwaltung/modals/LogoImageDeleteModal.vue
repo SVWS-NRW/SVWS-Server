@@ -37,7 +37,6 @@
 
 <script setup lang="ts">
 
-	import LogoImage from "../LogoImage.vue";
 	import { getCssLogoSize } from "../LogoUtils";
 	import type { LogoModelProxy } from "../modelProxy/LogoModelProxy";
 

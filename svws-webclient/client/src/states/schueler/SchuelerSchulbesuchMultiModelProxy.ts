@@ -129,6 +129,23 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 		["einschulungsjahrGrundschule", "Einschulung"],
 		["wechseljahrSekI", "Jahr Wechsel Sek I"],
 		["wechseljahrSekII", "Jahr Wechsel Sek II"],
+		["idVorherigeSchule", "Vorherige Schule"],
+		["idHerkunftSonstigeVorherigeSchule", "Vorherige Tätigkeit / Herkunft"],
+		["entlassdatumDieseSchule", "Entlassdatum der eigenen Schule"],
+		["idEntlassjahrgangDieseSchule", "Entlassjahrgang der eigenen Schule"],
+		["idEntlassgrundDieseSchule", "Entlassgrund der eigenen Schule"],
+		["schluesselAbschlussartAllgemeinbildendDieseSchule", "Allgemeinbildender Abschluss der eigenen Schule"],
+		["idAufnehmendeSchule", "Aufnehmende Schule"],
+		["wechseldatumAufnehmendeSchule", "Wechseldatum zur aufnehmenden Schule"],
+		["wechselBestaetigtAufnehmendeSchule", "Aufnahme bestätigt"],
+		["idKindergarten", "Kindergarten"],
+		["idDauerKindergartenbesuch", "Dauer des Kindergartenbesuchs"],
+		["verpflichtungSprachfoerderkurs", "Verpflichtung für Sprachförderkurs"],
+		["teilnahmeSprachfoerderkurs", "Teilnahme an Sprachförderkurs"],
+		["idEinschulungsartGrundschule", "Einschulungsart"],
+		["idEingangsphaseGrundschule", "EP-Jahre"],
+		["idUebergangsempfehlungGrundschule", "Übergangsempfehlung Jg. 5"],
+		["kuerzelErsteSchulformSek1", "Erste Schulform Sek I"],
 	]);
 
 	/** Die Schulformen, bei denen es eine Schulgliederung der vorherigen Schule gibt */
