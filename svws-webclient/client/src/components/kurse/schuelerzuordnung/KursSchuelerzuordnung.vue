@@ -83,7 +83,7 @@
 						</div>
 					</td>
 					<td>
-						<div class="flex justify-center">
+						<div class="flex justify-center h-full">
 							<svws-ui-tooltip v-if="row.hatErfassteDaten" :indicator="false">
 								<span class="icon-sm i-ri-file-list-3-line" />
 								<template #content>Es sind bereits Noten, Teilleistungen, Mahnungen, Bemerkungen oder Fehlstunden erfasst.</template>
@@ -120,7 +120,7 @@
 						<span>Filter</span>
 					</svws-ui-button>
 				</div>
-				<div v-if="isFilterOpen" class="grid grid-cols-2 items-end gap-2">
+				<div v-if="isFilterOpen" class="grid grid-cols-2 items-end gap-2 items-center">
 					<ui-select-multi label="Status" v-model="filterStatus" :manager="statusSelectManager" />
 					<div class="flex flex-col gap-1">
 						<svws-ui-checkbox type="toggle" :model-value="schuelerzuordnung.filter.onlyWithoutKurszuordnung"
@@ -167,7 +167,7 @@
 					<td>{{ row.jahrgang ?? "—" }}</td>
 					<td>{{ getStatusText(row.status) }}</td>
 					<td>
-						<div class="flex justify-center">
+						<div class="flex justify-center h-full">
 							<svws-ui-tooltip v-if="row.hatErfassteDaten" :indicator="false">
 								<span class="icon-sm i-ri-file-list-3-line" />
 								<template #content>Im Kurs {{ row.andererKurs ?? "" }} sind bereits Noten, Teilleistungen, Mahnungen, Bemerkungen oder Fehlstunden erfasst.</template>
