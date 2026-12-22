@@ -18,9 +18,9 @@
 						</template>
 					</svws-ui-tooltip>
 				</td>
-				<td class="text-left font-bold text-ui-brand">{{ isAdded(row) ? `Wird ergänzt (${row.idsMissing.length})` : "" }}</td>
+				<td class="text-left font-bold text-ui-brand">{{ getChangesText(liste, row) }}</td>
 				<td class="pr-3 py-1">
-					<ui-table-actions :actions="getActions(row)" always-visible />
+					<ui-table-actions :actions="getActions(liste, row)" always-visible />
 				</td>
 			</template>
 		</ui-table-grid>
@@ -39,15 +39,15 @@
 	import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
-	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
 
+	import { getActions, getChangesText } from "~/components/gruppenprozesse/GruppenprozesseListeAktionen";
 	import type { GruppenprozessListeRow } from "~/states/GruppenprozessListe";
 	import type { BisherigeSchulenListe } from "~/states/schueler/SchuelerSchulbesuchBereich";
 
 	import SchuelerSchulbesuchGruppenprozesseSchule from "./SchuelerSchulbesuchGruppenprozesseSchule.vue";
 
 	const props = defineProps<{
-		/** Die ausstehenden Ergänzungen der bisher besuchten Schulen */
+		/** Die ausstehenden Änderungen der bisher besuchten Schulen */
 		liste: BisherigeSchulenListe;
 	}>();
 
@@ -70,13 +70,6 @@
 
 	function isAdded(row: Row): boolean {
 		return props.liste.getPendingType(row.idKatalog) === "add";
-	}
-
-	/** Bestimmt die Aktionen einer Zeile. Vorhandene Einträge werden nicht geändert oder entfernt */
-	function getActions(row: Row): TableAction[] {
-		return isAdded(row)
-			? [{ label: "Änderung zurücknehmen", action: () => props.liste.removePending(row.idKatalog), iconClasses: "i-ri-arrow-go-back-line" }]
-			: [{ label: "Bei allen ergänzen", action: () => props.liste.add(row.idKatalog), iconClasses: "i-ri-add-line", disabled: row.idsMissing.length === 0 }];
 	}
 
 	/** Die Auswahl einer neuen Schule, sie wird nach dem Vormerken wieder geleert */

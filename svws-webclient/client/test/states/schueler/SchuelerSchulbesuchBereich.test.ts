@@ -15,7 +15,7 @@ import { ArrayList } from "@core/java/util/ArrayList";
 import { GenericGruppenprozessState } from "~/states/GenericGruppenprozessState";
 import { SchuelerSchulbesuchBereich } from "~/states/schueler/SchuelerSchulbesuchBereich";
 
-const server = vi.hoisted(() => ({ getSchuelerSchulbesuchMultiple: vi.fn(), patchSchuelerSchulbesuchMultiple: vi.fn(), addBisherigeSchulen: vi.fn() }));
+const server = vi.hoisted(() => ({ getSchuelerSchulbesuchMultiple: vi.fn(), patchSchuelerSchulbesuchMultiple: vi.fn(), addBisherigeSchulen: vi.fn(), deleteBisherigeSchulen: vi.fn() }));
 const benutzer = vi.hoisted(() => ({ benutzerHatKompetenz: vi.fn() }));
 const schule = vi.hoisted(() => ({ schulform: null as unknown }));
 const schulen = new Map<number, SchulEintrag>();
@@ -316,6 +316,21 @@ describe("SchuelerSchulbesuchBereich", () => {
 			{ idSchueler: 2, idSchule: G, datumVon: "2015-08-01", datumBis: null, jahrgangVon: null, jahrgangBis: null, schluesselSchulgliederung: null }]);
 		expect(vorhanden.datumVon).toBe("2010-08-01");
 		expect(bereich.bisherigeSchulen.rows[0].idsPresent).toEqual([1, 2]);
+	});
+
+	test("eine bisher besuchte Schule wird bei allen Schülern entfernt, auch mehrere Einträge eines Schülers", async () => {
+		const eintrag = (id: number, idSchueler: number, idSchule: number) => Object.assign(new SchuelerSchulbesuchSchule(), { id, idSchueler, idSchule });
+		const andereSchule = eintrag(53, 2, BK);
+		await register({ bisherBesuchteSchulen: ArrayList.of(eintrag(50, 1, G), eintrag(51, 1, G)) }, { bisherBesuchteSchulen: ArrayList.of(eintrag(52, 2, G), andereSchule) });
+		server.deleteBisherigeSchulen.mockResolvedValue(new ArrayList());
+		bereich.bisherigeSchulen.remove(G);
+		expect(bereich.pendingSummary).toEqual(["Bisher besuchte Schulen entfernen: 100003: Schule 3"]);
+		await expect(state.patchMultiple()).resolves.toBe(true);
+		expect([...server.deleteBisherigeSchulen.mock.calls[0][0]]).toEqual([50, 51, 52]);
+		expect(server.patchSchuelerSchulbesuchMultiple).not.toHaveBeenCalled();
+		expect([...bereich.mapDaten.get(1)!.bisherBesuchteSchulen]).toEqual([]);
+		expect([...bereich.mapDaten.get(2)!.bisherBesuchteSchulen]).toEqual([andereSchule]);
+		expect(bereich.bisherigeSchulen.rows.map(row => row.idKatalog)).toEqual([BK]);
 	});
 
 	test.each([

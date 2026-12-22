@@ -3,7 +3,6 @@ import type { SchuelerSchulbesuchsdaten } from "@core/asd/data/schueler/Schueler
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
-import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { DateUtils } from "@core/core/utils/DateUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -23,7 +22,7 @@ import { SchuelerSchulbesuchMultiModelProxy } from "./SchuelerSchulbesuchMultiMo
 /** Die Angaben zu einer bisher besuchten Schule, die für alle Schüler gesetzt werden können (wie in der Einzelansicht) */
 type BisherigeSchuleAttribut = "datumVon" | "datumBis" | "jahrgangVon" | "jahrgangBis" | "schluesselSchulgliederung";
 
-/** Die ausstehenden Ergänzungen der bisher besuchten Schulen, der Katalogwert ist die ID der Schule */
+/** Die ausstehenden Änderungen der bisher besuchten Schulen, der Katalogwert ist die ID der Schule */
 export type BisherigeSchulenListe = GruppenprozessListe<SchuelerSchulbesuchSchule, BisherigeSchuleAttribut>;
 
 /**
@@ -34,7 +33,7 @@ export class SchuelerSchulbesuchBereich extends GruppenprozessBereich<SchuelerLi
 	/** Der Schlüssel, unter dem der Bereich bei den Gruppenprozessen angemeldet ist */
 	public static readonly SCHLUESSEL = new GruppenprozessBereichSchluessel<SchuelerSchulbesuchBereich>("Gruppenprozesse der Schüler: Schulbesuch");
 
-	/** Die bisher besuchten Schulen. Sie können nur ergänzt werden, vorhandene Einträge bleiben unverändert */
+	/** Die bisher besuchten Schulen. Sie können bei allen ergänzt oder entfernt werden, vorhandene Einträge werden nicht geändert */
 	public readonly bisherigeSchulen: BisherigeSchulenListe = new GruppenprozessListe<SchuelerSchulbesuchSchule, BisherigeSchuleAttribut>({
 		bezeichnung: "Bisher besuchte Schulen",
 		data: () => new Map([...this.mapDaten.values()].map(daten => [daten.id, daten.bisherBesuchteSchulen])),
@@ -52,9 +51,7 @@ export class SchuelerSchulbesuchBereich extends GruppenprozessBereich<SchuelerLi
 			const validator = new ValidatorDateStartEnd(() => datumVon, () => datumBis);
 			return validator.run() ? null : (validator.getFehler().get(0).getFehlermeldung() ?? null);
 		},
-		remove: async () => {
-			throw new DeveloperNotificationException("Bisher besuchte Schulen können nur ergänzt werden.");
-		},
+		remove: async eintraege => await api.server.deleteBisherigeSchulen(ArrayList.of(...eintraege.map(eintrag => eintrag.id)), api.schema),
 		create: async creates => {
 			const dtos = ArrayList.of(...creates.map(({ idDatensatz, idKatalog, values }) => ({ idSchueler: idDatensatz, idSchule: idKatalog, ...values })));
 			return await api.server.addBisherigeSchulen(dtos, api.schema);
