@@ -80,7 +80,7 @@
 		{ key: "abgeschlossen", label: "Empfehlung abgeschlossen", fixedWidth: 14, align: "center" },
 	];
 
-	async function deleteAuswahl() {
+	function deleteAuswahl() {
 		if (selectedFoerderempfehlungen.value.length === 0) {
 			return;
 		}
