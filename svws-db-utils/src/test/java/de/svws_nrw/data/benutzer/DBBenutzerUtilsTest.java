@@ -1,20 +1,34 @@
 package de.svws_nrw.data.benutzer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
+import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.types.benutzer.BenutzerTyp;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.DBException;
+import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerKompetenz;
 import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails;
 
 /**
@@ -32,6 +46,7 @@ class DBBenutzerUtilsTest {
 	private static DTOViewBenutzerdetails userDetails(final long id, final String name, final String hash) {
 		final DTOViewBenutzerdetails dto = mock(DTOViewBenutzerdetails.class);
 		dto.ID = id;
+		dto.IstAdmin = (id == 43);
 		dto.Benutzername = name;
 		dto.PasswordHash = hash;
 		dto.Typ = BenutzerTyp.LEHRER;
@@ -45,7 +60,19 @@ class DBBenutzerUtilsTest {
 		user = mock(Benutzer.class);
 		when(user.getEntityManager()).thenReturn(conn);
 		when(conn.useDBLogin()).thenReturn(false);
-		when(conn.queryAll(DTOViewBenutzerdetails.class)).thenReturn(List.of(userDetails(42, "Lehrer", HASH), userDetails(43, "Admin", null)));
+		givenBenutzer(userDetails(42, "Lehrer", HASH), userDetails(43, "Admin", null));
+	}
+
+	/**
+	 * Simuliert die Suche nach dem Benutzernamen ohne Beachtung der Groß- und Kleinschreibung in der Datenbank.
+	 *
+	 * @param benutzer   die Benutzer in der Datenbank
+	 */
+	private void givenBenutzer(final DTOViewBenutzerdetails... benutzer) {
+		when(conn.queryList(anyString(), eq(DTOViewBenutzerdetails.class), any())).thenAnswer(invocation -> {
+			final String name = ((String) invocation.getArgument(2)).toLowerCase(Locale.GERMAN);
+			return Arrays.stream(benutzer).filter(b -> b.Benutzername.toLowerCase(Locale.GERMAN).equals(name)).toList();
+		});
 	}
 
 	@Test
@@ -83,9 +110,83 @@ class DBBenutzerUtilsTest {
 	}
 
 	@Test
+	@DisplayName("Es wird nur der passende Benutzer gelesen, nicht alle Benutzer")
+	void pruefePasswort_doesNotReadAllUsers() throws DBException {
+		when(user.getUsername()).thenReturn("LEHRER");
+		assertEquals("Lehrer", DBBenutzerUtils.pruefePasswort(user, "geheim").username());
+		verify(conn, never()).queryAll(DTOViewBenutzerdetails.class);
+	}
+
+	@Test
+	@DisplayName("Mehrere Benutzernamen, die sich nur in der Schreibweise unterscheiden: die exakte Schreibweise hat Vorrang")
+	void pruefePasswort_prefersExactName_whenNamesDifferOnlyInCase() throws DBException {
+		givenBenutzer(userDetails(50, "Mueller", HASH), userDetails(51, "mueller", HASH));
+		when(user.getUsername()).thenReturn("mueller");
+		assertEquals("mueller", DBBenutzerUtils.pruefePasswort(user, "geheim").username());
+		verify(user).setId(51L);
+	}
+
+	@Test
+	@DisplayName("Mehrere Benutzernamen, die sich nur in der Schreibweise unterscheiden, ohne exakte Schreibweise: Anmeldung abgelehnt")
+	void pruefePasswort_returnsNull_whenNameAmbiguous() throws DBException {
+		givenBenutzer(userDetails(50, "Mueller", HASH), userDetails(51, "mueller", HASH));
+		when(user.getUsername()).thenReturn("MUELLER");
+		assertNull(DBBenutzerUtils.pruefePasswort(user, "geheim"));
+		verify(user, never()).setId(any());
+	}
+
+	@Test
+	@DisplayName("Das Ergebnis enthält die Admin-Eigenschaft des Benutzers")
+	void pruefePasswort_returnsIstAdmin() throws DBException {
+		when(user.getUsername()).thenReturn("Admin");
+		assertTrue(DBBenutzerUtils.pruefePasswort(user, "").istAdmin());
+		when(user.getUsername()).thenReturn("Lehrer");
+		assertFalse(DBBenutzerUtils.pruefePasswort(user, "geheim").istAdmin());
+	}
+
+	@Test
+	@DisplayName("leseKompetenzen mit bekannter Admin-Eigenschaft: Kompetenzen und Lehrerfunktionen ohne erneutes Lesen der Benutzerdetails")
+	void leseKompetenzen_withKnownIstAdmin_doesNotReadBenutzerdetails() throws DBException {
+		final List<BenutzerKompetenz> kompetenzen = new ArrayList<>();
+		when(user.getKompetenzen()).thenReturn(kompetenzen);
+		when(user.getId()).thenReturn(42L);
+		when(user.getIdLehrer()).thenReturn(7L);
+		final DTOViewBenutzerKompetenz kompetenz = mock(DTOViewBenutzerKompetenz.class);
+		kompetenz.Kompetenz_ID = (long) BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN.daten.id;
+		when(conn.queryList(DTOViewBenutzerKompetenz.QUERY_BY_BENUTZER_ID, DTOViewBenutzerKompetenz.class, 42L)).thenReturn(List.of(kompetenz));
+		try (MockedStatic<DataBenutzerDaten> daten = mockStatic(DataBenutzerDaten.class)) {
+			daten.when(() -> DataBenutzerDaten.getKlassenVonKlassenleitungen(conn, BenutzerTyp.LEHRER.id, 7L)).thenReturn(List.of(5L));
+			daten.when(() -> DataBenutzerDaten.getKlassenVonAbteilungsleitungen(conn, BenutzerTyp.LEHRER.id, 7L)).thenReturn(List.of(6L));
+
+			DBBenutzerUtils.leseKompetenzen(user, true);
+
+			assertEquals(List.of(BenutzerKompetenz.ADMIN, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN), kompetenzen);
+			verify(user).setKlassenIDs(List.of(5L, 6L));
+			verify(user).setAbteilungenKlassenIDs(List.of(6L));
+		}
+		verify(conn, never()).queryList(eq(DTOViewBenutzerdetails.QUERY_BY_BENUTZERNAME), eq(DTOViewBenutzerdetails.class), any());
+		verify(conn, never()).queryAll(DTOViewBenutzerdetails.class);
+	}
+
+	@Test
+	@DisplayName("leseKompetenzen für einen Nicht-Admin ohne Lehrer: nur die zugeordneten Kompetenzen")
+	void leseKompetenzen_withKnownIstAdminFalse_addsOnlyAssignedKompetenzen() throws DBException {
+		final List<BenutzerKompetenz> kompetenzen = new ArrayList<>(List.of(BenutzerKompetenz.ADMIN));
+		when(user.getKompetenzen()).thenReturn(kompetenzen);
+		when(user.getId()).thenReturn(43L);
+		when(user.getIdLehrer()).thenReturn(null);
+		when(conn.queryList(DTOViewBenutzerKompetenz.QUERY_BY_BENUTZER_ID, DTOViewBenutzerKompetenz.class, 43L)).thenReturn(List.of());
+
+		DBBenutzerUtils.leseKompetenzen(user, false);
+
+		assertTrue(kompetenzen.isEmpty());
+		verify(user, never()).setKlassenIDs(any());
+	}
+
+	@Test
 	@DisplayName("Die Textdarstellung des Ergebnisses enthält den Hash nicht")
 	void passwordCheckToString_doesNotContainHash() {
-		final String text = new DBBenutzerUtils.PasswordCheck("Lehrer", HASH).toString();
+		final String text = new DBBenutzerUtils.PasswordCheck("Lehrer", HASH, false).toString();
 		assertEquals(-1, text.indexOf(HASH));
 	}
 

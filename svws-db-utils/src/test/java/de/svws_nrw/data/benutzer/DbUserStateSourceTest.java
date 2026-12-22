@@ -1,6 +1,7 @@
 package de.svws_nrw.data.benutzer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -47,6 +48,18 @@ class DbUserStateSourceTest {
 		final DBEntityManager conn = mock(DBEntityManager.class);
 		when(conn.queryByKey(DTOViewBenutzerdetails.class, 42L)).thenReturn(userDetails(BenutzerTyp.ALLGEMEIN, 3L));
 		assertNull(DbUserStateSource.load(conn, 42).orElseThrow().idLehrer());
+	}
+
+	@Test
+	@DisplayName("Die Admin-Eigenschaft wird aus der Datenbank übernommen")
+	void load_returnsIstAdmin() {
+		final DBEntityManager conn = mock(DBEntityManager.class);
+		final DTOViewBenutzerdetails admin = userDetails(BenutzerTyp.ALLGEMEIN, null);
+		admin.IstAdmin = true;
+		when(conn.queryByKey(DTOViewBenutzerdetails.class, 42L)).thenReturn(admin);
+		assertTrue(DbUserStateSource.load(conn, 42).orElseThrow().istAdmin());
+		admin.IstAdmin = null;
+		assertFalse(DbUserStateSource.load(conn, 42).orElseThrow().istAdmin());
 	}
 
 	@Test

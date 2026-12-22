@@ -63,7 +63,7 @@ class BenutzerApiPrincipalTest {
 	}
 
 	private void stubValidPassword() {
-		dbBenutzerUtils.when(() -> DBBenutzerUtils.pruefePasswort(user, PASSWORD)).thenReturn(new DBBenutzerUtils.PasswordCheck("Lehrer", HASH));
+		dbBenutzerUtils.when(() -> DBBenutzerUtils.pruefePasswort(user, PASSWORD)).thenReturn(new DBBenutzerUtils.PasswordCheck("Lehrer", HASH, true));
 		when(user.getId()).thenReturn(ID_USER);
 		when(user.getUsername()).thenReturn("Lehrer");
 		when(user.getAES()).thenReturn(aes);
@@ -80,9 +80,9 @@ class BenutzerApiPrincipalTest {
 	@Test
 	@DisplayName("Ein Treffer übernimmt Benutzerstand und Schlüssel, das Kennwort wird nicht geprüft")
 	void authenticate_appliesCachedLoginWithoutPasswordCheck_whenCacheHit() throws DBException {
-		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Lehrer", ID_LEHRER, aes)));
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Lehrer", ID_LEHRER, false, aes)));
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isTrue();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isPresent();
 
 		verify(user).setUsername("Lehrer");
 		verify(user).setId(ID_USER);
@@ -94,12 +94,29 @@ class BenutzerApiPrincipalTest {
 	}
 
 	@Test
+	@DisplayName("Ein Treffer liefert die aktuelle Admin-Eigenschaft aus dem Cache-Abgleich")
+	void authenticate_returnsIstAdminOfHit_whenCacheHit() throws DBException {
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.of(new LoginCacheHit(ID_USER, "Admin", null, true, aes)));
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).contains(true);
+	}
+
+	@Test
+	@DisplayName("Eine Prüfung des Kennworts liefert die Admin-Eigenschaft aus der Prüfung")
+	void authenticate_returnsIstAdminOfPasswordCheck_whenCacheMiss() throws DBException {
+		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.empty());
+		stubValidPassword();
+
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).contains(true);
+	}
+
+	@Test
 	@DisplayName("Kein Treffer und gültiges Kennwort legen einen Eintrag mit dem geprüften Hash an")
 	void authenticate_putsEntryWithVerifiedHash_whenCacheMissAndPasswordValid() throws DBException {
 		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.empty());
 		stubValidPassword();
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isTrue();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isPresent();
 
 		verify(user).setUsername("Lehrer");
 		verify(user).setAES();
@@ -113,7 +130,7 @@ class BenutzerApiPrincipalTest {
 		when(loginCache.check(config, CREDENTIALS)).thenReturn(Optional.empty());
 		stubInvalidPassword();
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isFalse();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isEmpty();
 
 		verify(user, never()).setAES();
 		verify(loginCache, never()).put(any(), any(), any());
@@ -125,7 +142,7 @@ class BenutzerApiPrincipalTest {
 		when(config.useDBLogin()).thenReturn(true);
 		stubValidPassword();
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isTrue();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, loginCache)).isPresent();
 
 		verifyNoInteractions(loginCache);
 	}
@@ -135,8 +152,8 @@ class BenutzerApiPrincipalTest {
 	void authenticate_bypassesCache_whenCredentialsMissing() throws DBException {
 		stubValidPassword();
 
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, new byte[0], loginCache)).isTrue();
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, null, loginCache)).isTrue();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, new byte[0], loginCache)).isPresent();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, null, loginCache)).isPresent();
 
 		verifyNoInteractions(loginCache);
 	}
@@ -145,10 +162,10 @@ class BenutzerApiPrincipalTest {
 	@DisplayName("Ohne Anmelde-Cache wird nur das Kennwort geprüft")
 	void authenticate_checksPasswordOnly_whenNoCacheGiven() throws DBException {
 		stubValidPassword();
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isTrue();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isPresent();
 
 		stubInvalidPassword();
-		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isFalse();
+		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isEmpty();
 	}
 
 }

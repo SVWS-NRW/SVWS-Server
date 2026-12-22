@@ -256,6 +256,24 @@ class DataSchuleStammdatenTest {
 	}
 
 	@Test
+	@DisplayName("getStammdatenForLogin: Schule und Abschnitte werden ohne die Schulgliederungen geladen")
+	void testGetStammdatenForLoginOhneSchulgliederungen() {
+		when(conn.querySingle(DTOEigeneSchule.class)).thenReturn(createSchule());
+		final var abschnitt = mock(DTOSchuljahresabschnitte.class);
+		abschnitt.Jahr = 2025;
+		when(conn.queryByKey(DTOSchuljahresabschnitte.class, 14L)).thenReturn(abschnitt);
+		final var abschnittListe = new DTOSchuljahresabschnitte(14L, 2025, 1);
+		when(conn.queryAll(DTOSchuljahresabschnitte.class)).thenReturn(List.of(abschnittListe));
+
+		final SchuleStammdaten daten = DataSchuleStammdaten.getStammdatenForLogin(conn);
+
+		assertThat(daten.schulNr).isEqualTo(123456);
+		assertThat(daten.abschnitte).hasSize(1);
+		assertThat(daten.schulgliederungen).isEmpty();
+		verify(conn, never()).queryAll(DTOSchulformen.class);
+	}
+
+	@Test
 	@DisplayName("patch: Die Schulgliederungen können nicht über die Stammdaten geändert werden (BAD_REQUEST)")
 	void testPatchSchulgliederungenWirdAbgelehnt() {
 		when(conn.querySingle(DTOEigeneSchule.class)).thenReturn(createSchule());

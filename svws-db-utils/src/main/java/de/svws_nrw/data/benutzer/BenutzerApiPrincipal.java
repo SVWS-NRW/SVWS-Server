@@ -269,21 +269,27 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 			user.setPassword(password);
 
 			// Melde den Benutzer aus dem Anmelde-Cache oder über die Prüfung des Kennworts an
-			if (!authenticate(user, password, config, credentials, loginCache)) {
+			final Optional<Boolean> istAdmin = authenticate(user, password, config, credentials, loginCache);
+			if (istAdmin.isEmpty()) {
 				return null;
 			}
 
 			// Lese die Stammdaten der Schule ein und setze diese beim Benutzer-Objekt
 			try (DBEntityManager conn = user.getEntityManager()) {
-				user.schuleSetStammdaten(DataSchuleStammdaten.getStammdaten(conn));
+				user.schuleSetStammdaten(DataSchuleStammdaten.getStammdatenForLogin(conn));
 			} catch (@SuppressWarnings("unused") final ApiOperationException aoe) {
 				Logger.global().logLn(
 						"Es können bei der Anmeldung noch keine Daten zur Schule eingelesen werden. Bitte prüfen Sie, ob das Schema \"%s\" bereits initialisiert wurde."
 								.formatted(user.getConfig().getDBSchema()));
 			}
 
-			// Lese die Benutzerkompetenzen aus der Datenbank
-			DBBenutzerUtils.leseKompetenzen(user);
+			// Lese die Benutzerkompetenzen aus der Datenbank. Bei einer Anmeldung mit Datenbank-Zugangsdaten sind die Benutzerdetails
+			// noch nicht bestimmt, ansonsten werden sie aus der Anmeldung übernommen.
+			if (config.useDBLogin()) {
+				DBBenutzerUtils.leseKompetenzen(user);
+			} else {
+				DBBenutzerUtils.leseKompetenzen(user, istAdmin.get());
+			}
 
 			return new BenutzerApiPrincipal(user);
 		} catch (final DBException de) {
@@ -315,11 +321,12 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 	 * @param credentials   die Bytes der Zugangsdaten oder ein leeres Array
 	 * @param loginCache    der Anmelde-Cache oder null
 	 *
-	 * @return true, wenn der Benutzer authentifiziert ist
+	 * @return die bei der Anmeldung aus der Datenbank bestimmte Admin-Eigenschaft des Benutzers, wenn er authentifiziert ist,
+	 *         sonst ein leeres Optional
 	 *
 	 * @throws DBException   falls nicht auf die Datenbank zugegriffen werden kann
 	 */
-	static boolean authenticate(
+	static Optional<Boolean> authenticate(
 			final Benutzer user,
 			final String password,
 			final DBConfig config,
@@ -329,7 +336,7 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 		final Optional<LoginCacheHit> treffer = (cache == null) ? Optional.empty() : cache.check(config, credentials);
 		if (treffer.isPresent()) {
 			applyCachedLogin(user, treffer.get());
-			return true;
+			return Optional.of(treffer.get().istAdmin());
 		}
 		return verifyPasswordAndCache(user, password, config, credentials, cache);
 	}
@@ -376,11 +383,11 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 	 * @param credentials   die Bytes der Zugangsdaten
 	 * @param cache         der Anmelde-Cache oder null, wenn nicht eingetragen werden soll
 	 *
-	 * @return true, wenn das Kennwort gültig ist
+	 * @return die Admin-Eigenschaft des Benutzers aus der Prüfung, wenn das Kennwort gültig ist, sonst ein leeres Optional
 	 *
 	 * @throws DBException   falls nicht auf die Datenbank zugegriffen werden kann
 	 */
-	private static boolean verifyPasswordAndCache(
+	private static Optional<Boolean> verifyPasswordAndCache(
 			final Benutzer user,
 			final String password,
 			final DBConfig config,
@@ -388,14 +395,14 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 			final LoginCache cache) throws DBException {
 		final DBBenutzerUtils.PasswordCheck pruefung = DBBenutzerUtils.pruefePasswort(user, password);
 		if (pruefung == null) {
-			return false;
+			return Optional.empty();
 		}
 		user.setUsername(pruefung.username());
 		user.setAES();
 		if (cache != null) {
 			cache.put(config, credentials, new LoginCacheEntry(user.getId(), user.getUsername(), user.getAES(), pruefung.passwordHash()));
 		}
-		return true;
+		return Optional.of(pruefung.istAdmin());
 	}
 
 }

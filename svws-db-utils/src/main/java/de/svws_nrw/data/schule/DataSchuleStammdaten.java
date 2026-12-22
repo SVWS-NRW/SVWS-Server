@@ -157,6 +157,26 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 	 * @throws ApiOperationException im Fehlerfall
 	 */
 	public static SchuleStammdaten getStammdaten(final DBEntityManager conn) {
+		return getStammdaten(conn, true);
+	}
+
+
+	/**
+	 * Ermittelt die Schulstammdaten für die Anmeldung eines Benutzers. Die Schulgliederungen werden dabei nicht
+	 * geladen, da sie serverseitig beim Benutzer nicht benötigt werden und ihre Bestimmung zusätzliche Abfragen erfordert.
+	 *
+	 * @param conn   die Datenbank-Verbindung
+	 *
+	 * @return die Stammdaten ohne Schulgliederungen
+	 *
+	 * @throws ApiOperationException im Fehlerfall
+	 */
+	public static SchuleStammdaten getStammdatenForLogin(final DBEntityManager conn) {
+		return getStammdaten(conn, false);
+	}
+
+
+	private static SchuleStammdaten getStammdaten(final DBEntityManager conn, final boolean withSchulgliederungen) {
 		final DTOEigeneSchule schule = conn.querySingle(DTOEigeneSchule.class);
 		if (schule == null) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Keine Schuldaten für die Schule vorhanden.");
@@ -167,7 +187,9 @@ public final class DataSchuleStammdaten extends DataManager<Long> {
 		}
 		final SchuleStammdaten daten = map(schule);
 		daten.abschnitte.addAll(createSchuljahresabschnittService(conn).getList());
-		daten.schulgliederungen.addAll(SchuleSchulgliederungService.getAll(new SchuleSchulgliederungRepositoryImpl(conn), schuljahresabschnitt.Jahr));
+		if (withSchulgliederungen) {
+			daten.schulgliederungen.addAll(SchuleSchulgliederungService.getAll(new SchuleSchulgliederungRepositoryImpl(conn), schuljahresabschnitt.Jahr));
+		}
 		return daten;
 	}
 

@@ -42,7 +42,7 @@ public final class DbUserStateSource implements UserStateSource {
 			return Optional.empty();
 		}
 		final Long idLehrer = (dbBenutzer.Typ == BenutzerTyp.LEHRER) ? dbBenutzer.TypID : null;
-		return Optional.of(new UserState(dbBenutzer.Benutzername, dbBenutzer.PasswordHash, idLehrer));
+		return Optional.of(new UserState(dbBenutzer.Benutzername, dbBenutzer.PasswordHash, idLehrer, Boolean.TRUE.equals(dbBenutzer.IstAdmin)));
 	}
 
 }
