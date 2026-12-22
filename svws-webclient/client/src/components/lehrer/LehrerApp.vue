@@ -40,7 +40,8 @@
 		</header>
 
 		<svws-ui-tab-bar :tab-manager="() => tabManager(lehrerAuswahlState.navigator.activeViewType)" :focus-switching-enabled :focus-help-visible>
-			<router-view />
+			<!-- Der Inhalt der bisherigen Route wird beim Wechsel der Ansicht nicht mehr angezeigt, da er ggf. ohne Auswahl nicht aufgebaut werden kann -->
+			<router-view v-if="lehrerAuswahlState.navigator.isViewRouted" />
 		</svws-ui-tab-bar>
 	</template>
 

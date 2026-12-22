@@ -69,6 +69,17 @@ export class GenericAuswahlNavigator {
 	}
 
 	/**
+	 * Gibt zurück, ob die aktuell angezeigte Route bereits zur aktiven Ansicht passt. Beim Wechsel der Ansicht
+	 * wird der View-Typ gesetzt, bevor das Routing abgeschlossen ist. Bis dahin sollte der Inhalt der bisherigen
+	 * Route nicht mehr angezeigt werden, da dieser ggf. ohne Auswahl nicht aufgebaut werden kann.
+	 *
+	 * @returns true, wenn die Route zur aktiven Ansicht passt, und ansonsten false
+	 */
+	public get isViewRouted(): boolean {
+		return this._routingAdapter.isViewRouted(this.activeViewType);
+	}
+
+	/**
 	 * Setzt die aktive Ansicht auf die Default-Ansicht zurück, ohne die Route zu ändern.
 	 */
 	public reset(): void {

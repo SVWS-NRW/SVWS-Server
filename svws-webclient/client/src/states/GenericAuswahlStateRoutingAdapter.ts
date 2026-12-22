@@ -67,6 +67,20 @@ export class GenericAuswahlStateRoutingAdapter {
 
 
 	/**
+	 * Gibt zurück, ob die aktuell angezeigte Route zu der Ansicht des übergebenen View-Typs passt. Beim Wechsel
+	 * der Ansicht wird der View-Typ gesetzt, bevor das Routing abgeschlossen ist. Bis dahin wird noch die
+	 * Route der bisherigen Ansicht angezeigt. Die Default-Ansicht gilt immer als geroutet.
+	 *
+	 * @param type   der View-Typ
+	 *
+	 * @returns true, wenn die aktuelle Route zur Ansicht passt, und ansonsten false
+	 */
+	public isViewRouted(type: ViewType): boolean {
+		return (type === ViewType.DEFAULT) || RouteManager.isCurrentRouteOfType(type);
+	}
+
+
+	/**
 	 * Führt ein Routing zu der übergebenen ID der Auswahl in der normalen Ansicht aus.
 	 *
 	 * @param id               die ID

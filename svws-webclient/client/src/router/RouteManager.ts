@@ -4,6 +4,7 @@ import type { NavigationFailure, RouteLocationNormalized, RouteLocationRaw, Rout
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ServerMode } from "@core/core/types/ServerMode";
 import { useApiStatusState } from "@ui/states/ApiStatusState";
+import type { ViewType } from "@ui/ui/nav/ViewType";
 
 import { routeApp } from "~/router/apps/RouteApp";
 import { routeError } from "~/router/error/RouteError";
@@ -185,6 +186,23 @@ export class RouteManager {
 			return false;
 		}
 		return manager.active;
+	}
+
+	/**
+	 * Gibt zurück, ob die aktuell angezeigte Route oder eine ihr übergeordnete Route den übergebenen View-Typ hat.
+	 * Das Ergebnis ist reaktiv, da es auf der aktuellen Route des Routers basiert. Diese wird erst bei Abschluss
+	 * des Routings gewechselt.
+	 *
+	 * @param type   der View-Typ
+	 *
+	 * @returns true, wenn die aktuelle Route den View-Typ hat, und ansonsten false
+	 */
+	public static isCurrentRouteOfType(type: ViewType): boolean {
+		const manager = RouteManager._instance;
+		if (manager === undefined) {
+			return false;
+		}
+		return manager.router.currentRoute.value.matched.some(record => RouteNode.getNodeByName(record.name?.toString())?.hasType(type) === true);
 	}
 
 	/**

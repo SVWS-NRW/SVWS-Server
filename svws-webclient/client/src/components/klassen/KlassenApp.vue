@@ -32,7 +32,8 @@
 		</header>
 
 		<svws-ui-tab-bar :tab-manager="() => tabManager(klassenState.navigator.activeViewType)" :focus-switching-enabled :focus-help-visible>
-			<router-view />
+			<!-- Der Inhalt der bisherigen Route wird beim Wechsel der Ansicht nicht mehr angezeigt, da er ggf. ohne Auswahl nicht aufgebaut werden kann -->
+			<router-view v-if="klassenState.navigator.isViewRouted" />
 		</svws-ui-tab-bar>
 	</template>
 	<div v-else class="app--content--placeholder">
