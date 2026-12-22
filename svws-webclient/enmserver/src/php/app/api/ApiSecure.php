@@ -64,7 +64,7 @@ class ApiSecure {
      * Prüft die Erreichbarkeit und die Gültigkeit des Access-Tokens.
      */
     private function check(): void {
-        $minPHPVersion = '8.2.0';
+        $minPHPVersion = '8.3.0';
         $currentPHPVersion = phpversion();
         try {
             $version = Version::VERSION;
@@ -86,7 +86,7 @@ class ApiSecure {
     /**
      * Entfernt alle fachlichen ENM-Daten aus der Datenbank (Reset).
      *
-     * @param Database db   die aktuelle Datenbank-Verbindung
+     * @param Database $db   die aktuelle Datenbank-Verbindung
      */
     private function reset(Database $db): void {
         ImportManager::clearENMDaten($db->conn);
@@ -97,7 +97,7 @@ class ApiSecure {
      * Führt eine Reinitialisierung der Datenbank durch (Truncate) und reinitialisiert
      * dabei die Datenbank vollständig.
      *
-     * @param Database db   die aktuelle Datenbank-Verbindung
+     * @param Database $db   die aktuelle Datenbank-Verbindung
      */
     private function truncate(Database $db): void {
         $db->reinitDatabase();
@@ -107,7 +107,7 @@ class ApiSecure {
     /**
      * Liest die Server-Konfiguration aus
      *
-     * @param Database db   die aktuelle Datenbank-Verbindung
+     * @param Database $db   die aktuelle Datenbank-Verbindung
      */
     private function getServerConfig(Database $db): void {
         Http::exit200OKJson(Database::getServerConfig($db->conn));
@@ -116,7 +116,7 @@ class ApiSecure {
     /**
      * Schreibt einen Konfigurationseintrag
      *
-     * @param Database db   die aktuelle Datenbank-Verbindung
+     * @param Database $db   die aktuelle Datenbank-Verbindung
      */
     private function putServerConfig(Database $db): void {
         $obj = Http::getBodyJsonObject();
@@ -144,7 +144,7 @@ class ApiSecure {
     /**
      * Exportiert alle ENM-Daten als GZip
      *
-     * @param Database db   die aktuelle Datenbank-Verbindung
+     * @param Database $db   die aktuelle Datenbank-Verbindung
      */
     private function export(Database $db): void {
         $enmDatenManager = ENMDatenManager::createFromDatabase($db);
@@ -155,7 +155,7 @@ class ApiSecure {
     /**
      * Importiert ENM-Daten via Multipart-GZip
      *
-     * @param Database db   die aktuelle Datenbank-Verbindung
+     * @param Database $db   die aktuelle Datenbank-Verbindung
      */
     private function import(Database $db): void {
         $content = Http::getMultipartGzipFileContent("file");
