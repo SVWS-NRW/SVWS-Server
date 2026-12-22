@@ -207,8 +207,9 @@
 
 	// Kommt der Browser mit "Zurück" vom Identity Provider, kann die Seite aus dem Cache kommen
 	function onPageShow(event: PageTransitionEvent) {
-		if (event.persisted)
+		if (event.persisted) {
 			authenticating.value = false;
+		}
 	}
 	onMounted(() => globalThis.addEventListener("pageshow", onPageShow));
 	onUnmounted(() => globalThis.removeEventListener("pageshow", onPageShow));
