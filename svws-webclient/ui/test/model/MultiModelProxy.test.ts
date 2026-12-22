@@ -1,10 +1,14 @@
 import { describe, expect, test, vi } from "vitest";
 import { nextTick, ref } from "vue";
 
+import { Validator } from "@core/asd/validate/Validator";
+import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
+import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import type { List } from "@core/java/util/List";
 import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { MultiModelProxy } from "@ui/model/MultiModelProxy";
 import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
+import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 
 interface TestModel {
@@ -374,6 +378,62 @@ describe("MultiModelProxy Testsuite", () => {
 			expect(mit.attributBezeichnung("jahr")).toBe("Jahr");
 			const ohneBezeichnung = createJahrProxy([{ id: 1, jahr: null, minJahr: 2000 }], undefined, { bezeichnung: () => null }).proxy;
 			expect(ohneBezeichnung.bezeichnung(1)).toBe("ID 1");
+		});
+
+		describe("Ersetzen der Meldungen blockierender Validatoren durch ASD-Fehler", () => {
+
+			/** Ein ASD-Subvalidator ohne Konfiguration, der meldet, dass kein Jahr vorhanden ist. Er benötigt keinen Kontext. */
+			class AsdJahrLeerMock extends Validator {
+
+				public static readonly MELDUNG = "ASD: Kein Jahr vorhanden.";
+
+				public constructor(private readonly jahr: () => number | null) {
+					super(null as unknown as ValidatorKontext);
+				}
+
+				public override getValidatorFehlerart(): ValidatorFehlerart {
+					return ValidatorFehlerart.HINWEIS;
+				}
+
+				public override getFehlercodePraefix(): string {
+					return "TST";
+				}
+
+				protected override isActive(): boolean {
+					return true;
+				}
+
+				protected pruefe(): boolean {
+					if (this.jahr() === null) {
+						this.addFehler(0, AsdJahrLeerMock.MELDUNG);
+						return false;
+					}
+					return true;
+				}
+
+			}
+
+			/** Ein Proxy, der das Jahr verlangt und die Meldung durch den ASD-Fehler ersetzen lässt */
+			class JahrAsdProxy extends MultiModelProxy<JahrModel> {
+
+				protected override addValidatoren(record: MultiModelProxyRecord<JahrModel>): void {
+					record.addBlockingValidatorAsd(new ValidatorInputRequired(() => record.proxy.jahr), [AsdJahrLeerMock], "jahr");
+					record.addValidator(new AsdJahrLeerMock(() => record.proxy.jahr), "jahr");
+				}
+
+			}
+
+			test("die ASD-Meldung erscheint am Attribut und in den Hinweisen zum Speichern, das Speichern ist blockiert", () => {
+				const data = ref<JahrModel[]>([{ id: 1, jahr: 2001, minJahr: 2000 }, { id: 2, jahr: 2002, minJahr: 2000 }]);
+				const proxy = new JahrAsdProxy({ data: () => data.value, getId: m => m.id, patchMultiple: vi.fn(async () => undefined),
+					attributBezeichnungen: new Map([["jahr", "Jahr"]]) });
+				proxy.createValidators();
+				proxy.setPending("jahr", null);
+				expect(messages(proxy.getFehler("jahr"))).toEqual([AsdJahrLeerMock.MELDUNG]);
+				expect(proxy.hatBlockierendeFehler()).toBe(true);
+				expect(proxy.patchHinweise).toEqual([`Jahr: ${AsdJahrLeerMock.MELDUNG}`]);
+			});
+
 		});
 
 	});

@@ -10,6 +10,7 @@ import { LehrerEinsatzstatus } from "@core/asd/types/lehrer/LehrerEinsatzstatus"
 import { LehrerRechtsverhaeltnis } from "@core/asd/types/lehrer/LehrerRechtsverhaeltnis";
 import { ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart } from "@core/asd/validate/lehrer/ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart";
 import { ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll } from "@core/asd/validate/lehrer/ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll";
+import { ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
 import { ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
 import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -67,7 +68,8 @@ export class LehrerPersonalabschnittsdatenModelProxy extends ModelProxy<LehrerPe
 
 	private addValidatoren(validatorKontext: () => ValidatorKontext) {
 		// Rechtsverhältnis
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idRechtsverhaeltnis), "idRechtsverhaeltnis");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.idRechtsverhaeltnis),
+			[ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis], "idRechtsverhaeltnis");
 		this.addValidator(new ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(
 			{ get: () => this.proxy.idSchuljahresabschnitt },
 			{ get: () => this.stammdaten().idStaatsangehoerigkeit },

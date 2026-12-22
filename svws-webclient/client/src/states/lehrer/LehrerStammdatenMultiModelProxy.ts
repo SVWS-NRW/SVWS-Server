@@ -1,6 +1,7 @@
 import type { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import type { NationalitaetenKatalogEintrag } from "@core/asd/data/schule/NationalitaetenKatalogEintrag";
 import { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
+import { ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLssLehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLssLehrerStammdatenStaatsangehoerigkeitID";
 import { PersonalTyp } from "@core/core/types/PersonalTyp";
 import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
@@ -57,7 +58,8 @@ export class LehrerStammdatenMultiModelProxy extends MultiModelProxy<LehrerStamm
 		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.personalTyp), "personalTyp");
 
 		// Staatsangehörigkeit
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.idStaatsangehoerigkeit), "idStaatsangehoerigkeit");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => record.proxy.idStaatsangehoerigkeit), [ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID],
+			"idStaatsangehoerigkeit");
 		record.addValidator(new ValidatorLssLehrerStammdatenStaatsangehoerigkeitID(
 			{ get: () => record.proxy.idStaatsangehoerigkeit }, { get: () => kontext.getSchuljahresabschnitt()?.id ?? null }, kontext), "idStaatsangehoerigkeit");
 

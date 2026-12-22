@@ -12,6 +12,7 @@ import { ValidatorLskLehrerStammdatenKuerzel } from "@core/asd/validate/lehrer/V
 import { ValidatorLsn00LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn00LehrerStammdatenNachname";
 import { ValidatorLsn10LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn10LehrerStammdatenNachname";
 import { ValidatorLsnLehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsnLehrerStammdatenNachname";
+import { ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLssLehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLssLehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLsvLehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsvLehrerStammdatenVorname";
 import type { OrtKatalogEintrag } from "@core/core/data/kataloge/OrtKatalogEintrag";
@@ -97,7 +98,8 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 		this.addValidator(new ValidatorLsdLehrerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, kontext), "geburtsdatum");
 
 		// Staatsangehörigkeit
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idStaatsangehoerigkeit), "idStaatsangehoerigkeit");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.idStaatsangehoerigkeit), [ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID],
+			"idStaatsangehoerigkeit");
 		this.addValidator(new ValidatorLssLehrerStammdatenStaatsangehoerigkeitID(
 			{ get: () => this.proxy.idStaatsangehoerigkeit },
 			{ get: () => kontext.getSchuljahresabschnitt()?.id ?? null },

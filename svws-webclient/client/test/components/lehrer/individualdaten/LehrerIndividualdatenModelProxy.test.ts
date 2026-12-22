@@ -49,6 +49,12 @@ describe("LehrerIndividualdatenModelProxy", () => {
 		expect(model.staatsangehoerigkeit.value?.id).toBe(ID_YUGOSLAWIEN_1992_BIS_2002);
 	});
 
+	test("ohne Staatsangehörigkeit erscheint nur die ASD-Meldung LSS00, das Speichern bleibt blockiert", () => {
+		const model = createModel({ idStaatsangehoerigkeit: null });
+		expect([...model.getFehler("idStaatsangehoerigkeit")].map(f => f.getFehlermeldung())).toEqual(["Das Feld 'Staatsangehörigkeit' muss besetzt sein."]);
+		expect(model.getBlockierendeFehler("idStaatsangehoerigkeit").isEmpty()).toBe(false);
+	});
+
 	test("ein Wohnort in NRW mit unzulässiger PLZ wird mit IOP01 als nicht blockierender Fehler am Wohnort gemeldet", () => {
 		const model = createModel({ wohnortID: ID_ORT_UNBEKANNTE_PLZ });
 		const fehler = [...model.getFehler("wohnortID")];

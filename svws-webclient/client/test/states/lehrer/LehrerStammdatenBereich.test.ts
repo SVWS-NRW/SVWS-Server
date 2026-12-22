@@ -96,6 +96,13 @@ describe("LehrerStammdatenBereich", () => {
 		expect(bereich.patchHinweise[0]).toContain("Staatsangehörigkeit:");
 	});
 
+	test("beim Leeren der Staatsangehörigkeit erscheint am Feld und in den Hinweisen nur die ASD-Meldung", async () => {
+		const bereich = await registered();
+		bereich.model.setPending("idStaatsangehoerigkeit", null);
+		expect([...bereich.model.getFehler("idStaatsangehoerigkeit")].map(f => f.getFehlermeldung())).toEqual(["Das Feld 'Staatsangehörigkeit' muss besetzt sein."]);
+		expect(bereich.patchHinweise).toEqual(["Staatsangehörigkeit: Das Feld 'Staatsangehörigkeit' muss besetzt sein."]);
+	});
+
 	test.each([["OStR", true], [null, true], ["x".repeat(16), false], [" OStR", false]])("Amtsbezeichnung %o: Speichern erlaubt = %o", async (wert, erlaubt) => {
 		const bereich = await registered();
 		bereich.model.setPending("amtsbezeichnung", wert);

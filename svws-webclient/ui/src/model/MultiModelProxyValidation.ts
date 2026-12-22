@@ -1,10 +1,19 @@
 import { shallowRef } from "vue";
 
 import type { BasicValidator } from "@core/asd/validate/BasicValidator";
+import type { Validator } from "@core/asd/validate/Validator";
 import { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
+
+
+/** Die Klasse eines ASD-Subvalidators, dessen Fehler die Meldungen eines blockierenden Validators ersetzen können */
+export type AsdSubvalidatorClass = new (...args: never[]) => Validator;
+
+
+/** Prüfschritte unterhalb dieses Wertes kennzeichnen unerwartete Fehler, z. B. Exceptions bei der Validierung */
+const MIN_REGULAR_PRUEFSCHRITT = 0;
 
 
 /**
@@ -20,6 +29,14 @@ export interface MultiModelProxyValidatorConfiguration<T extends object, K exten
 
 	/** Eine optionale Prüfung, die den Validator auch ohne ausstehendes eigenes Attribut aktiv macht (z.B. bei einer Abhängigkeit zu anderen Daten) */
 	isActive?: () => boolean;
+
+	/**
+	 * Die optionalen Klassen der ASD-Subvalidatoren, deren reguläre Fehler beim selben Datensatz und Attribut die Meldungen
+	 * dieses blockierenden Validators in der Anzeige ersetzen, siehe {@link ModelProxyValidation["addBlockingValidatorAsd"]}.
+	 * Die ersetzenden ASD-Fehler sind dann für diesen Datensatz blockierend. Ob blockiert wird, entscheidet weiterhin
+	 * ausschließlich dieser Validator.
+	 */
+	asdSubvalidators?: ReadonlyArray<AsdSubvalidatorClass>;
 
 }
 
@@ -130,6 +147,14 @@ export class MultiModelProxyValidation<T extends object> {
 		if (registrations === undefined) {
 			throw new DeveloperNotificationException(`Für den Datensatz mit der ID ${id} kann kein Validator angemeldet werden, da er nicht zur Mehrfachauswahl gehört.`);
 		}
+		if (config.asdSubvalidators !== undefined) {
+			if (!config.isBlocking) {
+				throw new DeveloperNotificationException("Nur die Meldungen eines blockierenden Validators können durch ASD-Fehler ersetzt werden.");
+			}
+			if (config.asdSubvalidators.length === 0) {
+				throw new DeveloperNotificationException("Es muss mindestens ein ASD-Subvalidator angegeben werden, welcher die Meldungen des Validators ersetzt.");
+			}
+		}
 		if (this._validatoren.has(validator)) {
 			throw new DeveloperNotificationException("Ein Validator sollte nur einmalig zu der Konfiguration hinzugefügt werden. Bitte fassen sie die Aufrufe zusammen.");
 		}
@@ -165,21 +190,25 @@ export class MultiModelProxyValidation<T extends object> {
 		// Sammle die Fehler je Attribut und gleichem Fehler mit den IDs der betroffenen Datensätze
 		const gesammelt = new Map<keyof T, Map<string, { fehler: ValidatorFehler, isBlocking: boolean, ids: Set<number> }>>();
 		for (const [id, registrations] of this._registrations) {
-			for (const registration of registrations) {
-				if (!this.isActive(registration)) {
-					continue;
-				}
+			const active = registrations.filter(registration => this.isActive(registration));
+			for (const registration of active) {
 				if ((propFilter === undefined) || registration.props.has(propFilter)) {
 					registration.validator.run();
 				}
+			}
+			const replacement = MultiModelProxyValidation.getAsdReplacement(active);
+			for (const registration of active) {
 				const prop = registration.config.props[0];
 				let fehlerJeSchluessel = gesammelt.get(prop);
 				if (fehlerJeSchluessel === undefined) {
 					fehlerJeSchluessel = new Map();
 					gesammelt.set(prop, fehlerJeSchluessel);
 				}
+				if (replacement.validators.has(registration.validator)) {
+					continue;
+				}
 				for (const fehler of registration.validator.getFehler()) {
-					const isBlocking = registration.config.isBlocking;
+					const isBlocking = registration.config.isBlocking || replacement.fehler.has(fehler);
 					const schluessel = `${fehler.getValidatorClassname()}|${fehler.getPruefschritt()}|${isBlocking}|${fehler.getFehlermeldung() ?? ""}`;
 					const eintrag = fehlerJeSchluessel.get(schluessel);
 					if (eintrag === undefined) {
@@ -208,6 +237,55 @@ export class MultiModelProxyValidation<T extends object> {
 			}
 		}
 		this._result.value = result;
+	}
+
+	/**
+	 * Ermittelt für die aktiven Validatoren eines Datensatzes, welche blockierenden Validatoren ihre Meldungen durch
+	 * ASD-Fehler ersetzen lassen und welche ASD-Fehler sie ersetzen. Ersetzt wird nur, wenn der blockierende Validator
+	 * selbst Fehler meldet und ein nicht blockierender Validator desselben Attributes einen regulären Fehler eines der
+	 * angegebenen ASD-Subvalidatoren meldet.
+	 *
+	 * @param registrations   die Anmeldungen der aktiven Validatoren eines Datensatzes
+	 *
+	 * @returns die Validatoren, deren Meldungen entfallen, und die ersetzenden ASD-Fehler
+	 */
+	private static getAsdReplacement<T extends object>(registrations: Registration<T>[]): { validators: Set<BasicValidator>, fehler: Set<ValidatorFehler> } {
+		const result = { validators: new Set<BasicValidator>(), fehler: new Set<ValidatorFehler>() };
+		for (const registration of registrations) {
+			const asdSubvalidators = registration.config.asdSubvalidators;
+			if ((asdSubvalidators === undefined) || registration.validator.getFehler().isEmpty()) {
+				continue;
+			}
+			const prop = registration.config.props[0];
+			const asdFehler = registrations
+				.filter(r => !r.config.isBlocking && (r.config.props[0] === prop))
+				.flatMap(r => [...r.validator.getFehler()])
+				.filter(fehler => MultiModelProxyValidation.isFehlerFromSomeAsdSubvalidator(fehler, asdSubvalidators));
+			if (asdFehler.length > 0) {
+				result.validators.add(registration.validator);
+				for (const fehler of asdFehler) {
+					result.fehler.add(fehler);
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Prüft, ob der Fehler ein regulärer Fehler eines der angegebenen ASD-Subvalidatoren ist. Unerwartete Fehler,
+	 * z. B. aufgrund einer Exception im ASD-Validator, ersetzen keine Meldungen.
+	 *
+	 * @param fehler             der zu prüfende Fehler
+	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren
+	 *
+	 * @returns true, wenn der Fehler von einem der angegebenen ASD-Subvalidatoren stammt, und ansonsten false
+	 */
+	private static isFehlerFromSomeAsdSubvalidator(fehler: ValidatorFehler, asdSubvalidators: ReadonlyArray<AsdSubvalidatorClass>): boolean {
+		if (fehler.getPruefschritt() < MIN_REGULAR_PRUEFSCHRITT) {
+			return false;
+		}
+		const validator = fehler.getValidator();
+		return asdSubvalidators.some(asdSubvalidatorClass => validator instanceof asdSubvalidatorClass);
 	}
 
 	/**

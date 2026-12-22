@@ -1,7 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
 
 import { BasicValidator } from "@core/asd/validate/BasicValidator";
+import { Validator } from "@core/asd/validate/Validator";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
+import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
+import { IllegalStateException } from "@core/java/lang/IllegalStateException";
 import { MultiModelProxyValidation } from "@ui/model/MultiModelProxyValidation";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 
@@ -26,6 +29,91 @@ class ValidatorVonBis extends BasicValidator {
 			return false;
 		}
 		return true;
+	}
+
+}
+
+/** Ein technischer Validator, der einen Namen verlangt */
+class TechNameRequiredMock extends BasicValidator {
+
+	public static readonly MELDUNG = "Bitte geben Sie einen Wert an.";
+
+	public constructor(private readonly name: () => string | null) {
+		super(ValidatorFehlerart.MUSS);
+	}
+
+	protected pruefe(): boolean {
+		if (this.name() === null) {
+			this.addFehler(0, TechNameRequiredMock.MELDUNG);
+			return false;
+		}
+		return true;
+	}
+
+}
+
+/**
+ * Ein ASD-Validator ohne Konfiguration: Fehlerart, Fehlercode und Aktivität werden nicht aus dem ValidatorManager des
+ * Kontextes gelesen, daher wird kein Kontext benötigt.
+ */
+abstract class AsdValidatorMock extends Validator {
+
+	protected constructor() {
+		super(null as unknown as ValidatorKontext);
+	}
+
+	public override getValidatorFehlerart(): ValidatorFehlerart {
+		return ValidatorFehlerart.HINWEIS;
+	}
+
+	public override getFehlercodePraefix(): string {
+		return "TST";
+	}
+
+	protected override isActive(): boolean {
+		return true;
+	}
+
+}
+
+/** Ein ASD-Subvalidator, der dieselbe Regel wie {@link TechNameRequiredMock} prüft und optional eine Exception wirft */
+class AsdNameLeerMock extends AsdValidatorMock {
+
+	public static readonly MELDUNG = "ASD: Kein Name vorhanden.";
+
+	public constructor(private readonly name: () => string | null, private readonly active = true, private readonly throws = false) {
+		super();
+	}
+
+	protected override isActive(): boolean {
+		return this.active;
+	}
+
+	protected pruefe(): boolean {
+		if (this.throws) {
+			throw new IllegalStateException("Testfehler");
+		}
+		if (this.name() === null) {
+			this.addFehler(0, AsdNameLeerMock.MELDUNG);
+			return false;
+		}
+		return true;
+	}
+
+}
+
+/** Ein ASD-Subvalidator, der eine andere Regel prüft und immer einen Fehler meldet */
+class AsdAndereRegelMock extends AsdValidatorMock {
+
+	public static readonly MELDUNG = "ASD: Andere Regel verletzt.";
+
+	public constructor() {
+		super();
+	}
+
+	protected pruefe(): boolean {
+		this.addFehler(0, AsdAndereRegelMock.MELDUNG);
+		return false;
 	}
 
 }
@@ -238,6 +326,138 @@ describe("MultiModelProxyValidation Testsuite", () => {
 			const jeAttribut = validation.getBlockierendeFehlerByAttribute();
 			expect([...jeAttribut.keys()]).toEqual(["von"]);
 			expect(messages(jeAttribut.get("von")!)).toEqual(["Der Wert darf höchstens 10 sein."]);
+		});
+
+	});
+
+	describe("Blockierende Validatoren, deren Meldungen durch ASD-Fehler ersetzt werden", () => {
+
+		/** Meldet für jeden Datensatz den technischen Validator mit Ersetzung und den ASD-Subvalidator nicht blockierend an */
+		function createAsdValidation(daten: TestModel[], asd: (sicht: () => TestModel) => BasicValidator = sicht => new AsdNameLeerMock(() => sicht().name)) {
+			const setup = createValidation(daten);
+			for (const d of daten) {
+				setup.validation.addValidator(d.id, new TechNameRequiredMock(() => setup.sicht(d.id).name),
+					{ isBlocking: true, props: ["name"], asdSubvalidators: [AsdNameLeerMock] });
+				setup.validation.addValidator(d.id, asd(() => setup.sicht(d.id)), { isBlocking: false, props: ["name"] });
+			}
+			return setup;
+		}
+
+		test("verletzt der Validator die Regel und meldet der ASD-Subvalidator dieselbe, erscheint nur die ASD-Meldung, und zwar blockierend", () => {
+			const { validation, pending } = createAsdValidation([{ id: 1, von: null, bis: null, name: "A" }]);
+			pending.name = null;
+			validation.validate();
+			expect(messages(validation.getFehler("name"))).toEqual([AsdNameLeerMock.MELDUNG]);
+			expect(validation.getFehler("name").get(0).isBlocking()).toBe(true);
+			expect(validation.hatBlockierendeFehler()).toBe(true);
+			expect(messages(validation.getBlockierendeFehler("name"))).toEqual([AsdNameLeerMock.MELDUNG]);
+			expect(messages(validation.getBlockierendeFehlerByAttribute().get("name")!)).toEqual([AsdNameLeerMock.MELDUNG]);
+		});
+
+		test("meldet der ASD-Subvalidator nichts, weil er inaktiv ist, erscheint die eigene Meldung blockierend", () => {
+			const { validation, pending } = createAsdValidation([{ id: 1, von: null, bis: null, name: "A" }],
+				sicht => new AsdNameLeerMock(() => sicht().name, false));
+			pending.name = null;
+			validation.validate();
+			expect(messages(validation.getFehler("name"))).toEqual([TechNameRequiredMock.MELDUNG]);
+			expect(validation.getFehler("name").get(0).isBlocking()).toBe(true);
+		});
+
+		test("ist die Regel erfüllt, gibt es keine Fehler und keine Blockade", () => {
+			const { validation, pending } = createAsdValidation([{ id: 1, von: null, bis: null, name: null }]);
+			pending.name = "B";
+			validation.validate();
+			expect(validation.hatFehler()).toBe(false);
+			expect(validation.hatBlockierendeFehler()).toBe(false);
+		});
+
+		test("ein ASD-Fehler ohne Verletzung der technischen Regel blockiert nicht", () => {
+			const setup = createValidation([{ id: 1, von: null, bis: null, name: "A" }]);
+			setup.validation.addValidator(1, new TechNameRequiredMock(() => "immer gesetzt"), { isBlocking: true, props: ["name"], asdSubvalidators: [AsdNameLeerMock] });
+			setup.validation.addValidator(1, new AsdNameLeerMock(() => setup.sicht(1).name), { isBlocking: false, props: ["name"] });
+			setup.pending.name = null;
+			setup.validation.validate();
+			expect(messages(setup.validation.getFehler("name"))).toEqual([AsdNameLeerMock.MELDUNG]);
+			expect(setup.validation.hatBlockierendeFehler()).toBe(false);
+		});
+
+		test("Fehler anderer ASD-Regeln ersetzen nichts und blockieren nicht", () => {
+			const { validation, pending } = createAsdValidation([{ id: 1, von: null, bis: null, name: "A" }], () => new AsdAndereRegelMock());
+			pending.name = null;
+			validation.validate();
+			expect(messages(validation.getFehler("name"))).toEqual([TechNameRequiredMock.MELDUNG, AsdAndereRegelMock.MELDUNG]);
+			expect(messages(validation.getAlleBlockierendenFehler())).toEqual([TechNameRequiredMock.MELDUNG]);
+		});
+
+		test("wirft der ASD-Subvalidator eine Exception, erscheint die eigene Meldung", () => {
+			const { validation, pending } = createAsdValidation([{ id: 1, von: null, bis: null, name: "A" }],
+				sicht => new AsdNameLeerMock(() => sicht().name, true, true));
+			pending.name = null;
+			validation.validate();
+			expect(messages(validation.getAlleBlockierendenFehler())).toEqual([TechNameRequiredMock.MELDUNG]);
+			expect(messages(validation.getFehler("name"))).toContain(TechNameRequiredMock.MELDUNG);
+		});
+
+		test("ein ASD-Fehler an einer anderen Prop ersetzt die eigene Meldung nicht", () => {
+			const setup = createValidation([{ id: 1, von: null, bis: null, name: "A" }]);
+			setup.validation.addValidator(1, new TechNameRequiredMock(() => setup.sicht(1).name), { isBlocking: true, props: ["name"], asdSubvalidators: [AsdNameLeerMock] });
+			setup.validation.addValidator(1, new AsdNameLeerMock(() => setup.sicht(1).name), { isBlocking: false, props: ["von", "name"] });
+			setup.pending.name = null;
+			setup.validation.validate();
+			expect(messages(setup.validation.getFehler("name"))).toEqual([TechNameRequiredMock.MELDUNG]);
+			expect(messages(setup.validation.getFehler("von"))).toEqual([AsdNameLeerMock.MELDUNG]);
+			expect(setup.validation.getFehler("von").get(0).isBlocking()).toBe(false);
+		});
+
+		test("die Reihenfolge der Anmeldung spielt keine Rolle", () => {
+			const setup = createValidation([{ id: 1, von: null, bis: null, name: "A" }]);
+			setup.validation.addValidator(1, new AsdNameLeerMock(() => setup.sicht(1).name), { isBlocking: false, props: ["name"] });
+			setup.validation.addValidator(1, new TechNameRequiredMock(() => setup.sicht(1).name), { isBlocking: true, props: ["name"], asdSubvalidators: [AsdNameLeerMock] });
+			setup.pending.name = null;
+			setup.validation.validate();
+			expect(messages(setup.validation.getFehler("name"))).toEqual([AsdNameLeerMock.MELDUNG]);
+			expect(setup.validation.hatBlockierendeFehler()).toBe(true);
+		});
+
+		test("die ersetzende Meldung nennt die Anzahl der betroffenen Datensätze", () => {
+			const daten = [1, 2, 3, 4, 5].map(id => ({ id, von: null, bis: null, name: "A" }));
+			const setup = createValidation(daten);
+			for (const d of daten) {
+				// Nur bei den Datensätzen 1 bis 3 ist der Name in der Sicht leer
+				const name = () => (d.id <= 3) ? setup.sicht(d.id).name : "A";
+				setup.validation.addValidator(d.id, new TechNameRequiredMock(name), { isBlocking: true, props: ["name"], asdSubvalidators: [AsdNameLeerMock] });
+				setup.validation.addValidator(d.id, new AsdNameLeerMock(name), { isBlocking: false, props: ["name"] });
+			}
+			setup.pending.name = null;
+			setup.validation.validate();
+			expect(messages(setup.validation.getFehler("name"))).toEqual([`${AsdNameLeerMock.MELDUNG} (3 von 5)`]);
+			expect(setup.validation.getFehlerDetails("name")[0].ids).toEqual([1, 2, 3]);
+		});
+
+		test("ersetzt der ASD-Fehler nur bei einem Teil der Datensätze, erscheinen beide Meldungen mit ihrer Anzahl", () => {
+			const daten = [1, 2, 3].map(id => ({ id, von: null, bis: null, name: "A" }));
+			const setup = createValidation(daten);
+			for (const d of daten) {
+				setup.validation.addValidator(d.id, new TechNameRequiredMock(() => setup.sicht(d.id).name), { isBlocking: true, props: ["name"], asdSubvalidators: [AsdNameLeerMock] });
+				// Beim Datensatz 3 ist der ASD-Subvalidator inaktiv
+				setup.validation.addValidator(d.id, new AsdNameLeerMock(() => setup.sicht(d.id).name, d.id !== 3), { isBlocking: false, props: ["name"] });
+			}
+			setup.pending.name = null;
+			setup.validation.validate();
+			expect(messages(setup.validation.getFehler("name"))).toEqual([`${AsdNameLeerMock.MELDUNG} (2 von 3)`, `${TechNameRequiredMock.MELDUNG} (1 von 3)`]);
+			expect(messages(setup.validation.getAlleBlockierendenFehler())).toEqual([`${AsdNameLeerMock.MELDUNG} (2 von 3)`, `${TechNameRequiredMock.MELDUNG} (1 von 3)`]);
+		});
+
+		test("eine Anmeldung mit leerer Liste der ASD-Subvalidatoren wird abgelehnt", () => {
+			const { validation, sicht } = createValidation([{ id: 1, von: null, bis: null, name: null }]);
+			expect(() => validation.addValidator(1, new TechNameRequiredMock(() => sicht(1).name), { isBlocking: true, props: ["name"], asdSubvalidators: [] }))
+				.toThrow("Es muss mindestens ein ASD-Subvalidator angegeben werden, welcher die Meldungen des Validators ersetzt.");
+		});
+
+		test("ein nicht blockierender Validator kann keine Meldungen durch ASD-Fehler ersetzen lassen", () => {
+			const { validation, sicht } = createValidation([{ id: 1, von: null, bis: null, name: null }]);
+			expect(() => validation.addValidator(1, new TechNameRequiredMock(() => sicht(1).name), { isBlocking: false, props: ["name"], asdSubvalidators: [AsdNameLeerMock] }))
+				.toThrow("Nur die Meldungen eines blockierenden Validators können durch ASD-Fehler ersetzt werden.");
 		});
 
 	});

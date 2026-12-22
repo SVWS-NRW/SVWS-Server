@@ -1,6 +1,6 @@
 import type { BasicValidator } from "@core/asd/validate/BasicValidator";
 
-import type { MultiModelProxyValidation, MultiModelProxyValidatorConfiguration } from "./MultiModelProxyValidation";
+import type { AsdSubvalidatorClass, MultiModelProxyValidation, MultiModelProxyValidatorConfiguration } from "./MultiModelProxyValidation";
 
 
 /**
@@ -67,6 +67,21 @@ export class MultiModelProxyRecord<T extends object> {
 	 */
 	public addBlockingValidator(validator: BasicValidator, prop: keyof T, ...props: Array<keyof T>): void {
 		this._validation.addValidator(this.id, validator, { isBlocking: true, props: [prop, ...props] });
+	}
+
+	/**
+	 * Fügt einen neuen blockierenden Validator hinzu, dessen Meldungen in der Anzeige durch die Fehler der angegebenen
+	 * ASD-Subvalidatoren ersetzt werden, siehe {@link ModelProxy["addBlockingValidatorAsd"]}. Ob blockiert wird,
+	 * entscheidet ausschließlich dieser Validator. Die ersetzenden ASD-Fehler werden für diesen Datensatz als blockierend
+	 * angezeigt, damit die Hinweise zum Speichern dieselbe Meldung nennen wie das Attribut.
+	 *
+	 * @param validator          der hinzuzufügende blockierende Validator
+	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren, welche dieselbe Regel prüfen
+	 * @param prop               das Attribut, bei welchem der Validator ausgeführt werden soll und welchem die Validatorfehler zugeordnet werden.
+	 * @param props              die zusätzlichen Attribute, bei welchen der Validator ausgeführt werden soll.
+	 */
+	public addBlockingValidatorAsd(validator: BasicValidator, asdSubvalidators: ReadonlyArray<AsdSubvalidatorClass>, prop: keyof T, ...props: Array<keyof T>): void {
+		this._validation.addValidator(this.id, validator, { isBlocking: true, props: [prop, ...props], asdSubvalidators });
 	}
 
 	/**

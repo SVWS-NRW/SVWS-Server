@@ -164,6 +164,14 @@ describe("LehrerPersonaldatenBereich", () => {
 		expect(state.isPatchAllowed).toBe(false);
 	});
 
+	test("beim Leeren des Rechtsverhältnisses erscheint am Feld und in den Hinweisen nur die ASD-Meldung", async () => {
+		const { bereich } = await registered();
+		bereich.abschnittsdaten.setPending("idRechtsverhaeltnis", null);
+		expect([...bereich.abschnittsdaten.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung())).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+		expect(state.isPatchAllowed).toBe(false);
+		expect(state.patchHinweise).toEqual(["Rechtsverhältnis: Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+	});
+
 	test("das Rechtsverhältnis wird mit der ausstehenden Staatsangehörigkeit der Stammdaten geprüft, ohne das Speichern zu sperren", async () => {
 		const { stammdaten, bereich } = await registered();
 		const meldungen = () => [...bereich.abschnittsdaten.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung() ?? "");

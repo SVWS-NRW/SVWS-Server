@@ -7,6 +7,7 @@ import { LehrerEinsatzstatus } from "@core/asd/types/lehrer/LehrerEinsatzstatus"
 import { LehrerRechtsverhaeltnis } from "@core/asd/types/lehrer/LehrerRechtsverhaeltnis";
 import { ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart } from "@core/asd/validate/lehrer/ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart";
 import { ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll } from "@core/asd/validate/lehrer/ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll";
+import { ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
 import { ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { List } from "@core/java/util/List";
@@ -90,7 +91,8 @@ export class LehrerPersonalabschnittsdatenMultiModelProxy extends MultiModelProx
 		const kontext = useSchuleState().validatorKontext;
 
 		// Rechtsverhältnis: Die Prüfung hängt auch von der Staatsangehörigkeit ab, die sich im Bereich der Stammdaten ändern kann
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.idRechtsverhaeltnis), "idRechtsverhaeltnis");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => record.proxy.idRechtsverhaeltnis),
+			[ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis], "idRechtsverhaeltnis");
 		record.addConfiguredValidator(new ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis(
 			{ get: () => record.proxy.idSchuljahresabschnitt },
 			{ get: () => this._umgebung.idStaatsangehoerigkeit(record.id) },
