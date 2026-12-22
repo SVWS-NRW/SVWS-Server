@@ -242,6 +242,7 @@ import { Sprachbelegung } from '../asd/data/schueler/Sprachbelegung';
 import { Sprachpruefung } from '../asd/data/schueler/Sprachpruefung';
 import { SprachpruefungsniveauKatalogEintrag } from '../core/data/fach/SprachpruefungsniveauKatalogEintrag';
 import { SprachreferenzniveauKatalogEintrag } from '../asd/data/fach/SprachreferenzniveauKatalogEintrag';
+import { StatistikExport } from '../asd/export/data/StatistikExport';
 import { StatistikGesamt } from '../asd/data/statistik/StatistikGesamt';
 import { StringIdOperationResponse } from '../core/data/StringIdOperationResponse';
 import { Stundenplan } from '../core/data/stundenplan/Stundenplan';
@@ -22879,7 +22880,28 @@ export class ApiServer extends BaseApi {
 	}
 
 
-	// API-Methode getStatistikExport konnte nicht nach Typescript transpiliert werden
+	/**
+	 * Implementierung der GET-Methode getStatistikExport für den Zugriff auf die URL https://{hostname}/db/{schema}/statistik/export
+	 *
+	 * Gibt die Statistikdaten im Export-Format für die Schule zurück. Es wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Statistikdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Statistikdaten
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: StatistikExport
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Statistikdaten anzusehen.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Statistikdaten
+	 */
+	public async getStatistikExport(schema: string): Promise<StatistikExport> {
+		const path = "/db/{schema}/statistik/export"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return StatistikExport.transpilerFromJSON(text);
+	}
 
 
 	/**

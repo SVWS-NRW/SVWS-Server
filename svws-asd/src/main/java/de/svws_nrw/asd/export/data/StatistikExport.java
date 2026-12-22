@@ -3,10 +3,18 @@ package de.svws_nrw.asd.export.data;
 import java.util.ArrayList;
 import java.util.List;
 
+import de.svws_nrw.transpiler.TranspilerDTO;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
+/**
+ * Diese Klasse wird für den Export aller Statistikdaten einer Schule verwendet.
+ */
+@XmlRootElement
+@Schema(description = "Die Statistikdaten einer Schule für den Export.")
+@TranspilerDTO
 public class StatistikExport {
 
 	/** Die Daten der Schule (B01). */

@@ -4,6 +4,7 @@ import org.jboss.resteasy.annotations.GZIP;
 
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.data.statistik.ZusatzerhebungenStatistikGesamt;
+import de.svws_nrw.asd.export.data.StatistikExport;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.controller.statistik.StatistikControllerFactory;
 import de.svws_nrw.controller.statistik.StatistikabgabeControllerFactory;
@@ -78,10 +79,10 @@ public class APIStatistik {
 	@GZIP
 	@Path("/export")
 	@Operation(summary = "Gibt die Statistikdaten im Export-Format für die Schule zurück.",
-			description = "Gibt die Statistikdaten im Export-Format für die Schule zurück."
+			description = "Gibt die Statistikdaten im Export-Format für die Schule zurück. "
 					+ "Es wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Statistikdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Statistikdaten",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Object.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = StatistikExport.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Statistikdaten anzusehen.")
 	public Response getStatistikExport(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
 		return StatistikControllerFactory.getAdmin(request)
