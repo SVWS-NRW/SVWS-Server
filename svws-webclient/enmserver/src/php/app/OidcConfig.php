@@ -15,6 +15,8 @@ namespace wenom;
  *     "clientSecret": "...",
  *     "redirectUri": "https://wenom.example.org/api/oidc_callback",
  *     "schildIdClaim": "schild_id",
+ *     "prompt": "login",
+ *     "requiredClaims": { "urn:zitadel:iam:user:resourceowner:id": "123456789" },
  *     "buttonLabel": "Mit dem Schulkonto anmelden",
  *     "passwordLogin": true
  * }
@@ -49,6 +51,15 @@ class OidcConfig {
     // Gibt an, ob der Claim email_verified true sein muss (nur bei emailClaim "email")
     public bool $requireEmailVerified;
 
+    // Der Parameter prompt für den Identity Provider oder null, z.B. "login", damit sich an geteilten Rechnern
+    // nicht die Sitzung der vorherigen Person beim Identity Provider fortsetzt
+    public ?string $prompt;
+
+    // Claims, die zusätzlich passen müssen: Name (mit Punkten für verschachtelte Claims) => erlaubter Wert oder Liste
+    // erlaubter Werte. Ist der Claim ein Objekt (z.B. Rollen bei ZITADEL), so muss einer der Werte als Schlüssel vorkommen.
+    /** @var array<string, string[]> */
+    public array $requiredClaims;
+
     // Die Beschriftung des Anmelde-Buttons
     public string $buttonLabel;
 
@@ -76,6 +87,23 @@ class OidcConfig {
         }
         $this->schildIdClaim = ($schildIdClaim === null) ? null : trim($schildIdClaim);
         $this->requireEmailVerified = self::getOptionalBool($json, 'requireEmailVerified', true);
+        $prompt = $json->prompt ?? null;
+        if (($prompt !== null) && (!is_string($prompt) || !in_array($prompt, ['login', 'consent', 'select_account'], true))) {
+            throw new \InvalidArgumentException("Der Eintrag 'prompt' muss login, consent oder select_account sein.");
+        }
+        $this->prompt = $prompt;
+        $this->requiredClaims = [];
+        $required = $json->requiredClaims ?? null;
+        if (($required !== null) && !is_object($required)) {
+            throw new \InvalidArgumentException("Der Eintrag 'requiredClaims' muss ein Objekt sein.");
+        }
+        foreach ((array) ($required ?? []) as $name => $values) {
+            $values = is_array($values) ? $values : [$values];
+            if (($name === '') || (count($values) === 0) || (count(array_filter($values, fn($v) => !is_string($v) || ($v === ''))) > 0)) {
+                throw new \InvalidArgumentException("Der Eintrag 'requiredClaims.$name' muss ein Text oder eine Liste von Texten sein.");
+            }
+            $this->requiredClaims[(string) $name] = array_values($values);
+        }
         $this->buttonLabel = self::getOptionalString($json, 'buttonLabel', 'Mit dem Schulkonto anmelden');
         $this->passwordLogin = self::getOptionalBool($json, 'passwordLogin', true);
 
@@ -108,13 +136,15 @@ class OidcConfig {
             return null;
         }
         $json = json_decode(file_get_contents($file) ?: '', false);
-        if (!is_object($json)) {
-            Http::exit500("Die Datei $file enthält kein gültiges JSON-Objekt.");
-        }
         try {
+            if (!is_object($json)) {
+                throw new \InvalidArgumentException("Kein gültiges JSON-Objekt.");
+            }
             return new OidcConfig($json, $config->getServerMode() !== 'stable');
         } catch (\InvalidArgumentException $e) {
-            Http::exit500("Fehler in der Datei $file: ".$e->getMessage());
+            // Details nur ins Fehlerprotokoll, nicht an den Client
+            error_log("WeNoM OpenID Connect: Fehler in der Datei $file: ".$e->getMessage());
+            Http::exit500("Die Anmeldung über OpenID Connect ist fehlerhaft eingerichtet. Details stehen im Fehlerprotokoll des Servers.");
         }
     }
 
@@ -133,7 +163,10 @@ class OidcConfig {
         if ($this->schildIdClaim !== null) {
             $claims[] = explode('.', $this->schildIdClaim)[0];
         }
-        return $claims;
+        foreach (array_keys($this->requiredClaims) as $name) {
+            $claims[] = explode('.', $name)[0];
+        }
+        return array_values(array_unique($claims));
     }
 
 

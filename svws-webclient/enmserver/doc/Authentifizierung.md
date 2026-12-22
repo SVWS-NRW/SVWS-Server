@@ -381,7 +381,7 @@ sequenceDiagram
 	end
 ```
 
-Fehlercodes in `sso_error`: `state` (Cookie fehlt, abgelaufen oder state falsch), `denied` (Anmeldung beim IdP abgebrochen), `idp` (sonstiger Fehler des IdP), `token` (Token-Austausch oder Prüfung des ID-Tokens fehlgeschlagen), `config` (IdP nicht erreichbar oder falsch konfiguriert), `no_email` (kein oder kein bestätigter E-Mail-Claim), `unknown_user`, `ambiguous_user`. Die Ursache steht im Fehlerprotokoll von PHP (`error_log`).
+Fehlercodes in `sso_error`: `state` (Cookie fehlt, abgelaufen oder state falsch), `denied` (Anmeldung beim IdP abgebrochen), `idp` (sonstiger Fehler des IdP), `token` (Token-Austausch oder Prüfung des ID-Tokens fehlgeschlagen), `config` (IdP nicht erreichbar oder falsch konfiguriert), `no_email` (kein oder kein bestätigter E-Mail-Claim), `not_allowed` (ein Claim aus `requiredClaims` fehlt oder passt nicht), `unknown_user`, `ambiguous_user`. Die Ursache steht im Fehlerprotokoll von PHP (`error_log`).
 
 ### Zuordnung der Lehrkraft
 
@@ -423,12 +423,19 @@ Danach im Datenbank-Ordner von WeNoM (neben `app.sqlite` und `client.sec`) die D
 | `schildIdClaim` | nein | Claim mit der SchILD-ID der Lehrkraft, z.B. `schild_id`. Erlaubt sind eine Zahl oder ein Text aus Ziffern. Verschachtelte Claims mit Punkt, z.B. `schild.id`. Ohne Eintrag wird nur über die E-Mail-Adresse zugeordnet. |
 | `requireEmailVerified` | nein | Standard `true`: Bei `emailClaim` = `email` muss `email_verified` true sein. |
 | `buttonLabel` | nein | Beschriftung des Buttons, Standard „Mit dem Schulkonto anmelden“ |
+| `prompt` | nein | Wird als Parameter `prompt` an den Identity Provider gegeben: `login`, `select_account` oder `consent`. Mit `login` muss sich die Person jedes Mal beim Identity Provider anmelden, auch wenn dort noch eine Sitzung besteht (geteilte Rechner, siehe unten). |
+| `requiredClaims` | nein | Claims, die zusätzlich passen müssen, z.B. `{"urn:zitadel:iam:user:resourceowner:id": "<ID der Organisation>"}`. Wert: ein Text oder eine Liste erlaubter Texte. Ist der Claim eine Liste, muss einer ihrer Einträge passen, ist er ein Objekt (z.B. die Projektrollen bei ZITADEL), einer seiner Schlüssel. Sonst wird die Anmeldung mit `not_allowed` abgelehnt. Die Claims müssen über `scopes` angefordert werden. |
 | `passwordLogin` | nein | Standard `true`. Bei `false` sind `login`, `create_pwt` und `reset_password` gesperrt (403) und der Client zeigt nur noch den SSO-Button. |
 
 Hinweise:
 
+- **Wem WeNoM vertraut:** Ohne `schildIdClaim` und `requiredClaims` meldet WeNoM jede Person als Lehrkraft an, für die der Identity Provider eine bestätigte E-Mail-Adresse liefert, die genau einer dienstlichen E-Mail-Adresse entspricht. Der Identity Provider muss also sicherstellen, dass niemand eine fremde Adresse als bestätigt eintragen kann (z.B. eigene Registrierung, Verknüpfung externer Konten nur über bestätigte Adressen, angebundene Microsoft-Tenants festlegen). Wer das nicht sicherstellen kann, schränkt die Anmeldung mit `requiredClaims` ein (Organisation oder Rolle).
+- **Geteilte Rechner:** Die Abmeldung in WeNoM beendet nicht die Sitzung beim Identity Provider. Die nächste Person am selben Rechner würde mit **Anmelden** ohne Eingabe wieder als die vorherige Person angemeldet. Dagegen hilft `"prompt": "login"` oder eine kurze Sitzungsdauer beim Identity Provider.
+- **Zweiter Faktor:** Bei SSO entfällt TOTP von WeNoM. Den zweiten Faktor muss dann der Identity Provider verlangen.
+
 - `issuer` und alle Endpunkte müssen https verwenden. Nur außerhalb des Server-Modus `stable` ist http erlaubt (für Tests).
 - Das Discovery-Dokument und die Schlüssel werden eine Stunde lang in `oidc-cache.json` im Datenbank-Ordner zwischengespeichert. Bei einem unbekannten Schlüssel werden die Schlüssel sofort neu geladen.
+- Ist `oidc.json` fehlerhaft, antworten die Anmelde-Endpunkte mit 500 und einer allgemeinen Meldung; die Ursache steht im Fehlerprotokoll.
 - Benötigt wird die PHP-Erweiterung `openssl`. Für die Anfragen an den Identity Provider wird `curl` verwendet, ohne `curl` muss `allow_url_fopen` aktiv sein.
 - ZITADEL liefert die E-Mail-Adresse nur im ID-Token, wenn in der Anwendung „User Info inside ID Token“ aktiviert ist. Sonst fragt WeNoM den Userinfo-Endpunkt ab. Beides funktioniert.
 - ZITADEL gibt Metadaten eines Benutzers nur Base64-kodiert im Claim `urn:zitadel:iam:user:metadata` aus. Für `schildIdClaim` die SchILD-ID daher als Metadatum hinterlegen und über eine Action (Token-Ergänzung für ID-Token und Userinfo) als eigenen Claim, z.B. `schild_id`, im Klartext ausgeben.

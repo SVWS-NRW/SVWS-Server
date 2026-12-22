@@ -512,6 +512,7 @@ class ApiClient {
             }
 
             $identity = (new OidcClient($oidc, $config))->authenticate($code, $session->verifier, $session->nonce);
+            $identity->pruefeErforderlicheClaims();
             $lehrer = $this->findeOidcLehrer($db, $identity);
         } catch (OidcException $e) {
             $this->exitOidcError($oidc, $e);
@@ -598,7 +599,9 @@ class ApiClient {
      * @param OidcException $e     der Fehler
      */
     private function exitOidcError(OidcConfig $oidc, OidcException $e): never {
-        error_log('WeNoM OpenID Connect ('.$e->errorCode.'): '.$e->getMessage());
+        // Steuerzeichen entfernen, die Meldung kann Text des Identity Providers aus der URL enthalten
+        $message = mb_substr(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $e->getMessage()) ?? '', 0, 500);
+        error_log('WeNoM OpenID Connect ('.$e->errorCode.'): '.$message);
         Http::exit302Found($oidc->getAppUrl().'?sso_error='.urlencode($e->errorCode));
     }
 

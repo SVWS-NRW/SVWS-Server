@@ -9,6 +9,6 @@ cp "$here"/idp.php "$here"/seed.php "$here"/router.php "$here"/run.sh "$here"/te
 rc=0
 for nocurl in "" 1; do
     if [ -n "$nocurl" ]; then echo "=== without curl"; else echo "=== with curl"; fi
-    docker run --rm -e NOCURL=$nocurl -v "$work":/t -v "$here/../src/php":/src:ro php:8.3-cli sh /t/run.sh || rc=1
+    docker run --rm --user "$(id -u):$(id -g)" -e NOCURL=$nocurl -v "$work":/t -v "$here/../src/php":/src:ro php:8.3-cli sh /t/run.sh || rc=1
 done
 exit $rc

@@ -50,6 +50,28 @@ class OidcIdentity {
 
 
     /**
+     * Prüft die in requiredClaims konfigurierten Claims. Ein Claim passt, wenn sein Wert einem der erlaubten Werte
+     * entspricht, bei einer Liste einer ihrer Einträge, bei einem Objekt einer seiner Schlüssel.
+     *
+     * @throws OidcException wenn ein Claim fehlt oder nicht passt
+     */
+    public function pruefeErforderlicheClaims(): void {
+        foreach ($this->oidc->requiredClaims as $name => $allowed) {
+            $value = $this->getClaim($name);
+            $present = match (true) {
+                is_object($value) => array_map('strval', array_keys((array) $value)),
+                is_array($value) => array_map(fn($v) => is_scalar($v) ? (string) $v : '', $value),
+                is_scalar($value) => [(string) $value],
+                default => [],
+            };
+            if (count(array_intersect($allowed, $present)) === 0) {
+                throw new OidcException('not_allowed', "Der Claim '$name' fehlt oder hat keinen erlaubten Wert.");
+            }
+        }
+    }
+
+
+    /**
      * Gibt die SchILD-ID aus dem konfigurierten Claim zurück. Erlaubt sind eine positive Ganzzahl oder ein Text,
      * der nur aus Ziffern besteht.
      *

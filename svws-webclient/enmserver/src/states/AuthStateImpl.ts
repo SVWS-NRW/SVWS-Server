@@ -38,6 +38,7 @@ const oidcFehlermeldungen: Record<string, string> = {
 	denied: "Die Anmeldung wurde abgebrochen.",
 	no_email: "Ihr Schulkonto liefert keine bestätigte E-Mail-Adresse. Bitte wenden Sie sich an Ihren Systemadministrator.",
 	unknown_user: "Zu Ihrem Schulkonto gibt es keinen Zugang in WeNoM. Ihre dienstliche E-Mail-Adresse in SchILD muss mit der Adresse Ihres Schulkontos übereinstimmen.",
+	not_allowed: "Ihr Schulkonto ist für WeNoM nicht freigegeben. Bitte wenden Sie sich an Ihren Systemadministrator.",
 	ambiguous_user: "Ihre E-Mail-Adresse ist in WeNoM mehreren Lehrkräften zugeordnet. Bitte wenden Sie sich an Ihren Systemadministrator.",
 };
 
@@ -210,7 +211,7 @@ class AuthStateImpl implements AuthState {
 		}
 		this._pendingOidcLogin.value = (ok === "ok");
 		if (error !== null) {
-			this._message.value = oidcFehlermeldungen[error] ?? "Die Anmeldung über das Schulkonto ist fehlgeschlagen. Bitte wenden Sie sich an Ihren Systemadministrator.";
+			this._message.value = Object.hasOwn(oidcFehlermeldungen, error) ? oidcFehlermeldungen[error] : "Die Anmeldung über das Schulkonto ist fehlgeschlagen. Bitte wenden Sie sich an Ihren Systemadministrator.";
 		}
 		url.searchParams.delete("sso");
 		url.searchParams.delete("sso_error");

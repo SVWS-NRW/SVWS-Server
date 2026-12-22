@@ -94,7 +94,7 @@ check('SSO weiter möglich', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso=o
 
 // 5. invalid configuration
 setOidc(['redirectUri' => 'http://127.0.0.1:9000/falsch']);
-check('falsche redirectUri: 500 mit Hinweis', ($r = req('GET', "$W/api/oidc_start"))['status'] === 500 && str_contains($r['body'], 'oidc_callback'), $r['body']);
+check('falsche redirectUri: 500 ohne Pfad und Details', ($r = req('GET', "$W/api/oidc_start"))['status'] === 500 && str_contains($r['body'], 'Fehlerprotokoll') && !str_contains($r['body'], '/db/'), $r['body']);
 
 // 6. matching via SchILD ID (configurable claim, takes precedence, otherwise email)
 function ssoLehrerId() {
@@ -128,6 +128,35 @@ setOidc(['schildIdClaim' => 'schild.id']); setMode(['schildId' => 4, 'schildIdNe
 check('SchILD-ID: verschachtelter Claim schild.id', ($v = ssoLehrerId()) === 4, var_export($v, true));
 setOidc(['schildIdClaim' => '']);
 check('schildIdClaim leer: 500', req('GET', "$W/api/oidc_start")['status'] === 500);
+
+// 7. prompt, azp, requiredClaims
+setOidc(['prompt' => 'login']); setMode([]);
+$s = sso();
+check('prompt=login wird an den IdP übergeben', str_contains($s['start']['loc'], 'prompt=login') && $s['r']['loc'] === 'http://127.0.0.1:9000/?sso=ok', $s['start']['loc']);
+setOidc(['prompt' => 'none']);
+check('prompt none: 500', req('GET', "$W/api/oidc_start")['status'] === 500);
+setOidc([]);
+setMode(['azp' => 'anderer-client']);
+check('azp passt nicht -> token', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso_error=token');
+setMode(['azp' => 'wenom-client']);
+check('azp passt', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso=ok');
+setOidc(['requiredClaims' => ['org_id' => 'schule']]);
+setMode(['extraClaims' => ['org_id' => 'schule']]);
+check('requiredClaims: Wert passt', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso=ok');
+setMode(['extraClaims' => ['org_id' => 'eltern']]);
+check('requiredClaims: falscher Wert -> not_allowed', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso_error=not_allowed');
+setMode([]);
+check('requiredClaims: Claim fehlt -> not_allowed', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso_error=not_allowed');
+setOidc(['requiredClaims' => ['roles' => ['lehrer', 'admin']]]);
+setMode(['extraClaims' => ['roles' => ['lehrer' => ['123' => 'schule']]]]);
+check('requiredClaims: Rolle als Objekt-Schlüssel', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso=ok');
+setMode(['extraClaims' => ['roles' => ['schueler' => ['123' => 'schule']]]]);
+check('requiredClaims: falsche Rolle -> not_allowed', sso()['r']['loc'] === 'http://127.0.0.1:9000/?sso_error=not_allowed');
+setOidc(['requiredClaims' => ['roles' => []]]);
+check('requiredClaims leer: 500', req('GET', "$W/api/oidc_start")['status'] === 500);
+setOidc([]); setMode([]);
+$r = req('GET', "$W/api/oidc_callback?error=x&error_description=".rawurlencode("a\nFAKE LOG LINE"), ['Cookie: WeNoM-OIDC-State=x']);
+check('IdP-Fehler -> idp', $r['loc'] === 'http://127.0.0.1:9000/?sso_error=idp', $r['loc']);
 
 echo $fails === 0 ? "\nALLE TESTS OK\n" : "\n$fails FEHLGESCHLAGEN\n";
 exit($fails === 0 ? 0 : 1);

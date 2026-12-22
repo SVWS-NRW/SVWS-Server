@@ -107,7 +107,7 @@
 <script setup lang="ts">
 
 	import { useAuthState } from "@wenom/states/AuthState";
-	import { computed, nextTick, onMounted, ref, watch, watchEffect } from "vue";
+	import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 
 	import SvwsUiTextInput from "@ui/ui/controls/SvwsUiTextInput.vue";
 
@@ -204,6 +204,14 @@
 		authenticating.value = true;
 		auth.startOidcLogin();
 	}
+
+	// Kommt der Browser mit "Zurück" vom Identity Provider, kann die Seite aus dem Cache kommen
+	function onPageShow(event: PageTransitionEvent) {
+		if (event.persisted)
+			authenticating.value = false;
+	}
+	onMounted(() => globalThis.addEventListener("pageshow", onPageShow));
+	onUnmounted(() => globalThis.removeEventListener("pageshow", onPageShow));
 
 
 	/**

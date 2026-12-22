@@ -83,6 +83,9 @@ class OidcClient {
             'code_challenge' => self::base64UrlEncode(hash('sha256', $verifier, true)),
             'code_challenge_method' => 'S256',
         ];
+        if ($this->oidc->prompt !== null) {
+            $params['prompt'] = $this->oidc->prompt;
+        }
         $separator = str_contains($endpoint, '?') ? '&' : '?';
         return $endpoint.$separator.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     }
@@ -195,7 +198,7 @@ class OidcClient {
         if (!in_array($this->oidc->clientId, $aud, true)) {
             throw new OidcException('token', 'Das ID-Token ist nicht für diesen Client ausgestellt.');
         }
-        if ((count($aud) > 1) && (($claims->azp ?? null) !== $this->oidc->clientId)) {
+        if ((isset($claims->azp) || (count($aud) > 1)) && (($claims->azp ?? null) !== $this->oidc->clientId)) {
             throw new OidcException('token', 'Der Claim azp des ID-Tokens stimmt nicht.');
         }
         if (!is_numeric($claims->exp ?? null) || ($claims->exp + self::LEEWAY < $now)) {

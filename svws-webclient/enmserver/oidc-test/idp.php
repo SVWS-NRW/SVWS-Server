@@ -6,6 +6,7 @@ $mode = json_decode(@file_get_contents($dir.'/mode.json') ?: '{}', true) + [
     'email' => 'lehrer@schule.test', 'emailInIdToken' => false, 'emailVerified' => true,
     'alg' => 'RS256', 'tamper' => false, 'wrongNonce' => false, 'wrongAud' => false, 'expired' => false,
     'schildId' => null, 'schildIdInIdToken' => false, 'schildIdNested' => false,
+    'extraClaims' => [], 'azp' => null,
 ];
 function schild_claims($mode) {
     if ($mode['schildId'] === null) return [];
@@ -68,6 +69,9 @@ switch ($path) {
             'exp' => $mode['expired'] ? $now - 600 : $now + 300, 'nonce' => $mode['wrongNonce'] ? 'x' : $req['nonce']];
         if ($mode['emailInIdToken']) { $claims['email'] = $mode['email']; $claims['email_verified'] = $mode['emailVerified']; }
         if ($mode['schildIdInIdToken']) { $claims += schild_claims($mode); }
+        $claims += $mode['extraClaims'];
+        if ($mode['azp'] !== null) { $claims['azp'] = $mode['azp']; }
+        file_put_contents("$dir/last-authorize.json", json_encode($req));
         file_put_contents("$dir/at", 'at-'.$now);
         echo json_encode(['access_token' => 'at-'.$now, 'token_type' => 'Bearer', 'id_token' => sign($claims, $mode, $dir)]); break;
     case '/userinfo':

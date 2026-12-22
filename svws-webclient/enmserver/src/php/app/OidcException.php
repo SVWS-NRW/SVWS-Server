@@ -8,7 +8,7 @@ namespace wenom;
  */
 class OidcException extends \RuntimeException {
 
-    // Ein kurzer Fehlercode für den Client, z.B. 'state', 'idp', 'token', 'unknown_user'
+    // Ein kurzer Fehlercode für den Client, z.B. 'state', 'idp', 'token', 'not_allowed', 'unknown_user'
     public string $errorCode;
 
     /**
