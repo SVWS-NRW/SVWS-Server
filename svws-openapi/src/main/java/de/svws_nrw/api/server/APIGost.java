@@ -940,7 +940,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
 	public Response getGostSchuelerWiederholung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schueler_id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungController().getWiederholung(schueler_id);
 	}
 
@@ -963,7 +963,7 @@ public class APIGost {
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = GostSchuelerWiederholung.class))))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Wiederholungen auszulesen.")
 	public Response getGostSchuelerWiederholungen(@PathParam("schema") final String schema, @Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungController().getWiederholungen();
 	}
 
@@ -993,7 +993,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response createGostSchuelerWiederholung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schueler_id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungController().createWiederholung(schueler_id);
 	}
 
@@ -1019,7 +1019,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteGostSchuelerWiederholung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schueler_id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungController().deleteWiederholung(schueler_id);
 	}
 
@@ -1047,7 +1047,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "409", description = "Der Ausgang der Wiederholung steht noch nicht fest.")
 	public Response uebernehmeGostSchuelerWiederholung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schueler_id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungController().uebernehmeWiederholung(schueler_id);
 	}
 
@@ -1075,7 +1075,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
 	public Response getGostSchuelerLaufbahnplanungAktuellePlanung(@PathParam("schema") final String schema,
 			@PathParam("schuelerid") final long schueler_id, @Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().getBySchuelerID(schueler_id);
 	}
 
@@ -1108,7 +1108,7 @@ public class APIGost {
 			@RequestBody(description = "Der Patch für die Fachdaten", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = GostSchuelerFachwahl.class))) final InputStream is,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().patchFachwahl(schueler_id, fach_id, is);
 	}
 
@@ -1135,7 +1135,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response resetGostSchuelerFachwahlenAktuellePlanung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schuelerid,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().reset(schuelerid);
 	}
 
@@ -1163,7 +1163,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response deleteGostSchuelerFachwahlenAktuellePlanung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schuelerid,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().deleteFachwahlen(List.of(schuelerid));
 	}
 
@@ -1189,7 +1189,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "404", description = "Kein Schüler mit der angegebenen ID gefunden")
 	public Response getGostSchuelerGKLWahlAktuellePlanung(@PathParam("schema") final String schema, @PathParam("schuelerid") final long schueler_id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().getGKLWahl(schueler_id);
 	}
 
@@ -1219,7 +1219,7 @@ public class APIGost {
 			@RequestBody(description = "Die zu setzenden Wahlen", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = GostSchuelerGKLWahl.class))) final GostSchuelerGKLWahl wahl,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForKursplanungOrLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().putGKLWahl(wahl);
 	}
 
@@ -1354,7 +1354,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für das Erstellen der Laufbahn-Daten gefunden.")
 	public Response exportGostSchuelerLaufbahnplanungAktuellePlanung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().exportGZip(id);
 	}
 
@@ -1385,7 +1385,7 @@ public class APIGost {
 			@RequestBody(description = "Die Laufbahnplanungsdatei - der Dateiname ist US-ASCII und darf daher u.a. keine Umlaute enthalten", required = true,
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final SimpleBinaryMultipartBody multipart,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().importGostLaufbahnplanungGZip(multipart.data);
 	}
 
@@ -1412,7 +1412,7 @@ public class APIGost {
 	@ApiResponse(responseCode = "404", description = "Es wurden nicht alle benötigten Daten für das Erstellen der Laufbahn-Daten gefunden.")
 	public Response exportGostSchuelerLaufbahnplanungsdatenAktuellePlanung(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().exportJSON(id);
 	}
 
@@ -1442,7 +1442,7 @@ public class APIGost {
 			@RequestBody(description = "Die Laufbahnplanungsdaten", required = false, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = GostLaufbahnplanungExportV2.class))) final GostLaufbahnplanungExportV2 daten,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanungAllgemein(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungControllerAktuellePlanung().importGostLaufbahnplanungV2(daten);
 	}
 
@@ -2263,7 +2263,7 @@ public class APIGost {
 			@RequestBody(description = "Der Auftrag für den Versand", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					schema = @Schema(implementation = GostLaufbahnplanungEmailAuftrag.class))) final GostLaufbahnplanungEmailAuftrag auftrag,
 			@Context final HttpServletRequest request) {
-		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.DEV)
+		return GostLaufbahnplanungControllerFactory.withAccessForLaufbahnplanung(request, ServerMode.STABLE)
 				.getGostLaufbahnplanungController().sendEmail(auftrag);
 	}
 

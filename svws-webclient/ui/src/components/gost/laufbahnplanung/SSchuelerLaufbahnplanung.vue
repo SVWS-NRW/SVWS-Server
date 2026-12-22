@@ -14,7 +14,7 @@
 					<s-modal-laufbahnplanung-kurswahlen-loeschen schueler-ansicht />
 					<svws-ui-button type="transparent" @click="manager.switchFaecherAnzeigen()"> {{ "Fächer anzeigen: " + manager.getTextFaecherAnzeigen() }} </svws-ui-button>
 				</template>
-				<s-laufbahnplanung-wiederholung v-if="visible && gostLaufbahnplanungState.valid && serverState.hasDev" :hat-update-kompetenz />
+				<s-laufbahnplanung-wiederholung v-if="visible && gostLaufbahnplanungState.valid" :hat-update-kompetenz />
 				<template v-if="zeigeSimulation">
 					<svws-ui-button type="transparent" @click="showSimulation = true"><span class="icon-sm i-ri-calculator-line" /> Zulassung simulieren…</svws-ui-button>
 					<s-laufbahnplanung-zulassung-simulation-modal v-if="showSimulation" v-model:show="showSimulation" :hat-update-kompetenz />

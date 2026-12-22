@@ -158,7 +158,6 @@
 	import { useApiStatusState } from "@ui/states/ApiStatusState";
 	import { useBenutzerState } from '@ui/states/BenutzerState';
 	import { useReportingState } from '@ui/states/ReportingState';
-	import { useServerState } from '@ui/states/ServerState';
 	import type { DataTableColumn, SortByAndOrder } from '@ui/types';
 	import { useRegionSwitch } from '@ui/ui/composables/useRegionSwitch';
 
@@ -168,7 +167,6 @@
 	const apiStatus = useApiStatusState();
 	const benutzerState = useBenutzerState();
 	const reportingState = useReportingState();
-	const serverState = useServerState();
 
 	const abschnittState = useAbschnittState();
 	const logs = ref<List<string | null> | undefined>();
@@ -183,10 +181,9 @@
 	});
 
 	// Dieselben Bedingungen wie am Endpunkt, sonst fehlt der Button oder der Klick endet mit 403.
-	const darfPerEmailVersenden = computed<boolean>(() => serverState.hasDev
-		&& (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_LAUFBAHNPLANUNG_ALLGEMEIN)
-			|| (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_LAUFBAHNPLANUNG_FUNKTIONSBEZOGEN)
-				&& benutzerState.kompetenzenAbiturjahrgaenge.has(props.jahrgangsdaten().abiturjahr)))
+	const darfPerEmailVersenden = computed<boolean>(() => (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_LAUFBAHNPLANUNG_ALLGEMEIN)
+		|| (benutzerState.benutzerHatKompetenz(BenutzerKompetenz.OBERSTUFE_LAUFBAHNPLANUNG_FUNKTIONSBEZOGEN)
+			&& benutzerState.kompetenzenAbiturjahrgaenge.has(props.jahrgangsdaten().abiturjahr)))
 		&& reportingState.istEmailVersandErlaubt());
 
 	const columns: DataTableColumn[] = [

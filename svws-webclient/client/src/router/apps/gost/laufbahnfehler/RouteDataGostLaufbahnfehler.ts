@@ -15,7 +15,6 @@ import { routeSchuelerLaufbahnplanung } from "~/router/apps/schueler/laufbahnpla
 import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 import { RouteManager } from "~/router/RouteManager";
 import { configStateImpl } from "~/states/ConfigStateImpl";
-import { serverStateImpl } from "~/states/ServerStateImpl";
 
 
 interface RouteStateDataGostLaufbahnfehler extends RouteStateInterface {
@@ -101,7 +100,7 @@ export class RouteDataGostLaufbahnfehler extends RouteData<RouteStateDataGostLau
 			: await api.server.getGostAbiturjahrgangBelegpruefungsergebnisseEF1(api.schema, abiturjahr);
 		// Wiederholungen gibt es zunächst nur im Servermode DEV, sonst lehnt der Server die Abfrage ab
 		const mapWiederholungen = new Map<number, GostSchuelerWiederholung>();
-		const listWiederholungen = serverStateImpl.hasDev ? await api.server.getGostSchuelerWiederholungen(api.schema) : [];
+		const listWiederholungen = await api.server.getGostSchuelerWiederholungen(api.schema);
 		for (const wiederholung of listWiederholungen) {
 			mapWiederholungen.set(wiederholung.idSchueler, wiederholung);
 		}

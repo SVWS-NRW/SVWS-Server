@@ -731,9 +731,7 @@ export class GostLaufbahnplanungStateImpl extends StateManager<GostLaufbahnplanu
 		const gostJahrgang = new GostJahrgang();
 		gostJahrgang.jahrgang = auswahlSchueler.jahrgang;
 		try {
-			// Wiederholungen gibt es zunächst nur im Servermode DEV, sonst lehnt der Server die Abfrage ab
-			let wiederholung = serverStateImpl.hasDev ? await api.server.getGostSchuelerWiederholung(api.schema, auswahlSchueler.id)
-				: new GostSchuelerWiederholung();
+			let wiederholung = await api.server.getGostSchuelerWiederholung(api.schema, auswahlSchueler.id);
 			// Steht der Ausgang fest, wird die Wiederholung beim Öffnen abgeschlossen: bei vollzogenem Wechsel übernommen, bei entfallenem
 			// verworfen. Der Benutzer braucht die Kompetenz für den Jahrgang, zu dem der Schüler danach gehört.
 			const abschliessen = (wiederholung.wechselVollzogen && this.hatKompetenzLaufbahnplanung(wiederholung.abiturjahr))

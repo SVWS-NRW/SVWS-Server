@@ -34,7 +34,6 @@ import { RouteData, type RouteStateInterface } from "~/router/RouteData";
 import { RouteManager } from "~/router/RouteManager";
 import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { configStateImpl } from "~/states/ConfigStateImpl";
-import { serverStateImpl } from "~/states/ServerStateImpl";
 
 type BlockungstabelleStates = 'nichts' | 'alles' | 'schienen';
 
@@ -133,7 +132,7 @@ export class RouteDataGostKursplanung extends RouteData<RouteStateGostKursplanun
 			}
 			// Lade die Wiederholungen, damit Schüler mit einem Wechsel des Abiturjahrgangs gekennzeichnet werden können. Sie gibt es zunächst
 			// nur im Servermode DEV, sonst lehnt der Server die Abfrage ab.
-			const listWiederholungen = serverStateImpl.hasDev ? await api.server.getGostSchuelerWiederholungen(api.schema) : [];
+			const listWiederholungen = await api.server.getGostSchuelerWiederholungen(api.schema);
 			const mapWiederholungen = new Map<number, GostSchuelerWiederholung>();
 			for (const v of listWiederholungen) {
 				mapWiederholungen.set(v.idSchueler, v);

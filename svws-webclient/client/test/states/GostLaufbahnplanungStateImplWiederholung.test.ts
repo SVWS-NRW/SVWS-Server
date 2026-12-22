@@ -123,3 +123,24 @@ describe("GostLaufbahnplanungStateImpl: Änderung der Planung einer Wiederholung
 	});
 
 });
+
+/** Die Wiederholung ist im Stable Mode freigegeben und wird daher unabhängig vom Server-Modus geladen. */
+describe("GostLaufbahnplanungStateImpl: Laden der Wiederholung", () => {
+
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	test("Beim Öffnen der Laufbahnplanung wird die Wiederholung auch im Stable Mode beim Server abgefragt", async () => {
+		server.getGostSchuelerWiederholung.mockResolvedValue(stand(null, ABITURJAHR));
+		// Die weiteren Daten werden für den Test nicht benötigt, das Laden bricht danach ab
+		server.getGostSchuelerLaufbahnplanung.mockRejectedValue(new Error("nicht benötigt"));
+		const auswahlSchueler = new SchuelerListeEintrag();
+		auswahlSchueler.id = 1;
+
+		await expect(new GostLaufbahnplanungStateImpl().ladeSchuelerDaten(auswahlSchueler)).rejects.toThrow();
+
+		expect(server.getGostSchuelerWiederholung).toHaveBeenCalledWith("test", 1);
+	});
+
+});
