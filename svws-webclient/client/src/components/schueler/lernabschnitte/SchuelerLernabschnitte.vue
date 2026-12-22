@@ -1,15 +1,15 @@
 <template>
 	<div class="page page-flex-row pt-0">
 		<!-- Ohne Auswahl, z.B. beim Verlassen der Lernabschnitte nach dem Verwerfen der Daten, wird nichts angezeigt -->
-		<div v-if="lernabschnitte.hatAuswahl" class="flex-none w-28 h-full overflow-y-auto pr-4">
-			<svws-ui-table :clicked="lernabschnitte.eintrag" @update:clicked="gotoLernabschnitt" :columns="[{key: 'schuljahresabschnitt', label: 'Abschnitt'}]" :items="lernabschnitte.liste" clickable type="navigation" class="-mt-1">
+		<div v-if="lernabschnitte.hatAuswahl" class="flex-none min-w-fit h-full overflow-y-auto">
+			<svws-ui-table :clicked="lernabschnitte.eintrag" @update:clicked="gotoLernabschnitt" :columns="[{key: 'schuljahresabschnitt', label: 'Abschnitt'}]" :items="lernabschnitte.liste" clickable type="navigation">
 				<template #cell="{ rowData: row }">
 					<div>
 						<span>
 							{{ `${row.schuljahr}.${row.abschnitt}` }}&nbsp;{{ row.jahrgang ? `(${row.jahrgang})` : '' }}
 						</span>
 						<svws-ui-tooltip v-if="row.wechselNr !== 0">
-							<span class="opacity-50 inline-block cursor-pointer top-0.5 relative">
+							<span class="opacity-50 inline-block cursor-pointer relative">
 								(alt)
 							</span>
 							<template #content>
@@ -25,7 +25,7 @@
 				<svws-ui-tab-bar :tab-manager secondary :focus-switching-enabled :focus-help-visible />
 			</nav>
 		</Teleport>
-		<div v-if="lernabschnitte.hatAuswahl" class="h-full overflow-y-auto pr-4">
+		<div v-if="lernabschnitte.hatAuswahl" class="h-full overflow-y-auto">
 			<router-view :key="$route.hash" />
 		</div>
 	</div>

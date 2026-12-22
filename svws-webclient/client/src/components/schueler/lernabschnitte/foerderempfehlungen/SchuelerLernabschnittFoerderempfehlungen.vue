@@ -2,16 +2,18 @@
 	<Teleport to=".svws-ui-header--actions" defer>
 		<svws-ui-modal-hilfe> <hilfe-schueler-lernabschnitt-foerderempfehlungen /> </svws-ui-modal-hilfe>
 	</Teleport>
-	<svws-ui-content-card class="w-full pl-1">
-		<schueler-lernabschnitt-foerderempfehlungen-tabelle @open-modal="modalIsShown = true"
-			:foerderempfehlungen="sortedFoerderempfehlungen"
-			v-model:selected-foerderempfehlung="selectedFoerderempfehlung"
-			:delete="foerderempfehlungen.remove" />
-		<schueler-lernabschnitt-foerderempfehlungen-neu-modal v-model:is-open="modalIsShown"
-			:lehrer :add="foerderempfehlungen.add" />
-		<schueler-lernabschnitt-foerderempfehlungen-daten v-if="selectedFoerderempfehlung !== undefined"
-			:selected-foerderempfehlung :lehrer :patch="foerderempfehlungen.patch" />
-	</svws-ui-content-card>
+	<div class="page w-300">
+		<svws-ui-content-card class="w-full pl-1">
+			<schueler-lernabschnitt-foerderempfehlungen-tabelle @open-modal="modalIsShown = true"
+				:foerderempfehlungen="sortedFoerderempfehlungen"
+				v-model:selected-foerderempfehlung="selectedFoerderempfehlung"
+				:delete="foerderempfehlungen.remove" />
+			<schueler-lernabschnitt-foerderempfehlungen-neu-modal v-model:is-open="modalIsShown"
+				:lehrer :add="foerderempfehlungen.add" />
+			<schueler-lernabschnitt-foerderempfehlungen-daten v-if="selectedFoerderempfehlung !== undefined"
+				:selected-foerderempfehlung :lehrer :patch="foerderempfehlungen.patch" />
+		</svws-ui-content-card>
+	</div>
 </template>
 
 <script setup lang="ts">

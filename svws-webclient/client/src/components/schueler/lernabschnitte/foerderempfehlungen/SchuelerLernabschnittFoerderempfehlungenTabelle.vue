@@ -77,7 +77,7 @@
 		{ key: "datumAngelegt", label: "Angelegt am", fixedWidth: 8, align: "center" },
 		{ key: "faecher", label: "Fächer", fixedWidth: 30 },
 		{ key: "datumUeberpruefung", label: "Überprüfung bis", fixedWidth: 10, align: "center" },
-		{ key: "abgeschlossen", label: "Empfehlung abgeschlossen", fixedWidth: 13, align: "center" },
+		{ key: "abgeschlossen", label: "Empfehlung abgeschlossen", fixedWidth: 14, align: "center" },
 	];
 
 	async function deleteAuswahl() {

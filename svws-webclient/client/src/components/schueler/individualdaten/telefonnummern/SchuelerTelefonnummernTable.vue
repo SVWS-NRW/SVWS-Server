@@ -85,7 +85,7 @@
 			{ kuerzel: "Telefonart", name: "Telefonart", width: "minmax(8rem, 1fr)" },
 			{ kuerzel: "Telefonnummer", name: "Telefonnummer", width: "minmax(10rem, 1fr)" },
 			{ kuerzel: "Bemerkung", name: "Bemerkung", width: "minmax(10rem, 2fr)" },
-			{ kuerzel: "Gesperrt", name: "Gesperrt", width: "4rem" },
+			{ kuerzel: "Gesperrt", name: "Gesperrt", width: "5rem" },
 			...(props.readonly ? [] : [{ kuerzel: "RowActions", name: "Zeilenaktionen", width: "4rem", hideable: false }]),
 		],
 	}));
