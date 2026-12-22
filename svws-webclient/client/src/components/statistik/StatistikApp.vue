@@ -6,6 +6,12 @@
 			Daten aktualisieren
 		</svws-ui-button>
 	</Teleport>
+	<!-- Hinweis direkt unter der Tabbar, in Höhe und Breite an die Tabbar angeglichen -->
+	<Teleport to=".svws-sub-nav-target" defer>
+		<div class="-mx-3 h-10 px-2.5 flex items-center rounded-md bg-ui-caution text-ui-oncaution text-sm font-bold">
+			Diese Ansicht befindet sich noch in der Entwicklung.
+		</div>
+	</Teleport>
 	<header class="svws-ui-header">
 		<div class="svws-ui-header--title">
 			<div class="svws-headline-wrapper">
