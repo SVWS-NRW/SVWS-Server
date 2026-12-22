@@ -432,3 +432,7 @@ Hinweise:
 - Benötigt wird die PHP-Erweiterung `openssl`. Für die Anfragen an den Identity Provider wird `curl` verwendet, ohne `curl` muss `allow_url_fopen` aktiv sein.
 - ZITADEL liefert die E-Mail-Adresse nur im ID-Token, wenn in der Anwendung „User Info inside ID Token“ aktiviert ist. Sonst fragt WeNoM den Userinfo-Endpunkt ab. Beides funktioniert.
 - ZITADEL gibt Metadaten eines Benutzers nur Base64-kodiert im Claim `urn:zitadel:iam:user:metadata` aus. Für `schildIdClaim` die SchILD-ID daher als Metadatum hinterlegen und über eine Action (Token-Ergänzung für ID-Token und Userinfo) als eigenen Claim, z.B. `schild_id`, im Klartext ausgeben.
+
+### Tests
+
+`svws-webclient/enmserver/oidc-test/test.sh` startet einen Mock-Identity-Provider und den PHP-Teil von WeNoM in `php:8.3-cli` (Docker) und prüft den ganzen Ablauf einschließlich der Fehlerfälle, einmal mit und einmal ohne die curl-Erweiterung.
