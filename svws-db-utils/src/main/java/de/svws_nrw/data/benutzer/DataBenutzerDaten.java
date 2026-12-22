@@ -952,6 +952,8 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 		pruefeBenutzernameGueltig(name);
 		cred.Benutzername = name;
 		conn.transactionPersist(cred);
+		// Der Anmeldename ist Teil des Schlüssels für das SMTP-Kennwort. Ohne das Kennwort des Benutzers kann es nicht umgeschlüsselt werden.
+		clearSmtpPassword(id);
 		return Response.status(Status.NO_CONTENT).build();
 	}
 
@@ -979,22 +981,43 @@ public final class DataBenutzerDaten extends DataManager<Long> {
 		}
 		credential.PasswordHash = hash;
 		conn.transactionPersist(credential);
-		// Prüfe, ob es sich bei der ID um die ID des angemeldeten Benutzers handelt. Falls ja, dann aktualisiere ggf. auch das SMTP-Email-Kennwort
-		if (Objects.equals(id, conn.getUser().getId())) {
+		// Prüfe, ob es sich bei der ID um die ID des angemeldeten Benutzers handelt. Falls ja, dann aktualisiere ggf. auch das SMTP-Email-Kennwort.
+		// Bei einem anderen Benutzer ist dessen bisheriges Kennwort nicht bekannt, das SMTP-Kennwort kann daher nicht umgeschlüsselt werden.
+		if (!Objects.equals(id, conn.getUser().getId())) {
+			clearSmtpPassword(id);
+			return Response.status(Status.NO_CONTENT).build();
+		}
+		final DTOBenutzerMail dtoMail = conn.queryByKey(DTOBenutzerMail.class, id);
+		if ((dtoMail != null) && (dtoMail.SMTPPassword != null) && (!dtoMail.SMTPPassword.isBlank())) {
+			conn.transactionFlush();
 			try {
-				final DTOBenutzerMail dtoMail = conn.queryByKey(DTOBenutzerMail.class, id);
-				if ((dtoMail != null) && (dtoMail.SMTPPassword != null) && (!dtoMail.SMTPPassword.isBlank())) {
-					conn.transactionFlush();
-					final byte[] smtpPassword = conn.getUser().getAES().decryptBase64(dtoMail.SMTPPassword);
-					final AESCBC aesneu = Benutzer.getAESInstance(conn.getUser().getUsername(), password);
-					dtoMail.SMTPPassword = aesneu.encryptBase64(smtpPassword);
-					conn.transactionPersist(dtoMail);
-				}
+				final byte[] smtpPassword = conn.getUser().getAES().decryptBase64(dtoMail.SMTPPassword);
+				final AESCBC aesneu = Benutzer.getAESInstance(conn.getUser().getUsername(), password);
+				dtoMail.SMTPPassword = aesneu.encryptBase64(smtpPassword);
 			} catch (@SuppressWarnings("unused") final AESException e) {
-				//
+				// Das SMTP-Kennwort war schon vorher nicht mehr entschlüsselbar und muss neu eingegeben werden
+				dtoMail.SMTPPassword = "";
 			}
+			conn.transactionPersist(dtoMail);
 		}
 		return Response.status(Status.NO_CONTENT).build();
+	}
+
+
+	/**
+	 * Leert das SMTP-Kennwort des Benutzers, sofern eines gespeichert ist. Dies ist nötig, wenn sich der Schlüssel aus
+	 * Anmeldename und Kennwort ändert, ohne dass das SMTP-Kennwort umgeschlüsselt werden kann. Der Benutzer muss es
+	 * dann neu eingeben.
+	 *
+	 * @param idBenutzer   die ID des Benutzers
+	 */
+	private void clearSmtpPassword(final long idBenutzer) {
+		final DTOBenutzerMail dtoMail = conn.queryByKey(DTOBenutzerMail.class, idBenutzer);
+		if ((dtoMail == null) || (dtoMail.SMTPPassword == null) || dtoMail.SMTPPassword.isBlank()) {
+			return;
+		}
+		dtoMail.SMTPPassword = "";
+		conn.transactionPersist(dtoMail);
 	}
 
 }
