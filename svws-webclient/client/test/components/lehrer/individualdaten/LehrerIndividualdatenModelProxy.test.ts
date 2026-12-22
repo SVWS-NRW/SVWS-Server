@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
+import { shallowRef } from "vue";
 
 import { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
@@ -60,6 +61,28 @@ describe("LehrerIndividualdatenModelProxy", () => {
 		const fehler = [...model.getFehler("wohnortID")];
 		expect(fehler.map(f => f.getFehlercode())).toContain("IOP01");
 		expect(fehler.every(f => !f.isBlocking())).toBe(true);
+	});
+
+	test.each([
+		{ geburtsdatum: null, code: "LSD00" },
+		{ geburtsdatum: "1910-01-01", code: "LSD10" },
+	])("das Geburtsdatum $geburtsdatum wird nur bei statistikrelevanten Lehrkräften mit $code gemeldet", ({ geburtsdatum, code }) => {
+		const model = createModel({ geburtsdatum, istRelevantFuerStatistik: false });
+		const codes = () => [...model.getFehler("geburtsdatum")].map(f => f.getFehlercode());
+		expect(codes()).toEqual([]);
+		model.proxy.istRelevantFuerStatistik = true;
+		expect(codes()).toEqual([code]);
+		model.proxy.istRelevantFuerStatistik = false;
+		expect(codes()).toEqual([]);
+	});
+
+	test("beim Wechsel zu einer anderen Lehrkraft gilt deren Relevanz für die Statistik", () => {
+		const lehrer = shallowRef(Object.assign(new LehrerStammdaten(), { id: 1, istRelevantFuerStatistik: true }));
+		const model = new LehrerIndividualdatenModelProxy(() => lehrer.value, () => new ArrayList<LehrerListeEintrag>());
+		expect(model.getFehler("geburtsdatum").isEmpty()).toBe(false);
+		lehrer.value = Object.assign(new LehrerStammdaten(), { id: 2, istRelevantFuerStatistik: false });
+		model.reset();
+		expect(model.getFehler("geburtsdatum").isEmpty()).toBe(true);
 	});
 
 });

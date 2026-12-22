@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, watch } from "vue";
 
 import type { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import type { NationalitaetenKatalogEintrag } from "@core/asd/data/schule/NationalitaetenKatalogEintrag";
@@ -64,6 +64,15 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 
 		this.addValidatoren();
 		this.validate();
+
+		// Das Geburtsdatum wird nur bei Lehrkräften geprüft, die für die Statistik relevant sind
+		watch(() => this.proxy.istRelevantFuerStatistik, (istRelevant) => {
+			if (istRelevant) {
+				this.enableValidation("geburtsdatum");
+			} else {
+				this.disableValidation("geburtsdatum");
+			}
+		}, { immediate: true, flush: "sync" });
 	}
 
 	private addValidatoren() {

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { LehrerPersonalabschnittsdaten } from "@core/asd/data/lehrer/LehrerPersonalabschnittsdaten";
 import { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import { LehrerBeschaeftigungsart } from "@core/asd/types/lehrer/LehrerBeschaeftigungsart";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
@@ -31,6 +32,22 @@ describe("LehrerPersonalabschnittsdatenModelProxy", () => {
 		const model = createModel({ idRechtsverhaeltnis: null });
 		expect([...model.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung())).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
 		expect(model.getBlockierendeFehler("idRechtsverhaeltnis").isEmpty()).toBe(false);
+	});
+
+	/** Der Abschnitt 1 liegt im Schuljahr 2022, der Abschnitt 2 ist der aktuelle Abschnitt der Schule im Schuljahr 2026 */
+	function createKontext(): ValidatorKontext {
+		const abschnitte = [{ id: 1, schuljahr: 2022, abschnitt: 1 }, { id: 2, schuljahr: 2026, abschnitt: 1 }].map(a => Object.assign(new Schuljahresabschnitt(), a));
+		return new ValidatorKontext(1, Schulform.GY, ArrayList.of(...abschnitte), 2, false);
+	}
+
+	test.each([
+		{ idSchuljahresabschnitt: 1, codes: [] },
+		{ idSchuljahresabschnitt: 2, codes: ["LPPB02"] },
+	])("die bis 2023 gültige Beschäftigungsart ST ergibt im Abschnitt $idSchuljahresabschnitt die Fehler $codes", ({ idSchuljahresabschnitt, codes }) => {
+		const idBeschaeftigungsart = LehrerBeschaeftigungsart.data().getLastEintragBySchluesselOrNull("ST")!.id;
+		const daten = Object.assign(new LehrerPersonalabschnittsdaten(), { id: 1, idSchuljahresabschnitt, idBeschaeftigungsart, pflichtstundensoll: 10 });
+		const model = new LehrerPersonalabschnittsdatenModelProxy(() => daten, createKontext, () => new LehrerStammdaten());
+		expect([...model.getFehler("idBeschaeftigungsart")].map(f => f.getFehlercode())).toEqual(codes);
 	});
 
 });

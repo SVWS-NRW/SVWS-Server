@@ -104,7 +104,7 @@ export class LehrerPersonalabschnittsdatenMultiModelProxy extends MultiModelProx
 		// Beschäftigungsart
 		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.idBeschaeftigungsart), "idBeschaeftigungsart");
 		record.addValidator(new ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(
-			{ get: () => kontext.getSchuljahresabschnitt()?.id ?? null },
+			{ get: () => record.proxy.idSchuljahresabschnitt },
 			{ get: () => record.proxy.idBeschaeftigungsart ?? -1 },
 			{ get: () => record.proxy.idEinsatzstatus ?? -1 },
 			{ get: () => record.proxy.pflichtstundensoll },

@@ -7,6 +7,7 @@ import { LehrerPersonalabschnittsdatenAnrechnungsstunden } from "@core/asd/data/
 import { LehrerPersonaldaten } from "@core/asd/data/lehrer/LehrerPersonaldaten";
 import { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import { LehrerBeschaeftigungsart } from "@core/asd/types/lehrer/LehrerBeschaeftigungsart";
 import { LehrerLehramt } from "@core/asd/types/lehrer/LehrerLehramt";
 import { LehrerRechtsverhaeltnis } from "@core/asd/types/lehrer/LehrerRechtsverhaeltnis";
 import { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
@@ -22,6 +23,9 @@ import { LehrerPersonaldatenBereich } from "~/states/lehrer/LehrerPersonaldatenB
 import { LehrerStammdatenBereich } from "~/states/lehrer/LehrerStammdatenBereich";
 
 const SCHULJAHR = 2020;
+
+/** Die ID des aktuellen Abschnitts der Schule: Abschnitt 1 (Schuljahr 2020) oder 2 (Schuljahr 2026), ausgewählt ist immer Abschnitt 1 */
+const aktuell = vi.hoisted(() => ({ idSchuljahresabschnitt: 1 }));
 
 const server = vi.hoisted(() => ({
 	getLehrerStammdatenMultiple: vi.fn(),
@@ -52,8 +56,8 @@ vi.mock("@ui/states/SchuleState", () => ({
 	useSchuleState: () => ({
 		schuljahr: SCHULJAHR,
 		get validatorKontext() {
-			const abschnitt = Object.assign(new Schuljahresabschnitt(), { id: 1, schuljahr: SCHULJAHR, abschnitt: 1 });
-			return new ValidatorKontext(123456, Schulform.GY, ArrayList.of(abschnitt), 1, false);
+			const abschnitte = [{ id: 1, schuljahr: SCHULJAHR, abschnitt: 1 }, { id: 2, schuljahr: 2026, abschnitt: 1 }].map(a => Object.assign(new Schuljahresabschnitt(), a));
+			return new ValidatorKontext(123456, Schulform.GY, ArrayList.of(...abschnitte), aktuell.idSchuljahresabschnitt, false);
 		},
 	}),
 }));
@@ -85,6 +89,7 @@ describe("LehrerPersonaldatenBereich", () => {
 
 	beforeEach(() => {
 		vi.resetAllMocks();
+		aktuell.idSchuljahresabschnitt = 1;
 		server.getLehrerStammdatenMultiple.mockImplementation(async (ids: Iterable<number>) => [...ids].map(id =>
 			Object.assign(new LehrerStammdaten(), { id, geburtsdatum: "1980-01-01", idStaatsangehoerigkeit: idNationalitaet("DEU") })));
 		server.getLehrerPersonaldatenMultiple.mockImplementation(async (ids: Iterable<number>) => [...ids].map(id => personaldaten(id)));
@@ -170,6 +175,14 @@ describe("LehrerPersonaldatenBereich", () => {
 		expect([...bereich.abschnittsdaten.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung())).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
 		expect(state.isPatchAllowed).toBe(false);
 		expect(state.patchHinweise).toEqual(["Rechtsverhältnis: Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+	});
+
+	test("die Beschäftigungsart wird im Abschnitt der Daten geprüft, nicht im aktuellen Abschnitt der Schule", async () => {
+		aktuell.idSchuljahresabschnitt = 2;
+		const { bereich } = await registered();
+		const idBisSchuljahr2023 = LehrerBeschaeftigungsart.data().getLastEintragBySchluesselOrNull("ST")!.id;
+		bereich.abschnittsdaten.setPending("idBeschaeftigungsart", idBisSchuljahr2023);
+		expect([...bereich.abschnittsdaten.getFehler("idBeschaeftigungsart")].map(f => f.getFehlercode())).not.toContain("LPPB02");
 	});
 
 	test("das Rechtsverhältnis wird mit der ausstehenden Staatsangehörigkeit der Stammdaten geprüft, ohne das Speichern zu sperren", async () => {
