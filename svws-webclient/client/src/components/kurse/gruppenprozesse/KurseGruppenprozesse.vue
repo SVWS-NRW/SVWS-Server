@@ -4,8 +4,8 @@
 			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
 		</div>
 		<div class="flex flex-col gap-4">
-			<!-- Karte: Löschen (bestehende Funktionalität, DEV) -->
-			<ui-card v-if="serverState.hasDev && hatKompetenzLoeschen" icon="i-ri-delete-bin-line" title="Löschen" subtitle="Ausgewählte Kurse werden gelöscht."
+			<!-- Karte: Löschen -->
+			<ui-card v-if="hatKompetenzLoeschen" icon="i-ri-delete-bin-line" title="Löschen" subtitle="Ausgewählte Kurse werden gelöscht."
 				:is-open="currentAction === 'delete'" @update:is-open="(isOpen) => setCurrentAction('delete', isOpen)">
 				<div>
 					<span v-if="preConditionCheck.success">Alle ausgewählten Kurse sind bereit zum Löschen.</span>
@@ -37,13 +37,11 @@
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
-	import { useServerState } from "@ui/states/ServerState";
 	import { useCurrentAction } from "@ui/ui/composables/useCurrentAction";
 
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 
 	const benutzerState = useBenutzerState();
-	const serverState = useServerState();
 	const kurseAuswahlState = useKurseAuswahlState();
 
 	const { currentAction, setCurrentAction } = useCurrentAction();

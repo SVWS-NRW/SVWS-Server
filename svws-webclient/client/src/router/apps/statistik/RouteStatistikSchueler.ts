@@ -16,7 +16,7 @@ export class RouteStatistikSchueler extends RouteNode<any, RouteStatistik> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.ADMIN], "statistik.schueler", "schueler", StatistikSchueler);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Schüler";
 	}
 

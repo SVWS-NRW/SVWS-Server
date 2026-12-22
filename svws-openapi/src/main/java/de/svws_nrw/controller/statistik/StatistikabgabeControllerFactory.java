@@ -22,7 +22,7 @@ public final class StatistikabgabeControllerFactory {
 	}
 
 	private static StatistikabgabeControllerFactory getNewInstance(final HttpServletRequest request, final BenutzerKompetenz benutzerKompetenz) {
-		DBBenutzerUtils.getDBConnection(request, ServerMode.DEV, benutzerKompetenz);
+		DBBenutzerUtils.getDBConnection(request, ServerMode.STABLE, benutzerKompetenz);
 		final var eigeneSchuleServiceFactory = EigeneSchuleServiceFactory.getNewInstance(EigeneSchuleRepositoryFactory.getNewInstance());
 		final var serviceFactory = StatistikabgabeServiceFactory.getNewInstance(
 				OAuthHttpClientFactory.getNewInstance(),

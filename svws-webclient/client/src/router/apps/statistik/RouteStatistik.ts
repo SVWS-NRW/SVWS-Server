@@ -53,7 +53,7 @@ export class RouteStatistik extends RouteNode<any, RouteApp> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.ADMIN], "statistik", "statistik", StatistikApp, new RouteDataStatistik());
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Statistik";
 		super.menugroup = AppMenuGroup.MAIN;

@@ -16,7 +16,7 @@ export class RouteKursSchuelerzuordnung extends RouteNode<any, RouteKurse> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.schuelerzuordnung", "schuelerzuordnung", KursSchuelerzuordnung);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Schülerzuordnung";
 	}
 

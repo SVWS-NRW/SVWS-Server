@@ -18,7 +18,7 @@ export class RouteEinstellungenSerververbindungen extends RouteNode<any, RouteAp
 			"einstellungen/serververbindungen",
 			SerververbindungenApp);
 		super.propHandler = (route) => this.getNoProps(route);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Serververbindungen";
 		super.children = [];
 		super.menugroup = RouteEinstellungenMenuGroup.ALLGEMEIN;

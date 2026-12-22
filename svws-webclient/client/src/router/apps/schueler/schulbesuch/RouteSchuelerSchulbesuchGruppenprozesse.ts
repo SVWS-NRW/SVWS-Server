@@ -17,7 +17,7 @@ export class RouteSchuelerSchulbesuchGruppenprozesse extends RouteNode<any, Rout
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN], "schueler.gruppenprozesse.schulbesuch", "gruppenprozesse/schulbesuch", SchuelerSchulbesuchGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Schulbesuch";
 	}
 

@@ -18,7 +18,7 @@ export class RouteStatistikAbitur extends RouteNode<any, RouteStatistik> {
 	public constructor() {
 		super([Schulform.GY, Schulform.GE, Schulform.SG, Schulform.WB, Schulform.BK, Schulform.SB, Schulform.FW, Schulform.WF, Schulform.HI],
 			[BenutzerKompetenz.ADMIN], "statistik.abitur", "abitur", StatistikAbitur);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Abitur";
 		this.isHidden = () => this.checkHidden();
 	}

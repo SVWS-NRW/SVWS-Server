@@ -17,7 +17,7 @@ export class RouteSchuleDatenaustauschLernplattformen extends RouteNode<RouteDat
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.IMPORT_EXPORT_LERNPLATTFORM], "schule.datenaustausch.lernplattformen", "lernplattformen", SSchuleDatenaustauschLernplattformen, new RouteDataSchuleDatenaustauschLernplattformen());
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Lernplattformen Export";
 		super.menugroup = RouteSchuleMenuGroup.DATENAUSTAUSCH;

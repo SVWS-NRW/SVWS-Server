@@ -17,7 +17,7 @@ export class RouteLehrerIndividualdatenGruppenprozesse extends RouteNode<any, Ro
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.KEINE], "lehrer.gruppenprozesse.daten", "gruppenprozesse/daten", LehrerIndividualdatenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Individualdaten";
 	}
 

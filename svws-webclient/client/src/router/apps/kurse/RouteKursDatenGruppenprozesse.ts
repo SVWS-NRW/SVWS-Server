@@ -17,7 +17,7 @@ export class RouteKursDatenGruppenprozesse extends RouteNode<any, RouteKurse> {
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.gruppenprozesse.kursdaten", "gruppenprozesse/kursdaten", KurseDatenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Kursdaten";
 	}
 

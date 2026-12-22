@@ -43,11 +43,18 @@ export interface KlassenAuswahlState extends GenericAuswahlState<KlassenListeEin
 	get jahrgaenge(): AuswahlKatalog<JahrgangsDaten>;
 
 	/**
-	 * Gibt den Fachklassen-Katalog der Schule zurück. Er wird nur bei den Schulformen BK und SB geladen.
+	 * Gibt den Fachklassen-Katalog der Schule zurück. Er wird nur geladen, wenn die Schulform Fachklassen hat (siehe mitFachklassen).
 	 *
 	 * @returns der Katalog der Fachklassen
 	 */
 	get fachklassen(): AuswahlKatalog<FachklasseEintrag>;
+
+	/**
+	 * Gibt zurück, ob bei der Schulform der Schule Fachklassen gepflegt werden. Das ist bei den Schulformen BK, SB und HI der Fall.
+	 *
+	 * @returns true, wenn Fachklassen gepflegt werden, und ansonsten false
+	 */
+	get mitFachklassen(): boolean;
 
 	/**
 	 * Gibt die Teilstandorte der Schule zurück.

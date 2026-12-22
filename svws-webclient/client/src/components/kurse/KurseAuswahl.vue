@@ -24,7 +24,7 @@
 				<template #cell(idLehrer)="{ value }"> {{ getLehrerKuerzel(value) }} </template>
 				<template #cell(idJahrgaenge)="{ value }"> {{ getJahrgangsKuerzel(value) }} </template>
 				<template #cell(schueler)="{ value }">{{ value.size() }}</template>
-				<template #actions v-if="serverState.hasDev && hatKompetenzAendern">
+				<template #actions v-if="hatKompetenzAendern">
 					<svws-ui-tooltip position="bottom">
 						<svws-ui-button :disabled="kurseAuswahlState.navigator.activeViewType === ViewType.HINZUFUEGEN" type="icon"
 							@click="kurseAuswahlState.navigator.gotoHinzufuegen(true)" :has-focus="kurseAuswahlState.filter.visible.isEmpty()">
@@ -54,7 +54,6 @@
 	import type { List } from "@core/java/util/List";
 	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
-	import { useServerState } from "@ui/states/ServerState";
 	import type { DataTableColumn, SortByAndOrder } from "@ui/types";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { ViewType } from "@ui/ui/nav/ViewType";
@@ -62,7 +61,6 @@
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 
 	const benutzerState = useBenutzerState();
-	const serverState = useServerState();
 	const abschnittState = useAbschnittState();
 	const kurseAuswahlState = useKurseAuswahlState();
 

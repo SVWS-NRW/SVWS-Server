@@ -18,7 +18,7 @@ export class RouteKursSchuelerzuordnungGruppenprozesse extends RouteNode<any, Ro
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "kurse.gruppenprozesse.schuelerzuordnung", "gruppenprozesse/schuelerzuordnung",
 			KurseSchuelerzuordnungGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Schülerzuordnung";
 	}
 

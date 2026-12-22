@@ -16,7 +16,7 @@ export class RouteSchuelerSchulbesuch extends RouteNode<any, RouteSchueler> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN], "schueler.schulbesuch", "schulbesuch", SchuelerSchulbesuch);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Schulbesuch";
 	}
 

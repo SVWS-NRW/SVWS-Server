@@ -84,7 +84,7 @@
 				<lehrer-personaldaten-lehraemter :personaldaten-model-proxy="() => personaldatenModelProxy" :hat-update-kompetenz="!readonly" />
 			</svws-ui-input-wrapper>
 		</svws-ui-content-card>
-		<svws-ui-content-card v-if="serverState.hasDev" title="Unterrichtsfächer">
+		<svws-ui-content-card title="Unterrichtsfächer">
 			<svws-ui-input-wrapper>
 				<lehrer-personaldaten-unterrichtsfaecher :hat-update-kompetenz="!readonly" />
 			</svws-ui-input-wrapper>
@@ -120,7 +120,6 @@
 	import { useAbschnittState } from "@ui/states/AbschnittState";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useSchuleState } from "@ui/states/SchuleState";
-	import { useServerState } from "@ui/states/ServerState";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
@@ -131,7 +130,6 @@
 
 	const lehrerAuswahlState = useLehrerAuswahlState();
 	const benutzerState = useBenutzerState();
-	const serverState = useServerState();
 	const schuleState = useSchuleState();
 	const abschnittState = useAbschnittState();
 

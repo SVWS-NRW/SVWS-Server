@@ -15,14 +15,14 @@ import { RouteAuswahlNode } from "~/router/RouteAuswahlNode";
 
 export class RouteFachklassen extends RouteAuswahlNode<FachklassenListeManager, RouteDataFachklassen, RouteApp> {
 	public constructor() {
-		super([Schulform.BK, Schulform.SB],
+		super([Schulform.BK, Schulform.SB, Schulform.HI],
 			[BenutzerKompetenz.KATALOG_EINTRAEGE_ANSEHEN, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN],
 			"schule.fachklassen",
 			String.raw`schule/fachklassen/:id(\d+)?`,
 			FachklassenApp,
 			FachklassenAuswahl,
 			new RouteDataFachklassen());
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Fachklassen";
 		super.menugroup = RouteSchuleMenuGroup.KATALOGE;
 		super.children = [

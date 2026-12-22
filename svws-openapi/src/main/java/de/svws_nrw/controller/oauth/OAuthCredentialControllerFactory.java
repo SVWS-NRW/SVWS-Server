@@ -45,8 +45,8 @@ public final class OAuthCredentialControllerFactory {
 	 * @return die neue {@link OAuthCredentialControllerFactory}
 	 */
 	public static OAuthCredentialControllerFactory getNewInstance(final HttpServletRequest request) {
-		DBBenutzerUtils.getDBConnection(request, ServerMode.DEV, OAuthDomainBerechtigung.alleKompetenzen());
-		final var benutzer = DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.KEINE);
+		DBBenutzerUtils.getDBConnection(request, ServerMode.STABLE, OAuthDomainBerechtigung.alleKompetenzen());
+		final var benutzer = DBBenutzerUtils.getSVWSUser(request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
 		final var repositoryFactory = OAuthCredentialRepositoryFactory.getNewInstance();
 		final var cipherFactory = SecretCipherFactory.getNewInstance();
 		final var serviceFactory = OAuthCredentialServiceFactory.getNewInstance(repositoryFactory, cipherFactory);

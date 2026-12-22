@@ -76,7 +76,7 @@ test('Admins können entsprechende Bereiche im STABLE Mode einsehen', async ({ p
 	await expect(page.getByRole('button', { name: 'Erziehungsberechtigte' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Ausbildungsbetriebe' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'KAoA' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Schulbesuch' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Schulbesuch' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Abitur' })).toHaveCount(0);
 });
 
@@ -99,10 +99,10 @@ test('Admins können entsprechende Bereiche bei den Lehrern im STABLE Mode sehen
 	await expect(page.getByRole('button', { name: 'Personaldaten' })).toBeVisible();
 	await page.getByRole('button', { name: 'Personaldaten' }).click();
 	await expect(page.getByRole('heading', { name: 'Mehr- und Minderleistungen, Anrechnungsstunden' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Unterrichtsfächer', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Unterrichtsfächer', exact: true })).toBeVisible();
 
 
-	await expect(page.getByRole('button', { name: 'Unterricht' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Unterricht', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Einwilligungen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Einwilligungen' }).click();
 	await expect(page.getByRole('heading', { name: 'Nicht abgefragt' })).toBeVisible();

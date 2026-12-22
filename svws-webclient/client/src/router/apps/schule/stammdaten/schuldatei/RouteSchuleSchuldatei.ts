@@ -14,7 +14,7 @@ export class RouteSchuleSchuldatei extends RouteNode<any, RouteSchuleStammdaten>
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.SCHULBEZOGENE_DATEN_ANSEHEN], "schule.stammdaten.schuldatei", "schuldatei", SchuleSchuldatei);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Schuldatei";
 	}
 

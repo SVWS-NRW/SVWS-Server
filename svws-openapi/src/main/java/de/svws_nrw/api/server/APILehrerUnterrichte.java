@@ -72,7 +72,7 @@ public class APILehrerUnterrichte {
 	@ApiResponse(responseCode = "404", description = "Kein Lehrer oder kein Schuljahresabschnitt mit der angegebenen ID gefunden")
 	public Response getLehrerUnterrichtsdaten(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("abschnitt") final long abschnitt, @Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtsdatenReadAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtsdatenReadAccessStable(request)
 				.getLehrerUnterrichtsdatenController()
 				.get(id, abschnitt);
 	}
@@ -105,7 +105,7 @@ public class APILehrerUnterrichte {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtsdatenReadAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtsdatenReadAccessStable(request)
 				.getLehrerUnterrichtsdatenController()
 				.getList(ids, abschnitt);
 	}
@@ -133,7 +133,7 @@ public class APILehrerUnterrichte {
 	@ApiResponse(responseCode = "404", description = "Kein Schuljahresabschnitt mit der angegebenen ID gefunden")
 	public Response getLehrerUnterrichtsdatenAlle(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtsdatenReadAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtsdatenReadAccessStable(request)
 				.getLehrerUnterrichtsdatenController()
 				.getAll(abschnitt);
 	}
@@ -165,7 +165,7 @@ public class APILehrerUnterrichte {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = LehrerUnterrichtCreateRequest.class))) final LehrerUnterrichtCreateRequest daten,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtCreateAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
 				.getLehrerUnterrichtCreateController()
 				.check(abschnitt, daten);
 	}
@@ -198,7 +198,7 @@ public class APILehrerUnterrichte {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = LehrerUnterrichtCreateRequest.class))) final LehrerUnterrichtCreateRequest daten,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtCreateAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
 				.getLehrerUnterrichtCreateController()
 				.create(abschnitt, daten);
 	}
@@ -232,7 +232,7 @@ public class APILehrerUnterrichte {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = LehrerUnterrichtLehrerRequest.class))) final LehrerUnterrichtLehrerRequest daten,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtCreateAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
 				.getLehrerUnterrichtLehrerController()
 				.patch(abschnitt, daten);
 	}
@@ -266,7 +266,7 @@ public class APILehrerUnterrichte {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = LehrerUnterrichtDeleteRequest.class))) final LehrerUnterrichtDeleteRequest daten,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtCreateAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
 				.getLehrerUnterrichtDeleteController()
 				.check(abschnitt, daten);
 	}
@@ -301,7 +301,7 @@ public class APILehrerUnterrichte {
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = LehrerUnterrichtDeleteRequest.class))) final LehrerUnterrichtDeleteRequest daten,
 			@Context final HttpServletRequest request) {
-		return LehrerControllerFactory.withUnterrichtCreateAccessDev(request)
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
 				.getLehrerUnterrichtDeleteController()
 				.delete(abschnitt, daten);
 	}

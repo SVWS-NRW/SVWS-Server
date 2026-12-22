@@ -92,36 +92,6 @@ class KatalogControllerFactoryTest {
 		assertNotNull(factory);
 	}
 
-	@Test
-	@DisplayName("withReadAccessDev | DBBenutzerUtils wird mit DEV und KEINE aufgerufen")
-	void withReadAccessDevStableDev() {
-		final var factory = KatalogControllerFactory.withReadAccessDev(request);
-
-		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.KEINE)), times(1));
-		assertNotNull(factory);
-	}
-
-	@Test
-	@DisplayName("withWriteAccessDev | DBBenutzerUtils wird mit DEV und KATALOG_EINTRAEGE_AENDERN aufgerufen")
-	void withWriteAccessDevStableDev() {
-		final var factory = KatalogControllerFactory.withWriteAccessDev(request);
-
-		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN)), times(1));
-		assertNotNull(factory);
-	}
-
-	@Test
-	@DisplayName("withDeleteAccessDev | DBBenutzerUtils wird mit DEV und KATALOG_EINTRAEGE_LOESCHEN aufgerufen")
-	void withDeleteAccessDevStableDev() {
-		final var factory = KatalogControllerFactory.withDeleteAccessDev(request);
-
-		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN)), times(1));
-		assertNotNull(factory);
-	}
-
 	// -------------------------------------------------------------------------
 	// Controller-Getter
 	// -------------------------------------------------------------------------
@@ -130,7 +100,7 @@ class KatalogControllerFactoryTest {
 	@DisplayName("getFachklasseController | gibt einen Controller zurück")
 	void getFachklasseController() {
 		final FachklasseController controller = KatalogControllerFactory
-				.withReadAccessDev(request)
+				.withReadAccessStable(request)
 				.getFachklasseController();
 
 		assertNotNull(controller);

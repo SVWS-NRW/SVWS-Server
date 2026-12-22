@@ -260,7 +260,7 @@ public class APIKurse {
 	public Response getKursSchuelerZuordnung(@PathParam("schema") final String schema, @PathParam("idKurs") final long idKurs,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withReadAccessDev(request)
+				.withReadAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.get(idKurs);
 	}
@@ -296,7 +296,7 @@ public class APIKurse {
 					schema = @Schema(implementation = KursSchuelerZuordnungRequest.class))) final KursSchuelerZuordnungRequest daten,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withSchuelerzuordnungWriteAccessDev(request)
+				.withSchuelerzuordnungWriteAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.assign(idKurs, daten);
 	}
@@ -328,7 +328,7 @@ public class APIKurse {
 					schema = @Schema(implementation = KursSchuelerZuordnungRequest.class))) final KursSchuelerZuordnungRequest daten,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withSchuelerzuordnungWriteAccessDev(request)
+				.withSchuelerzuordnungWriteAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.remove(idKurs, daten);
 	}
@@ -362,7 +362,7 @@ public class APIKurse {
 					schema = @Schema(implementation = KursSchuelerZuordnungRequest.class))) final KursSchuelerZuordnungRequest daten,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withSchuelerzuordnungWriteAccessDev(request)
+				.withSchuelerzuordnungWriteAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.setKursart(idKurs, daten);
 	}
@@ -393,7 +393,7 @@ public class APIKurse {
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> idsKurse,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withReadAccessDev(request)
+				.withReadAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.getMultiple(idsKurse);
 	}
@@ -425,7 +425,7 @@ public class APIKurse {
 					array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungRequest.class)))) final List<KursSchuelerZuordnungRequest> daten,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withSchuelerzuordnungWriteAccessDev(request)
+				.withSchuelerzuordnungWriteAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.assignMultiple(daten);
 	}
@@ -456,7 +456,7 @@ public class APIKurse {
 					array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungRequest.class)))) final List<KursSchuelerZuordnungRequest> daten,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withSchuelerzuordnungWriteAccessDev(request)
+				.withSchuelerzuordnungWriteAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.removeMultiple(daten);
 	}
@@ -487,7 +487,7 @@ public class APIKurse {
 					array = @ArraySchema(schema = @Schema(implementation = KursSchuelerZuordnungRequest.class)))) final List<KursSchuelerZuordnungRequest> daten,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withSchuelerzuordnungWriteAccessDev(request)
+				.withSchuelerzuordnungWriteAccessStable(request)
 				.getKursSchuelerZuordnungController()
 				.setKursartMultiple(daten);
 	}
@@ -544,7 +544,7 @@ public class APIKurse {
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KursControllerFactory
-				.withDeleteAccessDev(request)
+				.withDeleteAccessStable(request)
 				.getKursController()
 				.delete(ids);
 	}

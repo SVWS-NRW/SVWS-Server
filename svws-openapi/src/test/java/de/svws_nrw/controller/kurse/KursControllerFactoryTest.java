@@ -76,37 +76,37 @@ class KursControllerFactoryTest {
 	}
 
 	@Test
-	@DisplayName("withDeleteAccessDev | Die DB-Verbindung wird im Modus DEV mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
-	void withDeleteAccessDev() {
-		final var factory = KursControllerFactory.withDeleteAccessDev(request);
+	@DisplayName("withDeleteAccessStable | Die DB-Verbindung wird im Modus STABLE mit UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN aufgebaut")
+	void withDeleteAccessStable() {
+		final var factory = KursControllerFactory.withDeleteAccessStable(request);
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
-				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
+				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
 		assertThat(factory).isNotNull();
 	}
 
 	@Test
-	@DisplayName("withSchuelerzuordnungWriteAccessDev | Im Modus DEV wird UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN einzeln und für die Verbindung "
+	@DisplayName("withSchuelerzuordnungWriteAccessStable | Im Modus STABLE wird UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN einzeln und für die Verbindung "
 			+ "eine der Kompetenzen zum Ändern von Leistungsdaten geprüft")
-	void withSchuelerzuordnungWriteAccessDev() {
-		final var factory = KursControllerFactory.withSchuelerzuordnungWriteAccessDev(request);
+	void withSchuelerzuordnungWriteAccessStable() {
+		final var factory = KursControllerFactory.withSchuelerzuordnungWriteAccessStable(request);
 
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getSVWSUser(
-				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
-		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.DEV),
+				eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN)), times(1));
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.STABLE),
 				eq(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN), eq(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN)),
 				times(1));
 		assertThat(factory).isNotNull();
 	}
 
 	@Test
-	@DisplayName("withSchuelerzuordnungWriteAccessDev | Fehlt UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN, wird keine DB-Verbindung aufgebaut")
-	void withSchuelerzuordnungWriteAccessDevWithoutUnterrichtsverteilung() {
+	@DisplayName("withSchuelerzuordnungWriteAccessStable | Fehlt UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN, wird keine DB-Verbindung aufgebaut")
+	void withSchuelerzuordnungWriteAccessStableWithoutUnterrichtsverteilung() {
 		final var error = new ApiOperationException(Status.FORBIDDEN);
-		dbBenutzerUtilsMock.when(() -> DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN))
+		dbBenutzerUtilsMock.when(() -> DBBenutzerUtils.getSVWSUser(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN))
 				.thenThrow(error);
 
-		assertThatThrownBy(() -> KursControllerFactory.withSchuelerzuordnungWriteAccessDev(request)).isSameAs(error);
+		assertThatThrownBy(() -> KursControllerFactory.withSchuelerzuordnungWriteAccessStable(request)).isSameAs(error);
 		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(any(), any(), any(BenutzerKompetenz[].class)), never());
 	}
 

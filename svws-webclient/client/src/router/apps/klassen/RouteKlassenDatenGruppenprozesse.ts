@@ -19,7 +19,7 @@ export class RouteKlassenDatenGruppenprozesse extends RouteNode<any, RouteKlasse
 		super(Schulform.values(), [BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN], "klassen.klassendaten.gruppenprozesse", "gruppenprozesse/klassendaten",
 			KlassenDatenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Klassendaten";
 	}
 

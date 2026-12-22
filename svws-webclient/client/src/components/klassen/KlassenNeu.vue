@@ -44,7 +44,7 @@
 						:validation="() => modelProxy.getFehler('idSchulgliederung')"
 						:manager="schulgliederungManager"
 						:removable="false" />
-					<ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" label="Fachklasse"
+					<ui-select v-if="klassenState.mitFachklassen" label="Fachklasse"
 						v-model="modelProxy.fachklasse.value"
 						:manager="fachklasseManager" />
 					<ui-select label="Prüfungsordnung"
@@ -95,7 +95,6 @@
 	import { Klassenart } from "@core/asd/types/klassen/Klassenart";
 	import { AllgemeinbildendOrganisationsformen } from "@core/asd/types/schule/AllgemeinbildendOrganisationsformen";
 	import { BerufskollegOrganisationsformen } from "@core/asd/types/schule/BerufskollegOrganisationsformen";
-	import { Schulform } from "@core/asd/types/schule/Schulform";
 	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 	import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";

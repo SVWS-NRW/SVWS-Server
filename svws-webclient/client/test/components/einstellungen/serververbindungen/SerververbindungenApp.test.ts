@@ -85,13 +85,12 @@ describe("SerververbindungenApp", () => {
 		expect(wrapper.findAll(".content-card--headline").map(h => h.text())).toEqual(["schulbewerbung.de"]);
 	});
 
-	test.each([ServerMode.STABLE, ServerMode.BETA, ServerMode.ALPHA])("blendet die Verbindungen im Server-Modus %s aus, da sie erst ab DEV angeboten werden", (mode: ServerMode) => {
+	test.each([ServerMode.STABLE, ServerMode.BETA, ServerMode.ALPHA])("zeigt die Verbindungen auch im Server-Modus %s an, da sie ab STABLE angeboten werden", (mode: ServerMode) => {
 		serverState.mode = mode;
 
 		const wrapper = mountView();
 
-		expect(wrapper.findAllComponents(CardSerververbindung)).toHaveLength(0);
-		expect(wrapper.find(".content-card--headline").text()).toBe("Keine administrierbaren Serververbindungen vorhanden");
+		expect(wrapper.findAll(".content-card--headline").map(h => h.text())).toEqual(["IT.NRW", "schulbewerbung.de"]);
 	});
 
 	test("zeigt Benutzern ohne passende Kompetenz keine Verbindung an", () => {

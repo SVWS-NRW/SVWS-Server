@@ -14,7 +14,7 @@ const SchuelerLernabschnittFoerderempfehlungen = () => import("~/components/schu
 class RouteSchuelerLernabschnittFoerderempfehlungen extends RouteNode<any, RouteSchuelerLernabschnitte> {
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN], "schueler.lernabschnitt.foerderempfehlungen", "foerderempfehlungen", SchuelerLernabschnittFoerderempfehlungen);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Förderempfehlungen";
 		super.children = [];
 	}

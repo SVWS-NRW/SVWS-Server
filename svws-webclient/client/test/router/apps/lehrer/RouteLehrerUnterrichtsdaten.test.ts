@@ -26,8 +26,8 @@ describe("RouteLehrerUnterrichtsdaten", () => {
 		kompetenzen.clear();
 	});
 
-	test("Die Ansicht steht nur im ServerMode DEV bereit, wie die Endpunkte des Servers", () => {
-		expect(route.mode).toBe(ServerMode.DEV);
+	test("Die Ansicht steht im ServerMode STABLE bereit, wie die Endpunkte des Servers", () => {
+		expect(route.mode).toBe(ServerMode.STABLE);
 	});
 
 	test("Mit beiden Kompetenzen ist die Ansicht sichtbar", () => {

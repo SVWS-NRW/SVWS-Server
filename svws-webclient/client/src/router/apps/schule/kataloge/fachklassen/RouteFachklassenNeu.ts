@@ -14,13 +14,13 @@ const FachklassenNeu = () => import("~/components/schule/kataloge/fachklassen/Fa
 
 export class RouteFachklassenNeu extends RouteNode<any, RouteFachklassen> {
 	public constructor() {
-		super([Schulform.BK, Schulform.SB],
+		super([Schulform.BK, Schulform.SB, Schulform.HI],
 			[BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN],
 			"schule.fachklassen.neu",
 			"neu",
 			FachklassenNeu);
 		super.types = new Set([ViewType.HINZUFUEGEN]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.propHandler = () => this.getProps();
 		super.text = "Fachklasse Neu";
 	}

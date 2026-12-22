@@ -1321,7 +1321,7 @@ public class APIKataloge {
 							schema = @Schema(implementation = FachklasseEintrag.class))) final FachklasseEintragPatchRequest patch,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
-				.withWriteAccessDev(request)
+				.withWriteAccessStable(request)
 				.getFachklasseController()
 				.patch(id, patch);
 	}
@@ -1349,7 +1349,7 @@ public class APIKataloge {
 							schema = @Schema(implementation = FachklasseEintrag.class))) final FachklasseEintragCreateRequest input,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
-				.withWriteAccessDev(request)
+				.withWriteAccessStable(request)
 				.getFachklasseController()
 				.create(input);
 	}
@@ -1377,7 +1377,7 @@ public class APIKataloge {
 							array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
 		return KatalogControllerFactory
-				.withDeleteAccessDev(request)
+				.withDeleteAccessStable(request)
 				.getFachklasseController()
 				.delete(ids);
 	}

@@ -106,36 +106,6 @@ public final class KatalogControllerFactory {
 	}
 
 	/**
-	 * Lesezugriff im Dev-Modus. Keine besonderen Benutzerkompetenzen erforderlich.
-	 *
-	 * @param request die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 * @return eine KatalogControllerFactory-Instanz
-	 */
-	public static KatalogControllerFactory withReadAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.KEINE);
-	}
-
-	/**
-	 * Schreibzugriff im Dev-Modus. Erfordert {@link BenutzerKompetenz#KATALOG_EINTRAEGE_AENDERN}.
-	 *
-	 * @param request die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 * @return eine KatalogControllerFactory-Instanz
-	 */
-	public static KatalogControllerFactory withWriteAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN);
-	}
-
-	/**
-	 * Löschzugriff im Dev-Modus. Erfordert {@link BenutzerKompetenz#KATALOG_EINTRAEGE_LOESCHEN}.
-	 *
-	 * @param request die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 * @return eine KatalogControllerFactory-Instanz
-	 */
-	public static KatalogControllerFactory withDeleteAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN);
-	}
-
-	/**
 	 * Erstellt eine neue FachklasseController-Instanz.
 	 *
 	 * @return ein neuer FachklasseController mit dem konfigurierten FachklasseSerice

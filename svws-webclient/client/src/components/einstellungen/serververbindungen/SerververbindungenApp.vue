@@ -49,8 +49,8 @@
 	const benutzerState = useBenutzerState();
 
 	const connections: Connection[] = [
-		{ title: "IT.NRW", domain: OAuthServiceDomain.IT_NRW, kompetenz: BenutzerKompetenz.IT_NRW_ADMINISTRIEREN, mode: ServerMode.DEV },
-		{ title: "schulbewerbung.de", domain: OAuthServiceDomain.SCHULBEWERBUNG, kompetenz: BenutzerKompetenz.ADMIN, mode: ServerMode.DEV },
+		{ title: "IT.NRW", domain: OAuthServiceDomain.IT_NRW, kompetenz: BenutzerKompetenz.IT_NRW_ADMINISTRIEREN, mode: ServerMode.STABLE },
+		{ title: "schulbewerbung.de", domain: OAuthServiceDomain.SCHULBEWERBUNG, kompetenz: BenutzerKompetenz.ADMIN, mode: ServerMode.STABLE },
 	];
 
 	const visibleConnections = computed(() =>

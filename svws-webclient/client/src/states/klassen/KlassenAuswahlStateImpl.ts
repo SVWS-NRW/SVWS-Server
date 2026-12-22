@@ -120,6 +120,10 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		return this._fachklassen;
 	}
 
+	public get mitFachklassen(): boolean {
+		return [Schulform.BK, Schulform.SB, Schulform.HI].includes(schuleStateImpl.schulform);
+	}
+
 	public get teilstandorte(): AuswahlKatalog<Teilstandort, string> {
 		return this._teilstandorte;
 	}
@@ -223,7 +227,6 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		}
 		// Lade die Kataloge und erstelle die Auswahlliste
 
-		const mitFachklassen = (schuleStateImpl.schulform === Schulform.BK) || (schuleStateImpl.schulform === Schulform.SB);
 		const [klassen, klassenVorabschnitt, klassenFolgeabschnitt, schueler, lehrer, jahrgaenge, fachklassen, teilstandorte] = await Promise.all([
 			api.server.getListKlassenListeEintragBySchuljahresabschnitt(api.schema, idSchuljahresabschnitt),
 			this.getKlassenVorabschnitt(schuljahresabschnitt),
@@ -231,7 +234,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 			api.server.getSchuelerFuerAbschnitt(api.schema, idSchuljahresabschnitt),
 			api.server.getLehrerFuerAbschnitt(api.schema, idSchuljahresabschnitt),
 			api.server.getJahrgaenge(api.schema),
-			mitFachklassen ? api.server.getFachklassen(api.schema) : new ArrayList<FachklasseEintrag>(),
+			this.mitFachklassen ? api.server.getFachklassen(api.schema) : new ArrayList<FachklasseEintrag>(),
 			api.server.getTeilstandorte(api.schema),
 		])
 		;

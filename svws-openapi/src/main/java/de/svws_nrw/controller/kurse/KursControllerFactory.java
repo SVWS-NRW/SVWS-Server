@@ -64,7 +64,7 @@ public final class KursControllerFactory {
 	}
 
 	/**
-	 * Erstellt eine Factory-Instanz mit Löschberechtigung. Das Löschen ist nur im Server-Modus DEV erlaubt.
+	 * Erstellt eine Factory-Instanz mit Löschberechtigung im Server-Modus STABLE.
 	 * <p>
 	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN}.
 	 * </p>
@@ -73,26 +73,12 @@ public final class KursControllerFactory {
 	 *
 	 * @return eine KursControllerFactory-Instanz mit Löschberechtigung
 	 */
-	public static KursControllerFactory withDeleteAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+	public static KursControllerFactory withDeleteAccessStable(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
 	}
 
 	/**
-	 * Erstellt eine Factory-Instanz mit Leseberechtigung für Funktionen, die nur im Server-Modus DEV verfügbar sind.
-	 * <p>
-	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ANSEHEN}.
-	 * </p>
-	 *
-	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 *
-	 * @return eine KursControllerFactory-Instanz mit Leseberechtigung
-	 */
-	public static KursControllerFactory withReadAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
-	}
-
-	/**
-	 * Erstellt eine Factory-Instanz für das Ändern der Schülerzuordnung eines Kurses, die nur im Server-Modus DEV verfügbar ist.
+	 * Erstellt eine Factory-Instanz für das Ändern der Schülerzuordnung eines Kurses im Server-Modus STABLE.
 	 * Da dabei Leistungsdaten angelegt bzw. geändert werden, erfordert sie die Kompetenz
 	 * {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN} und zusätzlich eine der Kompetenzen
 	 * {@link BenutzerKompetenz#SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN} oder {@link BenutzerKompetenz#SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN}.
@@ -102,10 +88,10 @@ public final class KursControllerFactory {
 	 *
 	 * @return eine KursControllerFactory-Instanz mit Schreibberechtigung für die Schülerzuordnung
 	 */
-	public static KursControllerFactory withSchuelerzuordnungWriteAccessDev(final HttpServletRequest request) {
+	public static KursControllerFactory withSchuelerzuordnungWriteAccessStable(final HttpServletRequest request) {
 		// Bei mehreren Kompetenzen reicht bei der Prüfung eine davon aus, daher wird die Kompetenz für die Unterrichtsverteilung einzeln geprüft
-		DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
+		DBBenutzerUtils.getSVWSUser(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
 				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
 	}
 

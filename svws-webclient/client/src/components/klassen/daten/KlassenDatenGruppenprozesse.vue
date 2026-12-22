@@ -27,10 +27,10 @@
 					<ui-gruppenprozesse-wrapper :model attribute-name="idSchulgliederung" :nullable="false">
 						<ui-select label="Schulgliederung" v-model="schulgliederung" :manager="schulgliederungManager" :removable="false" searchable />
 					</ui-gruppenprozesse-wrapper>
-					<ui-gruppenprozesse-wrapper v-if="istBerufskolleg" :model attribute-name="idFachklasse">
+					<ui-gruppenprozesse-wrapper v-if="klassenState.mitFachklassen" :model attribute-name="idFachklasse">
 						<ui-select label="Fachklasse" v-model="fachklasse" :manager="fachklasseManager" :removable="false" :disabled="!model.hasCommonSchulgliederung" searchable />
 					</ui-gruppenprozesse-wrapper>
-					<div v-if="istBerufskolleg && !model.hasCommonSchulgliederung" class="col-span-full">
+					<div v-if="klassenState.mitFachklassen && !model.hasCommonSchulgliederung" class="col-span-full">
 						Eine Fachklasse kann erst gewählt werden, wenn alle Klassen dieselbe Schulgliederung haben.
 					</div>
 					<ui-gruppenprozesse-wrapper :model attribute-name="pruefungsordnung">

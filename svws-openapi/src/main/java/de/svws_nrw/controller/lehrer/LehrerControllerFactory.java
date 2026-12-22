@@ -73,7 +73,7 @@ public final class LehrerControllerFactory {
 
 	/**
 	 * Diese statische Methode dient dem lesenden Zugriff auf die Unterrichtsdaten der Lehrer in der API-Schicht
-	 * im Dev-Modus. Da die Unterrichtsdaten sowohl die Personaldaten der Lehrer als auch die Unterrichtsverteilung
+	 * im Stable-Modus. Da die Unterrichtsdaten sowohl die Personaldaten der Lehrer als auch die Unterrichtsverteilung
 	 * betreffen, erfordert sie beide Kompetenzen {@link BenutzerKompetenz#LEHRER_PERSONALDATEN_ANSEHEN} und
 	 * {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ANSEHEN}.
 	 *
@@ -83,15 +83,15 @@ public final class LehrerControllerFactory {
 	 *
 	 * @throws ApiOperationException   falls die Berechtigung nicht gegeben ist
 	 */
-	public static LehrerControllerFactory withUnterrichtsdatenReadAccessDev(final HttpServletRequest request) {
+	public static LehrerControllerFactory withUnterrichtsdatenReadAccessStable(final HttpServletRequest request) {
 		// Bei mehreren Kompetenzen reicht bei der Prüfung eine davon aus, daher wird die zweite Kompetenz einzeln geprüft
-		DBBenutzerUtils.getSVWSUser(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.LEHRER_PERSONALDATEN_ANSEHEN);
+		DBBenutzerUtils.getSVWSUser(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.LEHRER_PERSONALDATEN_ANSEHEN);
 	}
 
 	/**
 	 * Diese statische Methode dient dem Anlegen und Entfernen von Unterricht einer Lehrkraft für mehrere Schüler sowie dem Austragen
-	 * bzw. Ersetzen einer Lehrkraft in einem Unterricht in der API-Schicht im Dev-Modus. Da dabei Leistungsdaten angelegt, geändert bzw.
+	 * bzw. Ersetzen einer Lehrkraft in einem Unterricht in der API-Schicht im Stable-Modus. Da dabei Leistungsdaten angelegt, geändert bzw.
 	 * entfernt werden, ist eine der Kompetenzen zum Ändern von Leistungsdaten erforderlich. Bei funktionsbezogener Kompetenz wird zusätzlich
 	 * die Zuständigkeit für die Klassen geprüft, bei Änderungen an Kursen die Kompetenz zum Ändern der Unterrichtsverteilung.
 	 *
@@ -101,8 +101,8 @@ public final class LehrerControllerFactory {
 	 *
 	 * @throws ApiOperationException   falls die Berechtigung nicht gegeben ist
 	 */
-	public static LehrerControllerFactory withUnterrichtCreateAccessDev(final HttpServletRequest request) {
-		return getNewInstance(request, ServerMode.DEV, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
+	public static LehrerControllerFactory withUnterrichtCreateAccessStable(final HttpServletRequest request) {
+		return getNewInstance(request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN,
 				BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN);
 	}
 

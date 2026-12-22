@@ -32,11 +32,11 @@ class OAuthCredentialControllerFactoryTest {
 			final DBEntityManager conn = mock(DBEntityManager.class);
 			connectionProviderMock.when(DbConnectionProvider::getConnection).thenReturn(conn);
 			final Benutzer benutzer = mock(Benutzer.class);
-			dbUtilsMock.when(() -> DBBenutzerUtils.getSVWSUser(eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.KEINE))).thenReturn(benutzer);
+			dbUtilsMock.when(() -> DBBenutzerUtils.getSVWSUser(eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.KEINE))).thenReturn(benutzer);
 
 			final var factory = OAuthCredentialControllerFactory.getNewInstance(request);
 
-			dbUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.DEV), any(BenutzerKompetenz[].class)), times(1));
+			dbUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.STABLE), any(BenutzerKompetenz[].class)), times(1));
 			assertNotNull(factory);
 
 			final var controller = factory.getCredentialController();

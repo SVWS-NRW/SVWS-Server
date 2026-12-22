@@ -19,7 +19,7 @@
 						:manager="schulgliederungManager" />
 				</template>
 				<template #actions v-if="!readonly">
-					<svws-ui-tooltip v-if="serverState.hasDev" position="bottom">
+					<svws-ui-tooltip position="bottom">
 						<svws-ui-button type="icon"
 							@click="gotoHinzufuegenView(true)"
 							:has-focus="noFilteredItems"
@@ -44,7 +44,6 @@
 	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 	import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 	import { useSchuleState } from "@ui/states/SchuleState";
-	import { useServerState } from "@ui/states/ServerState";
 	import type { DataTableColumn } from "@ui/types";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
@@ -65,7 +64,6 @@
 	];
 
 	const props = defineProps<FachklassenAuswahlProps>();
-	const serverState = useServerState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 	const manager = () => props.manager();

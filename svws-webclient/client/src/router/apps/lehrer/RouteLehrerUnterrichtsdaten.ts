@@ -18,7 +18,7 @@ export class RouteLehrerUnterrichtsdaten extends RouteNode<any, RouteLehrer> {
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.LEHRER_PERSONALDATEN_ANSEHEN, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN],
 			"lehrer.unterrichtsdaten", "unterrichtsdaten", LehrerUnterrichtsdaten);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Unterricht";
 		// Die Kompetenzen am Knoten werden mit "oder" geprüft, die Unterrichtsdaten erfordern jedoch beide
 		this.isHidden = (params?: RouteParams) => this.checkHidden(params);

@@ -2,6 +2,7 @@ import type { RouteLocationNormalized, RouteLocationRaw, RouteParams } from "vue
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
+import { ServerMode } from "@core/core/types/ServerMode";
 
 import { routeSchuleAdressdaten } from "../adressdaten/RouteSchuleAdressdaten";
 import type { SchuleMerkmaleProps } from "~/components/schule/stammdaten/merkmale/SchuleMerkmaleProps";
@@ -19,6 +20,7 @@ export class RouteSchuleMerkmale extends RouteNode<any, RouteSchuleStammdaten> {
 			"merkmale",
 			SchuleMerkmale
 		);
+		super.mode = ServerMode.STABLE;
 		super.text = "Merkmale";
 		super.propHandler = (route) => this.getProps(route);
 	}

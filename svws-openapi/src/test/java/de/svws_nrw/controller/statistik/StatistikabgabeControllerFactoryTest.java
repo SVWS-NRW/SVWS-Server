@@ -51,7 +51,7 @@ class StatistikabgabeControllerFactoryTest {
 
 			final var factory = StatistikabgabeControllerFactory.withWriteAccess(request);
 
-			dbUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.IT_NRW_STATISTIKABGABE)), times(1));
+			dbUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(eq(request), eq(ServerMode.STABLE), eq(BenutzerKompetenz.IT_NRW_STATISTIKABGABE)), times(1));
 			assertThat(factory).isNotNull();
 			assertThat(factory.getStatistikabgabeController()).isNotNull();
 		}

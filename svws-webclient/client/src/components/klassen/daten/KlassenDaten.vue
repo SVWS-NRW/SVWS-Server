@@ -67,7 +67,7 @@
 						:validation="() => modelProxy.getFehler('idSchulgliederung')"
 						:manager="schulgliederungManager"
 						:disabled="!hatKompetenzUpdate" :removable="false" />
-					<ui-select v-if="[Schulform.BK, Schulform.SB].includes(schuleState.schulform)" label="Fachklasse"
+					<ui-select v-if="klassenState.mitFachklassen" label="Fachklasse"
 						v-model="modelProxy.fachklasse.value"
 						:manager="fachklasseManager"
 						:disabled="!hatKompetenzUpdate" />

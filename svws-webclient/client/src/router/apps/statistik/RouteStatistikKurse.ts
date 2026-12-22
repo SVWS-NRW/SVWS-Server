@@ -12,7 +12,7 @@ export class RouteStatistikKurse extends RouteNode<any, RouteStatistik> {
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.ADMIN], "statistik.kurse", "kurse", StatistikKurse);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Kurse";
 	}
 

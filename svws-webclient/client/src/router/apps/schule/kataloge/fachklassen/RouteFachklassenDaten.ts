@@ -11,12 +11,12 @@ const FachklassenDaten = () => import("~/components/schule/kataloge/fachklassen/
 
 class RouteFachklassenDaten extends RouteNode<any, RouteFachklassen> {
 	public constructor() {
-		super([Schulform.BK, Schulform.SB],
+		super([Schulform.BK, Schulform.SB, Schulform.HI],
 			[BenutzerKompetenz.KATALOG_EINTRAEGE_ANSEHEN, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN],
 			"schule.fachklassen.daten",
 			"daten",
 			FachklassenDaten);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.propHandler = () => this.getProps();
 		super.text = "Fachklassen";
 	}

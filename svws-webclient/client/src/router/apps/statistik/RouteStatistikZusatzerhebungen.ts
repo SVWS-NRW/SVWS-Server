@@ -12,7 +12,7 @@ export class RouteStatistikZusatzerhebungen extends RouteNode<any, RouteStatisti
 
 	public constructor() {
 		super(Schulform.values(), [BenutzerKompetenz.ADMIN], "statistik.zusatzerhebungen", "zusatzerhebungen", StatistikZusatzerhebungen);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "Zusatzerhebungen";
 	}
 

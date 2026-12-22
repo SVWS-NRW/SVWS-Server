@@ -16,12 +16,12 @@ const FachklassenGruppenprozesse = () => import(
 
 class RouteFachklassenGruppenprozesse extends RouteNode<any, RouteFachklassen> {
 	public constructor() {
-		super([Schulform.BK, Schulform.SB],
+		super([Schulform.BK, Schulform.SB, Schulform.HI],
 			[BenutzerKompetenz.KATALOG_EINTRAEGE_ANSEHEN, BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN, BenutzerKompetenz.KATALOG_EINTRAEGE_LOESCHEN],
 			"schule.fachklassen.gruppenprozesse",
 			"fachklassen", FachklassenGruppenprozesse);
 		super.types = new Set([ViewType.GRUPPENPROZESSE]);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.propHandler = (route) => this.getProps(route);
 		super.text = "Gruppenprozesse";
 	}

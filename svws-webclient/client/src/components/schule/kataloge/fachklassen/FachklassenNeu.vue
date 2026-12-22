@@ -127,12 +127,13 @@
 		selectionDisplayText: f => f.kuerzel,
 	});
 
+	// Fachklassen gibt es zu allen Gliederungen mit BK-Index, also auch zu denen der Schulform HI, die nicht als BK gekennzeichnet sind
 	const schulgliederungFilter = {
-		key: "isBK",
+		key: "hasBkIndex",
 		apply: (options: List<SchulgliederungKatalogEintrag>) => {
 			const filtered = new ArrayList<SchulgliederungKatalogEintrag>();
 			for (const option of options) {
-				if (option.istBK) {
+				if (option.bkIndex !== null) {
 					filtered.add(option);
 				}
 			}
