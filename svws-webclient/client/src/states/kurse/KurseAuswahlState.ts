@@ -9,6 +9,7 @@ import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
+import type { List } from "@core/java/util/List";
 import { AppContext } from "@ui/AppContext";
 
 import type { AuswahlKatalog } from "../AuswahlKatalog";
@@ -111,6 +112,13 @@ export interface KurseAuswahlState extends GenericAuswahlState<KursDaten, KursDa
 	 * @returns der State für die Lehrer
 	 */
 	get lehrer(): AuswahlKatalog<LehrerListeEintrag>;
+
+	/**
+	 * Gibt die IDs der Lehrkräfte des Schuljahresabschnittes zurück, die für die Statistik relevant sind.
+	 *
+	 * @returns die Liste der IDs
+	 */
+	getIdsStatistikrelevanteLehrer(): List<number>;
 
 	/**
 	 * Gibt den Filter nach dem Schüler-Status für die Schülerliste in den Daten zurück.

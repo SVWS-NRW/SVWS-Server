@@ -131,6 +131,16 @@ export class KurseAuswahlStateImpl extends GenericAuswahlStateImpl<KursDaten, Ku
 		return this._lehrer;
 	}
 
+	public getIdsStatistikrelevanteLehrer(): List<number> {
+		const ids = new ArrayList<number>();
+		for (const lehrer of this._lehrer.list()) {
+			if (lehrer.istRelevantFuerStatistik) {
+				ids.add(lehrer.id);
+			}
+		}
+		return ids;
+	}
+
 	public get schuljahresabschnitt(): Schuljahresabschnitt {
 		return useAbschnittState().get(this.selected.idSchuljahresabschnitt);
 	}

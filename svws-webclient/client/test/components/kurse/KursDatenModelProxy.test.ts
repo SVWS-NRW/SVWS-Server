@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { KursDaten } from "@core/asd/data/kurse/KursDaten";
+import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import { Schulform } from "@core/asd/types/schule/Schulform";
+import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
+import { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
 
@@ -9,8 +13,36 @@ import { KursDatenModelProxy } from "~/components/kurse/modelproxy/KursDatenMode
 /** Die Kurse der Auswahlliste */
 const kurse: KursDaten[] = [];
 
+/** Die Fächer der Schule: Fach 10 ist Deutsch, Fach 11 hat ein unbekanntes Statistik-Kürzel, Fach 13 ist seit 2023 nicht mehr gültig */
+const faecher = vi.hoisted(() => [{ id: 10, kuerzelStatistik: "D" }, { id: 11, kuerzelStatistik: "XYZ" }, { id: 13, kuerzelStatistik: "BH" }]);
+
+/** Die IDs der für die Statistik relevanten Lehrkräfte der Schule. Lehrkraft 6 ist nicht relevant. */
+const ID_LEHRER_STATISTIKRELEVANT = [5, 7];
+
+/** Gibt an, ob der ausgewählte Schuljahresabschnitt der aktuelle Abschnitt der Schule ist */
+const abschnitt = vi.hoisted(() => ({ istAktuell: true }));
+
 vi.mock("~/states/kurse/KurseAuswahlState", () => ({
-	useKurseAuswahlState: () => ({ liste: { list: () => kurse }, schulen: { get: (schulnummer: number) => ({ schulnummerIntern: `${schulnummer}` }) } }),
+	useKurseAuswahlState: () => ({
+		liste: { list: () => kurse },
+		schulen: { get: (schulnummer: number) => ({ schulnummerIntern: `${schulnummer}` }) },
+		faecher: { get: (id: number) => faecher.find(fach => fach.id === id) ?? null },
+		getIdsStatistikrelevanteLehrer: () => ArrayList.of(...ID_LEHRER_STATISTIKRELEVANT),
+		schuljahresabschnitt: { id: 1, schuljahr: 2025 },
+	}),
+}));
+vi.mock("@ui/states/SchuleState", () => ({
+	useSchuleState: () => ({
+		get validatorKontext() {
+			const abschnitt = Object.assign(new Schuljahresabschnitt(), { id: 1, schuljahr: 2025, abschnitt: 1 });
+			return new ValidatorKontext(123456, Schulform.GY, ArrayList.of(abschnitt), 1, false);
+		},
+	}),
+}));
+vi.mock("@ui/states/AbschnittState", () => ({
+	useAbschnittState: () => ({
+		istSchuljahresabschnittAktuell: () => abschnitt.istAktuell,
+	}),
 }));
 
 describe("KursDatenModelProxy", () => {
@@ -18,8 +50,25 @@ describe("KursDatenModelProxy", () => {
 	const patch = vi.fn();
 	let model: KursDatenModelProxy;
 
+	/** Liefert die Fehlermeldungen aller Validatoren zu einem Attribut, auch der nicht blockierenden ASD-Validatoren */
+	function fehlermeldungen(prop: keyof KursDaten, kursModel: KursDatenModelProxy = model): (string | null)[] {
+		return [...kursModel.getFehler(prop)].map(fehler => fehler.getFehlermeldung());
+	}
+
+	/** Erzeugt einen ModelProxy ohne Patch-Methode wie bei der Neuanlage eines Kurses */
+	function createModelOhnePatch(daten: Partial<KursDaten>): KursDatenModelProxy {
+		const kurs = Object.assign(new KursDaten(), { id: 1, kuerzel: "D-GK1", kursartAllg: "GK", idFach: 10, idLehrer: 5, wochenstunden: 3, wochenstundenLehrer: 3 },
+			daten);
+		return new KursDatenModelProxy(() => kurs);
+	}
+
+	beforeAll(() => {
+		new JsonCoreTypeReaderStatic().readAll();
+	});
+
 	beforeEach(() => {
 		vi.resetAllMocks();
+		abschnitt.istAktuell = true;
 		kurse.length = 0;
 		const kurs = Object.assign(new KursDaten(), { id: 1, kuerzel: "D-GK1", kursartAllg: "GK", idFach: 10, idLehrer: 5, wochenstunden: 3, wochenstundenLehrer: 3 });
 		model = new KursDatenModelProxy(() => kurs, patch);
@@ -81,6 +130,103 @@ describe("KursDatenModelProxy", () => {
 		expect(model.getFehler("kuerzel").isEmpty()).toBe(false);
 		model.proxy.idJahrgaenge = ArrayList.of(6);
 		expect(model.getFehler("kuerzel").isEmpty()).toBe(true);
+	});
+
+	test("ein gültiger Kurs wird von den ASD-Validatoren nicht beanstandet", () => {
+		expect(model.getAlleFehler().isEmpty()).toBe(true);
+	});
+
+	test.each([
+		{ idFach: 11, meldung: "Fach des Kurses: Das Feld 'Fach' muss zulässig sein. " },
+		{ idFach: 12, meldung: "Fach des Kurses: Kein Wert vorhanden." },
+		{ idFach: 13, meldung: "Fach des Kurses: Der eingetragene Wert für das Feld 'Fach' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen." },
+	])("das Fach $idFach wird vom ASD-Validator gemeldet, blockiert aber nicht", ({ idFach, meldung }) => {
+		const kursModel = createModelOhnePatch({ idFach });
+		expect(fehlermeldungen("idFach", kursModel)).toContain(meldung);
+		expect(kursModel.getBlockierendeFehler("idFach").isEmpty()).toBe(true);
+	});
+
+	test("eine unzulässige Kursart wird vom ASD-Validator gemeldet, blockiert aber nicht", () => {
+		const kursModel = createModelOhnePatch({ kursartAllg: "XY" });
+		expect(fehlermeldungen("kursartAllg", kursModel)).toContain("Kursart der Unterrichtsverteilungsdaten: Das Feld 'Kursart' muss zulässig sein.");
+		expect(kursModel.getBlockierendeFehler("kursartAllg").isEmpty()).toBe(true);
+	});
+
+	test("eine fehlende Kursart wird auch vom ASD-Validator gemeldet", () => {
+		const kursModel = createModelOhnePatch({ kursartAllg: "" });
+		expect(fehlermeldungen("kursartAllg", kursModel)).toContain("Kursart der Unterrichtsverteilungsdaten: Kein Wert vorhanden.");
+	});
+
+	test("negative Wochenstunden des Kurses werden auch vom ASD-Validator gemeldet", () => {
+		const kursModel = createModelOhnePatch({});
+		kursModel.proxy.wochenstunden = -1;
+		expect(fehlermeldungen("wochenstunden", kursModel)).toContain("Wochenstunden des Kurses: Der eingetragene Wert muss mindestens '0' betragen.");
+	});
+
+	test.each([
+		{ idLehrer: null, meldung: "Lehrkraft: Kein Wert vorhanden." },
+		{ idLehrer: 6, meldung: "Lehrkraft: Das Feld 'Lehrkraft' muss zulässig sein." },
+	])("die Lehrkraft $idLehrer wird vom ASD-Validator gemeldet, blockiert aber nicht", ({ idLehrer, meldung }) => {
+		const kursModel = createModelOhnePatch({ idLehrer });
+		expect(fehlermeldungen("idLehrer", kursModel)).toContain(meldung);
+		expect(kursModel.getBlockierendeFehler("idLehrer").isEmpty()).toBe(true);
+	});
+
+	test("negative Wochenstunden der Lehrkraft werden auch vom ASD-Validator gemeldet", () => {
+		const kursModel = createModelOhnePatch({});
+		kursModel.proxy.wochenstundenLehrer = -1;
+		expect(fehlermeldungen("wochenstundenLehrer", kursModel)).toContain("Wochenstunden der Lehrkraft: Es sind nur Werte >= 0 erlaubt");
+	});
+
+	test("ohne Lehrkraft werden ihre Wochenstunden auch vom ASD-Validator nicht geprüft", () => {
+		const kursModel = createModelOhnePatch({ idLehrer: null, wochenstundenLehrer: -1 });
+		expect(kursModel.getFehler("wochenstundenLehrer").isEmpty()).toBe(true);
+	});
+
+	test("außerhalb des aktuellen Schuljahresabschnitts wird die Statistikrelevanz der Lehrkraft nicht geprüft", () => {
+		abschnitt.istAktuell = false;
+		const kursModel = createModelOhnePatch({ idLehrer: 6 });
+		expect(kursModel.getFehler("idLehrer").isEmpty()).toBe(true);
+	});
+
+	test("außerhalb des aktuellen Schuljahresabschnitts wird eine fehlende Lehrkraft weiterhin vom ASD-Validator gemeldet", () => {
+		abschnitt.istAktuell = false;
+		const kursModel = createModelOhnePatch({ idLehrer: null });
+		expect(fehlermeldungen("idLehrer", kursModel)).toContain("Lehrkraft: Kein Wert vorhanden.");
+	});
+
+	test.each([
+		{ idLehrer: 7, meldung: null },
+		{ idLehrer: 6, meldung: "Zusätzliche Lehrkraft: Ungültige ausgewählte Lehrkraft." },
+		{ idLehrer: 5, meldung: "Zusätzliche Lehrkraft: Die ausgewählte zusätzliche Lehrkraft ist bereits oben im Feld 'Lehrkraft' angegeben. Bitte prüfen." },
+	])("die zusätzliche Lehrkraft $idLehrer wird mit UZL geprüft", ({ idLehrer, meldung }) => {
+		const result = model.getWeitereLehrkraftValidation(idLehrer);
+		const meldungen = [...result.fehler].map(fehler => fehler.getFehlermeldung());
+		expect(meldungen).toEqual((meldung === null) ? [] : [meldung]);
+	});
+
+	test.each([
+		{ idLehrer: 6, meldung: null },
+		{ idLehrer: 5, meldung: "Zusätzliche Lehrkraft: Die ausgewählte zusätzliche Lehrkraft ist bereits oben im Feld 'Lehrkraft' angegeben. Bitte prüfen." },
+	])("außerhalb des aktuellen Schuljahresabschnitts wird die zusätzliche Lehrkraft $idLehrer nur auf die Lehrkraft des Kurses geprüft", ({ idLehrer, meldung }) => {
+		abschnitt.istAktuell = false;
+		const result = model.getWeitereLehrkraftValidation(idLehrer);
+		const meldungen = [...result.fehler].map(fehler => fehler.getFehlermeldung());
+		expect(meldungen).toEqual((meldung === null) ? [] : [meldung]);
+	});
+
+	test("bei einem Kurs ohne Lehrkraft wird eine statistikrelevante zusätzliche Lehrkraft nicht beanstandet", () => {
+		const kursModel = createModelOhnePatch({ idLehrer: null });
+		expect(kursModel.getWeitereLehrkraftValidation(5).hasFehler).toBe(false);
+	});
+
+	test.each([
+		{ wochenstunden: 2, hasFehler: false },
+		{ wochenstunden: 0, hasFehler: false },
+		{ wochenstunden: -1, hasFehler: true },
+		{ wochenstunden: null, hasFehler: true },
+	])("die Wochenstunden $wochenstunden einer zusätzlichen Lehrkraft werden mit UZW geprüft", ({ wochenstunden, hasFehler }) => {
+		expect(model.getWochenstundenWeitereLehrkraftValidation(wochenstunden).hasFehler).toBe(hasFehler);
 	});
 
 });

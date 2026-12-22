@@ -58,10 +58,11 @@
 			</svws-ui-content-card>
 			<svws-ui-content-card title="Lehrkraft">
 				<svws-ui-input-wrapper :grid="2">
-					<ui-select label="Lehrkraft" :readonly
+					<ui-select label="Lehrkraft"
 						v-model="model.lehrer.value"
 						:manager="lehrerSelectManager"
-						statistics />
+						:validation="() => model.getFehler('idLehrer')"
+						:readonly statistics />
 					<svws-ui-input-number placeholder="Wochenstunden der Lehrkraft"
 						v-model="model.proxy.wochenstundenLehrer"
 						:validation="() => model.getFehler('wochenstundenLehrer')"
@@ -71,7 +72,7 @@
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
 			<svws-ui-content-card title="Zusätzliche Lehrkräfte">
-				<kurse-daten-weitere-lehrer :hat-update-kompetenz="hatKompetenzUpdate" />
+				<kurse-daten-weitere-lehrer :model :hat-update-kompetenz="hatKompetenzUpdate" />
 			</svws-ui-content-card>
 		</div>
 		<svws-ui-content-card title="Kursliste">

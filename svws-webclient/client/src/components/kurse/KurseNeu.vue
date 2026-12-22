@@ -57,6 +57,7 @@
 					<ui-select label="Lehrkraft"
 						v-model="model.lehrer.value"
 						:manager="lehrerSelectManager"
+						:validation="() => model.getFehler('idLehrer')"
 						:readonly statistics />
 					<svws-ui-input-number placeholder="Wochenstunden der Lehrkraft"
 						v-model="model.proxy.wochenstundenLehrer"

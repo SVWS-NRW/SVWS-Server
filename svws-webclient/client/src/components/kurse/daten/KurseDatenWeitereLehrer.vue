@@ -27,10 +27,16 @@
 					<span class="icon i-ri-link" />
 				</svws-ui-button>
 			</td>
-			<td class="h-[1.7rem] py-0 flex flex-col justify-center text-left">{{ kurseAuswahlState.lehrer.get(row.idLehrer)?.kuerzel ?? "-" }}</td>
+			<td class="h-[1.7rem] py-0 flex flex-row items-center gap-1 text-left">
+				{{ kurseAuswahlState.lehrer.get(row.idLehrer)?.kuerzel ?? "-" }}
+				<ui-validation-tooltip v-if="getValidation(row).lehrkraft.hasFehler" :validation-result="getValidation(row).lehrkraft" />
+			</td>
 			<td class="h-[1.7rem] py-0 flex flex-col justify-center text-left">{{ kurseAuswahlState.lehrer.get(row.idLehrer)?.vorname ?? "-" }}</td>
 			<td class="h-[1.7rem] py-0 flex flex-col justify-center text-left">{{ kurseAuswahlState.lehrer.get(row.idLehrer)?.nachname ?? "-" }}</td>
-			<td class="h-[1.7rem] py-0 flex flex-col justify-center text-left">{{ formatWochenstunden(row.wochenstundenLehrer) }}</td>
+			<td class="h-[1.7rem] py-0 flex flex-row items-center gap-1 text-left">
+				{{ formatWochenstunden(row.wochenstundenLehrer) }}
+				<ui-validation-tooltip v-if="getValidation(row).wochenstunden.hasFehler" :validation-result="getValidation(row).wochenstunden" />
+			</td>
 			<td class="h-[1.7rem] py-0 flex flex-col justify-center pr-3">
 				<ui-table-actions v-if="hatUpdateKompetenz" :actions="getRowActions(row)" />
 			</td>
@@ -49,6 +55,7 @@
 				<ui-select label="Lehrkraft"
 					v-model="modalModel.lehrer.value"
 					:manager="lehrerSelectManager"
+					:validation="() => getFehlerLehrer()"
 					:readonly="istBearbeitung"
 					required :removable="false" statistics />
 				<svws-ui-input-number placeholder="Wochenstunden"
@@ -70,16 +77,20 @@
 	import { KursLehrer } from "@core/asd/data/kurse/KursLehrer";
 	import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
+	import type { ValidationResult } from "@ui/validation/ValidationResult";
 
+	import type { KursDatenModelProxy } from "~/components/kurse/modelproxy/KursDatenModelProxy";
 	import { KursLehrerModelProxy } from "~/components/kurse/modelproxy/KursLehrerModelProxy";
 	import { useKurseAuswahlState } from "~/states/kurse/KurseAuswahlState";
 
 	const props = defineProps<{
+		model: KursDatenModelProxy;
 		hatUpdateKompetenz: boolean;
 	}>();
 
@@ -106,6 +117,28 @@
 			{ kuerzel: "buttons", name: "Buttons", width: "4rem", hideable: false },
 		],
 	}));
+
+	// --- ASD-Validierung ---
+
+	/** Die Ergebnisse der ASD-Validatoren UZL und UZW zu einer zusätzlichen Lehrkraft */
+	interface WeitereLehrkraftValidation {
+		lehrkraft: ValidationResult;
+		wochenstunden: ValidationResult;
+	}
+
+	// Die Validatoren laufen nur bei Änderungen einmal je zusätzlicher Lehrkraft und nicht bei jedem Rendern je Zugriff im Template
+	const validationWeitereLehrer = computed<Map<number, WeitereLehrkraftValidation>>(() => new Map(weitereLehrer.value.map(kl => [kl.idLehrer, {
+		lehrkraft: props.model.getWeitereLehrkraftValidation(kl.idLehrer),
+		wochenstunden: props.model.getWochenstundenWeitereLehrkraftValidation(kl.wochenstundenLehrer),
+	}])));
+
+	function getValidation(row: KursLehrer): WeitereLehrkraftValidation {
+		const validation = validationWeitereLehrer.value.get(row.idLehrer);
+		if (validation === undefined) {
+			throw new DeveloperNotificationException(`Zur zusätzlichen Lehrkraft mit der ID ${row.idLehrer} fehlt das Ergebnis der Validierung.`);
+		}
+		return validation;
+	}
 
 	// Ganzzahlige Werte ohne Nachkommastellen, bestehende Werte mit Nachkommastellen (z. B. aus Schild) mit bis zu zwei Stellen
 	function formatWochenstunden(wochenstunden: number): string {
@@ -198,15 +231,19 @@
 		selectionDisplayText: l => l.kuerzel + ' - ' + l.vorname + ' ' + l.nachname,
 	});
 
+	function createModalModel(data: () => KursLehrer, patch?: (data: Partial<KursLehrer>) => Promise<boolean>): KursLehrerModelProxy {
+		return new KursLehrerModelProxy(data, () => props.model.proxy.idLehrer, patch);
+	}
+
 	function addLehrer(): void {
 		const eintrag = Object.assign(new KursLehrer(), { wochenstundenLehrer: 0, idKurs: idKurs.value });
-		modalModel.value = new KursLehrerModelProxy(() => eintrag);
+		modalModel.value = createModalModel(() => eintrag);
 		istBearbeitung.value = false;
 	}
 
 	function editLehrer(row: KursLehrer): void {
 		const idKursAktuell = idKurs.value;
-		modalModel.value = new KursLehrerModelProxy(() => row, async (data: Partial<KursLehrer>) => {
+		modalModel.value = createModalModel(() => row, async (data: Partial<KursLehrer>) => {
 			await kurseAuswahlState.stammdaten.patchLehrer(data, idKursAktuell, row.idLehrer);
 			return true;
 		});
@@ -233,6 +270,10 @@
 			await kurseAuswahlState.stammdaten.addLehrer(modalModel.value.proxy, idKurs.value);
 		}
 		closeModal();
+	}
+
+	function getFehlerLehrer(): List<ValidatorFehler> {
+		return modalModel.value?.getFehler("idLehrer") ?? new ArrayList<ValidatorFehler>();
 	}
 
 	function getFehlerWochenstunden(): List<ValidatorFehler> {
