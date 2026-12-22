@@ -9,6 +9,8 @@ import { ValidatorIopIntKatalogOrtePlz } from "@core/asd/validate/intKataloge/Va
 import { ValidatorLsdLehrerStammdatenGeburtsdatum } from "@core/asd/validate/lehrer/ValidatorLsdLehrerStammdatenGeburtsdatum";
 import { ValidatorLsgLehrerStammdatenGeschlecht } from "@core/asd/validate/lehrer/ValidatorLsgLehrerStammdatenGeschlecht";
 import { ValidatorLskLehrerStammdatenKuerzel } from "@core/asd/validate/lehrer/ValidatorLskLehrerStammdatenKuerzel";
+import { ValidatorLsn00LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn00LehrerStammdatenNachname";
+import { ValidatorLsn10LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn10LehrerStammdatenNachname";
 import { ValidatorLsnLehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsnLehrerStammdatenNachname";
 import { ValidatorLssLehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLssLehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLsvLehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsvLehrerStammdatenVorname";
@@ -27,13 +29,14 @@ import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLeng
 import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
 
 import { ValidatorLehrerIndividualdatenKuerzel } from "./ValidatorLehrerIndividualdatenKuerzel";
-import { ValidatorLehrerIndividualdatenNachname } from "./ValidatorLehrerIndividualdatenNachname";
 import { ValidatorLehrerIndividualdatenVorname } from "./ValidatorLehrerIndividualdatenVorname";
 
 /**
  * Der spezielle ModelProxy für die Lehrerstammdaten
  */
 export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten> {
+
+	private static readonly MAX_LENGTH_NACHNAME = 120;
 
 	private readonly _schuleState = useSchuleState();
 	private readonly _orteState = useOrteState();
@@ -76,8 +79,11 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.personalTyp), "personalTyp");
 
 		// Nachname
-		this.addBlockingValidator(new ValidatorLehrerIndividualdatenNachname(() => this.proxy.nachname), "nachname");
 		this.addValidator(new ValidatorLsnLehrerStammdatenNachname({ get: () => this.proxy.nachname }, kontext), "nachname");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.nachname),
+			[ValidatorLsn00LehrerStammdatenNachname, ValidatorLsn10LehrerStammdatenNachname], "nachname");
+		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.nachname, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "nachname");
+		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.nachname, null, LehrerIndividualdatenModelProxy.MAX_LENGTH_NACHNAME), "nachname");
 
 		// Vorname
 		this.addBlockingValidator(new ValidatorLehrerIndividualdatenVorname(() => this.proxy.vorname), "vorname");

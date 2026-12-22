@@ -5,6 +5,28 @@ import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 
+/** Die Klasse eines ASD-Subvalidators, dessen Fehler die Meldungen eines blockierenden Validators ersetzen können */
+export type AsdSubvalidatorClass = new (...args: never[]) => BasicValidator;
+
+/** Prüfschritte unterhalb dieses Wertes kennzeichnen unerwartete Fehler, z. B. Exceptions bei der Validierung */
+const MIN_REGULAR_PRUEFSCHRITT = 0;
+
+/**
+ * Das Ergebnis eines einzelnen Validators bei einem Validierungslauf
+ */
+interface ValidatorResult<T extends object> {
+
+	/** Der Validator */
+	validator: BasicValidator;
+
+	/** Die Prop, welcher die Fehler des Validators zugeordnet werden */
+	prop: keyof T;
+
+	/** Die Fehler des Validators aus dem letzten Lauf */
+	fehler: List<ValidatorFehler>;
+
+}
+
 /**
  * Eine interne Klasse für den Fehlerzustand der Validierung
  */
@@ -41,6 +63,9 @@ export class ModelProxyValidation<T extends object> {
 	/** Die Menge an blockierenden Validatoren */
 	private readonly setOfBlockingValidators = new Set<BasicValidator>();
 
+	/** Die Klassen der ASD-Subvalidatoren, deren Fehler die Meldungen eines blockierenden Validators ersetzen */
+	private readonly mapAsdSubvalidatorClassesByValidator = new Map<BasicValidator, ReadonlyArray<AsdSubvalidatorClass>>();
+
 	/** Das Ergebnis der Validierieung mit den Fehlerlisten */
 	private readonly result = shallowRef(new ModelProxyValidationResult<T>());
 
@@ -73,9 +98,7 @@ export class ModelProxyValidation<T extends object> {
 	 * @param props        die zusätzlichen Attribute des Proxies, bei welchen der Validator ausgeführt werden soll.
 	 */
 	public addValidator(validator: BasicValidator, isBlocking: boolean, prop: keyof T, ...props: Array<keyof T>): void {
-		if (this.mapPropByValidator.has(validator)) {
-			throw new Error("Ein Validator sollte nur einmalig zu der Konfiguration hinzugefügt werden. Bitte fassen sie die Aufrufe zusammen.");
-		}
+		this.requireNotRegistered(validator);
 		this.mapPropByValidator.set(validator, prop);
 		this.mapPropsByValidator.set(validator, new Set<keyof T>([prop, ...props]));
 
@@ -85,6 +108,42 @@ export class ModelProxyValidation<T extends object> {
 
 		if (this.autoRevalidate) {
 			this.validate();
+		}
+	}
+
+	/**
+	 * Fügt einen neuen blockierenden Validator hinzu, dessen Meldungen in der Anzeige durch die Fehler der angegebenen
+	 * ASD-Subvalidatoren ersetzt werden. Ob blockiert wird, entscheidet weiterhin ausschließlich dieser Validator.
+	 * Melden die ASD-Subvalidatoren bei derselben Prop einen regulären Fehler, so wird anstelle der eigenen Meldung
+	 * dieser ASD-Fehler angezeigt. Melden sie keinen Fehler, so wird die eigene Meldung angezeigt.
+	 *
+	 * Es darf nur dieselbe Regel kombiniert werden: Der Validator prüft genau diese eine Regel und hat keine eigenen
+	 * Subvalidatoren, da sonst auch die Meldungen seiner anderen Regeln ersetzt würden.
+	 *
+	 * @param validator          der hinzuzufügende blockierende Validator
+	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren, welche dieselbe Regel prüfen
+	 * @param prop               das Attribut des Proxies, bei welchem der Validator ausgeführt werden soll und welchem
+	 *                           die Validatorfehler zugeordnet werden.
+	 * @param props              die zusätzlichen Attribute des Proxies, bei welchen der Validator ausgeführt werden soll.
+	 */
+	public addBlockingValidatorAsd(validator: BasicValidator, asdSubvalidators: ReadonlyArray<AsdSubvalidatorClass>,
+		prop: keyof T, ...props: Array<keyof T>): void {
+		if (asdSubvalidators.length === 0) {
+			throw new Error("Es muss mindestens ein ASD-Subvalidator angegeben werden, welcher die Meldungen des Validators ersetzt.");
+		}
+		this.requireNotRegistered(validator);
+		this.mapAsdSubvalidatorClassesByValidator.set(validator, asdSubvalidators);
+		this.addValidator(validator, true, prop, ...props);
+	}
+
+	/**
+	 * Prüft, dass der Validator noch nicht zu der Konfiguration hinzugefügt wurde.
+	 *
+	 * @param validator   der zu prüfende Validator
+	 */
+	private requireNotRegistered(validator: BasicValidator): void {
+		if (this.mapPropByValidator.has(validator)) {
+			throw new Error("Ein Validator sollte nur einmalig zu der Konfiguration hinzugefügt werden. Bitte fassen sie die Aufrufe zusammen.");
 		}
 	}
 
@@ -157,14 +216,24 @@ export class ModelProxyValidation<T extends object> {
 	 *                     dieses Attributes augeführt
 	 */
 	public validate(propFilter?: keyof T): void {
-		// Erstelle alle Ergebnislisten neu, da diese später neu zusammengestellt werden
-		const result = new ModelProxyValidationResult<T>();
+		const validatorResults = this.runValidators(propFilter);
+		// Setze die Fehlerlisten neu, um die Reaktivität bei Zugriff auf die Validierungsergebnisse zu gewährleisten
+		this.result.value = this.createResult(validatorResults);
+	}
 
-		// Durchwandere die Liste aller Validatoren
+	/**
+	 * Führt die Validatoren aus und gibt deren Ergebnisse für alle Props zurück, bei denen die Validierung aktiv ist.
+	 * Validatoren, welche aufgrund des Filters nicht ausgeführt werden, liefern die Fehler ihres letzten Laufs.
+	 *
+	 * @param propFilter   falls hier ein Attribut angegeben wird, so werden nur die Validatoren dieses Attributes ausgeführt
+	 *
+	 * @returns die Ergebnisse der Validatoren in der Reihenfolge, in der sie hinzugefügt wurden
+	 */
+	private runValidators(propFilter?: keyof T): Array<ValidatorResult<T>> {
+		const validatorResults = new Array<ValidatorResult<T>>();
 		for (const validator of this.validators) {
 			// Prüfe, ob der Validator überhaupt eine Prop hat, wo die Prüfung nicht deaktiviert ist
-			const enabled = this.checkValidatorEnabled(validator);
-			if (!enabled) {
+			if (!this.checkValidatorEnabled(validator)) {
 				continue;
 			}
 
@@ -173,48 +242,118 @@ export class ModelProxyValidation<T extends object> {
 				validator.run();
 			}
 
-			// Bestimme die Prop, welcher die Validierungsergebnisse zugeordnet werden
-			const prop = this.getPropForValidatorResults(validator);
-
 			// Ignoriere alle props, bei denen die Validierung deaktiviert wurde - diese erhalten keine Fehlermeldung, selbst wenn die Validierung ausgeführt wurde
+			const prop = this.getPropForValidatorResults(validator);
 			if ((prop === null) || this.setOfDisabledPropValidations.has(prop)) {
 				continue;
 			}
+			validatorResults.push({ validator, prop, fehler: validator.getFehler() });
+		}
+		return validatorResults;
+	}
 
-			// Prüfe, on der Validator blockierende Fehler erzeugt, wenn ja, dann markiere die Fehler entsprechend
-			const isBlockingValidator = this.setOfBlockingValidators.has(validator);
-			const validatorFehler = validator.getFehler();
-			if (isBlockingValidator) {
-				for (const fehler of validatorFehler) {
-					fehler.setBlocking();
-				}
+	/**
+	 * Stellt die Fehlerlisten aus den Ergebnissen der Validatoren zusammen. Die blockierenden Fehlerlisten enthalten
+	 * ausschließlich die Fehler der blockierenden Validatoren. In den angezeigten Fehlerlisten entfallen die Meldungen eines
+	 * blockierenden Validators, wenn sie durch ASD-Fehler ersetzt werden.
+	 *
+	 * @param validatorResults   die Ergebnisse der Validatoren
+	 *
+	 * @returns das Ergebnis der Validierung
+	 */
+	private createResult(validatorResults: Array<ValidatorResult<T>>): ModelProxyValidationResult<T> {
+		const result = new ModelProxyValidationResult<T>();
+		for (const validatorResult of validatorResults) {
+			if (this.setOfBlockingValidators.has(validatorResult.validator)) {
+				this.addBlockingFehler(result, validatorResult);
 			}
-
-			// Sammle die Fehler für Fehlerliste der Prop
-			let fehlerListe = result.props.get(prop);
-			if (fehlerListe === undefined) {
-				fehlerListe = new ArrayList<ValidatorFehler>();
-				result.props.set(prop, fehlerListe);
-			}
-			fehlerListe.addAll(validatorFehler);
-
-			// Füge alle Fehler der aktiven Validatoren zu der Gesamtfehlerliste hinzu
-			result.all.addAll(validatorFehler);
-
-			// Wenn der Validator als blockierend gekennzeichnet ist, dann müssen die Fehler auch in den zugehörigen Datenstrukturen eingetragen werden.
-			if (isBlockingValidator) {
-				let blockingFehlerListe = result.propsBlocking.get(prop);
-				if (blockingFehlerListe === undefined) {
-					blockingFehlerListe = new ArrayList<ValidatorFehler>();
-					result.propsBlocking.set(prop, blockingFehlerListe);
-				}
-				blockingFehlerListe.addAll(validatorFehler);
-				result.allBlocking.addAll(validatorFehler);
+			const fehlerAsdSubvalidator = this.getFehlerFromAsdSubvalidators(validatorResult, validatorResults);
+			if (fehlerAsdSubvalidator.length === 0) {
+				this.addDisplayedFehler(result, validatorResult);
 			}
 		}
+		return result;
+	}
 
-		// Setze die Fehlerlisten neu, um die Reaktivität bei Zugriff auf die Validierungsergebnisse zu gewährleisten
-		this.result.value = result;
+	/**
+	 * Markiert die Fehler eines blockierenden Validators als blockierend und trägt sie in die blockierenden
+	 * Fehlerlisten ein.
+	 *
+	 * @param result            das Ergebnis der Validierung
+	 * @param validatorResult   das Ergebnis des blockierenden Validators
+	 */
+	private addBlockingFehler(result: ModelProxyValidationResult<T>, validatorResult: ValidatorResult<T>): void {
+		for (const fehler of validatorResult.fehler) {
+			fehler.setBlocking();
+		}
+		ModelProxyValidation.getOrCreateFehlerList(result.propsBlocking, validatorResult.prop).addAll(validatorResult.fehler);
+		result.allBlocking.addAll(validatorResult.fehler);
+	}
+
+	/**
+	 * Trägt die Fehler eines Validators in die angezeigten Fehlerlisten ein.
+	 *
+	 * @param result            das Ergebnis der Validierung
+	 * @param validatorResult   das Ergebnis des Validators
+	 */
+	private addDisplayedFehler(result: ModelProxyValidationResult<T>, validatorResult: ValidatorResult<T>): void {
+		ModelProxyValidation.getOrCreateFehlerList(result.props, validatorResult.prop).addAll(validatorResult.fehler);
+		result.all.addAll(validatorResult.fehler);
+	}
+
+	/**
+	 * Ermittelt die ASD-Fehler, welche die Meldungen des blockierenden Validators in der Anzeige ersetzen. Dies sind
+	 * die regulären Fehler der zugeordneten ASD-Subvalidatoren bei derselben Prop, sofern der blockierende Validator
+	 * selbst Fehler gemeldet hat.
+	 *
+	 * @param validatorResult    das Ergebnis des blockierenden Validators
+	 * @param validatorResults   die Ergebnisse aller Validatoren
+	 *
+	 * @returns die ASD-Fehler, welche die Meldungen ersetzen, ggf. leer
+	 */
+	private getFehlerFromAsdSubvalidators(validatorResult: ValidatorResult<T>, validatorResults: Array<ValidatorResult<T>>): Array<ValidatorFehler> {
+		const asdSubvalidators = this.mapAsdSubvalidatorClassesByValidator.get(validatorResult.validator);
+		if ((asdSubvalidators === undefined) || validatorResult.fehler.isEmpty()) {
+			return [];
+		}
+		return validatorResults
+			.filter(e => (e.prop === validatorResult.prop) && !this.setOfBlockingValidators.has(e.validator))
+			.flatMap(e => [...e.fehler])
+			.filter(fehler => ModelProxyValidation.isFehlerFromSomeAsdSubvalidator(fehler, asdSubvalidators));
+	}
+
+	/**
+	 * Prüft, ob der Fehler ein regulärer Fehler eines der angegebenen ASD-Subvalidatoren ist. Unerwartete Fehler,
+	 * z. B. aufgrund einer Exception im ASD-Validator, ersetzen keine Meldungen.
+	 *
+	 * @param fehler             der zu prüfende Fehler
+	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren
+	 *
+	 * @returns true, wenn der Fehler von einem der angegebenen ASD-Subvalidatoren stammt, und ansonsten false
+	 */
+	private static isFehlerFromSomeAsdSubvalidator(fehler: ValidatorFehler, asdSubvalidators: ReadonlyArray<AsdSubvalidatorClass>): boolean {
+		if (fehler.getPruefschritt() < MIN_REGULAR_PRUEFSCHRITT) {
+			return false;
+		}
+		const validator = fehler.getValidator();
+		return asdSubvalidators.some(asdSubvalidatorClass => validator instanceof asdSubvalidatorClass);
+	}
+
+	/**
+	 * Gibt die Fehlerliste der Prop aus der Map zurück und legt diese an, falls sie noch nicht existiert.
+	 *
+	 * @param map    die Map mit den Fehlerlisten
+	 * @param prop   die Prop
+	 *
+	 * @returns die Fehlerliste der Prop
+	 */
+	private static getOrCreateFehlerList<T>(map: Map<keyof T, List<ValidatorFehler>>, prop: keyof T): List<ValidatorFehler> {
+		let fehlerListe = map.get(prop);
+		if (fehlerListe === undefined) {
+			fehlerListe = new ArrayList<ValidatorFehler>();
+			map.set(prop, fehlerListe);
+		}
+		return fehlerListe;
 	}
 
 

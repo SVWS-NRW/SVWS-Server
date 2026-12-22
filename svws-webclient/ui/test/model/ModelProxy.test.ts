@@ -402,6 +402,21 @@ describe("ModelProxy Testsuite", () => {
 			expect(modelProxy.pending.firstName).toBeUndefined();
 			expect(modelProxy.pending.email).toBe('');
 		});
+
+		test("addBlockingValidatorAsd_fehlerOfValidator_blocksPatch", async () => {
+			const initialModel = ref<TestModel>({ id: 1, firstName: 'Max', lastName: 'Mustermann', email: 'max@example.com' });
+			const patchAction = async (): Promise<boolean> => Promise.resolve(true);
+			const modelProxy = new ModelProxyMock({ data: () => initialModel.value, patch: patchAction }, false);
+			const validator = new FirstNameValidatorMock(() => modelProxy.proxy.email ?? '');
+			modelProxy.addBlockingValidatorAsd(validator, [FirstNameValidatorMock], 'email');
+			modelProxy.proxy.email = '';
+
+			const success = await modelProxy.patch();
+
+			expect(success).toBe(false);
+			expect(modelProxy.isValidForPatch('email')).toBe(false);
+			expect([...modelProxy.getFehler('email')].map(f => f.isBlocking())).toEqual([true]);
+		});
 	});
 
 });

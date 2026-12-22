@@ -3,6 +3,7 @@ import { ref } from "vue";
 
 import { BasicValidator } from "@core/asd/validate/BasicValidator";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
+import { IllegalStateException } from "@core/java/lang/IllegalStateException";
 import { ModelProxyValidation } from "@ui/model/ModelProxyValidation";
 
 describe("ModelProxyValidation Testsuite", () => {
@@ -173,6 +174,116 @@ describe("ModelProxyValidation Testsuite", () => {
 		});
 	});
 
+	describe("ModelProxyValidation mit blockierenden Validatoren, deren Meldungen durch ASD-Fehler ersetzt werden", () => {
+
+		test("addBlockingValidatorAsd_withoutAsdSubvalidators_throwsError", () => {
+			const validation = new ModelProxyValidation<TestModel>(false, []);
+			const tech = new TechRequiredMock(() => "");
+
+			expect(() => validation.addBlockingValidatorAsd(tech, [], "firstName"))
+				.toThrow("Es muss mindestens ein ASD-Subvalidator angegeben werden, welcher die Meldungen des Validators ersetzt.");
+		});
+
+		test("addBlockingValidatorAsd_alreadyRegistered_throwsError", () => {
+			const validation = new ModelProxyValidation<TestModel>(false, []);
+			const tech = new TechRequiredMock(() => "");
+			validation.addValidator(tech, true, "firstName");
+
+			expect(() => validation.addBlockingValidatorAsd(tech, [AsdLeerMock], "firstName"))
+				.toThrow("Ein Validator sollte nur einmalig zu der Konfiguration hinzugefügt werden. Bitte fassen sie die Aufrufe zusammen.");
+		});
+
+		test("validate_techViolatedAndAsdReportsSameRule_blocksAndShowsOnlyAsdFehler", () => {
+			const setup = createSetup("");
+
+			setup.validation.validate();
+
+			const displayedFehler = [...setup.validation.getFehler("firstName")];
+			expect([...setup.validation.getBlockierendeFehler("firstName")]).toEqual([...setup.tech.getFehler()]);
+			expect(displayedFehler.map(f => f.getFehlermeldung())).toEqual([AsdLeerMock.MELDUNG, AsdAndereRegelMock.MELDUNG]);
+			expect(displayedFehler[0].getFehlercode()).toBe(AsdLeerMock.FEHLERCODE);
+			expect([...setup.asd.getFehler()].some(f => f.isBlocking())).toBe(false);
+		});
+
+		test("validate_techViolatedAndAsdInactive_blocksAndShowsOwnMeldung", () => {
+			const setup = createSetup("", false);
+
+			setup.validation.validate();
+
+			const displayedFehler = [...setup.validation.getFehler("firstName")];
+			expect(displayedFehler).toHaveLength(1);
+			expect(displayedFehler[0]).toMatchObject({ _fehlermeldung: TechRequiredMock.MELDUNG, _isBlocking: true });
+		});
+
+		test("validate_techSatisfiedAndAsdReportsSameRule_doesNotBlock", () => {
+			const setup = createSetup("Leer");
+
+			setup.validation.validate();
+
+			const displayedFehler = [...setup.validation.getFehler("firstName")];
+			expect(setup.validation.getAlleBlockierendenFehler().isEmpty()).toBe(true);
+			expect(displayedFehler).toHaveLength(1);
+			expect(displayedFehler[0]).toMatchObject({ _fehlermeldung: AsdLeerMock.MELDUNG, _isBlocking: false });
+		});
+
+		test("validate_techViolatedAndAsdReportsOnlyOtherFehler_showsBothAndBlocksOnlyOwn", () => {
+			const setup = createSetup("", true, false);
+
+			setup.validation.validate();
+
+			const displayedFehler = [...setup.validation.getFehler("firstName")];
+			expect(displayedFehler.map(f => f.getFehlermeldung())).toEqual([AsdAndereRegelMock.MELDUNG, TechRequiredMock.MELDUNG]);
+			expect(displayedFehler.map(f => f.isBlocking())).toEqual([false, true]);
+		});
+
+		test("validate_asdSubvalidatorOfSameRuleThrows_showsOwnMeldung", () => {
+			const setup = createSetup("", true, true, true);
+
+			setup.validation.validate();
+
+			const displayedFehler = [...setup.validation.getFehler("firstName")];
+			expect(displayedFehler.map(f => f.getFehlermeldung())).toContain(TechRequiredMock.MELDUNG);
+			expect(displayedFehler.filter(f => f.isBlocking()).map(f => f.getFehlermeldung())).toEqual([TechRequiredMock.MELDUNG]);
+		});
+
+		test("validate_techSatisfiedAndAsdSilent_hasNoFehler", () => {
+			const setup = createSetup("Meier");
+
+			setup.validation.validate();
+
+			expect(setup.validation.getAlleFehler().isEmpty()).toBe(true);
+			expect(setup.validation.getAlleBlockierendenFehler().isEmpty()).toBe(true);
+		});
+
+		test("validate_registrationOrderReversed_showsAsdFehlerAsWell", () => {
+			const value = (): string => "";
+			const validation = new ModelProxyValidation<TestModel>(false, []);
+			validation.addBlockingValidatorAsd(new TechRequiredMock(value), [AsdLeerMock], "firstName");
+			validation.addValidator(new AsdObervalidatorMock(value, true, true, false), false, "firstName");
+
+			validation.validate();
+
+			const displayedFehler = [...validation.getFehler("firstName")];
+			expect(displayedFehler.map(f => f.getFehlermeldung())).toEqual([AsdLeerMock.MELDUNG, AsdAndereRegelMock.MELDUNG]);
+			expect(validation.getBlockierendeFehler("firstName").size()).toBe(1);
+		});
+
+		test("validate_asdReportsSameRuleAtOtherProp_showsOwnMeldung", () => {
+			const value = (): string => "";
+			const validation = new ModelProxyValidation<TestModel>(false, []);
+			validation.addValidator(new AsdObervalidatorMock(value, true, true, false), false, "lastName");
+			validation.addBlockingValidatorAsd(new TechRequiredMock(value), [AsdLeerMock], "firstName");
+
+			validation.validate();
+
+			expect([...validation.getFehler("firstName")].map(f => f.getFehlermeldung())).toEqual([TechRequiredMock.MELDUNG]);
+			expect([...validation.getFehler("lastName")].map(f => f.getFehlermeldung())).toEqual([AsdLeerMock.MELDUNG, AsdAndereRegelMock.MELDUNG]);
+			expect(validation.getBlockierendeFehler("firstName").size()).toBe(1);
+			expect(validation.getBlockierendeFehler("lastName").isEmpty()).toBe(true);
+		});
+
+	});
+
 });
 
 
@@ -230,4 +341,93 @@ function getModelProxyValidation(data: () => TestModel, autoRevalidate: boolean,
 	modelValidation.addValidator(new FirstNameValidatorMock(() => data().firstName), false, 'firstName');
 	modelValidation.addValidator(new LastNameValidatorMock(() => data().lastName, () => data().firstName), false, 'lastName', 'firstName');
 	return modelValidation;
+}
+
+function createSetup(name: string, asdActive = true, asdLeerActive = true, asdLeerThrows = false): {
+	validation: ModelProxyValidation<TestModel>, tech: TechRequiredMock, asd: AsdObervalidatorMock } {
+	const value = (): string => name;
+	const validation = new ModelProxyValidation<TestModel>(false, []);
+	const asd = new AsdObervalidatorMock(value, asdActive, asdLeerActive, asdLeerThrows);
+	const tech = new TechRequiredMock(value);
+	validation.addValidator(asd, false, "firstName");
+	validation.addBlockingValidatorAsd(tech, [AsdLeerMock], "firstName");
+	return { validation, tech, asd };
+}
+
+class TechRequiredMock extends BasicValidator {
+	public static readonly MELDUNG = "Technisch: Der Wert ist erforderlich";
+
+	constructor(private readonly value: () => string) {
+		super(ValidatorFehlerart.MUSS);
+	}
+
+	protected pruefe(): boolean {
+		if (this.value() === "") {
+			this.addFehler(0, TechRequiredMock.MELDUNG);
+			return false;
+		}
+		return true;
+	}
+}
+
+class AsdObervalidatorMock extends BasicValidator {
+	constructor(value: () => string, private readonly active: boolean, asdLeerActive: boolean, asdLeerThrows: boolean) {
+		super(ValidatorFehlerart.HINWEIS);
+		if (asdLeerActive) {
+			this._validatoren.add(new AsdLeerMock(value, asdLeerThrows));
+		}
+		this._validatoren.add(new AsdAndereRegelMock(value));
+	}
+
+	protected isActive(): boolean {
+		return this.active;
+	}
+
+	protected pruefe(): boolean {
+		return true;
+	}
+}
+
+class AsdLeerMock extends BasicValidator {
+	public static readonly MELDUNG = "ASD: Kein Wert vorhanden";
+	public static readonly FEHLERCODE = "TST00";
+
+	constructor(private readonly value: () => string, private readonly throws: boolean) {
+		super(ValidatorFehlerart.HINWEIS);
+	}
+
+	public getFehlercodePraefix(): string {
+		return AsdLeerMock.FEHLERCODE;
+	}
+
+	protected pruefe(): boolean {
+		if (this.throws) {
+			throw new IllegalStateException("Testfehler");
+		}
+		if ((this.value() === "") || (this.value() === "Leer")) {
+			this.addFehler(0, AsdLeerMock.MELDUNG);
+			return false;
+		}
+		return true;
+	}
+}
+
+class AsdAndereRegelMock extends BasicValidator {
+	public static readonly MELDUNG = "ASD: Andere Regel verletzt";
+
+	constructor(private readonly value: () => string) {
+		super(ValidatorFehlerart.HINWEIS);
+	}
+
+	public getFehlercodePraefix(): string {
+		return "TST10";
+	}
+
+	protected pruefe(): boolean {
+		if (this.value() === "") {
+			this.addFehler(0, AsdAndereRegelMock.MELDUNG);
+			return false;
+		}
+		return true;
+	}
 }

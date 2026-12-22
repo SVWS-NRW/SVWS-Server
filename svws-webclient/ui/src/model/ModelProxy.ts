@@ -7,6 +7,7 @@ import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
 import type { List } from "@core/java/util/List";
 
 import { ModelProxyHandler } from "./ModelProxyHandler";
+import type { AsdSubvalidatorClass } from "./ModelProxyValidation";
 import { ModelProxyValidation } from "./ModelProxyValidation";
 
 
@@ -137,6 +138,25 @@ export class ModelProxy<T extends object> {
 	 */
 	public addBlockingValidator(validator: BasicValidator, prop: keyof T, ...props: Array<keyof T>): void {
 		this._validation.addValidator(validator, true, prop, ...props);
+	}
+
+	/**
+	 * Fügt einen neuen blockierenden Validator hinzu, dessen Meldungen in der Anzeige durch die Fehler der angegebenen
+	 * ASD-Subvalidatoren ersetzt werden. Ob blockiert wird, entscheidet ausschließlich dieser Validator. Die
+	 * ASD-Subvalidatoren beeinflussen nur, welche Meldung angezeigt wird.
+	 *
+	 * Es darf nur dieselbe Regel kombiniert werden: Der Validator prüft genau diese eine Regel und hat keine eigenen
+	 * Subvalidatoren, da sonst auch die Meldungen seiner anderen Regeln ersetzt würden.
+	 *
+	 * @param validator          der hinzuzufügende blockierende Validator
+	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren, welche dieselbe Regel prüfen
+	 * @param prop               das Attribut des Proxies, bei welchem der Validator ausgeführt werden soll und welchem
+	 *                           die Validatorfehler zugeordnet werden.
+	 * @param props              die zusätzlichen Attribute des Proxies, bei welchen der Validator ausgeführt werden soll.
+	 */
+	public addBlockingValidatorAsd(validator: BasicValidator, asdSubvalidators: ReadonlyArray<AsdSubvalidatorClass>,
+		prop: keyof T, ...props: Array<keyof T>): void {
+		this._validation.addBlockingValidatorAsd(validator, asdSubvalidators, prop, ...props);
 	}
 
 	/**
