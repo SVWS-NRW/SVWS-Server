@@ -8,17 +8,18 @@
 			</span>
 		</svws-ui-header>
 		<div class="page page-flex-row">
-			<svws-ui-input-wrapper :grid="4">
-				<div class="flex flex-col gap-2">
-					<ui-select title="Lernplattform" label="Lernplattform" :manager="selectManagerLernplattformen" v-model="lernplattform"
-						:removable="false" />
-					<ui-select title="Datenformat" label="Datenformat" :manager="selectManagerDatenformat" v-model="datenformat" :removable="false" />
-					<svws-ui-button type="primary" size="big" :disabled="exportDisabled" @click="startExport">
-						Starte Export
-						<svws-ui-spinner :spinning="loading" />
-					</svws-ui-button>
-				</div>
-			</svws-ui-input-wrapper>
+			<svws-ui-content-card title="Lernplattformen">
+				<svws-ui-input-wrapper :grid="4">
+					<div class="flex flex-col gap-2">
+						<ui-select title="Lernplattform" label="Lernplattform" :manager="selectManagerLernplattformen" v-model="lernplattform" :removable="false" />
+						<ui-select title="Datenformat" label="Datenformat" :manager="selectManagerDatenformat" v-model="datenformat" :removable="false" />
+						<svws-ui-button type="primary" size="big" :disabled="exportDisabled" @click="startExport">
+							Starte Export
+							<svws-ui-spinner :spinning="loading" />
+						</svws-ui-button>
+					</div>
+				</svws-ui-input-wrapper>
+			</svws-ui-content-card>
 		</div>
 	</div>
 </template>
