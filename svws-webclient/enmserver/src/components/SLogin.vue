@@ -8,14 +8,25 @@
 				<!-- 1. Schritt: Anmeldung mit Benutzername und Kennwort als erstem Faktor -->
 				<div v-if="!auth.pendingPasswordChange && !auth.pending2FA">
 					<Transition>
-						<svws-ui-input-wrapper v-if="!connecting" class="mt-1" center>
-							<svws-ui-text-input v-model.trim="username" type="text" placeholder="Benutzername" @keyup.enter="doLogin" @methods="handleInputMethodsUsername" />
-							<svws-ui-text-input v-model.trim="password" type="password" placeholder="Passwort" @keyup.enter="doLogin" />
-							<svws-ui-spacing />
+						<svws-ui-input-wrapper v-if="!connecting && (auth.oidcConfig !== null)" class="mt-1" center>
+							<!-- Anmeldung über OpenID Connect (SSO), sofern auf dem Server eingerichtet -->
+							<template v-if="auth.oidcConfig.enabled">
+								<svws-ui-button @click="doOidcLogin" :type="auth.oidcConfig.passwordLogin ? 'secondary' : 'primary'" class="w-full justify-center" :disabled="authenticating">
+									{{ auth.oidcConfig.buttonLabel }}
+									<svws-ui-spinner v-if="authenticating" spinning />
+									<span class="icon i-ri-login-circle-line" v-else />
+								</svws-ui-button>
+								<div v-if="auth.oidcConfig.passwordLogin" class="w-full text-center text-sm opacity-50 my-1"> oder mit WeNoM-Zugangsdaten </div>
+							</template>
+							<template v-if="auth.oidcConfig.passwordLogin">
+								<svws-ui-text-input v-model.trim="username" type="text" placeholder="Benutzername" @keyup.enter="doLogin" @methods="handleInputMethodsUsername" />
+								<svws-ui-text-input v-model.trim="password" type="password" placeholder="Passwort" @keyup.enter="doLogin" />
+								<svws-ui-spacing />
+							</template>
 							<div v-if="auth.message !== null" class="text-ui-danger font-medium my-2 text-left"> {{ auth.message }} </div>
 							<div class="flex gap-2">
 								<svws-ui-modal-hilfe> <s-login-hilfe /> </svws-ui-modal-hilfe>
-								<svws-ui-button @click="doLogin" type="primary" :disabled="authenticating || (username.length === 0) || (password.length === 0)">
+								<svws-ui-button v-if="auth.oidcConfig.passwordLogin" @click="doLogin" type="primary" :disabled="authenticating || (username.length === 0) || (password.length === 0)">
 									Anmelden
 									<svws-ui-spinner v-if="authenticating" spinning />
 									<span class="icon i-ri-login-circle-line" v-else />
@@ -96,7 +107,7 @@
 <script setup lang="ts">
 
 	import { useAuthState } from "@wenom/states/AuthState";
-	import { computed, nextTick, onMounted, ref, watch, watchEffect } from "vue";
+	import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 
 	import SvwsUiTextInput from "@ui/ui/controls/SvwsUiTextInput.vue";
 
@@ -176,9 +187,47 @@
 
 	onMounted(async () => {
 		server.value = await auth.checkVersion();
+		if (!serverValid.value) {
+			return;
+		}
+		await auth.loadOidcConfig();
+		if (auth.pendingOidcLogin) {
+			await doFinishOidcLogin();
+			return;
+		}
 		await nextTick();
 		usernameInput.value?.focus();
 	});
+
+
+	function doOidcLogin() {
+		authenticating.value = true;
+		auth.startOidcLogin();
+	}
+
+	// Kommt der Browser mit "Zurück" vom Identity Provider, kann die Seite aus dem Cache kommen
+	function onPageShow(event: PageTransitionEvent) {
+		if (event.persisted) {
+			authenticating.value = false;
+		}
+	}
+	onMounted(() => globalThis.addEventListener("pageshow", onPageShow));
+	onUnmounted(() => globalThis.removeEventListener("pageshow", onPageShow));
+
+
+	/**
+	 * Schließt die Anmeldung über OpenID Connect nach der Rückleitung vom Identity Provider ab.
+	 */
+	async function doFinishOidcLogin() {
+		try {
+			authenticating.value = true;
+			if (await auth.finishOidcLogin()) {
+				await props.finishLogin();
+			}
+		} finally {
+			authenticating.value = false;
+		}
+	}
 
 
 

@@ -1,3 +1,4 @@
+import type { ApiOidcConfig } from '@wenom/ApiEnmServer';
 import { type InjectionKey } from 'vue';
 
 import type { Schulform } from '@core/asd/types/schule/Schulform';
@@ -58,6 +59,12 @@ export interface AuthState {
 	/** Gibt den Anmeldezustand zurück */
 	get message(): string | null;
 
+	/** Gibt die Einstellungen zur Anmeldung über OpenID Connect (SSO) zurück oder null, solange sie nicht geladen sind */
+	get oidcConfig(): ApiOidcConfig | null;
+
+	/** Gibt an, ob der Browser gerade vom Identity Provider zurückkommt und die SSO-Anmeldung abgeschlossen werden kann */
+	get pendingOidcLogin(): boolean;
+
 	/**
 	 * Gibt die Version und den Git-Hash des Servers zurück
 	 *
@@ -75,6 +82,23 @@ export interface AuthState {
 	 * @returns eine Promise bezüglich des Login-Erfolgs
 	 */
 	login(username: string, password: string): Promise<boolean>;
+
+	/**
+	 * Lädt die Einstellungen zur Anmeldung über OpenID Connect vom Server.
+	 */
+	loadOidcConfig(): Promise<void>;
+
+	/**
+	 * Startet die Anmeldung über OpenID Connect, indem der Browser zum Identity Provider weitergeleitet wird.
+	 */
+	startOidcLogin(): void;
+
+	/**
+	 * Schließt die Anmeldung über OpenID Connect nach der Rückleitung vom Identity Provider ab.
+	 *
+	 * @returns eine Promise bezüglich des Login-Erfolgs
+	 */
+	finishOidcLogin(): Promise<boolean>;
 
 	/**
 	 * Bestätigt die Änderung des Kennwortes, sofern ein neue Kennwort vom Server bereitsteht.
