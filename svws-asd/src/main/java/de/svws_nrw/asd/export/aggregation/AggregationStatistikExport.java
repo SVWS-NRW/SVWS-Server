@@ -276,6 +276,11 @@ public class AggregationStatistikExport {
 				new AggregationVomSchulbesuchZurueckgestelltStatistikExport(statistikGesamt, statistikExport);
 		erfolg &= aggregationVomSchulbesuchZurueckgestelltStatistikExport.run();
 
+		//AbiturPruefungsergbnisseStatistikExport
+		final AggregationAbiturPruefungsergbnisseStatistikExport aggregationAbiturPruefungsergbnisseStatistikExport =
+				new AggregationAbiturPruefungsergbnisseStatistikExport(statistikGesamt, statistikExport, aktuellesSchuljahr);
+		erfolg &= aggregationAbiturPruefungsergbnisseStatistikExport.run();
+
 		return erfolg;
 	}
 

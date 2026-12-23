@@ -4,7 +4,7 @@ import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.export.data.StatistikExport;
 
 /*
- * AggregationStatistikExport.java
+ * AggregationKlinikschuleStatistikExport.java
  *
  * Copyright (c) 2026 Projekt SVWS-Server - Schulverwaltungsserver
  *
