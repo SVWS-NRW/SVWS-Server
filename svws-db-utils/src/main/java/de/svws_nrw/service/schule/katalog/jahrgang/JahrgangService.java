@@ -2,6 +2,7 @@ package de.svws_nrw.service.schule.katalog.jahrgang;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
@@ -15,6 +16,7 @@ import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schule.katalog.jahrgang.JahrgangMapper;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
+import de.svws_nrw.repo.schule.kataloge.stundentafel.StundentafelRepository;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import de.svws_nrw.service.utils.BulkDeleteUtils;
 import jakarta.ws.rs.core.Response;
@@ -24,6 +26,7 @@ public class JahrgangService {
 	private final JahrgangRepository repository;
 	private final JahrgangMapper mapper;
 	private final EigeneSchuleService eigeneSchuleService;
+	private final StundentafelRepository stundentafelRepository;
 
 	private static final String KUERZEL_WIRD_BEREITS_VERWENDET = "Das Kürzel %s wird bereits verwendet";
 	private static final String BEZEICHNUNG_WIRD_BEREITS_VERWENDET = "Die Bezeichnung %s wird bereits verwendet";
@@ -41,11 +44,14 @@ public class JahrgangService {
 	 * @param repository {@link JahrgangRepository}
 	 * @param mapper {@link JahrgangMapper}
 	 * @param eigeneSchuleService {@link EigeneSchuleService}
+	 * @param stundentafelRepository {@link StundentafelRepository}
 	 */
-	public JahrgangService(final JahrgangRepository repository, final JahrgangMapper mapper, final EigeneSchuleService eigeneSchuleService) {
+	public JahrgangService(final JahrgangRepository repository, final JahrgangMapper mapper, final EigeneSchuleService eigeneSchuleService,
+			final StundentafelRepository stundentafelRepository) {
 		this.repository = repository;
 		this.mapper = mapper;
 		this.eigeneSchuleService = eigeneSchuleService;
+		this.stundentafelRepository = stundentafelRepository;
 	}
 
 	/**
@@ -129,7 +135,13 @@ public class JahrgangService {
 			final var entity = repository.findById(id)
 					.orElseThrow(() -> new ApiOperationException(Response.Status.NOT_FOUND, KEIN_JAHRGANG_ZUR_ID_GEFUNDEN.formatted(id)));
 			this.validatePatch(request, id);
+			final String oldAsdJahrgang = entity.ASDJahrgang;
+			final String oldGliederung = entity.GliederungKuerzel;
 			mapper.patch(request, entity);
+			if (!Objects.equals(oldAsdJahrgang, entity.ASDJahrgang) || !Objects.equals(oldGliederung, entity.GliederungKuerzel)) {
+				// ASD-Jahrgang und Schulgliederung der Stundentafeln des Jahrgangs ergeben sich aus dem Jahrgang
+				stundentafelRepository.updateJahrgangsdatenByJahrgang(entity.ID, entity.ASDJahrgang, entity.GliederungKuerzel);
+			}
 			final var schuljahr = eigeneSchuleService.getSchuljahr();
 			final var schulform = eigeneSchuleService.getSchulform();
 			return mapper.toApi(entity, schuljahr, schulform);

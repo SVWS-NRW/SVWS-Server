@@ -16,6 +16,8 @@ import de.svws_nrw.db.dto.current.schild.schueler.DTOFoerderschwerpunkt;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOTeilleistungsarten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.db.dto.current.schild.schule.DTOMerkmale;
+import de.svws_nrw.db.dto.current.schild.schule.DTOStundentafel;
+import de.svws_nrw.db.dto.current.schild.schule.DTOStundentafelFaecher;
 import de.svws_nrw.db.dto.current.svws.auth.DTOCredentialsLernplattformen;
 import de.svws_nrw.db.dto.current.svws.auth.DTOLernplattformen;
 import de.svws_nrw.repo.RepositoryFactory;
@@ -47,6 +49,10 @@ import de.svws_nrw.repo.schule.kataloge.schuelerschwerpunkt.SchuelerschwerpunktR
 import de.svws_nrw.repo.schule.kataloge.schuelerschwerpunkt.SchuelerschwerpunktRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepository;
 import de.svws_nrw.repo.schule.kataloge.schule.SchuleRepositoryImpl;
+import de.svws_nrw.repo.schule.kataloge.stundentafel.StundentafelFachRepository;
+import de.svws_nrw.repo.schule.kataloge.stundentafel.StundentafelFachRepositoryImpl;
+import de.svws_nrw.repo.schule.kataloge.stundentafel.StundentafelRepository;
+import de.svws_nrw.repo.schule.kataloge.stundentafel.StundentafelRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.teilleistungsart.TeilleistungsartRepository;
 import de.svws_nrw.repo.schule.kataloge.teilleistungsart.TeilleistungsartRepositoryImpl;
 import de.svws_nrw.repo.schule.kataloge.telefonart.TelefonartRepository;
@@ -109,6 +115,26 @@ public final class KatalogRepositoryFactory extends RepositoryFactory {
 	 */
 	public JahrgangRepository getJahrgangRepository() {
 		return getOrCreate(JahrgangRepository.class, () -> new JahrgangRepositoryImpl(conn));
+	}
+
+
+	/**
+	 * Erstellt ein neues Repository für {@link DTOStundentafel}.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public StundentafelRepository getStundentafelRepository() {
+		return getOrCreate(StundentafelRepository.class, () -> new StundentafelRepositoryImpl(conn));
+	}
+
+
+	/**
+	 * Erstellt ein neues Repository für {@link DTOStundentafelFaecher}.
+	 *
+	 * @return das Repository-Objekt
+	 */
+	public StundentafelFachRepository getStundentafelFachRepository() {
+		return getOrCreate(StundentafelFachRepository.class, () -> new StundentafelFachRepositoryImpl(conn));
 	}
 
 

@@ -6,12 +6,16 @@ import { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLer
 import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
+import { Stundentafel } from "@core/core/data/jahrgang/Stundentafel";
+import { StundentafelTransferResponse } from "@core/core/data/jahrgang/StundentafelTransferResponse";
 import { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
+import type { List } from "@core/java/util/List";
 
 import type { GenericAuswahlHost } from "~/states/GenericAuswahlState";
 import { SchuelerLernabschnitteState } from "~/states/schueler/SchuelerLernabschnitteState";
+import type { StundentafelnListeState } from "~/states/StundentafelnListeState";
 
 function eintrag(id: number, schuljahresabschnitt: number, wechselNr: number = 0): SchuelerLernabschnittListeEintrag {
 	return Object.assign(new SchuelerLernabschnittListeEintrag(), { id, schuljahresabschnitt, wechselNr, jahrgang: "06" });
@@ -32,6 +36,7 @@ const mocks = vi.hoisted(() => ({
 	getKurseFuerAbschnitt: vi.fn(async () => new ArrayList()),
 	getListKlassenDatenBySchuljahresabschnitt: vi.fn(async () => new ArrayList()),
 	getLehrerFuerAbschnitt: vi.fn(async () => new ArrayList()),
+	transferStundentafelToLernabschnitt: vi.fn(),
 }));
 
 vi.mock("~/router/Api", () => ({
@@ -76,6 +81,11 @@ async function aktiverState(): Promise<SchuelerLernabschnitteState> {
 	await state.activate(42);
 	mocks.getSchuelerLernabschnittsdatenByID.mockClear();
 	return state;
+}
+
+/** Belegt die geladenen Stundentafeln direkt, da für das Laden über update() weitere States nötig wären */
+function setStundentafeln(liste: StundentafelnListeState, ...stundentafeln: Stundentafel[]): void {
+	(liste as unknown as { setPatchedState: (patch: { stundentafeln: List<Stundentafel> }) => void }).setPatchedState({ stundentafeln: ArrayList.of(...stundentafeln) });
 }
 
 describe("Tests für SchuelerLernabschnitteState", () => {
@@ -158,6 +168,31 @@ describe("Tests für SchuelerLernabschnitteState", () => {
 	])("Kurse | %s", async (_, jahrgang, idKurs, erwartet) => {
 		const state = await stateMitKursen(jahrgang, idKurs, "GKM");
 		expect([...state.getKurseByLeistung(1)].map(k => k.id).sort((a, b) => a - b)).toEqual(erwartet);
+	});
+
+	test("Stundentafel zuweisen | Überträgt die Stundentafel in den ausgewählten Lernabschnitt und ergänzt die angelegten Leistungsdaten", async () => {
+		const state = await aktiverState();
+		const leistung = Object.assign(new SchuelerLeistungsdaten(), { id: 900, lernabschnittID: 12, fachID: 100 });
+		const response = new StundentafelTransferResponse();
+		response.leistungsdaten.add(leistung);
+		mocks.transferStundentafelToLernabschnitt.mockResolvedValueOnce(response);
+
+		const result = await state.assignStundentafel(5);
+
+		expect(mocks.transferStundentafelToLernabschnitt).toHaveBeenCalledWith("test", 5, 12);
+		expect(result).toBe(response);
+		expect([...state.lernabschnitt.leistungsdaten].map(l => l.id)).toContain(900);
+	});
+
+	test("Reset | Die geladenen Stundentafeln werden verworfen", async () => {
+		const state = await aktiverState();
+		const stundentafel = Object.assign(new Stundentafel(), { id: 1, idJahrgang: 5, bezeichnung: "Tafel A", istSichtbar: true });
+		setStundentafeln(state.stundentafeln, stundentafel);
+		expect(state.stundentafeln.getStundentafeln(5, null, null)).toEqual([stundentafel]);
+
+		state.reset();
+
+		expect(state.stundentafeln.getStundentafeln(5, null, null)).toEqual([]);
 	});
 
 });

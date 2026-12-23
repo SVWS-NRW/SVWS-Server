@@ -1,10 +1,13 @@
 package de.svws_nrw.core.utils.kataloge.jahrgaenge;
 
 
+import java.util.Comparator;
+
 import de.svws_nrw.asd.data.schule.SchulformKatalogEintrag;
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.asd.types.schule.Schulgliederung;
+import de.svws_nrw.core.data.jahrgang.JahrgangsDaten;
 import jakarta.validation.constraints.NotNull;
 
 /**
@@ -15,6 +18,32 @@ public final class JahrgaengeUtils {
 	private JahrgaengeUtils() {
 		throw new IllegalStateException("Instantiation not allowed");
 	}
+
+
+	/**
+	 * Ein Default-Comparator für den Vergleich von Jahrgängen in Jahrgangslisten. Es wird nach der Sortierung, dem Kürzel,
+	 * der Bezeichnung und der ID verglichen. Kürzel und Bezeichnung werden nur verglichen, wenn sie bei beiden Jahrgängen vorhanden sind.
+	 */
+	public static final @NotNull Comparator<JahrgangsDaten> comparator =
+			(final @NotNull JahrgangsDaten a, final @NotNull JahrgangsDaten b) -> {
+				int cmp = Integer.compare(a.sortierung, b.sortierung);
+				if (cmp != 0) {
+					return cmp;
+				}
+				if ((a.kuerzel != null) && (b.kuerzel != null)) {
+					cmp = a.kuerzel.compareTo(b.kuerzel);
+					if (cmp != 0) {
+						return cmp;
+					}
+				}
+				if ((a.bezeichnung != null) && (b.bezeichnung != null)) {
+					cmp = a.bezeichnung.compareTo(b.bezeichnung);
+					if (cmp != 0) {
+						return cmp;
+					}
+				}
+				return Long.compare(a.id, b.id);
+			};
 
 	/**
 	 * Bestimmt für die angegebene Schulform, die übergebene Schulgliederung (auch beim Schüler eingetragenen Schulgliederung)

@@ -14,6 +14,7 @@ import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/Stunde
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { GostAbiturjahrUtils } from "@core/core/utils/gost/GostAbiturjahrUtils";
+import { JahrgaengeUtils } from "@core/core/utils/kataloge/jahrgaenge/JahrgaengeUtils";
 import { KlassenUtils } from "@core/core/utils/klassen/KlassenUtils";
 import { KursUtils } from "@core/core/utils/kurse/KursUtils";
 import { LehrerUtils } from "@core/core/utils/lehrer/LehrerUtils";
@@ -22,7 +23,6 @@ import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useBenutzerState } from "@ui/states/BenutzerState";
-import { JahrgaengeListeManager } from "@ui/ui/manager/kataloge/JahrgaengeListeManager";
 import { ListeMitAuswahl } from "@ui/ui/manager/ListeMitAuswahl";
 
 import { abschnittStateImpl } from "../AbschnittStateImpl";
@@ -59,7 +59,7 @@ type SchuelerAuswahlReactiveState = GenericAuswahlReactiveState<SchuelerListeEin
 export class SchuelerAuswahlStateImpl extends GenericAuswahlStateImpl<SchuelerListeEintrag, SchuelerStammdaten, SchuelerAuswahlReactiveState> implements SchuelerAuswahlState {
 
 	/** Der Katalog der Jahrgänge */
-	private readonly _jahrgaenge = new AuswahlKatalog<JahrgangsDaten>(j => j.id, JahrgaengeListeManager.comparator);
+	private readonly _jahrgaenge = new AuswahlKatalog<JahrgangsDaten>(j => j.id, JahrgaengeUtils.comparator);
 
 	/** Der Katalog der Klassen des Schuljahresabschnittes */
 	private readonly _klassen = new AuswahlKatalog<KlassenDaten>(k => k.id, KlassenUtils.comparator);

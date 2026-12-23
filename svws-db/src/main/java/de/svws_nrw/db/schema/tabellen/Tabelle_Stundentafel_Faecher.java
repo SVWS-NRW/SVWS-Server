@@ -95,6 +95,15 @@ public class Tabelle_Stundentafel_Faecher extends SchemaTabelle {
 	);
 
 
+	/** Die Definition des Fremdschlüssels StundentafelFaecher_Lehrer_FK */
+	public final SchemaTabelleFremdschluessel fk_StundentafelFaecher_Lehrer_FK = addForeignKey(
+			"StundentafelFaecher_Lehrer_FK",
+			/* OnUpdate: */ SchemaFremdschluesselAktionen.CASCADE,
+			/* OnDelete: */ SchemaFremdschluesselAktionen.SET_NULL,
+			new Pair<>(col_Lehrer_ID, Schema.tab_K_Lehrer.col_ID)
+	).setRevision(SchemaRevisionen.REV_94);
+
+
 	/** Die Definition des Unique-Index Stundentafel_Faecher_UC1 */
 	public final SchemaTabelleUniqueIndex unique_Stundentafel_Faecher_UC1 = addUniqueIndex("Stundentafel_Faecher_UC1",
 			col_Fach_ID,

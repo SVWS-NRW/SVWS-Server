@@ -91,10 +91,9 @@
 
 	import { JahrgangModelProxy } from "~/components/schule/kataloge/jahrgaenge/modelproxy/JahrgangModelProxy";
 	import { useNavigationGuard } from "~/composables/useNavigationGuard";
+	import { useJahrgaengeAuswahlState } from "~/states/jahrgaenge/JahrgaengeAuswahlState";
 
-	import type { JahrgaengeNeuProps } from "./JahrgaengeNeuProps";
-
-	const props = defineProps<JahrgaengeNeuProps>();
+	const state = useJahrgaengeAuswahlState();
 	const guard = useNavigationGuard();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
@@ -102,12 +101,12 @@
 	const initialData = ref<JahrgangsDaten>(Object.assign(new JahrgangsDaten(), { istSichtbar: true, sortierung: 32000, anzahlRestabschnitte: 0 }));
 	const model = new JahrgangModelProxy(
 		() => initialData.value,
-		() => props.manager().liste.list()
+		() => state.liste.list()
 	);
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHULBEZOGENE_DATEN_AENDERN));
 	const disabled = computed<boolean>(() => !hatKompetenzAdd.value);
 	const isLoading = ref<boolean>(false);
-	const jahrgaenge = computed<JahrgangsDaten[]>(() => [...props.manager().liste.list()]);
+	const jahrgaenge = computed<JahrgangsDaten[]>(() => [...state.liste.list()]);
 	const folgeJahrgangManager = new SelectManager({
 		options: jahrgaenge,
 		optionDisplayText: v => v.bezeichnung ?? "",
@@ -165,14 +164,14 @@
 		isLoading.value = true;
 		try {
 			const { id, referenziertInAnderenTabellen, ...partialData } = model.proxy;
-			await guard.withoutGuard(async () => await props.add(partialData));
+			await guard.withoutGuard(async () => await state.add(partialData));
 		} finally {
 			isLoading.value = false;
 		}
 	}
 
 	async function cancel() {
-		await guard.withoutGuard(async () => await props.goToDefaultView(null));
+		await guard.withoutGuard(async () => await state.navigator.select(null));
 	}
 
 	watch(() => model.proxy, async () => {

@@ -1,4 +1,18 @@
 <template>
+	<Teleport v-if="lernabschnitte.stundentafeln.isAvailable" to=".svws-sub-nav-target" defer>
+		<svws-ui-sub-nav>
+			<div class="flex gap-2 items-center">
+				<div class="text-button font-normal">Stundentafel:</div>
+				<stundentafel-zuweisen-modal :stundentafeln :liste="lernabschnitte.stundentafeln" :target="`des Lernabschnitts ${lernabschnitte.eintrag.schuljahr}.${lernabschnitte.eintrag.abschnitt}`"
+					:assign="lernabschnitte.assignStundentafel" v-slot="{ openModal }">
+					<svws-ui-button type="transparent" class="subNavigationFocusField" :disabled="(stundentafeln.length === 0) || !lernabschnitte.stundentafeln.hatKompetenzKlasse(lernabschnittsdaten.klassenID)" @click="openModal()"
+						title="Übernimmt die Fächer einer Stundentafel des Jahrgangs in die Leistungsdaten des Lernabschnitts">
+						<span class="icon-sm i-ri-table-line" /> Zuweisen
+					</svws-ui-button>
+				</stundentafel-zuweisen-modal>
+			</div>
+		</svws-ui-sub-nav>
+	</Teleport>
 	<div class="w-340">
 		<ui-table-grid name="Leistungen" :manager="() => gridManager" :header-count>
 			<template #header="{ i }">
@@ -177,6 +191,7 @@
 	import { Note } from "@core/asd/types/Note";
 	import type { Schulform } from "@core/asd/types/schule/Schulform";
 	import type { FachDaten } from "@core/core/data/fach/FachDaten";
+	import type { Stundentafel } from "@core/core/data/jahrgang/Stundentafel";
 	import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { BenutzerTyp } from "@core/core/types/benutzer/BenutzerTyp";
@@ -202,6 +217,11 @@
 
 	const selectedLeistungenIds = ref<Set<number>>(new Set());
 	const lernabschnittsdaten = computed<SchuelerLernabschnittsdaten>(() => lernabschnitte.lernabschnitt);
+
+	// --- Stundentafel zuweisen ---
+
+	const stundentafeln = computed<Stundentafel[]>(() => lernabschnitte.stundentafeln.getStundentafeln(lernabschnittsdaten.value.jahrgangID,
+		lernabschnittsdaten.value.idSchulgliederung, lernabschnittsdaten.value.fachklasseID));
 	/// Das Schuljahr der ausgewählten Lernabschnittsdaten
 	const schuljahr = computed<number>(() => lernabschnitte.schuljahr);
 	const schulform = computed<Schulform>(() => schuleState.schulform);

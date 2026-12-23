@@ -77,7 +77,7 @@
 
 	import { computed, ref, watch } from "vue";
 
-	import type { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
+	import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMinimal";
 	import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
 	import { Abteilung } from "@core/core/data/schule/Abteilung";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
@@ -104,7 +104,7 @@
 	const isLoading = ref<boolean>(false);
 	const addAbteilungInFolgeAbschnitt = ref<boolean>(true);
 
-	const klassenToAdd = ref<KlassenListeEintrag[]>([]);
+	const klassenToAdd = ref<KlassenDatenMinimal[]>([]);
 	const klassenIdsToAdd = computed<List<number>>(() => Arrays.asList(klassenToAdd.value.map(klasse => klasse.id)));
 	const hatKompetenzAdd = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHULBEZOGENE_DATEN_AENDERN));
 	const disabled = computed<boolean>(() => !hatKompetenzAdd.value);

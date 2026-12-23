@@ -46,6 +46,7 @@ import de.svws_nrw.api.server.APISchule;
 import de.svws_nrw.api.server.APIStatistik;
 import de.svws_nrw.api.server.APISchulwechsel;
 import de.svws_nrw.api.server.APIStundenplan;
+import de.svws_nrw.api.server.APIStundentafeln;
 import de.svws_nrw.api.server.APIUnterrichtsverteilung;
 import de.svws_nrw.api.server.APIWiedervorlage;
 import jakarta.ws.rs.core.Application;
@@ -75,6 +76,7 @@ public final class RestAppServer extends Application {
 			APISchule.class,
 			APISchuldatei.class,
 			APIJahrgaenge.class,
+			APIStundentafeln.class,
 			APIKlassen.class,
 			APIKurse.class,
 			APIFaecher.class,

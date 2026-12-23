@@ -60,6 +60,8 @@ import { benutzerStateImpl } from "./BenutzerStateImpl";
 import { configStateImpl } from "./ConfigStateImpl";
 import { gostKlausurplanungStateImpl } from "./GostKlausurplanungStateImpl";
 import { gostLaufbahnplanungStateImpl } from "./GostLaufbahnplanungStateImpl";
+import { JahrgaengeAuswahlStateKey } from "./jahrgaenge/JahrgaengeAuswahlState";
+import { jahrgaengeAuswahlStateImpl } from "./jahrgaenge/JahrgaengeAuswahlStateImpl";
 import { beschaeftigungsartenStateImpl } from "./kataloge/BeschaeftigungsartenStateImpl";
 import { betriebeStateImpl } from "./kataloge/BetriebeStateImpl";
 import { betriebsartenStateImpl } from "./kataloge/BetriebsartenStateImpl";
@@ -105,6 +107,7 @@ export function registerStates(): void {
 	registry.addSessionState(AuskunftStateKey, auskunftStateImpl);
 	registry.addSessionState(KlassenAuswahlStateKey, klassenAuswahlStateImpl);
 	registry.addSessionState(KurseAuswahlStateKey, kurseAuswahlStateImpl);
+	registry.addSessionState(JahrgaengeAuswahlStateKey, jahrgaengeAuswahlStateImpl);
 	registry.addSessionState(GostLaufbahnplanungStateKey, gostLaufbahnplanungStateImpl);
 	registry.addSessionState(GostKlausurplanungStateKey, gostKlausurplanungStateImpl);
 	registry.addSessionState(UvStateKey, uvStateImpl);

@@ -91,6 +91,17 @@ public interface SchuelerLernabschnittRepository extends Repository<DTOSchuelerL
 	List<DTOSchuelerLernabschnittsdaten> findListAktuellByKlassen(Collection<Long> idsKlassen);
 
 	/**
+	 * Gibt die aktuellen Lernabschnitte (WechselNr = 0) der Schüler der übergebenen Klassen im Schuljahresabschnitt zurück,
+	 * wobei Schüler mit Löschvermerk nicht berücksichtigt werden.
+	 *
+	 * @param idsKlassen               die IDs der Klassen
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
+	 *
+	 * @return die Lernabschnitte, eine leere Liste bei leerer Eingabe
+	 */
+	List<DTOSchuelerLernabschnittsdaten> findListAktuellNichtGeloeschtByKlassen(Collection<Long> idsKlassen, long idSchuljahresabschnitt);
+
+	/**
 	 * Gibt die aktuellen Lernabschnitte (WechselNr = 0) aller Schüler in dem Schuljahresabschnitt zurück.
 	 *
 	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts

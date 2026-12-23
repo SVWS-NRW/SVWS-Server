@@ -4,6 +4,20 @@
 			<hilfe-klassen-daten />
 		</svws-ui-modal-hilfe>
 	</Teleport>
+	<Teleport v-if="klassenState.stundentafeln.isAvailable" to=".svws-sub-nav-target" defer>
+		<svws-ui-sub-nav>
+			<div class="flex gap-2 items-center">
+				<div class="text-button font-normal">Stundentafel:</div>
+				<stundentafel-zuweisen-modal :stundentafeln :liste="klassenState.stundentafeln" :target="`der Schüler der Klasse ${dataNotPatched().kuerzel ?? ''}`"
+					:assign="klassenState.assignStundentafel" v-slot="{ openModal }">
+					<svws-ui-button type="transparent" class="subNavigationFocusField" :disabled="(stundentafeln.length === 0) || !klassenState.stundentafeln.hatKompetenzKlasse(dataNotPatched().id)" @click="openModal()"
+						title="Übernimmt die Fächer einer Stundentafel des Jahrgangs in die Leistungsdaten der Schüler der Klasse">
+						<span class="icon-sm i-ri-table-line" /> Zuweisen
+					</svws-ui-button>
+				</stundentafel-zuweisen-modal>
+			</div>
+		</svws-ui-sub-nav>
+	</Teleport>
 	<div class="page page-grid-cards">
 		<div class="flex flex-col gap-y-16 lg:gap-y-20">
 			<svws-ui-content-card title="Allgemein">
@@ -171,6 +185,7 @@
 	import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 	import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 	import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+	import type { Stundentafel } from "@core/core/data/jahrgang/Stundentafel";
 	import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { useAbschnittState } from "@ui/states/AbschnittState";
@@ -193,6 +208,15 @@
 	const schuljahr = computed<number>(() => abschnittState.auswahl.schuljahr);
 
 	const dataNotPatched = () => klassenState.stammdaten.datenOrException();
+
+	// --- Stundentafel zuweisen ---
+
+	// Die Schulgliederung -1 bedeutet, dass der Klasse keine eindeutige Schulgliederung zugeordnet ist
+	const stundentafeln = computed<Stundentafel[]>(() => {
+		const klasse = dataNotPatched();
+		return klassenState.stundentafeln.getStundentafeln(klasse.idJahrgang, (klasse.idSchulgliederung < 0) ? null : klasse.idSchulgliederung, klasse.idFachklasse);
+	});
+
 	const modelProxy = new KlassenDatenModelProxy(
 		() => dataNotPatched(),
 		() => klassenState.liste.list(),

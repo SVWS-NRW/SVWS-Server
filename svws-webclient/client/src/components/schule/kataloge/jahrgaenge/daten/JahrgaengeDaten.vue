@@ -86,22 +86,21 @@
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { JahrgangModelProxy } from "~/components/schule/kataloge/jahrgaenge/modelproxy/JahrgangModelProxy";
+	import { useJahrgaengeAuswahlState } from "~/states/jahrgaenge/JahrgaengeAuswahlState";
 
-	import type { JahrgaengeDatenProps } from "./JahrgaengeDatenProps";
-
-	const props = defineProps<JahrgaengeDatenProps>();
+	const state = useJahrgaengeAuswahlState();
 	const benutzerState = useBenutzerState();
 	const schuleState = useSchuleState();
 
 	const model = new JahrgangModelProxy(
-		() => props.manager().daten(),
-		() => props.manager().liste.list(),
-		props.patch
+		() => state.stammdaten.datenOrException(),
+		() => state.liste.list(),
+		async data => await state.stammdaten.patch(data)
 	);
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const readonly = computed(() => !hatKompetenzUpdate.value);
 
-	const availableFolgejahrgaenge = computed<JahrgangsDaten[]>(() => [...props.manager().liste.list()].filter(j => j.id !== props.manager().daten().id));
+	const availableFolgejahrgaenge = computed<JahrgangsDaten[]>(() => [...state.liste.list()].filter(j => j.id !== state.stammdaten.datenOrException().id));
 
 	const folgeJahrgangManager = new SelectManager({
 		options: availableFolgejahrgaenge,

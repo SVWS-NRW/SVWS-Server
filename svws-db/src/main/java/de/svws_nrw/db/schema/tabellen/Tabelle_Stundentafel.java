@@ -1,9 +1,13 @@
 package de.svws_nrw.db.schema.tabellen;
 
+import de.svws_nrw.asd.adt.Pair;
 import de.svws_nrw.db.converter.current.BooleanPlusMinusDefaultPlusConverter;
+import de.svws_nrw.db.schema.Schema;
 import de.svws_nrw.db.schema.SchemaDatentypen;
+import de.svws_nrw.db.schema.SchemaFremdschluesselAktionen;
 import de.svws_nrw.db.schema.SchemaRevisionen;
 import de.svws_nrw.db.schema.SchemaTabelle;
+import de.svws_nrw.db.schema.SchemaTabelleFremdschluessel;
 import de.svws_nrw.db.schema.SchemaTabelleSpalte;
 
 /**
@@ -53,6 +57,22 @@ public class Tabelle_Stundentafel extends SchemaTabelle {
 	public final SchemaTabelleSpalte col_Sortierung = add("Sortierung", SchemaDatentypen.INT, false)
 			.setDefault("32000")
 			.setJavaComment("Sortierungnummer  der Stundentafel");
+
+	/** Die Definition des Fremdschlüssels Stundentafel_Jahrgang_FK */
+	public final SchemaTabelleFremdschluessel fk_Stundentafel_Jahrgang_FK = addForeignKey(
+			"Stundentafel_Jahrgang_FK",
+			/* OnUpdate: */ SchemaFremdschluesselAktionen.CASCADE,
+			/* OnDelete: */ SchemaFremdschluesselAktionen.CASCADE,
+			new Pair<>(col_Jahrgang_ID, Schema.tab_EigeneSchule_Jahrgaenge.col_ID)
+	).setRevision(SchemaRevisionen.REV_94);
+
+	/** Die Definition des Fremdschlüssels Stundentafel_Fachklasse_FK */
+	public final SchemaTabelleFremdschluessel fk_Stundentafel_Fachklasse_FK = addForeignKey(
+			"Stundentafel_Fachklasse_FK",
+			/* OnUpdate: */ SchemaFremdschluesselAktionen.CASCADE,
+			/* OnDelete: */ SchemaFremdschluesselAktionen.SET_NULL,
+			new Pair<>(col_Fachklasse_ID, Schema.tab_EigeneSchule_Fachklassen.col_ID)
+	).setRevision(SchemaRevisionen.REV_94);
 
 
 	/**

@@ -8,11 +8,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
 import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
+import de.svws_nrw.asd.types.schule.Schulform;
 import de.svws_nrw.core.data.LongIdOperationResponse;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
@@ -126,7 +128,7 @@ public final class SchuelerLeistungsdatenService {
 	 */
 	public SchuelerLeistungsdaten create(final SchuelerLeistungsdatenCreateRequest dto) {
 		return TransactionSupport.transactional(() -> {
-			final var neu = prepareCreate(dto);
+			final var neu = prepareCreate(dto, getSchulformForKursarten(List.of(dto)));
 			return mapper.toApi(repository.create(neu.entity()), neu.schuljahr());
 		});
 	}
@@ -144,11 +146,12 @@ public final class SchuelerLeistungsdatenService {
 	/**
 	 * Prüft den Request und erzeugt daraus die noch nicht persistierte Entität.
 	 *
-	 * @param dto   der Request mit den Daten der neuen Leistungsdaten
+	 * @param dto         der Request mit den Daten der neuen Leistungsdaten
+	 * @param schulform   die Schulform der Schule, sofern sie für die Prüfung der Kursart benötigt wird, sonst null
 	 *
 	 * @return die Entität mit dem Schuljahr ihres Lernabschnitts
 	 */
-	private NeueLeistungsdaten prepareCreate(final SchuelerLeistungsdatenCreateRequest dto) {
+	private NeueLeistungsdaten prepareCreate(final SchuelerLeistungsdatenCreateRequest dto, final Schulform schulform) {
 		final var lernabschnitt = findLernabschnitt(dto.lernabschnittID);
 		benutzerKompetenzService.pruefeKompetenzLeistungsdatenAendernKlassen(lernabschnitt.Klassen_ID);
 		validate(dto);
@@ -156,7 +159,7 @@ public final class SchuelerLeistungsdatenService {
 		final var kurs = loadKurs(dto.kursID);
 		final var schuljahr = getSchuljahr(lernabschnitt);
 		if (dto.kursart != null) {
-			validateKursartZulaessig(dto.kursart, null, schuljahr);
+			validateKursartZulaessig(dto.kursart, null, schuljahr, () -> schulform);
 		}
 		validateEinfuehrungsphase(lernabschnitt, new AbiturAngaben(dto.kursart, dto.abifach, kurs), null);
 		final var entity = mapper.toDomain(dto);
@@ -185,7 +188,9 @@ public final class SchuelerLeistungsdatenService {
 		return TransactionSupport.transactional(() -> {
 			// Erst werden alle Requests geprüft, dann werden die Entitäten gemeinsam angelegt. Nur so werden die IDs
 			// fortlaufend vergeben, da die nächste freie ID erst beim Commit der Transaktion fortgeschrieben wird.
-			final List<NeueLeistungsdaten> neue = dtos.stream().map(this::prepareCreate).toList();
+			// Die Schulform wird für die Prüfung der Kursarten nur einmal und nicht je Request bestimmt
+			final Schulform schulform = getSchulformForKursarten(dtos);
+			final List<NeueLeistungsdaten> neue = dtos.stream().map(dto -> prepareCreate(dto, schulform)).toList();
 			repository.create(neue.stream().map(NeueLeistungsdaten::entity).collect(Collectors.toList()));
 			return neue.stream().map(neu -> mapper.toApi(neu.entity(), neu.schuljahr())).toList();
 		});
@@ -212,7 +217,7 @@ public final class SchuelerLeistungsdatenService {
 			final var kurs = loadKurs(dto);
 			final var zielLernabschnitt = neuerLernabschnitt.orElse(lernabschnitt);
 			final var schuljahr = getSchuljahr(zielLernabschnitt);
-			dto.kursart.ifPresent(kuerzel -> validateKursartZulaessig(kuerzel, entity.Kursart, schuljahr));
+			dto.kursart.ifPresent(kuerzel -> validateKursartZulaessig(kuerzel, entity.Kursart, schuljahr, eigeneSchuleService::getSchulform));
 			validateEinfuehrungsphase(zielLernabschnitt, new AbiturAngaben(dto.kursart.orElse(null), dto.abifach.orElse(null), kurs.orElse(null)), entity);
 			patchEntity(dto, entity, fach, kurs, schuljahr, zielLernabschnitt.ASDJahrgang);
 
@@ -513,19 +518,33 @@ public final class SchuelerLeistungsdatenService {
 	 * @param kuerzel          das gesendete Kürzel der Kursart oder {@code null}
 	 * @param kuerzelBisher    das bisher gespeicherte Kürzel der Kursart oder {@code null}
 	 * @param schuljahr        das Schuljahr der Leistungsdaten
+	 * @param schulform        liefert die Schulform der Schule, wird nur bei einer geänderten Kursart aufgerufen
 	 */
-	private void validateKursartZulaessig(final String kuerzel, final String kuerzelBisher, final int schuljahr) {
+	private static void validateKursartZulaessig(final String kuerzel, final String kuerzelBisher, final int schuljahr,
+			final Supplier<Schulform> schulform) {
 		final var kursart = getKursart(kuerzel);
 		final var daten = kursart.daten(schuljahr);
 		final var kuerzelNeu = (daten == null) ? kuerzel : daten.kuerzel;
 		if (Objects.equals(kuerzelNeu, kuerzelBisher)) {
 			return;
 		}
-		final var schulform = eigeneSchuleService.getSchulform();
-		if ((daten == null) || (schulform == null) || !kursart.hatSchulform(schuljahr, schulform)) {
+		final var sf = schulform.get();
+		if ((daten == null) || (sf == null) || !kursart.hatSchulform(schuljahr, sf)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, KURSART_NICHT_ZULAESSIG.formatted(kuerzelNeu, schuljahr, (schuljahr + 1) % 100,
-					(schulform == null) ? "-" : schulform.name()));
+					(sf == null) ? "-" : sf.name()));
 		}
+	}
+
+	/**
+	 * Bestimmt die Schulform der Schule für die Prüfung der Kursarten neuer Leistungsdaten, aber nur, wenn mindestens
+	 * ein Request eine Kursart enthält. So wird die Schulform auch bei vielen Requests höchstens einmal abgefragt.
+	 *
+	 * @param dtos   die Requests mit den Daten der neuen Leistungsdaten
+	 *
+	 * @return die Schulform der Schule oder null, wenn kein Request eine Kursart enthält
+	 */
+	private Schulform getSchulformForKursarten(final List<SchuelerLeistungsdatenCreateRequest> dtos) {
+		return dtos.stream().anyMatch(dto -> dto.kursart != null) ? eigeneSchuleService.getSchulform() : null;
 	}
 
 	/**

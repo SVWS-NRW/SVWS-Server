@@ -7,6 +7,7 @@ import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
+import { JahrgaengeUtils } from "@core/core/utils/kataloge/jahrgaenge/JahrgaengeUtils";
 import { KursUtils } from "@core/core/utils/kurse/KursUtils";
 import { LehrerUtils } from "@core/core/utils/lehrer/LehrerUtils";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
@@ -16,7 +17,6 @@ import { HashSet } from "@core/java/util/HashSet";
 import type { JavaSet } from "@core/java/util/JavaSet";
 import type { List } from "@core/java/util/List";
 import type { SchuleState } from "@ui/states/SchuleState";
-import { JahrgaengeListeManager } from "@ui/ui/manager/kataloge/JahrgaengeListeManager";
 
 import type { AuswahlKatalog } from "../AuswahlKatalog";
 import { getSchulgliederungen } from "../AuswahlKatalogUtils";
@@ -339,7 +339,7 @@ export class KurseAuswahlFilter extends GenericAuswahlFilter<KursDaten, KurseAus
 		} else if (jb === undefined) {
 			return 1;
 		}
-		return JahrgaengeListeManager.comparator.compare(ja, jb);
+		return JahrgaengeUtils.comparator.compare(ja, jb);
 	}
 
 	protected hasFilter(values: KurseAuswahlFilterValues): boolean {

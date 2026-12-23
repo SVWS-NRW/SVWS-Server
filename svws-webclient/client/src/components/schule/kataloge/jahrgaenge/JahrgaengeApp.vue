@@ -1,31 +1,38 @@
 <template>
-	<template v-if="(manager().hasDaten() && (activeViewType === ViewType.DEFAULT)) || (activeViewType !== ViewType.DEFAULT)">
+	<template v-if="(state.stammdaten.hasDaten && (state.navigator.activeViewType === ViewType.DEFAULT)) || (state.navigator.activeViewType !== ViewType.DEFAULT)">
 		<header class="svws-ui-header">
 			<div class="svws-ui-header--title">
 				<div class="svws-headline-wrapper">
-					<template v-if="activeViewType === ViewType.DEFAULT">
+					<template v-if="state.navigator.activeViewType === ViewType.DEFAULT">
 						<h2 class="svws-headline">
 							<span>
-								{{ manager().auswahl().bezeichnung }}
+								{{ state.stammdaten.datenOrException().bezeichnung }}
 							</span>
 							<svws-ui-badge type="light" title="ID" class="font-mono" size="small">
-								ID: {{ manager().auswahl().id }}
+								ID: {{ state.stammdaten.datenOrException().id }}
 							</svws-ui-badge>
 						</h2>
 					</template>
-					<template v-else-if="activeViewType === ViewType.HINZUFUEGEN">
+					<template v-else-if="state.navigator.activeViewType === ViewType.HINZUFUEGEN">
 						<h2 class="svws-headline">Anlegen eines neuen Jahrgangs</h2>
 					</template>
-					<template v-else-if="activeViewType === ViewType.GRUPPENPROZESSE">
-						<h2 class="svws-headline"> Gruppenprozesse </h2>
+					<template v-else-if="state.navigator.activeViewType === ViewType.GRUPPENPROZESSE">
+						<div class="flex flex-row gap-3">
+							<h2 class="svws-headline text-ui-brand">Mehrfachauswahl</h2>
+							<svws-ui-button v-if="state.liste.auswahlExists()" size="normal" type="danger" @click="resetSelection">
+								Auswahl aufheben
+							</svws-ui-button>
+						</div>
 						<span class="svws-subline">{{ jahrgaengeSubline }}</span>
 					</template>
 				</div>
 			</div>
-			<div class="svws-ui-header--actions" />
+			<div class="svws-ui-header--actions">
+				<gruppenprozesse-aktionen v-if="state.navigator.activeViewType === ViewType.GRUPPENPROZESSE" :gruppenprozesse="state.gruppenprozesse" />
+			</div>
 		</header>
 		<svws-ui-tab-bar :tab-manager :focus-switching-enabled :focus-help-visible>
-			<router-view />
+			<router-view v-if="state.navigator.isViewRouted" />
 		</svws-ui-tab-bar>
 	</template>
 	<div v-else class="app--content--placeholder">
@@ -40,18 +47,25 @@
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { ViewType } from "@ui/ui/nav/ViewType";
 
-	import type { JahrgaengeAppProps } from "./JahrgaengeAppProps";
+	import type { RouteTabProps } from "~/router/RouteTabNode";
+	import { useJahrgaengeAuswahlState } from "~/states/jahrgaenge/JahrgaengeAuswahlState";
 
-	const props = defineProps<JahrgaengeAppProps>();
+	defineProps<RouteTabProps>();
+
+	const state = useJahrgaengeAuswahlState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 
 	const jahrgaengeSubline = computed(() => {
-		const auswahlJahrgaengeList = props.manager().liste.auswahlSorted();
+		const auswahlJahrgaengeList = state.liste.auswahlSorted();
 		if (auswahlJahrgaengeList.size() > 5) {
 			return `${auswahlJahrgaengeList.size()} Jahrgänge ausgewählt`;
 		}
 		return [...auswahlJahrgaengeList].map(k => k.kuerzel).join(', ');
 	});
+
+	async function resetSelection() {
+		await state.navigator.select(state.stammdaten.vorherige?.id);
+	}
 
 </script>

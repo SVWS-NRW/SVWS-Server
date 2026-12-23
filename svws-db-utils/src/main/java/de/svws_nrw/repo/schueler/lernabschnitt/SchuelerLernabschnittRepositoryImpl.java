@@ -137,6 +137,16 @@ public final class SchuelerLernabschnittRepositoryImpl extends RepositoryImpl<DT
 	}
 
 	@Override
+	public List<DTOSchuelerLernabschnittsdaten> findListAktuellNichtGeloeschtByKlassen(final Collection<Long> idsKlassen, final long idSchuljahresabschnitt) {
+		if ((idsKlassen == null) || (idsKlassen.isEmpty())) {
+			return Collections.emptyList();
+		}
+		return conn.queryList("SELECT l FROM DTOSchuelerLernabschnittsdaten l, DTOSchueler s WHERE l.Klassen_ID IN ?1 AND l.Schuljahresabschnitts_ID = ?2 "
+				+ "AND l.WechselNr = 0 AND s.ID = l.Schueler_ID AND (s.hatLoeschvermerk IS NULL OR s.hatLoeschvermerk = false)",
+				DTOSchuelerLernabschnittsdaten.class, idsKlassen, idSchuljahresabschnitt);
+	}
+
+	@Override
 	public List<DTOSchuelerLernabschnittsdaten> findListCurrentBySchuljahresabschnitt(final long idSchuljahresabschnitt) {
 		return conn.queryList("SELECT e FROM DTOSchuelerLernabschnittsdaten e WHERE e.Schuljahresabschnitts_ID = ?1 AND e.WechselNr = 0",
 				DTOSchuelerLernabschnittsdaten.class, idSchuljahresabschnitt);

@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.data.klassen.KlassenDatenMinimal;
 import de.svws_nrw.asd.data.klassen.KlassenListeEintrag;
+import de.svws_nrw.asd.types.schule.Schulform;
+import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.data.DataManagerRevised;
 import de.svws_nrw.data.Responses;
 import de.svws_nrw.db.DBEntityManager;
@@ -64,8 +66,13 @@ public final class DataKlassenliste extends DataManagerRevised<Long, DTOKlassen,
 	 */
 	public Response getKlassenDatenMinimalByIdSchuljahresabschnitt(final Long idSchuljahresabschnitt) {
 		final List<DTOKlassen> klassen = getKlassenByIdSchuljahresabschnitt(idSchuljahresabschnitt);
+		if (klassen.isEmpty()) {
+			return Responses.ok(List.of());
+		}
+		final int schuljahr = conn.getUser().schuleGetSchuljahresabschnittByIdOrDefault(idSchuljahresabschnitt).schuljahr;
+		final Schulform schulform = conn.getUser().schuleGetSchulform();
 		final List<KlassenDatenMinimal> klassenliste = klassen.stream()
-				.map(this::mapKlassenDatenMinimal)
+				.map(k -> mapKlassenDatenMinimal(k, schuljahr, schulform))
 				.toList();
 		return Responses.ok(klassenliste);
 	}
@@ -98,7 +105,7 @@ public final class DataKlassenliste extends DataManagerRevised<Long, DTOKlassen,
 				.toList();
 	}
 
-	private KlassenDatenMinimal mapKlassenDatenMinimal(final DTOKlassen entity) {
+	private static KlassenDatenMinimal mapKlassenDatenMinimal(final DTOKlassen entity, final int schuljahr, final Schulform schulform) {
 		final var dto = new KlassenDatenMinimal();
 		dto.id = entity.ID;
 		dto.idSchuljahresabschnitt = entity.Schuljahresabschnitts_ID;
@@ -106,6 +113,9 @@ public final class DataKlassenliste extends DataManagerRevised<Long, DTOKlassen,
 		dto.idJahrgang = entity.Jahrgang_ID;
 		dto.beschreibung = entity.Bezeichnung;
 		dto.parallelitaet = getParallelitaet(entity);
+		dto.idFachklasse = entity.Fachklasse_ID;
+		final Schulgliederung gliederung = Schulgliederung.getBySchuljahrAndSchulformAndSchluesselOrDefault(schuljahr, schulform, entity.ASDSchulformNr);
+		dto.idSchulgliederung = (gliederung == null) ? -1 : gliederung.daten(schuljahr).id;
 		return dto;
 	}
 

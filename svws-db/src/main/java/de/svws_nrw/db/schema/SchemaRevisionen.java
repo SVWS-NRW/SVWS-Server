@@ -61,6 +61,7 @@ import de.svws_nrw.db.schema.revisionen.Revision85Updates;
 import de.svws_nrw.db.schema.revisionen.Revision87Updates;
 import de.svws_nrw.db.schema.revisionen.Revision88Updates;
 import de.svws_nrw.db.schema.revisionen.Revision92Updates;
+import de.svws_nrw.db.schema.revisionen.Revision94Updates;
 import de.svws_nrw.db.schema.revisionen.RevisionNoUpdates;
 
 /**
@@ -445,21 +446,31 @@ public enum SchemaRevisionen {
 	 * Ergänzt die View V_BenutzerAnmeldung, welche die für die Anmeldung benötigten Benutzerdaten einschließlich der Kompetenzen
 	 * in einer Abfrage liefert.
 	 */
-	REV_93(93, "2026-12-22");
+	REV_93(93, "2026-12-22"),
+
+	/**
+	 * Tabellen Stundentafel und Stundentafel_Faecher: Stundentafeln ohne gültige Jahrgangs-ID werden über einen eindeutigen
+	 * ASD-Jahrgang, ersatzweise über ASD-Jahrgang und Schulgliederung (eine fehlende Schulgliederung steht für die Standard-Gliederung
+	 * der Schulform), einem Jahrgang zugeordnet. Ansonsten werden Jahrgangs-ID
+	 * und ASD-Jahrgang auf NULL gesetzt und die Stundentafeln gelten als allgemeine Stundentafeln ohne Jahrgang. Ungültige Fachklassen- und Lehrer-IDs werden auf NULL gesetzt sowie
+	 * ASD-Jahrgang und Schulgliederung der Stundentafeln eines Jahrgangs an diesen angeglichen. Es werden Fremdschlüssel auf die
+	 * Jahrgänge (ON DELETE CASCADE) sowie auf Fachklasse und Lehrer (ON DELETE SET NULL) angelegt.
+	 */
+	REV_94(94, "2026-12-23");
 
 	/**
 	 * Gibt die größte Revisionsnummer an, die in dieser Enumeration definiert wurde und
 	 * bis zu welcher alle Schema-Revision als stabil gelten und ab Version 1.0 des SVWS-Servers
 	 * nicht mehr verändert werden.
 	 */
-	public static final SchemaRevisionen maxRevision = REV_93;
+	public static final SchemaRevisionen maxRevision = REV_94;
 
 	/**
 	 * Gibt die größte Revisions-Nummer an, welche in diese Enumeration definiert wurde.
 	 * Dies dient dazu Revisionen als Entwickler-Revisionen zu kennzeichnen, die noch nicht
 	 * stabil sind. Dieser Wert ist also größer oder gleich {@link SchemaRevisionen#maxRevision}.
 	 */
-	public static final SchemaRevisionen maxDeveloperRevision = REV_93;
+	public static final SchemaRevisionen maxDeveloperRevision = REV_94;
 
 
 	/**
@@ -571,6 +582,7 @@ public enum SchemaRevisionen {
 				case REV_87 -> new Revision87Updates();
 				case REV_88 -> new Revision88Updates();
 				case REV_92 -> new Revision92Updates();
+				case REV_94 -> new Revision94Updates();
 				default -> new RevisionNoUpdates(this);
 			};
 		}

@@ -33,6 +33,16 @@ export class KlassenDatenMinimal extends JavaObject {
 	 */
 	public parallelitaet: string | null = null;
 
+	/**
+	 * Die ID der Fachklasse, falls es sich um eine Klasse an einem Berufskolleg handelt oder null
+	 */
+	public idFachklasse: number | null = null;
+
+	/**
+	 * Die ID für die Schulgliederung der Klasse oder -1, wenn der Klasse keine eindeutige Schulgliederung zugeordnet ist.
+	 */
+	public idSchulgliederung: number = -1;
+
 
 	public constructor() {
 		super();
@@ -61,6 +71,10 @@ export class KlassenDatenMinimal extends JavaObject {
 		result.kuerzel = (obj.kuerzel === undefined) ? null : obj.kuerzel === null ? null : obj.kuerzel;
 		result.beschreibung = (obj.beschreibung === undefined) ? null : obj.beschreibung === null ? null : obj.beschreibung;
 		result.parallelitaet = (obj.parallelitaet === undefined) ? null : obj.parallelitaet === null ? null : obj.parallelitaet;
+		result.idFachklasse = (obj.idFachklasse === undefined) ? null : obj.idFachklasse === null ? null : obj.idFachklasse;
+		if (obj.idSchulgliederung === undefined)
+			throw new Error('invalid json format, missing attribute idSchulgliederung');
+		result.idSchulgliederung = obj.idSchulgliederung;
 		return result;
 	}
 
@@ -72,6 +86,8 @@ export class KlassenDatenMinimal extends JavaObject {
 		result += '"kuerzel" : ' + ((obj.kuerzel === null) ? 'null' : JSON.stringify(obj.kuerzel)) + ',';
 		result += '"beschreibung" : ' + ((obj.beschreibung === null) ? 'null' : JSON.stringify(obj.beschreibung)) + ',';
 		result += '"parallelitaet" : ' + ((obj.parallelitaet === null) ? 'null' : JSON.stringify(obj.parallelitaet)) + ',';
+		result += '"idFachklasse" : ' + ((obj.idFachklasse === null) ? 'null' : obj.idFachklasse.toString()) + ',';
+		result += '"idSchulgliederung" : ' + obj.idSchulgliederung.toString() + ',';
 		result = result.slice(0, -1);
 		result += '}';
 		return result;
@@ -96,6 +112,12 @@ export class KlassenDatenMinimal extends JavaObject {
 		}
 		if (obj.parallelitaet !== undefined) {
 			result += '"parallelitaet" : ' + ((obj.parallelitaet === null) ? 'null' : JSON.stringify(obj.parallelitaet)) + ',';
+		}
+		if (obj.idFachklasse !== undefined) {
+			result += '"idFachklasse" : ' + ((obj.idFachklasse === null) ? 'null' : obj.idFachklasse.toString()) + ',';
+		}
+		if (obj.idSchulgliederung !== undefined) {
+			result += '"idSchulgliederung" : ' + obj.idSchulgliederung.toString() + ',';
 		}
 		result = result.slice(0, -1);
 		result += '}';

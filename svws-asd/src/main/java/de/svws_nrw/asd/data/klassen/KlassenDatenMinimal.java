@@ -37,4 +37,13 @@ public class KlassenDatenMinimal {
 	@Schema(description = "das Kürzel für die Parallelität der Klasse innerhalb des Jahrgangs (A-Z)", example = "B", nullable = true)
 	public String parallelitaet;
 
+	/** Die ID der Fachklasse, falls es sich um eine Klasse an einem Berufskolleg handelt oder null */
+	@Schema(description = "die ID der Fachklasse, falls es sich um eine Klasse an einem Berufskolleg handelt oder null", example = "4711", nullable = true)
+	public Long idFachklasse = null;
+
+	/** Die ID für die Schulgliederung der Klasse oder -1, wenn der Klasse keine eindeutige Schulgliederung zugeordnet ist. */
+	@Schema(description = "die ID für die Schulgliederung der Klasse oder -1, wenn der Klasse keine eindeutige Schulgliederung zugeordnet ist.",
+			example = "4711")
+	public long idSchulgliederung = -1;
+
 }

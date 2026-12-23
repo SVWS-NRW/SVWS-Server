@@ -22,15 +22,18 @@ import de.svws_nrw.mapper.schule.katalog.merkmal.MerkmalMapper;
 import de.svws_nrw.mapper.schule.katalog.ort.OrtMapper;
 import de.svws_nrw.mapper.schule.katalog.ortsteil.OrtsteilMapper;
 import de.svws_nrw.mapper.schule.katalog.religion.ReligionMapper;
+import de.svws_nrw.mapper.schule.katalog.stundentafel.StundentafelMapper;
 import de.svws_nrw.mapper.schule.katalog.telefonart.TelefonartMapper;
 import de.svws_nrw.mapper.schule.katalog.vermerkart.VermerkartMapper;
 import de.svws_nrw.repo.benutzer.BenutzerRepositoryFactory;
 import de.svws_nrw.repo.gost.GostRepositoryFactory;
+import de.svws_nrw.repo.klassen.KlassenRepositoryFactory;
 import de.svws_nrw.repo.kurse.KurseRepositoryFactory;
 import de.svws_nrw.repo.lehrer.LehrerRepositoryFactory;
 import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
+import de.svws_nrw.service.benutzer.BenutzerServiceFactory;
 import de.svws_nrw.service.lehrer.LehrerServiceFactory;
 import de.svws_nrw.service.lehrer.einwilligung.LehrerEinwilligungService;
 import de.svws_nrw.service.lehrer.lernplattform.LehrerLernplattformService;
@@ -59,6 +62,8 @@ import de.svws_nrw.service.schule.katalog.merkmal.MerkmalService;
 import de.svws_nrw.service.schule.katalog.ort.OrtService;
 import de.svws_nrw.service.schule.katalog.ortsteil.OrtsteilService;
 import de.svws_nrw.service.schule.katalog.religion.ReligionService;
+import de.svws_nrw.service.schule.katalog.stundentafel.StundentafelService;
+import de.svws_nrw.service.schule.katalog.stundentafel.StundentafelTransferService;
 import de.svws_nrw.service.schule.katalog.teilleistungsart.TeilleistungsartService;
 import de.svws_nrw.service.schule.katalog.telefonart.TelefonartService;
 import de.svws_nrw.service.schule.katalog.vermerkart.VermerkartService;
@@ -277,7 +282,45 @@ public final class KatalogServiceFactory {
 		return new JahrgangService(
 				katalogRepositoryFactory.getJahrgangRepository(),
 				JahrgangMapper.INSTANCE,
-				eigeneSchuleServiceFactory.getSchuleService()
+				eigeneSchuleServiceFactory.getSchuleService(),
+				katalogRepositoryFactory.getStundentafelRepository()
+		);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des StundentafelService.
+	 *
+	 * @return eine neue Instanz des StundentafelService.
+	 */
+	public StundentafelService getStundentafelService() {
+		return new StundentafelService(
+				katalogRepositoryFactory.getStundentafelRepository(),
+				katalogRepositoryFactory.getStundentafelFachRepository(),
+				katalogRepositoryFactory.getJahrgangRepository(),
+				katalogRepositoryFactory.getFachklasseRepository(),
+				katalogRepositoryFactory.getFachRepository(),
+				LehrerRepositoryFactory.getNewInstance().getLehrerRepository(),
+				eigeneSchuleServiceFactory.getSchuleService(),
+				StundentafelMapper.INSTANCE
+		);
+	}
+
+	/**
+	 * Erstellt eine neue Instanz des StundentafelTransferService.
+	 *
+	 * @return eine neue Instanz des StundentafelTransferService.
+	 */
+	public StundentafelTransferService getStundentafelTransferService() {
+		final var schuelerRepositoryFactory = SchuelerRepositoryFactory.getNewInstance();
+		return new StundentafelTransferService(
+				EigeneSchuleRepositoryFactory.getNewInstance().getSchuljahresabschnitteRepository(),
+				katalogRepositoryFactory.getStundentafelRepository(),
+				katalogRepositoryFactory.getStundentafelFachRepository(),
+				KlassenRepositoryFactory.getNewInstance().getKlassenRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
+				SchuelerServiceFactory.getNewInstance().getSchuelerLeistungsdatenService(),
+				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()).getBenutzerKompetenzService()
 		);
 	}
 

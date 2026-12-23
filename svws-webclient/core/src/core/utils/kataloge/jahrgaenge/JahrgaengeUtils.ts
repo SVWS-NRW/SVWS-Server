@@ -1,12 +1,41 @@
 import { JavaObject } from '../../../../java/lang/JavaObject';
+import { JavaInteger } from '../../../../java/lang/JavaInteger';
 import { IllegalStateException } from '../../../../java/lang/IllegalStateException';
 import { Jahrgaenge } from '../../../../asd/types/jahrgang/Jahrgaenge';
 import { Schulform } from '../../../../asd/types/schule/Schulform';
 import { SchulformKatalogEintrag } from '../../../../asd/data/schule/SchulformKatalogEintrag';
+import { JavaLong } from '../../../../java/lang/JavaLong';
 import { Schulgliederung } from '../../../../asd/types/schule/Schulgliederung';
+import { JahrgangsDaten } from '../../../../core/data/jahrgang/JahrgangsDaten';
 import { Class } from '../../../../java/lang/Class';
+import { JavaString } from '../../../../java/lang/JavaString';
+import type { Comparator } from '../../../../java/util/Comparator';
 
 export class JahrgaengeUtils extends JavaObject {
+
+	/**
+	 *  Ein Default-Comparator für den Vergleich von Jahrgängen in Jahrgangslisten. Es wird nach der Sortierung, dem Kürzel,
+	 *  der Bezeichnung und der ID verglichen. Kürzel und Bezeichnung werden nur verglichen, wenn sie bei beiden Jahrgängen vorhanden sind.
+	 */
+	public static readonly comparator: Comparator<JahrgangsDaten> = { compare: (a: JahrgangsDaten, b: JahrgangsDaten) => {
+		let cmp: number = JavaInteger.compare(a.sortierung, b.sortierung);
+		if (cmp !== 0) {
+			return cmp;
+		}
+		if ((a.kuerzel !== null) && (b.kuerzel !== null)) {
+			cmp = JavaString.compareTo(a.kuerzel, b.kuerzel);
+			if (cmp !== 0) {
+				return cmp;
+			}
+		}
+		if ((a.bezeichnung !== null) && (b.bezeichnung !== null)) {
+			cmp = JavaString.compareTo(a.bezeichnung, b.bezeichnung);
+			if (cmp !== 0) {
+				return cmp;
+			}
+		}
+		return JavaLong.compare(a.id, b.id);
+	} };
 
 
 	private constructor() {

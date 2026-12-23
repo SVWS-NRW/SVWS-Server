@@ -7,18 +7,18 @@
 		<div class="secondary-menu--content">
 			<svws-ui-table v-model="jahrgaenge"
 				v-model:clicked="selectedJahrgaenge"
-				:items="props.manager().filtered()" :columns
+				:items="state.filter.visible" :columns
 				clickable :selectable="!readonly" count :focus-switching-enabled :focus-help-visible scroll scroll-into-view filter-open>
 				<template #search>
-					<svws-ui-text-input v-model="searchTerm" type="search" placeholder="Suchen" />
+					<svws-ui-text-input v-model="state.filter.search" type="search" placeholder="Suchen" />
 				</template>
 				<template #filterAdvanced>
-					<svws-ui-checkbox type="toggle" v-model="showOnlyVisibleJahrgaenge">Nur Sichtbare</svws-ui-checkbox>
+					<svws-ui-checkbox type="toggle" v-model="state.filter.nurSichtbarModel">Nur Sichtbare</svws-ui-checkbox>
 				</template>
 				<template #actions v-if="!readonly">
 					<svws-ui-tooltip position="bottom">
 						<svws-ui-button type="icon" v-if="benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN)"
-							@click="gotoHinzufuegenView(true)"
+							@click="state.navigator.gotoHinzufuegen(true)"
 							:has-focus="noFilteredEntries" :disabled="isHinzufuegenView">
 							<span class="icon i-ri-add-line" />
 						</svws-ui-button>
@@ -42,43 +42,25 @@
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { ViewType } from "@ui/ui/nav/ViewType";
 
-	import type { JahrgaengeAuswahlProps } from "./JahrgaengeAuswahlProps";
+	import { useJahrgaengeAuswahlState } from "~/states/jahrgaenge/JahrgaengeAuswahlState";
 
-	const props = defineProps<JahrgaengeAuswahlProps>();
+	const state = useJahrgaengeAuswahlState();
 	const benutzerState = useBenutzerState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 	const readonly = computed<boolean>(() => !benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
-	const isHinzufuegenView = computed<boolean>(() => props.activeViewType === ViewType.HINZUFUEGEN);
-	const isGruppenprozesseOrHinzufuegenView = computed<boolean>(() => (props.activeViewType === ViewType.GRUPPENPROZESSE) || isHinzufuegenView.value);
-	const noFilteredEntries = computed<boolean>(() => props.manager().filtered().size() === 0);
-	const searchTerm = computed<string>({
-		get: () => props.manager().searchTerm,
-		set: (v: string) => {
-			props.manager().searchTerm = v;
-			void props.setFilter();
-		},
-	});
+	const isHinzufuegenView = computed<boolean>(() => state.navigator.activeViewType === ViewType.HINZUFUEGEN);
+	const isGruppenprozesseOrHinzufuegenView = computed<boolean>(() => (state.navigator.activeViewType === ViewType.GRUPPENPROZESSE) || isHinzufuegenView.value);
+	const noFilteredEntries = computed<boolean>(() => state.filter.visible.isEmpty());
 
 	const jahrgaenge = computed<JahrgangsDaten[]>({
-		get: () => [...props.manager().liste.auswahl()],
-		set: (v: JahrgangsDaten[]) => {
-			setAuswahl(v);
-			void navigateToView();
-		},
-	});
-
-	const showOnlyVisibleJahrgaenge = computed<boolean>({
-		get: () => props.manager().filterNurSichtbar(),
-		set: (value: boolean) => {
-			props.manager().setFilterNurSichtbar(value);
-			void props.setFilter();
-		},
+		get: () => [...state.liste.auswahl()],
+		set: (v: JahrgangsDaten[]) => void setAuswahl(v),
 	});
 
 	const selectedJahrgaenge = computed<JahrgangsDaten | null>({
-		get: () => (!isGruppenprozesseOrHinzufuegenView.value && props.manager().hasDaten()) ? props.manager().auswahl() : null,
-		set: (v: JahrgangsDaten | null) => void props.gotoDefaultView(v?.id ?? null),
+		get: () => (!isGruppenprozesseOrHinzufuegenView.value && state.stammdaten.hasDaten) ? state.selected : null,
+		set: (v: JahrgangsDaten | null) => void state.navigator.select(v?.id ?? null),
 	});
 
 	const columns = [
@@ -86,20 +68,12 @@
 		{ key: "bezeichnung", label: "Bezeichnung", sortable: true, span: 3 },
 	];
 
-	function setAuswahl(jahrgangsdaten: JahrgangsDaten[]): void {
-		props.manager().liste.auswahlClear();
-		for (const data of jahrgangsdaten) {
-			if (props.manager().liste.hasValue(data)) {
-				props.manager().liste.auswahlAdd(data);
-			}
-		}
-	}
-
-	async function navigateToView(): Promise<void> {
-		if (props.manager().liste.auswahlExists()) {
-			await props.gotoGruppenprozessView(true);
+	async function setAuswahl(items: JahrgangsDaten[]): Promise<void> {
+		await state.setMultiSelection(items);
+		if (state.liste.auswahlExists()) {
+			await state.navigator.gotoGruppenprozesse(true);
 		} else {
-			await props.gotoDefaultView(props.manager().getVorherigeAuswahl()?.id);
+			await state.navigator.select(state.stammdaten.vorherige?.id);
 		}
 	}
 

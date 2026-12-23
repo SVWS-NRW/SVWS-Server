@@ -10,12 +10,14 @@ import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import type { StundentafelTransferResponse } from "@core/core/data/jahrgang/StundentafelTransferResponse";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
+import { JahrgaengeUtils } from "@core/core/utils/kataloge/jahrgaenge/JahrgaengeUtils";
 import { KlassenUtils } from "@core/core/utils/klassen/KlassenUtils";
 import { KursUtils } from "@core/core/utils/kurse/KursUtils";
 import { JavaLong } from "@core/java/lang/JavaLong";
@@ -30,7 +32,6 @@ import { useFoerderschwerpunkteState } from "@ui/states/kataloge/Foerderschwerpu
 import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 import { FaecherListeManager } from "@ui/ui/manager/kataloge/FaecherListeManager";
 import { FoerderschwerpunkteListeManager } from "@ui/ui/manager/kataloge/FoerderschwerpunkteListeManager";
-import { JahrgaengeListeManager } from "@ui/ui/manager/kataloge/JahrgaengeListeManager";
 
 import { AuswahlKatalog } from "../AuswahlKatalog";
 import type { GenericAuswahlHost } from "../GenericAuswahlState";
@@ -38,6 +39,7 @@ import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
 import { api } from "~/router/Api";
 import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
 import { schuleStateImpl } from "~/states/SchuleStateImpl";
+import { StundentafelnListeState } from "~/states/StundentafelnListeState";
 
 import { SchuelerFoerderempfehlungenState } from "./SchuelerFoerderempfehlungenState";
 import { SchuelerGostKlausurenState } from "./SchuelerGostKlausurenState";
@@ -119,6 +121,9 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 
 	/** Der State für die Klausuren der gymnasialen Oberstufe zu dem ausgewählten Lernabschnitt, sie werden nur für die zugehörige Ansicht geladen */
 	public readonly klausuren = new SchuelerGostKlausurenState(this);
+
+	/** Der Teil-State für die Stundentafeln, welche dem Lernabschnitt zugewiesen werden können, sie werden nur für die zugehörige Ansicht geladen */
+	public readonly stundentafeln = new StundentafelnListeState();
 
 	/**
 	 * Erzeugt einen neuen State für die Lernabschnitte.
@@ -223,7 +228,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	 */
 	public get jahrgaenge(): List<JahrgangsDaten> {
 		const liste = new ArrayList<JahrgangsDaten>(useJahrgaengeState().jahrgaenge.list);
-		liste.sort(JahrgaengeListeManager.comparator);
+		liste.sort(JahrgaengeUtils.comparator);
 		return liste;
 	}
 
@@ -645,6 +650,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	public override reset(): void {
 		this.foerderempfehlungen.reset();
 		this.klausuren.reset();
+		this.stundentafeln.reset();
 		super.reset();
 	}
 
@@ -701,6 +707,24 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 		const result = await api.server.addSchuelerLeistungsdaten(data, api.schema);
 		this.lernabschnitt.leistungsdaten.add(result);
 		this.commit();
+	};
+
+	/**
+	 * Übernimmt die sichtbaren Fächer der Stundentafel in die Leistungsdaten des ausgewählten Lernabschnitts. Bereits
+	 * vorhandene Fächer werden vom Server übersprungen. Die angelegten Leistungsdaten werden dem Lernabschnitt hinzugefügt.
+	 *
+	 * @param idStundentafel   die ID der Stundentafel
+	 *
+	 * @returns das Ergebnis der Übernahme
+	 */
+	public assignStundentafel = async (idStundentafel: number): Promise<StundentafelTransferResponse> => {
+		const lernabschnitt = this.lernabschnitt;
+		const result = await api.server.transferStundentafelToLernabschnitt(api.schema, idStundentafel, lernabschnitt.id);
+		for (const leistung of result.leistungsdaten) {
+			lernabschnitt.leistungsdaten.add(leistung);
+		}
+		this.commit();
+		return result;
 	};
 
 	/**

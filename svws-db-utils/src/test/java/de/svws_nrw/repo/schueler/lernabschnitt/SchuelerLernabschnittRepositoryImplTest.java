@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -115,6 +117,28 @@ class SchuelerLernabschnittRepositoryImplTest {
 	void testGetMapKlassenSchuelerAktuellEmptyInputs() {
 		assertTrue(repository.getMapKlassenSchuelerAktuell(null).isEmpty());
 		assertTrue(repository.getMapKlassenSchuelerAktuell(Collections.emptyList()).isEmpty());
+		verifyNoInteractions(conn);
+	}
+
+	@Test
+	@DisplayName("findListAktuellNichtGeloeschtByKlassen | Liefert die aktuellen Lernabschnitte der Klassen im Abschnitt ohne Schüler mit Löschvermerk")
+	void findListAktuellNichtGeloeschtByKlassen() {
+		final List<Long> idsKlassen = Arrays.asList(1L, 2L);
+		final ArgumentCaptor<String> query = ArgumentCaptor.forClass(String.class);
+		when(conn.queryList(query.capture(), eq(DTOSchuelerLernabschnittsdaten.class), eq(idsKlassen), eq(42L)))
+				.thenReturn(List.of(testSchuelerLernabschnitt1, testSchuelerLernabschnitt3));
+
+		assertEquals(List.of(testSchuelerLernabschnitt1, testSchuelerLernabschnitt3), repository.findListAktuellNichtGeloeschtByKlassen(idsKlassen, 42L));
+		assertTrue(query.getValue().contains("s.hatLoeschvermerk IS NULL OR s.hatLoeschvermerk = false"));
+		assertTrue(query.getValue().contains("l.WechselNr = 0"));
+		assertTrue(query.getValue().contains("l.Schuljahresabschnitts_ID = ?2"));
+	}
+
+	@Test
+	@DisplayName("findListAktuellNichtGeloeschtByKlassen | Liefert bei null oder einer leeren Liste eine leere Liste ohne DB-Interaktion")
+	void findListAktuellNichtGeloeschtByKlassen_leer() {
+		assertTrue(repository.findListAktuellNichtGeloeschtByKlassen(null, 42L).isEmpty());
+		assertTrue(repository.findListAktuellNichtGeloeschtByKlassen(Collections.emptyList(), 42L).isEmpty());
 		verifyNoInteractions(conn);
 	}
 

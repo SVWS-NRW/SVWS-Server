@@ -1,4 +1,5 @@
 
+import { OpenApiError } from "@core/api/OpenApiError";
 import type { KlassenDaten } from "@core/asd/data/klassen/KlassenDaten";
 import type { KlassenDatenMinimal } from "@core/asd/data/klassen/KlassenDatenMinimal";
 import type { KlassenListeEintrag } from "@core/asd/data/klassen/KlassenListeEintrag";
@@ -8,6 +9,8 @@ import type { KlassenStatistikGesamt } from "@core/asd/data/statistik/KlassenSta
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
+import { StundentafelTransferRequest } from "@core/core/data/jahrgang/StundentafelTransferRequest";
+import type { StundentafelTransferResponse } from "@core/core/data/jahrgang/StundentafelTransferResponse";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { LongIdOperationResponse } from "@core/core/data/LongIdOperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
@@ -15,6 +18,7 @@ import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag
 import type { Teilstandort } from "@core/core/data/schule/Teilstandort";
 import type { StundenplanListeEintrag } from "@core/core/data/stundenplan/StundenplanListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
+import { JahrgaengeUtils } from "@core/core/utils/kataloge/jahrgaenge/JahrgaengeUtils";
 import { LehrerUtils } from "@core/core/utils/lehrer/LehrerUtils";
 import { SchuelerUtils } from "@core/core/utils/schueler/SchuelerUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -22,7 +26,6 @@ import { HashSet } from "@core/java/util/HashSet";
 import type { JavaSet } from "@core/java/util/JavaSet";
 import type { List } from "@core/java/util/List";
 import { useAbschnittState } from "@ui/states/AbschnittState";
-import { JahrgaengeListeManager } from "@ui/ui/manager/kataloge/JahrgaengeListeManager";
 import { ListeMitAuswahl } from "@ui/ui/manager/ListeMitAuswahl";
 
 import { abschnittStateImpl } from "../AbschnittStateImpl";
@@ -32,6 +35,7 @@ import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import { SchuelerStatusFilter } from "../SchuelerStatusFilter";
 import { schuleStateImpl } from "../SchuleStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
+import { StundentafelnListeState } from "../StundentafelnListeState";
 import { api } from "~/router/Api";
 import { routeKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { routeLehrer } from "~/router/apps/lehrer/RouteLehrer";
@@ -39,7 +43,7 @@ import { routeSchueler } from "~/router/apps/schueler/RouteSchueler";
 import { RouteManager } from "~/router/RouteManager";
 
 import { comparatorKlassenListeEintrag, KlassenAuswahlFilter } from "./KlassenAuswahlFilter";
-import type { KlassenAuswahlState } from "./KlassenAuswahlState";
+import type { KlassenAuswahlState, StundentafelKlasseAssignment } from "./KlassenAuswahlState";
 import { klassenAuswahlStateRoutingAdapter } from "./KlassenAuswahlStateRoutingAdapter";
 import { KlassenStammdatenState } from "./KlassenStammdatenState";
 
@@ -51,7 +55,7 @@ type KlassenAuswahlReactiveState = GenericAuswahlReactiveState<KlassenListeEintr
 export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenListeEintrag, KlassenDaten, KlassenAuswahlReactiveState> implements KlassenAuswahlState {
 
 	/** Der Katalog der Jahrgänge */
-	private readonly _jahrgaenge = new AuswahlKatalog<JahrgangsDaten>(j => j.id, JahrgaengeListeManager.comparator);
+	private readonly _jahrgaenge = new AuswahlKatalog<JahrgangsDaten>(j => j.id, JahrgaengeUtils.comparator);
 
 	/** Der Fachklassen-Katalog der Schule, sortiert nach der Sortierung und dem Kürzel */
 	private readonly _fachklassen = new AuswahlKatalog<FachklasseEintrag>(f => f.id,
@@ -72,6 +76,9 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 
 	/** Der Teil-State für die Stundenpläne des Schuljahresabschnittes */
 	private readonly _stundenplaene = new StundenplaeneListeState();
+
+	/** Der Teil-State für die Stundentafeln, welche den Klassen zugewiesen werden können */
+	private readonly _stundentafeln = new StundentafelnListeState();
 
 	/** Der Filter nach dem Schüler-Status für die Schülerliste in den Daten */
 	private readonly _schuelerstatus = new SchuelerStatusFilter([SchuelerStatus.AKTIV, SchuelerStatus.EXTERN, SchuelerStatus.NEUAUFNAHME, SchuelerStatus.WARTELISTE]);
@@ -176,6 +183,76 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		return this._lehrer;
 	}
 
+	public get stundentafeln(): StundentafelnListeState {
+		return this._stundentafeln;
+	}
+
+	// Als Property definiert, da die Methode an das Modal zum Zuweisen übergeben wird
+	public assignStundentafel = async (idStundentafel: number): Promise<StundentafelTransferResponse> => {
+		const klasse = this._stammdaten.datenOrException();
+		return await KlassenAuswahlStateImpl.transferStundentafel(idStundentafel, [klasse.id], klasse.idSchuljahresabschnitt);
+	};
+
+	public async assignStundentafeln(assignments: StundentafelKlasseAssignment[], idSchuljahresabschnitt: number): Promise<[boolean, List<string>]> {
+		// Die Klassen werden je Stundentafel zusammengefasst, damit je Stundentafel nur ein Aufruf erfolgt
+		const groups = new Map<number, StundentafelKlasseAssignment[]>();
+		for (const assignment of assignments) {
+			groups.set(assignment.idStundentafel, [...(groups.get(assignment.idStundentafel) ?? []), assignment]);
+		}
+		const logs = new ArrayList<string>();
+		let success = true;
+		for (const [idStundentafel, group] of groups) {
+			const klassen = group.map(a => a.kuerzel).join(", ");
+			const prefix = `${(group.length === 1) ? "Klasse" : "Klassen"} ${klassen} (${group[0].bezeichnung}): `;
+			try {
+				const result = await KlassenAuswahlStateImpl.transferStundentafel(idStundentafel, group.map(a => a.idKlasse), idSchuljahresabschnitt);
+				let text = `${result.leistungsdaten.size()} Leistungsdaten angelegt`;
+				if (!result.idsSchuelerFachVorhanden.isEmpty()) {
+					text += `, bei ${result.idsSchuelerFachVorhanden.size()} Schülern waren Fächer bereits vorhanden`;
+				}
+				logs.add(`${prefix}${text}.`);
+			} catch (e) {
+				success = false;
+				logs.add(`${prefix}Fehler bei der Übernahme: ${await KlassenAuswahlStateImpl.getErrorText(e)}`);
+			}
+		}
+		return [success, logs];
+	}
+
+	/**
+	 * Bestimmt den Text zu einem Fehler beim Zuweisen einer Stundentafel. Bei einem Fehler der API ist das die Meldung
+	 * des Servers aus der Antwort, ohne Meldung der Status-Code.
+	 *
+	 * @param e   der Fehler
+	 *
+	 * @returns der Text zu dem Fehler
+	 */
+	private static async getErrorText(e: unknown): Promise<string> {
+		if ((e instanceof OpenApiError) && (e.response !== null)) {
+			const text = (await e.response.text()).trim();
+			return (text.length > 0) ? text : `Status-Code ${e.response.status}`;
+		}
+		return (e instanceof Error) ? e.message : String(e);
+	}
+
+	/**
+	 * Übernimmt die Fächer der Stundentafel in die Leistungsdaten der Schüler der Klassen (Lernabschnitt mit Wechselnummer 0).
+	 *
+	 * @param idStundentafel           die ID der Stundentafel
+	 * @param idsKlassen               die IDs der Klassen
+	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts der Klassen
+	 *
+	 * @returns das Ergebnis der Übernahme
+	 */
+	private static async transferStundentafel(idStundentafel: number, idsKlassen: number[], idSchuljahresabschnitt: number): Promise<StundentafelTransferResponse> {
+		const request = new StundentafelTransferRequest();
+		request.idStundentafel = idStundentafel;
+		for (const id of idsKlassen) {
+			request.idsKlassen.add(id);
+		}
+		return await api.server.transferStundentafel(request, api.schema, idSchuljahresabschnitt);
+	}
+
 	public commit(): void {
 		super.commit();
 		this._filter.refresh();
@@ -191,6 +268,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	public reset(): void {
 		super.reset();
 		this._stundenplaene.reset();
+		this._stundentafeln.reset();
 		this._stammdaten.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();

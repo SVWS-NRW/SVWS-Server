@@ -14,6 +14,7 @@ import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
 import de.svws_nrw.mapper.schule.katalog.jahrgang.JahrgangMapper;
 import de.svws_nrw.repo.schule.kataloge.jahrgang.JahrgangRepository;
+import de.svws_nrw.repo.schule.kataloge.stundentafel.StundentafelRepository;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import de.svws_nrw.service.utils.BulkDeleteUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -37,9 +38,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,6 +58,9 @@ class JahrgangServiceTest {
 	@Mock
 	private EigeneSchuleService eigeneSchuleService;
 
+	@Mock
+	private StundentafelRepository stundentafelRepository;
+
 	private JahrgangService service;
 
 	private static final int SCHULJAHR = 2024;
@@ -66,7 +73,7 @@ class JahrgangServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new JahrgangService(repository, mapper, eigeneSchuleService);
+		service = new JahrgangService(repository, mapper, eigeneSchuleService, stundentafelRepository);
 	}
 
 	// -------------------------------------------------------------------------
@@ -483,6 +490,46 @@ class JahrgangServiceTest {
 
 			assertThat(result).isSameAs(erwartet);
 			verify(mapper).patch(request, entity);
+		}
+
+		@Test
+		@DisplayName("Gleicht ASD-Jahrgang und Schulgliederung der Stundentafeln an, wenn sie sich am Jahrgang ändern")
+		void patch_alignsStundentafeln() {
+			final var request = new JahrgangPatchRequest();
+			final var entity = createEntity(ID);
+			entity.ASDJahrgang = "05";
+			entity.GliederungKuerzel = null;
+
+			when(repository.findById(ID)).thenReturn(Optional.of(entity));
+			doAnswer(invocation -> {
+				entity.ASDJahrgang = "06";
+				entity.GliederungKuerzel = "R02";
+				return null;
+			}).when(mapper).patch(request, entity);
+			when(eigeneSchuleService.getSchuljahr()).thenReturn(SCHULJAHR);
+			when(eigeneSchuleService.getSchulform()).thenReturn(SCHULFORM);
+
+			service.patch(ID, request);
+
+			verify(stundentafelRepository).updateJahrgangsdatenByJahrgang(ID, "06", "R02");
+			verifyNoMoreInteractions(stundentafelRepository);
+		}
+
+		@Test
+		@DisplayName("Liest die Stundentafeln nicht, wenn ASD-Jahrgang und Schulgliederung unverändert bleiben")
+		void patch_withoutChangeSkipsStundentafeln() {
+			final var request = new JahrgangPatchRequest();
+			request.kuerzel = JsonNullable.of("05");
+			final var entity = createEntity(ID);
+
+			when(repository.findById(ID)).thenReturn(Optional.of(entity));
+			when(repository.kuerzelIsAlreadyUsedPatch("05", ID)).thenReturn(false);
+			when(eigeneSchuleService.getSchuljahr()).thenReturn(SCHULJAHR);
+			when(eigeneSchuleService.getSchulform()).thenReturn(SCHULFORM);
+
+			service.patch(ID, request);
+
+			verifyNoInteractions(stundentafelRepository);
 		}
 
 		@Test

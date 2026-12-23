@@ -260,6 +260,10 @@ import { StundenplanSchiene } from '../core/data/stundenplan/StundenplanSchiene'
 import { StundenplanUnterricht } from '../core/data/stundenplan/StundenplanUnterricht';
 import { StundenplanUnterrichtsverteilung } from '../core/data/stundenplan/StundenplanUnterrichtsverteilung';
 import { StundenplanZeitraster } from '../core/data/stundenplan/StundenplanZeitraster';
+import { Stundentafel } from '../core/data/jahrgang/Stundentafel';
+import { StundentafelFach } from '../core/data/jahrgang/StundentafelFach';
+import { StundentafelTransferRequest } from '../core/data/jahrgang/StundentafelTransferRequest';
+import { StundentafelTransferResponse } from '../core/data/jahrgang/StundentafelTransferResponse';
 import { Teilleistungsart } from '../core/data/kataloge/Teilleistungsart';
 import { Teilstandort } from '../core/data/schule/Teilstandort';
 import { Telefonart } from '../core/data/schule/Telefonart';
@@ -24898,6 +24902,270 @@ export class ApiServer extends BaseApi {
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
 		const body: string = "[" + (data.toArray() as Array<StundenplanZeitraster>).map(d => StundenplanZeitraster.transpilerToJSONPatch(d)).join() + "]";
 		return super.patchJSON(path, body);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getStundentafeln für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/
+	 *
+	 * Gibt die Stundentafeln der Jahrgänge und die allgemeinen Stundentafeln ohne Jahrgang mit ihren Fächern zurück, jeweils sortiert nach Sortierung und ID.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Stundentafeln
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Stundentafel>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Kataloge anzusehen.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Stundentafeln
+	 */
+	public async getStundentafeln(schema: string): Promise<List<Stundentafel>> {
+		const path = "/db/{schema}/stundentafeln/"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const result: string = await super.getJSON(path);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<Stundentafel>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Stundentafel.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchStundentafel für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/{id : \d+}
+	 *
+	 * Passt die Stundentafel mit der angegebenen ID an. Der Jahrgang kann nicht geändert werden.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die geänderte Stundentafel
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Stundentafel
+	 *   Code 400: Der Patch ist fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
+	 *   Code 404: Die Stundentafel wurde nicht gefunden.
+	 *
+	 * @param {Partial<Stundentafel>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die geänderte Stundentafel
+	 */
+	public async patchStundentafel(data: Partial<Stundentafel>, schema: string, id: number): Promise<Stundentafel> {
+		const path = "/db/{schema}/stundentafeln/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const body: string = Stundentafel.transpilerToJSONPatch(data);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return Stundentafel.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode transferStundentafelToLernabschnitt für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/{id : \d+}/transfer/lernabschnitt/{idLernabschnitt : \d+}
+	 *
+	 * Für den Lernabschnitt werden Leistungsdaten zu den sichtbaren Fächern der Stundentafel angelegt. Fächer, die bereits in den Leistungsdaten vorhanden sind, werden übersprungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die Fächer wurden übertragen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: StundentafelTransferResponse
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.
+	 *   Code 404: Die Stundentafel oder der Lernabschnitt wurde nicht gefunden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 * @param {number} idLernabschnitt - der Pfad-Parameter idLernabschnitt
+	 *
+	 * @returns Die Fächer wurden übertragen.
+	 */
+	public async transferStundentafelToLernabschnitt(schema: string, id: number, idLernabschnitt: number): Promise<StundentafelTransferResponse> {
+		const path = "/db/{schema}/stundentafeln/{id : \\d+}/transfer/lernabschnitt/{idLernabschnitt : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
+			.replace(/{idLernabschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, idLernabschnitt.toString());
+		const result: string = await super.postJSON(path, null);
+		const text = result;
+		return StundentafelTransferResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode addStundentafel für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/create
+	 *
+	 * Legt eine neue Stundentafel ohne Fächer an. ASD-Jahrgang und Schulgliederung werden aus dem Jahrgang übernommen.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die Stundentafel wurde angelegt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: Stundentafel
+	 *   Code 400: Die Daten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
+	 *
+	 * @param {Partial<Stundentafel>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Stundentafel wurde angelegt.
+	 */
+	public async addStundentafel(data: Partial<Stundentafel>, schema: string): Promise<Stundentafel> {
+		const path = "/db/{schema}/stundentafeln/create"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = Stundentafel.transpilerToJSONPatch(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return Stundentafel.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteStundentafeln für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/delete/multiple
+	 *
+	 * Entfernt mehrere Stundentafeln einschließlich ihrer Fächer.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu entfernen.
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Lösch-Operationen wurden ausgeführt.
+	 */
+	public async deleteStundentafeln(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
+		const path = "/db/{schema}/stundentafeln/delete/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<LongIdOperationResponse>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchStundentafelFach für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/faecher/{id : \d+}
+	 *
+	 * Passt das Fach einer Stundentafel mit der angegebenen ID an.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Das geänderte Fach der Stundentafel
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: StundentafelFach
+	 *   Code 400: Der Patch ist fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
+	 *   Code 404: Das Fach der Stundentafel wurde nicht gefunden.
+	 *
+	 * @param {Partial<StundentafelFach>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Das geänderte Fach der Stundentafel
+	 */
+	public async patchStundentafelFach(data: Partial<StundentafelFach>, schema: string, id: number): Promise<StundentafelFach> {
+		const path = "/db/{schema}/stundentafeln/faecher/{id : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const body: string = StundentafelFach.transpilerToJSONPatch(data);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return StundentafelFach.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode addStundentafelFach für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/faecher/create
+	 *
+	 * Fügt einer Stundentafel ein Fach hinzu, das noch nicht in ihr enthalten ist.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Das Fach wurde hinzugefügt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: StundentafelFach
+	 *   Code 400: Die Daten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
+	 *
+	 * @param {Partial<StundentafelFach>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Das Fach wurde hinzugefügt.
+	 */
+	public async addStundentafelFach(data: Partial<StundentafelFach>, schema: string): Promise<StundentafelFach> {
+		const path = "/db/{schema}/stundentafeln/faecher/create"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = StundentafelFach.transpilerToJSONPatch(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return StundentafelFach.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der DELETE-Methode deleteStundentafelFaecher für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/faecher/delete/multiple
+	 *
+	 * Entfernt mehrere Fächer aus Stundentafeln.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu entfernen.
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 *
+	 * @returns Die Lösch-Operationen wurden ausgeführt.
+	 */
+	public async deleteStundentafelFaecher(data: List<number>, schema: string): Promise<List<LongIdOperationResponse>> {
+		const path = "/db/{schema}/stundentafeln/faecher/delete/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.deleteJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<LongIdOperationResponse>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(LongIdOperationResponse.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode transferStundentafel für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/transfer/abschnitt/{abschnitt : \d+}
+	 *
+	 * Für jeden Schüler mit einem Lernabschnitt (Wechselnummer 0) in einer der Klassen im Schuljahresabschnitt werden Leistungsdaten zu den sichtbaren Fächern der Stundentafel angelegt. Hat ein Schüler ein Fach bereits in den Leistungsdaten, so wird das Fach bei ihm übersprungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Die Fächer wurden übertragen.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: StundentafelTransferResponse
+	 *   Code 400: Die Daten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt, die Stundentafel oder eine Klasse wurde nicht gefunden.
+	 *
+	 * @param {Partial<StundentafelTransferRequest>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Fächer wurden übertragen.
+	 */
+	public async transferStundentafel(data: Partial<StundentafelTransferRequest>, schema: string, abschnitt: number): Promise<StundentafelTransferResponse> {
+		const path = "/db/{schema}/stundentafeln/transfer/abschnitt/{abschnitt : \\d+}"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = StundentafelTransferRequest.transpilerToJSONPatch(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return StundentafelTransferResponse.transpilerFromJSON(text);
 	}
 
 

@@ -1,4 +1,4 @@
-import type { RouteLocationRaw, RouteParamsRawGeneric } from "vue-router";
+import type { RouteLocationRaw, RouteParams, RouteParamsRawGeneric } from "vue-router";
 
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
@@ -22,9 +22,14 @@ export class RouteKlassenAllgemeinesGruppenprozesse extends RouteNode<any, Route
 		super.text = "Allgemeines";
 	}
 
-	protected async update(): Promise<void | Error | RouteLocationRaw> {
+	protected async update(to: RouteNode<any, any>, to_params: RouteParams, from: RouteNode<any, any> | undefined, from_params: RouteParams,
+		isEntering: boolean): Promise<void | Error | RouteLocationRaw> {
 		const klassenState = useKlassenAuswahlState();
 		await klassenState.gruppenprozesse.register(KlassenDatenBereich.SCHLUESSEL, () => new KlassenDatenBereich());
+		// Die Stundentafeln werden beim Betreten neu geladen, damit Änderungen im Katalog berücksichtigt werden
+		if (isEntering) {
+			await klassenState.stundentafeln.update();
+		}
 	}
 
 	public addRouteParamsFromState(): RouteParamsRawGeneric {

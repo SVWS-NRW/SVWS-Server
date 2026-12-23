@@ -702,6 +702,22 @@ class SchuelerLeistungsdatenServiceTest {
 		}
 
 		@Test
+		@DisplayName("Mehrere Requests mit Kursart - die Schulform der Schule wird nur einmal bestimmt und nicht je Request")
+		void schulformNurEinmal() {
+			when(repository.create(ArgumentMatchers.<List<DTOSchuelerLeistungsdaten>>any())).thenAnswer(invocation -> invocation.getArgument(0));
+			final List<SchuelerLeistungsdatenCreateRequest> requests = new ArrayList<>();
+			for (int i = 0; i < 3; i++) {
+				final var request = createCreateRequest();
+				request.kursart = "GKM";
+				requests.add(request);
+			}
+
+			service.createMultiple(requests);
+
+			verify(eigeneSchuleService, times(1)).getSchulform();
+		}
+
+		@Test
 		@DisplayName("Ein fehlerhafter Request bricht die gesamte Anfrage in einer Transaktion ab")
 		void fehlerBrichtAb() {
 			final var fehlerhaft = createCreateRequest();
