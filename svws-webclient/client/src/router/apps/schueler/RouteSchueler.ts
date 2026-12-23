@@ -116,7 +116,7 @@ export class RouteSchueler extends RouteTabNode<RouteDataSchueler, RouteApp> {
 			}
 
 			if (to.name === this.name) {
-				return await this.doUpdateIfTarget(from);
+				return this.doUpdateIfTarget(from);
 			}
 			if (!to.name.startsWith(this.data.view.name)) {
 				for (const child of this.children) {
@@ -184,7 +184,7 @@ export class RouteSchueler extends RouteTabNode<RouteDataSchueler, RouteApp> {
 	}
 
 
-	protected doUpdateIfTarget = async (from: RouteNode<any, any> | undefined) => {
+	protected doUpdateIfTarget = (from: RouteNode<any, any> | undefined) => {
 		const schuelerAuswahlState = useSchuelerAuswahlState();
 		if (!schuelerAuswahlState.stammdaten.hasDaten) {
 			return;

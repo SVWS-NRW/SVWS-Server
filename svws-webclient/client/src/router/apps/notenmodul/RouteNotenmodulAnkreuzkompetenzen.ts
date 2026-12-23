@@ -31,7 +31,7 @@ export class RouteNotenmodulAnkreuzkompetenzen extends RouteAuswahlNode<EnmLerng
 			BenutzerKompetenz.NOTENMODUL_NOTEN_AENDERN_ALLGEMEIN,
 			BenutzerKompetenz.NOTENMODUL_NOTEN_AENDERN_FUNKTION,
 		], "notenmodul.ankreuzkompetenzen", "notenmodul/ankreuzkompetenzen", NotenmodulAnkreuzkompetenzenApp, NotenmodulAnkreuzkompetenzenAuswahl, new RouteDataNotenmodulAnkreuzkompetenzen());
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.getAuswahlListProps = (props) => {
 			const notenmodulState = useNotenmodulState();
 			return {

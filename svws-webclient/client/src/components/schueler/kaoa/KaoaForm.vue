@@ -158,7 +158,7 @@
 		return value.schuljahr > 0 ? `${value.schuljahr}/${(value.schuljahr + 1) % 100}.${value.abschnitt}` : "Abschnitt";
 	}
 
-	watch(() => props.model.proxy, async () => {
+	watch(() => props.model.proxy, () => {
 		kategorieManager.updateFilteredOptions();
 		merkmalManager.updateFilteredOptions();
 		zusatzmerkmalManager.updateFilteredOptions();

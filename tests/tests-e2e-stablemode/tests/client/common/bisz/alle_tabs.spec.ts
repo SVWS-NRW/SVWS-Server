@@ -56,7 +56,7 @@ test('Nicht privilegierte Nutzer können nur entsprechende Bereiche im STABLE Mo
 	await expect(page.getByRole('button', { name: 'Sonstiges' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Erziehungsberechtigte' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Ausbildungsbetriebe' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'KAoA' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'KAoA' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Schulbesuch' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Laufbahnplanung' })).toHaveCount(0);
 });

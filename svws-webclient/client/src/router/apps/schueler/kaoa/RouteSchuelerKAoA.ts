@@ -20,7 +20,7 @@ export class RouteSchuelerKAoA extends RouteNode<any, RouteSchueler> {
 		super(Schulform.values().filter(f => ![Schulform.G, Schulform.FW, Schulform.HI, Schulform.KS].includes(f)),
 			[BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_ANSEHEN, BenutzerKompetenz.SCHUELER_INDIVIDUALDATEN_KAOA_DATEN_AENDERN],
 			"schueler.kaoa", "kaoa", SchuelerKaoa);
-		super.mode = ServerMode.DEV;
+		super.mode = ServerMode.STABLE;
 		super.text = "KAoA";
 		this.isHidden = (params?: RouteParams) => this.checkHidden(params);
 	}
