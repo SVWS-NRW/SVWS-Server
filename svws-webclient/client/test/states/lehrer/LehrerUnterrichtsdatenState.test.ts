@@ -305,6 +305,53 @@ describe("LehrerUnterrichtsdatenState", () => {
 			expect(state.kursunterricht.map(z => z.kurs.id)).toEqual([72, 71, 70, 74, 73, 75]);
 		});
 
+		/** Benennt die Schüler, damit die Reihenfolge der IDs nicht der Reihenfolge nach Namen entspricht */
+		function benenne(liste: Iterable<Schueler>): void {
+			const namen = new Map<number, [string, string]>([[1, ["Zander", "Anna"]], [2, ["Özdemir", "Ali"]], [3, ["Becker", "Paul"]],
+				[4, ["Becker", "Anna"]], [5, ["Becker", "Anna"]]]);
+			for (const s of liste) {
+				[s.nachname, s.vorname] = namen.get(s.id) ?? [s.nachname, s.vorname];
+			}
+		}
+
+		test("Klassenunterricht: Schüler je Gruppe nach Nachname, Vorname und ID, Umlaute nach deutscher Sortierung", () => {
+			const daten = new LehrerUnterrichtsdaten();
+			daten.idSchuljahresabschnitt = ID_ABSCHNITT;
+			daten.idsLehrer.add(ID_LEHRER);
+			const k = klasse(40, [5, 1, 2, 3, 4]);
+			benenne(k.schueler);
+			daten.klassen.add(k);
+			[1, 2, 3, 4, 5].forEach(id => daten.lernabschnitte.add(lernabschnitt(1000 + id, id, 40)));
+			[5, 1, 2, 3, 4].forEach(id => daten.leistungsdaten.add(leistung(id, 1000 + id, 100, ID_LEHRER, 1)));
+			daten.leistungsdaten.add(leistung(6, 1003, 600, ID_LEHRER, 1));
+			state.setDaten(daten);
+			const [fach100, fach600] = state.klassenunterricht;
+			expect(fach100.schuelerMitLeistungsdaten.map(s => s.schueler.id)).toEqual([4, 5, 3, 2, 1]);
+			expect(fach600.schuelerOhneLeistungsdaten.map(s => s.schueler.id)).toEqual([4, 5, 2, 1]);
+		});
+
+		test("Kursunterricht: Schüler je Gruppe nach Nachname, Vorname und ID", () => {
+			const daten = new LehrerUnterrichtsdaten();
+			daten.idSchuljahresabschnitt = ID_ABSCHNITT;
+			daten.idsLehrer.add(ID_LEHRER);
+			const k = kurs(70, ID_LEHRER, 1, [5, 1, 2, 3, 4], [1]);
+			benenne(k.schueler);
+			daten.kurse.add(k);
+			[1, 2, 3, 4, 5].forEach(id => daten.lernabschnitte.add(lernabschnitt(1000 + id, id, 40)));
+			[5, 1, 3].forEach(id => daten.leistungsdaten.add(leistung(id, 1000 + id, 100, ID_ANDERE_LEHRKRAFT, 1, { kursID: 70 })));
+			state.setDaten(daten);
+			const [kurs70] = state.kursunterricht;
+			expect(kurs70.schuelerMitLeistungsdaten.map(s => s.schueler.id)).toEqual([5, 3, 1]);
+			expect(kurs70.schuelerAbweichenderFachlehrer.map(s => s.schueler.id)).toEqual([5, 3, 1]);
+			expect(kurs70.schuelerOhneLeistungsdaten.map(s => s.schueler.id)).toEqual([4, 2]);
+		});
+
+		test("IDs von Schülern, z.B. aus der Prüfung beim Anlegen, nach Nachname, Vorname und ID, unbekannte nach ID am Ende", () => {
+			const liste = [5, 1, 2, 3, 4].map(id => schueler(id));
+			benenne(liste);
+			expect(state.sortSchuelerIds([99, 1, 2, 98, 3, 4, 5], liste)).toEqual([4, 5, 3, 2, 1, 98, 99]);
+		});
+
 	});
 
 	test("ohne Daten sind alle Listen leer", () => {

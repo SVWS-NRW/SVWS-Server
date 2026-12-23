@@ -20,7 +20,7 @@
 					<div class="flex flex-col gap-1">
 						<div class="font-bold">Anzulegen ({{ ausgewaehlt.size }} von {{ ergebnis.idsSchuelerAnzulegen.size() }})</div>
 						<div v-if="ergebnis.idsSchuelerAnzulegen.isEmpty()" class="text-ui-secondary">Für keinen Schüler der Klasse ist der Unterricht noch anzulegen.</div>
-						<div v-for="id in ergebnis.idsSchuelerAnzulegen" :key="id" class="flex gap-2 items-center">
+						<div v-for="id in sortiert.anzulegen" :key="id" class="flex gap-2 items-center">
 							<svws-ui-checkbox :model-value="ausgewaehlt.has(id)" @update:model-value="value => setSelected(id, value === true)">
 								{{ getName(id) }}
 							</svws-ui-checkbox>
@@ -33,21 +33,21 @@
 					</div>
 					<div v-if="!ergebnis.idsSchuelerVorhanden.isEmpty()" class="flex flex-col gap-1 text-ui-secondary">
 						<div class="font-bold">Bereits vorhanden, das Fach ist ohne Kurs mit dieser Kursart belegt ({{ ergebnis.idsSchuelerVorhanden.size() }})</div>
-						<div v-for="id in ergebnis.idsSchuelerVorhanden" :key="id">{{ getName(id) }}</div>
+						<div v-for="id in sortiert.vorhanden" :key="id">{{ getName(id) }}</div>
 					</div>
 					<div v-if="!ergebnis.idsSchuelerFachBelegt.isEmpty()" class="flex flex-col gap-1 text-ui-secondary">
 						<div class="font-bold"
 							title="Das Fach ist in einem Kurs mit der gleichen allgemeinen Kursart oder in der Oberstufe mit einer Kursart der Laufbahn belegt">
 							Nicht möglich, das Fach ist in einem Kurs bereits belegt ({{ ergebnis.idsSchuelerFachBelegt.size() }})
 						</div>
-						<div v-for="id in ergebnis.idsSchuelerFachBelegt" :key="id">{{ getName(id) }}</div>
+						<div v-for="id in sortiert.fachBelegt" :key="id">{{ getName(id) }}</div>
 					</div>
 					<div v-if="!ergebnis.idsSchuelerOhneLernabschnitt.isEmpty()" class="flex flex-col gap-1 text-ui-warning">
 						<div class="flex gap-1 items-center font-bold">
 							<span class="icon i-ri-question-fill icon-ui-warning shrink-0" />
 							Ohne Lernabschnitt im Schuljahresabschnitt ({{ ergebnis.idsSchuelerOhneLernabschnitt.size() }})
 						</div>
-						<div v-for="id in ergebnis.idsSchuelerOhneLernabschnitt" :key="id">{{ getName(id) }}</div>
+						<div v-for="id in sortiert.ohneLernabschnitt" :key="id">{{ getName(id) }}</div>
 					</div>
 				</div>
 			</div>
@@ -68,6 +68,7 @@
 	import type { FachDaten } from "@core/core/data/fach/FachDaten";
 	import { LehrerUnterrichtCreateRequest } from "@core/core/data/lehrer/LehrerUnterrichtCreateRequest";
 	import type { LehrerUnterrichtCreateResponse } from "@core/core/data/lehrer/LehrerUnterrichtCreateResponse";
+	import type { List } from "@core/java/util/List";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { LehrerUnterrichtCreateModelProxy } from "~/components/lehrer/unterrichtsdaten/modelproxy/LehrerUnterrichtCreateModelProxy";
@@ -95,6 +96,14 @@
 	const fachBelegtHinweis = computed<Set<number>>(() => new Set((ergebnis.value === null) ? [] : ergebnis.value.idsSchuelerFachBelegtHinweis));
 	/** Die IDs der ausgewählten Schüler, vorausgewählt sind die Schüler, für die der Unterricht anzulegen ist und die das Fach noch nicht belegt haben */
 	const ausgewaehlt = ref<Set<number>>(new Set());
+	/** Die IDs der Schüler aus dem Ergebnis der Prüfung, jeweils nach den Namen der Schüler der Klasse sortiert */
+	const sortiert = computed<Record<"anzulegen" | "vorhanden" | "fachBelegt" | "ohneLernabschnitt", number[]>>(() => {
+		const e = ergebnis.value;
+		const schueler = klasse.value?.schueler ?? [];
+		const sort = (ids: List<number> | undefined) => (ids === undefined) ? [] : unterrichtsdaten.sortSchuelerIds(ids, schueler);
+		return { anzulegen: sort(e?.idsSchuelerAnzulegen), vorhanden: sort(e?.idsSchuelerVorhanden), fachBelegt: sort(e?.idsSchuelerFachBelegt),
+			ohneLernabschnitt: sort(e?.idsSchuelerOhneLernabschnitt) };
+	});
 	const isLoading = ref<boolean>(false);
 
 	/** Zählt die Prüfungen, damit nur das Ergebnis der letzten Prüfung übernommen wird */

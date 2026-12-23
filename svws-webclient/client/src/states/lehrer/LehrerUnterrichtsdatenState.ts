@@ -487,8 +487,32 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 */
 	public getSchuelerFuerJahrgaenge(schueler: SchuelerListeEintrag[], idsJahrgaenge: number[]): SchuelerListeEintrag[] {
 		return schueler.filter(s => (idsJahrgaenge.length === 0) || idsJahrgaenge.includes(s.idJahrgang))
-			.sort((a, b) => LehrerUnterrichtsdatenState.compare(a.nachname.localeCompare(b.nachname, "de-DE"),
-				a.vorname.localeCompare(b.vorname, "de-DE"), a.id - b.id));
+			.sort((a, b) => LehrerUnterrichtsdatenState.compareSchueler(a, b));
+	}
+
+	/**
+	 * Sortiert die IDs von Schülern, z.B. aus der Prüfung beim Anlegen von Unterricht, nach Nachname, Vorname und ID.
+	 * IDs, zu denen kein Schüler übergeben wurde, stehen nach ihrer ID sortiert am Ende.
+	 *
+	 * @param idsSchueler   die IDs der Schüler
+	 * @param schueler      die Schüler mit ihren Namen
+	 *
+	 * @returns die sortierten IDs
+	 */
+	public sortSchuelerIds(idsSchueler: Iterable<number>, schueler: Iterable<Pick<Schueler, "id" | "nachname" | "vorname">>): number[] {
+		const byId = new Map<number, Pick<Schueler, "id" | "nachname" | "vorname">>();
+		for (const s of schueler) {
+			byId.set(s.id, s);
+		}
+		// Die IDs werden kopiert, damit z.B. die Listen der Serverantwort nicht umsortiert werden
+		return [...idsSchueler].sort((a, b) => {
+			const sa = byId.get(a);
+			const sb = byId.get(b);
+			if ((sa === undefined) || (sb === undefined)) {
+				return LehrerUnterrichtsdatenState.compare(Number(sa === undefined) - Number(sb === undefined), a - b);
+			}
+			return LehrerUnterrichtsdatenState.compareSchueler(sa, sb);
+		});
 	}
 
 	/**
@@ -924,7 +948,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			const schuelerMitLeistungsdaten: LehrerUnterrichtSchueler[] = [];
 			const schuelerAndereLehrkraft: LehrerUnterrichtSchueler[] = [];
 			const schuelerOhneLeistungsdaten: LehrerUnterrichtSchueler[] = [];
-			for (const schueler of gruppe.klasse.schueler) {
+			for (const schueler of [...gruppe.klasse.schueler].sort((a, b) => LehrerUnterrichtsdatenState.compareSchueler(a, b))) {
 				const lernabschnitt = LehrerUnterrichtsdatenState.getLernabschnittBySchueler(daten, schueler.id);
 				const leistungenFach = (lernabschnitt === null) ? [] : daten.leistungsdaten.toArray()
 					.map(ld => ld as SchuelerLeistungsdaten)
@@ -976,7 +1000,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			}
 			const schuelerMitLeistungsdaten: LehrerUnterrichtSchueler[] = [];
 			const schuelerOhneLeistungsdaten: LehrerUnterrichtSchueler[] = [];
-			for (const schueler of kurs.schueler) {
+			for (const schueler of [...kurs.schueler].sort((a, b) => LehrerUnterrichtsdatenState.compareSchueler(a, b))) {
 				const lernabschnitt = LehrerUnterrichtsdatenState.getLernabschnittBySchueler(daten, schueler.id);
 				const ld = (lernabschnitt === null) ? undefined : leistungen.find(l => l.lernabschnittID === lernabschnitt.id);
 				if (ld === undefined) {
@@ -1165,6 +1189,18 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			}
 		}
 		return 0;
+	}
+
+	/**
+	 * Vergleicht zwei Schüler nach Nachname, Vorname und ID.
+	 *
+	 * @param a   der erste Schüler
+	 * @param b   der zweite Schüler
+	 *
+	 * @returns das Ergebnis des Vergleichs
+	 */
+	private static compareSchueler(a: Pick<Schueler, "id" | "nachname" | "vorname">, b: Pick<Schueler, "id" | "nachname" | "vorname">): number {
+		return LehrerUnterrichtsdatenState.compare(a.nachname.localeCompare(b.nachname, "de-DE"), a.vorname.localeCompare(b.vorname, "de-DE"), a.id - b.id);
 	}
 
 	/**

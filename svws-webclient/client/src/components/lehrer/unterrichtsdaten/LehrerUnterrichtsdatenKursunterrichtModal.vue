@@ -80,7 +80,7 @@
 						<span class="icon i-ri-question-fill icon-ui-warning shrink-0" />
 						Ohne Lernabschnitt im Schuljahresabschnitt ({{ ergebnis.idsSchuelerOhneLernabschnitt.size() }})
 					</div>
-					<div v-for="id in ergebnis.idsSchuelerOhneLernabschnitt" :key="id">{{ getNameById(id) }}</div>
+					<div v-for="id in ohneLernabschnitt" :key="id">{{ getNameById(id) }}</div>
 				</div>
 			</div>
 		</template>
@@ -141,6 +141,9 @@
 	const fachBelegt = computed<Set<number>>(() => new Set((ergebnis.value === null) ? [] : ergebnis.value.idsSchuelerFachBelegt));
 	/** Die IDs der Schüler, die das Fach bereits belegt haben, für die der Kursunterricht aber mit einem Hinweis angelegt werden kann */
 	const fachBelegtHinweis = computed<Set<number>>(() => new Set((ergebnis.value === null) ? [] : ergebnis.value.idsSchuelerFachBelegtHinweis));
+	/** Die IDs der Schüler ohne Lernabschnitt im Schuljahresabschnitt, nach Namen sortiert */
+	const ohneLernabschnitt = computed<number[]>(() => (ergebnis.value === null) ? []
+		: unterrichtsdaten.sortSchuelerIds(ergebnis.value.idsSchuelerOhneLernabschnitt, schueler.value));
 	/** Die IDs der ausgewählten Schüler, zu Beginn ist niemand ausgewählt */
 	const ausgewaehlt = ref<Set<number>>(new Set());
 	/** Die Klassen, auf welche die angezeigten Schüler eingeschränkt werden; ohne Auswahl werden alle angezeigt */
