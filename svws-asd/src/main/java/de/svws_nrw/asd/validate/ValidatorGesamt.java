@@ -10,6 +10,7 @@ import de.svws_nrw.asd.data.kurse.KursLehrer;
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehrbefaehigungEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerPersonalabschnittsdatenAnrechnungsstunden;
+import de.svws_nrw.asd.data.schule.Schuljahresabschnitt;
 import de.svws_nrw.asd.data.statistik.FachStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.FoerderschwerpunktStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.JahrgaengeStatistikGesamt;
@@ -23,6 +24,7 @@ import de.svws_nrw.asd.data.statistik.SchuelerStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.data.statistik.ZusatzerhebungenStatistikGesamt;
 import de.svws_nrw.asd.types.lehrer.LehrerLehramt;
+import de.svws_nrw.asd.types.schueler.SchuelerStatus;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGlGesamtLehrerdaten;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGsGesamtSchuelerdaten;
 import de.svws_nrw.asd.validate.intKataloge.ValidatorIaaIntKatalogFaecherAsdKatalog;
@@ -253,7 +255,14 @@ public final class ValidatorGesamt extends Validator {
 					() -> schueler.idVerkehrspracheFamilie,
 					() -> schueler.zuzugsjahr,
 					this.kontext()));
+			// Prüfe nur die Lernabschnitte, die in die Statistik eingehen, beim Lernabschnitt der letzten Versetzung aktiver Schüler nur die Daten zur Herkunft
+			final SchuelerStatus status = SchuelerStatus.data().getWertByIDOrNull((long) schueler.status);
 			for (final SchuelerLernabschnittStatistikGesamt lernabschnitt : schueler.lernabschnitte) {
+				if (!istLernabschnittStatistikrelevant(status, lernabschnitt)) {
+					continue;
+				}
+				final boolean istAktuell = (lernabschnitt.idSchuljahresabschnitt == gesamt.schule.idSchuljahresabschnitt);
+				final boolean isLernabschnittLetzteVersetzung = ((status == SchuelerStatus.AKTIV) || (status == SchuelerStatus.EXTERN)) && !istAktuell;
 				list.add(new ValidatorSlSchuelerLernabschnittsdaten(
 						() -> lernabschnitt.idOrganisationsform,
 						() -> lernabschnitt.idSchulgliederung,
@@ -266,6 +275,7 @@ public final class ValidatorGesamt extends Validator {
 						() -> lernabschnitt.idEpJahre,
 						() -> lernabschnitt.idJahrgang,
 						() -> idListJahrgaenge,
+						isLernabschnittLetzteVersetzung,
 						this.kontext()));
 			}
 
@@ -273,6 +283,27 @@ public final class ValidatorGesamt extends Validator {
 			_validatoren.addAll(list);
 			mapValidatorenSchueler.put(schueler.id, list);
 		}
+	}
+
+
+	/**
+	 * Prüft, ob der Lernabschnitt eines Schülers mit dem übergebenen Status in die Statistik eingeht. Bei Abgängern geht nur ein
+	 * Lernabschnitt aus dem Vorjahr in die Abgängerstatistik ein, beurlaubte Schüler werden nur am Weiterbildungskolleg gezählt.
+	 *
+	 * @param status          der Status des Schülers oder null, falls dieser unbekannt ist
+	 * @param lernabschnitt   der Lernabschnitt
+	 *
+	 * @return true, wenn der Lernabschnitt in die Statistik eingeht, und ansonsten false
+	 */
+	private boolean istLernabschnittStatistikrelevant(final SchuelerStatus status, final @NotNull SchuelerLernabschnittStatistikGesamt lernabschnitt) {
+		if ((status == SchuelerStatus.ABGANG) || (status == SchuelerStatus.ABSCHLUSS)) {
+			final Schuljahresabschnitt abschnitt = this.kontext().getSchuljahresabschnittByID(lernabschnitt.idSchuljahresabschnitt);
+			return (abschnitt != null) && (abschnitt.schuljahr == (this.kontext().getSchuljahr() - 1));
+		}
+		if (status == SchuelerStatus.BEURLAUBT) {
+			return this.kontext().getSchulform().istWeiterbildung();
+		}
+		return true;
 	}
 
 

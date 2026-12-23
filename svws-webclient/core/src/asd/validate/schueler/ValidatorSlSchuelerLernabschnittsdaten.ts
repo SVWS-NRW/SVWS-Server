@@ -30,19 +30,25 @@ export class ValidatorSlSchuelerLernabschnittsdaten extends Validator {
 	 * @param idEpJahre                       die EPJahre ID
 	 * @param idJahrgang                      die Jahrgangs ID
 	 * @param idListJahrgaenge                die Jahrgaenge der Schule
+	 * @param isLernabschnittLetzteVersetzung gibt an, ob es sich um den Lernabschnitt der letzten Versetzung handelt. Bei diesem
+	 *                                        werden nur die Daten geprüft, welche für die Herkunft des Schülers benötigt werden: der
+	 *                                        Jahrgang, die Klassenart und der Versetzungsvermerk. Eine Prüfung des Versetzungsvermerks
+	 *                                        ist noch nicht vorhanden.
 	 * @param kontext                         der Kontext des Validators
 	 */
-	public constructor(idOrganisationsform: Supplier<number | null>, idSchulgliederung: Supplier<number | null>, idFachklasse: Supplier<number | null>, hatSchwerbehinderungsNachweis: Supplier<boolean | null>, idFoerderschwerpunkt1: Supplier<number | null>, idFoerderschwerpunkt2: Supplier<number | null>, idSchuljahresabschnitt: Supplier<number | null>, idKlassenart: Supplier<number | null>, idEpJahre: Supplier<number | null>, idJahrgang: Supplier<number | null>, idListJahrgaenge: Supplier<List<number>>, kontext: ValidatorKontext) {
+	public constructor(idOrganisationsform: Supplier<number | null>, idSchulgliederung: Supplier<number | null>, idFachklasse: Supplier<number | null>, hatSchwerbehinderungsNachweis: Supplier<boolean | null>, idFoerderschwerpunkt1: Supplier<number | null>, idFoerderschwerpunkt2: Supplier<number | null>, idSchuljahresabschnitt: Supplier<number | null>, idKlassenart: Supplier<number | null>, idEpJahre: Supplier<number | null>, idJahrgang: Supplier<number | null>, idListJahrgaenge: Supplier<List<number>>, isLernabschnittLetzteVersetzung: boolean, kontext: ValidatorKontext) {
 		super(kontext);
-		this._validatoren.add(new ValidatorSlbSchuelerLernabschnittsdatenFachklassen(idSchuljahresabschnitt, idFachklasse, kontext));
-		this._validatoren.add(new ValidatorSleSchuelerLernabschnittsdatenEpJahre(idSchuljahresabschnitt, idEpJahre, kontext));
-		this._validatoren.add(new ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt(hatSchwerbehinderungsNachweis, idFoerderschwerpunkt1, idFoerderschwerpunkt2, idJahrgang, kontext));
 		this._validatoren.add(new ValidatorSljSchuelerLernabschnittsdatenJahrgang(idJahrgang, idListJahrgaenge, kontext));
 		this._validatoren.add(new ValidatorSlkSchuelerLernabschnittsdatenKlassenart(idSchuljahresabschnitt, idKlassenart, kontext));
-		this._validatoren.add(new ValidatorSloaSchuelerLernabschnittsdatenOrganisationsformAllgemeinbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
-		this._validatoren.add(new ValidatorSlobSchuelerLernabschnittsdatenOrganisationsformBerufsbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
-		this._validatoren.add(new ValidatorSlowSchuelerLernabschnittsdatenOrganisationsformWeiterbildung(idSchuljahresabschnitt, idOrganisationsform, kontext));
-		this._validatoren.add(new ValidatorSlsSchuelerLernabschnittsdatenSchulgliederung(idSchuljahresabschnitt, idSchulgliederung, kontext));
+		if (!isLernabschnittLetzteVersetzung) {
+			this._validatoren.add(new ValidatorSlbSchuelerLernabschnittsdatenFachklassen(idSchuljahresabschnitt, idFachklasse, kontext));
+			this._validatoren.add(new ValidatorSleSchuelerLernabschnittsdatenEpJahre(idSchuljahresabschnitt, idEpJahre, kontext));
+			this._validatoren.add(new ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt(hatSchwerbehinderungsNachweis, idFoerderschwerpunkt1, idFoerderschwerpunkt2, idJahrgang, kontext));
+			this._validatoren.add(new ValidatorSloaSchuelerLernabschnittsdatenOrganisationsformAllgemeinbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
+			this._validatoren.add(new ValidatorSlobSchuelerLernabschnittsdatenOrganisationsformBerufsbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
+			this._validatoren.add(new ValidatorSlowSchuelerLernabschnittsdatenOrganisationsformWeiterbildung(idSchuljahresabschnitt, idOrganisationsform, kontext));
+			this._validatoren.add(new ValidatorSlsSchuelerLernabschnittsdatenSchulgliederung(idSchuljahresabschnitt, idSchulgliederung, kontext));
+		}
 	}
 
 	protected pruefe(): boolean {

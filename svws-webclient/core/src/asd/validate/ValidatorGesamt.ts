@@ -14,6 +14,7 @@ import { ValidatorIkaIntKatalogKonfessionenAsdKatalog } from '../../asd/validate
 import { ValidatorKrKlassenReformpaedagogik } from '../../asd/validate/klassen/ValidatorKrKlassenReformpaedagogik';
 import { ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from '../../asd/validate/kurse/ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden';
 import { ValidatorFehler } from '../../asd/validate/ValidatorFehler';
+import { SchuelerLernabschnittStatistikGesamt } from '../../asd/data/statistik/SchuelerLernabschnittStatistikGesamt';
 import { ValidatorGlGesamtLehrerdaten } from '../../asd/validate/gesamt/ValidatorGlGesamtLehrerdaten';
 import { ValidatorGsGesamtSchuelerdaten } from '../../asd/validate/gesamt/ValidatorGsGesamtSchuelerdaten';
 import { LehrerLehramt } from '../../asd/types/lehrer/LehrerLehramt';
@@ -25,6 +26,7 @@ import { ValidatorUfUnterrichtsverteilungsdatenFach } from '../../asd/validate/k
 import { ValidatorLsLehrerStammdaten } from '../../asd/validate/lehrer/ValidatorLsLehrerStammdaten';
 import { ValidatorLplaLehrerPersonaldatenLehramtLehrbefaehigung } from '../../asd/validate/lehrer/ValidatorLplaLehrerPersonaldatenLehramtLehrbefaehigung';
 import { ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft } from '../../asd/validate/kurse/ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft';
+import { SchuelerStatus } from '../../asd/types/schueler/SchuelerStatus';
 import { ValidatorUkUnterrichtsverteilungsdatenKursart } from '../../asd/validate/kurse/ValidatorUkUnterrichtsverteilungsdatenKursart';
 import { ValidatorIabIntKatalogFaecherBilingualeSprache } from '../../asd/validate/intKataloge/ValidatorIabIntKatalogFaecherBilingualeSprache';
 import { ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet } from '../../asd/validate/klassen/ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet';
@@ -42,6 +44,7 @@ import { ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden } from 
 import { ValidatorSbSchuelerSchulbesuchsdaten } from '../../asd/validate/schueler/ValidatorSbSchuelerSchulbesuchsdaten';
 import { ValidatorKaKlassenAbkuerzung } from '../../asd/validate/klassen/ValidatorKaKlassenAbkuerzung';
 import { ValidatorKontext } from '../../asd/validate/ValidatorKontext';
+import { Schuljahresabschnitt } from '../../asd/data/schule/Schuljahresabschnitt';
 import { Validator, cast_de_svws_nrw_asd_validate_Validator } from '../../asd/validate/Validator';
 
 export class ValidatorGesamt extends Validator {
@@ -171,12 +174,38 @@ export class ValidatorGesamt extends Validator {
 			const idJahrgang: number | null = idJahrgangKatalog;
 			list.add(new ValidatorSbSchuelerSchulbesuchsdaten({ get: () => schueler.idKuerzelGrundschuleUebergangsempfehlung }, { get: () => idJahrgang }, { get: () => schueler.idSchuljahresabschnitt }, { get: () => schueler.schluesselAbschlussartAllgemeinbildendVorherigeSchule }, { get: () => schueler.schluesselAbschlussartBerufsbildendDieseSchule }, this.kontext()));
 			list.add(new ValidatorSsSchuelerStammdaten({ get: () => schueler.idSchuljahresabschnitt }, { get: () => schueler.geschlecht }, { get: () => schueler.geburtsdatum }, { get: () => schueler.idGeburtsland }, { get: () => schueler.idGeburtslandMutter }, { get: () => schueler.idGeburtslandVater }, { get: () => schueler.hatMigrationshintergrund }, { get: () => schueler.idStaatsangehoerigkeit }, { get: () => schueler.idStaatsangehoerigkeit2 }, { get: () => schueler.idVerkehrspracheFamilie }, { get: () => schueler.zuzugsjahr }, this.kontext()));
+			const status: SchuelerStatus | null = SchuelerStatus.data().getWertByIDOrNull(schueler.status as number);
 			for (const lernabschnitt of schueler.lernabschnitte) {
-				list.add(new ValidatorSlSchuelerLernabschnittsdaten({ get: () => lernabschnitt.idOrganisationsform }, { get: () => lernabschnitt.idSchulgliederung }, { get: () => lernabschnitt.idFachklasse }, { get: () => lernabschnitt.hatSchwerbehinderungsNachweis }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt1) }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt2) }, { get: () => lernabschnitt.idSchuljahresabschnitt }, { get: () => lernabschnitt.idKlassenart }, { get: () => lernabschnitt.idEpJahre }, { get: () => lernabschnitt.idJahrgang }, { get: () => idListJahrgaenge }, this.kontext()));
+				if (!this.istLernabschnittStatistikrelevant(status, lernabschnitt)) {
+					continue;
+				}
+				const istAktuell: boolean = (lernabschnitt.idSchuljahresabschnitt === gesamt.schule.idSchuljahresabschnitt);
+				const isLernabschnittLetzteVersetzung: boolean = ((status as unknown === SchuelerStatus.AKTIV as unknown) || (status as unknown === SchuelerStatus.EXTERN as unknown)) && !istAktuell;
+				list.add(new ValidatorSlSchuelerLernabschnittsdaten({ get: () => lernabschnitt.idOrganisationsform }, { get: () => lernabschnitt.idSchulgliederung }, { get: () => lernabschnitt.idFachklasse }, { get: () => lernabschnitt.hatSchwerbehinderungsNachweis }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt1) }, { get: () => this.mapFoerderschwerpunkte.get(lernabschnitt.idFoerderschwerpunkt2) }, { get: () => lernabschnitt.idSchuljahresabschnitt }, { get: () => lernabschnitt.idKlassenart }, { get: () => lernabschnitt.idEpJahre }, { get: () => lernabschnitt.idJahrgang }, { get: () => idListJahrgaenge }, isLernabschnittLetzteVersetzung, this.kontext()));
 			}
 			this._validatoren.addAll(list);
 			this.mapValidatorenSchueler.put(schueler.id, list);
 		}
+	}
+
+	/**
+	 * Prüft, ob der Lernabschnitt eines Schülers mit dem übergebenen Status in die Statistik eingeht. Bei Abgängern geht nur ein
+	 * Lernabschnitt aus dem Vorjahr in die Abgängerstatistik ein, beurlaubte Schüler werden nur am Weiterbildungskolleg gezählt.
+	 *
+	 * @param status          der Status des Schülers oder null, falls dieser unbekannt ist
+	 * @param lernabschnitt   der Lernabschnitt
+	 *
+	 * @return true, wenn der Lernabschnitt in die Statistik eingeht, und ansonsten false
+	 */
+	private istLernabschnittStatistikrelevant(status: SchuelerStatus | null, lernabschnitt: SchuelerLernabschnittStatistikGesamt): boolean {
+		if ((status as unknown === SchuelerStatus.ABGANG as unknown) || (status as unknown === SchuelerStatus.ABSCHLUSS as unknown)) {
+			const abschnitt: Schuljahresabschnitt | null = this.kontext().getSchuljahresabschnittByID(lernabschnitt.idSchuljahresabschnitt);
+			return (abschnitt !== null) && (abschnitt.schuljahr === (this.kontext().getSchuljahr() - 1));
+		}
+		if (status as unknown === SchuelerStatus.BEURLAUBT as unknown) {
+			return this.kontext().getSchulform().istWeiterbildung();
+		}
+		return true;
 	}
 
 	/**

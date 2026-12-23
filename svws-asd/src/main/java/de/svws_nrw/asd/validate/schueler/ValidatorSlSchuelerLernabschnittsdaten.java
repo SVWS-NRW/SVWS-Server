@@ -27,6 +27,10 @@ public final class ValidatorSlSchuelerLernabschnittsdaten extends Validator {
 	 * @param idEpJahre                       die EPJahre ID
 	 * @param idJahrgang                      die Jahrgangs ID
 	 * @param idListJahrgaenge                die Jahrgaenge der Schule
+	 * @param isLernabschnittLetzteVersetzung gibt an, ob es sich um den Lernabschnitt der letzten Versetzung handelt. Bei diesem
+	 *                                        werden nur die Daten geprüft, welche für die Herkunft des Schülers benötigt werden: der
+	 *                                        Jahrgang, die Klassenart und der Versetzungsvermerk. Eine Prüfung des Versetzungsvermerks
+	 *                                        ist noch nicht vorhanden.
 	 * @param kontext                         der Kontext des Validators
 	 */
 	public ValidatorSlSchuelerLernabschnittsdaten(
@@ -41,19 +45,22 @@ public final class ValidatorSlSchuelerLernabschnittsdaten extends Validator {
 			final @NotNull Supplier<@AllowNull Long> idEpJahre,
 			final @NotNull Supplier<@AllowNull Long> idJahrgang,
 			final @NotNull Supplier<List<Long>> idListJahrgaenge,
+			final boolean isLernabschnittLetzteVersetzung,
 			final @NotNull ValidatorKontext kontext) {
 		super(kontext);
 
-		_validatoren.add(new ValidatorSlbSchuelerLernabschnittsdatenFachklassen(idSchuljahresabschnitt, idFachklasse, kontext));
-		_validatoren.add(new ValidatorSleSchuelerLernabschnittsdatenEpJahre(idSchuljahresabschnitt, idEpJahre, kontext));
-		_validatoren.add(new ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt(hatSchwerbehinderungsNachweis, idFoerderschwerpunkt1,
-				idFoerderschwerpunkt2, idJahrgang, kontext));
 		_validatoren.add(new ValidatorSljSchuelerLernabschnittsdatenJahrgang(idJahrgang, idListJahrgaenge, kontext));
 		_validatoren.add(new ValidatorSlkSchuelerLernabschnittsdatenKlassenart(idSchuljahresabschnitt, idKlassenart, kontext));
-		_validatoren.add(new ValidatorSloaSchuelerLernabschnittsdatenOrganisationsformAllgemeinbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
-		_validatoren.add(new ValidatorSlobSchuelerLernabschnittsdatenOrganisationsformBerufsbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
-		_validatoren.add(new ValidatorSlowSchuelerLernabschnittsdatenOrganisationsformWeiterbildung(idSchuljahresabschnitt, idOrganisationsform, kontext));
-		_validatoren.add(new ValidatorSlsSchuelerLernabschnittsdatenSchulgliederung(idSchuljahresabschnitt, idSchulgliederung, kontext));
+		if (!isLernabschnittLetzteVersetzung) {
+			_validatoren.add(new ValidatorSlbSchuelerLernabschnittsdatenFachklassen(idSchuljahresabschnitt, idFachklasse, kontext));
+			_validatoren.add(new ValidatorSleSchuelerLernabschnittsdatenEpJahre(idSchuljahresabschnitt, idEpJahre, kontext));
+			_validatoren.add(new ValidatorSlfSchuelerLernabschnittsdatenFoerderschwerpunkt(hatSchwerbehinderungsNachweis, idFoerderschwerpunkt1,
+					idFoerderschwerpunkt2, idJahrgang, kontext));
+			_validatoren.add(new ValidatorSloaSchuelerLernabschnittsdatenOrganisationsformAllgemeinbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
+			_validatoren.add(new ValidatorSlobSchuelerLernabschnittsdatenOrganisationsformBerufsbildend(idSchuljahresabschnitt, idOrganisationsform, kontext));
+			_validatoren.add(new ValidatorSlowSchuelerLernabschnittsdatenOrganisationsformWeiterbildung(idSchuljahresabschnitt, idOrganisationsform, kontext));
+			_validatoren.add(new ValidatorSlsSchuelerLernabschnittsdatenSchulgliederung(idSchuljahresabschnitt, idSchulgliederung, kontext));
+		}
 	}
 
 
