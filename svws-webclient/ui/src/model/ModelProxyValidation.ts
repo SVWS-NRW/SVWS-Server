@@ -117,8 +117,10 @@ export class ModelProxyValidation<T extends object> {
 	 * Melden die ASD-Subvalidatoren bei derselben Prop einen regulären Fehler, so wird anstelle der eigenen Meldung
 	 * dieser ASD-Fehler angezeigt. Melden sie keinen Fehler, so wird die eigene Meldung angezeigt.
 	 *
-	 * Es darf nur dieselbe Regel kombiniert werden: Der Validator prüft genau diese eine Regel und hat keine eigenen
-	 * Subvalidatoren, da sonst auch die Meldungen seiner anderen Regeln ersetzt würden.
+	 * Die ASD-Subvalidatoren sollten zusammen genau das abdecken, was der Validator prüft. Sonst gilt:
+	 * - ASD prüft weniger: Solange ASD einen Fehler meldet, ist die Meldung des Validators nicht sichtbar. Was nur der
+	 *   Validator erkennt, wird erst angezeigt, wenn der ASD-Fehler behoben ist.
+	 * - ASD prüft mehr: Fehler, die nur ASD erkennt, werden angezeigt, blockieren aber nicht.
 	 *
 	 * @param validator          der hinzuzufügende blockierende Validator
 	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren, welche dieselbe Regel prüfen

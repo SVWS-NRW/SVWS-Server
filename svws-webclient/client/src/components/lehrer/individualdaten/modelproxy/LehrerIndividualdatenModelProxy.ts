@@ -7,6 +7,7 @@ import { Nationalitaeten } from "@core/asd/types/schule/Nationalitaeten";
 import { ValidatorIooIntKatalogOrteOrtsname } from "@core/asd/validate/intKataloge/ValidatorIooIntKatalogOrteOrtsname";
 import { ValidatorIopIntKatalogOrtePlz } from "@core/asd/validate/intKataloge/ValidatorIopIntKatalogOrtePlz";
 import { ValidatorLsdLehrerStammdatenGeburtsdatum } from "@core/asd/validate/lehrer/ValidatorLsdLehrerStammdatenGeburtsdatum";
+import { ValidatorLsg00LehrerStammdatenGeschlecht } from "@core/asd/validate/lehrer/ValidatorLsg00LehrerStammdatenGeschlecht";
 import { ValidatorLsgLehrerStammdatenGeschlecht } from "@core/asd/validate/lehrer/ValidatorLsgLehrerStammdatenGeschlecht";
 import { ValidatorLskLehrerStammdatenKuerzel } from "@core/asd/validate/lehrer/ValidatorLskLehrerStammdatenKuerzel";
 import { ValidatorLsn00LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn00LehrerStammdatenNachname";
@@ -14,6 +15,9 @@ import { ValidatorLsn10LehrerStammdatenNachname } from "@core/asd/validate/lehre
 import { ValidatorLsnLehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsnLehrerStammdatenNachname";
 import { ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLssLehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLssLehrerStammdatenStaatsangehoerigkeitID";
+import { ValidatorLsv00LehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsv00LehrerStammdatenVorname";
+import { ValidatorLsv10LehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsv10LehrerStammdatenVorname";
+import { ValidatorLsv12LehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsv12LehrerStammdatenVorname";
 import { ValidatorLsvLehrerStammdatenVorname } from "@core/asd/validate/lehrer/ValidatorLsvLehrerStammdatenVorname";
 import type { OrtKatalogEintrag } from "@core/core/data/kataloge/OrtKatalogEintrag";
 import type { OrtsteilKatalogEintrag } from "@core/core/data/kataloge/OrtsteilKatalogEintrag";
@@ -30,7 +34,6 @@ import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLeng
 import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
 
 import { ValidatorLehrerIndividualdatenKuerzel } from "./ValidatorLehrerIndividualdatenKuerzel";
-import { ValidatorLehrerIndividualdatenVorname } from "./ValidatorLehrerIndividualdatenVorname";
 
 /**
  * Der spezielle ModelProxy für die Lehrerstammdaten
@@ -38,6 +41,7 @@ import { ValidatorLehrerIndividualdatenVorname } from "./ValidatorLehrerIndividu
 export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten> {
 
 	private static readonly MAX_LENGTH_NACHNAME = 120;
+	private static readonly MAX_LENGTH_VORNAME = 60;
 
 	private readonly _schuleState = useSchuleState();
 	private readonly _orteState = useOrteState();
@@ -96,12 +100,17 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.nachname, null, LehrerIndividualdatenModelProxy.MAX_LENGTH_NACHNAME), "nachname");
 
 		// Vorname
-		this.addBlockingValidator(new ValidatorLehrerIndividualdatenVorname(() => this.proxy.vorname), "vorname");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.vorname),
+			[ValidatorLsv00LehrerStammdatenVorname, ValidatorLsv10LehrerStammdatenVorname], "vorname");
+		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.vorname, null, LehrerIndividualdatenModelProxy.MAX_LENGTH_VORNAME), "vorname");
+		this.addBlockingValidatorAsd(new ValidatorStringMatchesPattern(() => this.proxy.vorname, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES),
+			[ValidatorLsv12LehrerStammdatenVorname], "vorname");
 		this.addValidator(new ValidatorLsvLehrerStammdatenVorname({ get: () => this.proxy.vorname }, kontext), "vorname");
 
 		// Geschlecht
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.geschlecht.value), "geschlecht");
-		this.addValidator(new ValidatorLsgLehrerStammdatenGeschlecht({ get: () => this.proxy.geschlecht }, kontext), "geschlecht");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.geschlecht.value),
+			[ValidatorLsg00LehrerStammdatenGeschlecht], "geschlecht");
+		this.addValidator(new ValidatorLsgLehrerStammdatenGeschlecht({ get: () => this.geschlecht.value?.id ?? null }, kontext), "geschlecht");
 
 		// Geburtsdatum
 		this.addValidator(new ValidatorLsdLehrerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, kontext), "geburtsdatum");

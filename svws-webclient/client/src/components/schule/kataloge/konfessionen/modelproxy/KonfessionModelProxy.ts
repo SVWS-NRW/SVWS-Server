@@ -2,6 +2,7 @@ import { computed } from "vue";
 
 import type { CoreTypeData } from "@core/asd/data/CoreTypeData";
 import { Religion } from "@core/asd/types/schule/Religion";
+import { ValidatorIka00IntKatalogKonfessionenAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIka00IntKatalogKonfessionenAsdKatalog";
 import { ValidatorIkaIntKatalogKonfessionenAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIkaIntKatalogKonfessionenAsdKatalog";
 import type { ReligionEintrag } from "@core/core/data/schule/ReligionEintrag";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
@@ -41,7 +42,8 @@ export class KonfessionModelProxy extends ModelProxy<ReligionEintrag> {
 		const kontext = this._schuleState.validatorKontext;
 
 		// ASD-Religion
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idReligion), "idReligion");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.idReligion),
+			[ValidatorIka00IntKatalogKonfessionenAsdKatalog], "idReligion");
 		this.addValidator(new ValidatorIkaIntKatalogKonfessionenAsdKatalog(
 			{ get: () => this.proxy.idReligion },
 			kontext

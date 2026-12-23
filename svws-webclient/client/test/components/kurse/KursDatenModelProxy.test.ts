@@ -152,17 +152,6 @@ describe("KursDatenModelProxy", () => {
 		expect(kursModel.getBlockierendeFehler("kursartAllg").isEmpty()).toBe(true);
 	});
 
-	test("eine fehlende Kursart wird auch vom ASD-Validator gemeldet", () => {
-		const kursModel = createModelOhnePatch({ kursartAllg: "" });
-		expect(fehlermeldungen("kursartAllg", kursModel)).toContain("Kursart der Unterrichtsverteilungsdaten: Kein Wert vorhanden.");
-	});
-
-	test("negative Wochenstunden des Kurses werden auch vom ASD-Validator gemeldet", () => {
-		const kursModel = createModelOhnePatch({});
-		kursModel.proxy.wochenstunden = -1;
-		expect(fehlermeldungen("wochenstunden", kursModel)).toContain("Wochenstunden des Kurses: Der eingetragene Wert muss mindestens '0' betragen.");
-	});
-
 	test.each([
 		{ idLehrer: null, meldung: "Lehrkraft: Kein Wert vorhanden." },
 		{ idLehrer: 6, meldung: "Lehrkraft: Das Feld 'Lehrkraft' muss zulässig sein." },
@@ -170,12 +159,6 @@ describe("KursDatenModelProxy", () => {
 		const kursModel = createModelOhnePatch({ idLehrer });
 		expect(fehlermeldungen("idLehrer", kursModel)).toContain(meldung);
 		expect(kursModel.getBlockierendeFehler("idLehrer").isEmpty()).toBe(true);
-	});
-
-	test("negative Wochenstunden der Lehrkraft werden auch vom ASD-Validator gemeldet", () => {
-		const kursModel = createModelOhnePatch({});
-		kursModel.proxy.wochenstundenLehrer = -1;
-		expect(fehlermeldungen("wochenstundenLehrer", kursModel)).toContain("Wochenstunden der Lehrkraft: Es sind nur Werte >= 0 erlaubt");
 	});
 
 	test("ohne Lehrkraft werden ihre Wochenstunden auch vom ASD-Validator nicht geprüft", () => {
@@ -227,6 +210,29 @@ describe("KursDatenModelProxy", () => {
 		{ wochenstunden: null, hasFehler: true },
 	])("die Wochenstunden $wochenstunden einer zusätzlichen Lehrkraft werden mit UZW geprüft", ({ wochenstunden, hasFehler }) => {
 		expect(model.getWochenstundenWeitereLehrkraftValidation(wochenstunden).hasFehler).toBe(hasFehler);
+	});
+
+	describe("Kombinierte Validatoren", () => {
+
+		test.each<{ prop: keyof KursDaten, value: string | number | null, message: string }>([
+			{ prop: "idFach", value: 0, message: "Fach des Kurses: Kein Wert vorhanden." },
+			{ prop: "kursartAllg", value: "", message: "Kursart der Unterrichtsverteilungsdaten: Kein Wert vorhanden." },
+			{ prop: "wochenstunden", value: null, message: "Wochenstunden des Kurses: Kein Wert vorhanden." },
+			{ prop: "wochenstunden", value: -1, message: "Wochenstunden des Kurses: Der eingetragene Wert muss mindestens '0' betragen." },
+			{ prop: "wochenstundenLehrer", value: null, message: "Wochenstunden der Lehrkraft: Kein Wert vorhanden." },
+			{ prop: "wochenstundenLehrer", value: -1, message: "Wochenstunden der Lehrkraft: Es sind nur Werte >= 0 erlaubt" },
+		])("bei $prop = '$value' erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", ({ prop, value, message }) => {
+			const kursModel = createModelOhnePatch({ [prop]: value });
+			expect(fehlermeldungen(prop, kursModel)).toEqual([message]);
+			expect(kursModel.getBlockierendeFehler(prop).isEmpty()).toBe(false);
+		});
+
+		test("bei mehr als 40 Wochenstunden bleibt die eigene Meldung stehen, das Speichern ist blockiert", () => {
+			const kursModel = createModelOhnePatch({ wochenstunden: 41 });
+			expect(fehlermeldungen("wochenstunden", kursModel)).toEqual(["Der Wert darf höchstens 40 sein."]);
+			expect(kursModel.getBlockierendeFehler("wochenstunden").isEmpty()).toBe(false);
+		});
+
 	});
 
 });

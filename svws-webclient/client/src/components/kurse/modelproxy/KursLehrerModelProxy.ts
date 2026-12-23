@@ -2,6 +2,8 @@ import { computed } from "vue";
 
 import type { KursLehrer } from "@core/asd/data/kurse/KursLehrer";
 import { ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft } from "@core/asd/validate/kurse/ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft";
+import { ValidatorUzw00UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUzw00UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden";
+import { ValidatorUzw10UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUzw10UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden";
 import { ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -51,8 +53,10 @@ export class KursLehrerModelProxy extends ModelProxy<KursLehrer> {
 		this.addBlockingValidator(new ValidatorInputRequired(() => (this.proxy.idLehrer <= 0) ? null : this.proxy.idLehrer), "idLehrer");
 
 		// Wochenstunden
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.wochenstundenLehrer), "wochenstundenLehrer");
-		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.wochenstundenLehrer, 0, null), "wochenstundenLehrer");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.wochenstundenLehrer),
+			[ValidatorUzw00UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden], "wochenstundenLehrer");
+		this.addBlockingValidatorAsd(new ValidatorNumberRange(() => this.proxy.wochenstundenLehrer, 0, null),
+			[ValidatorUzw10UnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden], "wochenstundenLehrer");
 	}
 
 	// Die ASD-Validatoren der zusätzlichen Lehrkräfte. Sie blockieren das Speichern nicht. Ohne ausgewählte Lehrkraft wird UZL nicht geprüft.

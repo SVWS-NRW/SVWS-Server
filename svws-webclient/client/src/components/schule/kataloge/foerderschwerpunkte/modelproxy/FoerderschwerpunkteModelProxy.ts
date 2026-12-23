@@ -2,6 +2,7 @@ import { computed } from "vue";
 
 import type { FoerderschwerpunktKatalogEintrag } from "@core/asd/data/schule/FoerderschwerpunktKatalogEintrag";
 import { Foerderschwerpunkt } from "@core/asd/types/schule/Foerderschwerpunkt";
+import { ValidatorIfa00IntKatalogFoerderschwerpunkteAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIfa00IntKatalogFoerderschwerpunkteAsdKatalog";
 import { ValidatorIfaIntKatalogFoerderschwerpunkteAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIfaIntKatalogFoerderschwerpunkteAsdKatalog";
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
@@ -57,7 +58,8 @@ export class FoerderschwerpunkteModelProxy extends ModelProxy<Foerderschwerpunkt
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.bezeichnung, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), 'bezeichnung');
 
 		// asd
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kuerzelStatistik), "kuerzelStatistik");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.kuerzelStatistik),
+			[ValidatorIfa00IntKatalogFoerderschwerpunkteAsdKatalog], "kuerzelStatistik");
 		this.addValidator(new ValidatorIfaIntKatalogFoerderschwerpunkteAsdKatalog(
 			{ get: () => this.getIdFoerderschwerpunktStatistik(kontext.getSchuljahr()) },
 			kontext

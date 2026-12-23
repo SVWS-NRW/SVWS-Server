@@ -26,11 +26,6 @@ describe("JahrgangModelProxy", () => {
 		new JsonCoreTypeReaderStatic().readAll();
 	});
 
-	function createModel(idJahrgangStatistik: number): JahrgangModelProxy {
-		const jahrgang = Object.assign(new JahrgangsDaten(), { id: 1, kuerzel: "05", kurzbezeichnung: "05", bezeichnung: "Jahrgang 5", idJahrgangStatistik, sortierung: 32000, anzahlRestabschnitte: 0, istSichtbar: true });
-		return new JahrgangModelProxy(() => jahrgang, () => []);
-	}
-
 	test("ein im Schuljahr gültiger ASD-Jahrgang erzeugt keinen Fehler", () => {
 		const model = createModel(Jahrgaenge.JAHRGANG_05.daten(2020)?.id ?? -1);
 		expect(model.getFehler("idJahrgangStatistik").isEmpty()).toBe(true);
@@ -42,5 +37,16 @@ describe("JahrgangModelProxy", () => {
 		expect(fehler.map(f => f.getFehlercode())).toEqual(["IJJA02"]);
 		expect(fehler.every(f => !f.isBlocking())).toBe(true);
 	});
+
+	test("ohne ASD-Kürzel erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", () => {
+		const model = createModel(null);
+		expect([...model.getFehler("idJahrgangStatistik")].map(f => f.getFehlermeldung())).toEqual(["Jahrgang ASD-Kürzel: Kein Wert vorhanden."]);
+		expect(model.getBlockierendeFehler("idJahrgangStatistik").isEmpty()).toBe(false);
+	});
+
+	function createModel(idJahrgangStatistik: number | null): JahrgangModelProxy {
+		const jahrgang = Object.assign(new JahrgangsDaten(), { id: 1, kuerzel: "05", kurzbezeichnung: "05", bezeichnung: "Jahrgang 5", idJahrgangStatistik, sortierung: 32000, anzahlRestabschnitte: 0, istSichtbar: true });
+		return new JahrgangModelProxy(() => jahrgang, () => []);
+	}
 
 });

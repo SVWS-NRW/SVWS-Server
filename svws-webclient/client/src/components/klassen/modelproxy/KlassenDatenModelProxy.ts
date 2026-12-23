@@ -15,6 +15,9 @@ import { Fachklasse } from "@core/asd/types/schule/Fachklasse";
 import { Pruefungsordnung } from "@core/asd/types/schule/Pruefungsordnung";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
+import { ValidatorKa00KlassenAbkuerzung } from "@core/asd/validate/klassen/ValidatorKa00KlassenAbkuerzung";
+import { ValidatorKa10KlassenAbkuerzung } from "@core/asd/validate/klassen/ValidatorKa10KlassenAbkuerzung";
+import { ValidatorKa11KlassenAbkuerzung } from "@core/asd/validate/klassen/ValidatorKa11KlassenAbkuerzung";
 import { ValidatorKaKlassenAbkuerzung } from "@core/asd/validate/klassen/ValidatorKaKlassenAbkuerzung";
 import { ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet } from "@core/asd/validate/klassen/ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet";
 import { ValidatorKkKlassenKlassenart } from "@core/asd/validate/klassen/ValidatorKkKlassenKlassenart";
@@ -87,15 +90,18 @@ export class KlassenDatenModelProxy extends ModelProxy<KlassenDaten> {
 
 	private addValidatoren(klassen: () => Iterable<KlassenListeEintrag>) {
 		// kuerzel
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kuerzel), "kuerzel");
-		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.kuerzel, null, 15), "kuerzel");
-		this.addBlockingValidator(new ValidatorStringIsUniqueInList<KlassenDaten | KlassenListeEintrag>(
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.kuerzel),
+			[ValidatorKa00KlassenAbkuerzung], "kuerzel");
+		this.addBlockingValidatorAsd(new ValidatorStringLength(() => this.proxy.kuerzel, null, 15),
+			[ValidatorKa11KlassenAbkuerzung], "kuerzel");
+		this.addBlockingValidatorAsd(new ValidatorStringIsUniqueInList<KlassenDaten | KlassenListeEintrag>(
 			() => this.proxy,
 			(data) => data.id,
 			(data) => data.kuerzel,
 			klassen,
 			true
-		), "kuerzel");
+		),
+		[ValidatorKa10KlassenAbkuerzung], "kuerzel");
 
 		// beschreibung
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.beschreibung, 1, 150), "beschreibung");

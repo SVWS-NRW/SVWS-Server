@@ -169,12 +169,31 @@ describe("LehrerPersonaldatenBereich", () => {
 		expect(state.isPatchAllowed).toBe(false);
 	});
 
-	test("beim Leeren des Rechtsverhältnisses erscheint am Feld und in den Hinweisen nur die ASD-Meldung", async () => {
-		const { bereich } = await registered();
-		bereich.abschnittsdaten.setPending("idRechtsverhaeltnis", null);
-		expect([...bereich.abschnittsdaten.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung())).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
-		expect(state.isPatchAllowed).toBe(false);
-		expect(state.patchHinweise).toEqual(["Rechtsverhältnis: Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+	describe("Kombinierte Validatoren", () => {
+
+		test("beim Leeren des Rechtsverhältnisses erscheint am Feld und in den Hinweisen nur die ASD-Meldung", async () => {
+			const { bereich } = await registered();
+			bereich.abschnittsdaten.setPending("idRechtsverhaeltnis", null);
+			expect([...bereich.abschnittsdaten.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung())).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+			expect(state.isPatchAllowed).toBe(false);
+			expect(state.patchHinweise).toEqual(["Rechtsverhältnis: Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+		});
+
+		test("beim Leeren der Beschäftigungsart erscheint am Feld und in den Hinweisen nur die ASD-Meldung", async () => {
+			const { bereich } = await registered();
+			bereich.abschnittsdaten.setPending("idBeschaeftigungsart", null);
+			expect([...bereich.abschnittsdaten.getFehler("idBeschaeftigungsart")].map(f => f.getFehlermeldung())).toEqual(["Kein Wert im Feld 'beschaeftigungsart'."]);
+			expect(state.isPatchAllowed).toBe(false);
+			expect(state.patchHinweise).toEqual(["Beschäftigungsart: Kein Wert im Feld 'beschaeftigungsart'."]);
+		});
+
+		test("bei negativem Pflichtstundensoll erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", async () => {
+			const { bereich } = await registered();
+			bereich.abschnittsdaten.setPending("pflichtstundensoll", -1);
+			expect([...bereich.abschnittsdaten.getFehler("pflichtstundensoll")].map(f => f.getFehlermeldung())).toEqual(["Unzulässiger Wert im Feld 'pflichtstundensoll'. Zulässig sind im Stundenmodell Werte im Bereich von 0,00 bis 41,00 Wochenstunden. Im Minutenmodell zwischen 0,00 und 1845,00 Minuten."]);
+			expect(state.isPatchAllowed).toBe(false);
+		});
+
 	});
 
 	test("die Beschäftigungsart wird im Abschnitt der Daten geprüft, nicht im aktuellen Abschnitt der Schule", async () => {

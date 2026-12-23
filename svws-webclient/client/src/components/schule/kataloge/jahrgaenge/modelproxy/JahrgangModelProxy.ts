@@ -6,6 +6,7 @@ import type { SchulgliederungKatalogEintrag } from "@core/asd/data/schule/Schulg
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { Bildungsstufe } from "@core/asd/types/schule/Bildungsstufe";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
+import { ValidatorIjja00IntKatalogJahrgaengeJahrgangAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIjja00IntKatalogJahrgaengeJahrgangAsdKatalog";
 import { ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog } from "@core/asd/validate/intKataloge/ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
@@ -68,7 +69,8 @@ export class JahrgangModelProxy extends ModelProxy<JahrgangsDaten> {
 		this.addBlockingValidator(new ValidatorJahrgangKurzbezeichnung(() => this.proxy), "kurzbezeichnung");
 
 		// ASD-Jahrgang
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idJahrgangStatistik), "idJahrgangStatistik");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.idJahrgangStatistik),
+			[ValidatorIjja00IntKatalogJahrgaengeJahrgangAsdKatalog], "idJahrgangStatistik");
 		this.addValidator(new ValidatorIjjaIntKatalogJahrgaengeJahrgangAsdKatalog(
 			{ get: () => this.proxy.idJahrgangStatistik },
 			kontext

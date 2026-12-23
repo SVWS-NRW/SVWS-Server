@@ -28,12 +28,6 @@ describe("LehrerPersonalabschnittsdatenModelProxy", () => {
 		return new LehrerPersonalabschnittsdatenModelProxy(() => abschnittsdaten, () => kontext, () => stammdaten);
 	}
 
-	test("ohne Rechtsverhältnis erscheint nur die ASD-Meldung LPPR00, das Speichern bleibt blockiert", () => {
-		const model = createModel({ idRechtsverhaeltnis: null });
-		expect([...model.getFehler("idRechtsverhaeltnis")].map(f => f.getFehlermeldung())).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
-		expect(model.getBlockierendeFehler("idRechtsverhaeltnis").isEmpty()).toBe(false);
-	});
-
 	/** Der Abschnitt 1 liegt im Schuljahr 2022, der Abschnitt 2 ist der aktuelle Abschnitt der Schule im Schuljahr 2026 */
 	function createKontext(): ValidatorKontext {
 		const abschnitte = [{ id: 1, schuljahr: 2022, abschnitt: 1 }, { id: 2, schuljahr: 2026, abschnitt: 1 }].map(a => Object.assign(new Schuljahresabschnitt(), a));
@@ -49,5 +43,32 @@ describe("LehrerPersonalabschnittsdatenModelProxy", () => {
 		const model = new LehrerPersonalabschnittsdatenModelProxy(() => daten, createKontext, () => new LehrerStammdaten());
 		expect([...model.getFehler("idBeschaeftigungsart")].map(f => f.getFehlercode())).toEqual(codes);
 	});
+
+	describe("Kombinierte Validatoren", () => {
+
+		test("ohne Rechtsverhältnis erscheint nur die ASD-Meldung LPPR00, das Speichern bleibt blockiert", () => {
+			const model = createModel({ idRechtsverhaeltnis: null });
+			expect(getErrorMessages(model, "idRechtsverhaeltnis")).toEqual(["Lehrer Rechtsverhältnis: Das Feld darf nicht leer sein."]);
+			expect(model.getBlockierendeFehler("idRechtsverhaeltnis").isEmpty()).toBe(false);
+		});
+
+		test("ohne Beschäftigungsart erscheint nur die ASD-Meldung LPPB00, das Speichern bleibt blockiert", () => {
+			const model = createModel({ idBeschaeftigungsart: null });
+			expect(getErrorMessages(model, "idBeschaeftigungsart")).toEqual(["Kein Wert im Feld 'beschaeftigungsart'."]);
+			expect(model.getBlockierendeFehler("idBeschaeftigungsart").isEmpty()).toBe(false);
+		});
+
+		test("bei negativem Pflichtstundensoll erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", () => {
+			const model = createModel({ pflichtstundensoll: -1 });
+			expect(getErrorMessages(model, "pflichtstundensoll")).toEqual(["Unzulässiger Wert im Feld 'pflichtstundensoll'. Zulässig sind im Stundenmodell Werte im Bereich von 0,00 bis 41,00 Wochenstunden. Im Minutenmodell zwischen 0,00 und 1845,00 Minuten."]);
+			expect(model.getBlockierendeFehler("pflichtstundensoll").isEmpty()).toBe(false);
+		});
+
+	});
+
+	/** Liefert die angezeigten Fehlermeldungen zu einem Attribut */
+	function getErrorMessages(model: LehrerPersonalabschnittsdatenModelProxy, prop: keyof LehrerPersonalabschnittsdaten): (string | null)[] {
+		return [...model.getFehler(prop)].map(error => error.getFehlermeldung());
+	}
 
 });

@@ -80,11 +80,6 @@ describe("KlassenDatenModelProxy", () => {
 		expect(model.getFehler("kuerzel").isEmpty()).toBe(true);
 	});
 
-	test("ein leeres Kürzel ist ein blockierender Fehler", () => {
-		model.proxy.kuerzel = "";
-		expect(model.getBlockierendeFehler("kuerzel").isEmpty()).toBe(false);
-	});
-
 	test("ein Kürzel mit mehr als 15 Zeichen ist ein blockierender Fehler", () => {
 		model.proxy.kuerzel = "a".repeat(16);
 		expect(model.getBlockierendeFehler("kuerzel").isEmpty()).toBe(false);
@@ -92,10 +87,26 @@ describe("KlassenDatenModelProxy", () => {
 		expect(model.getBlockierendeFehler("kuerzel").isEmpty()).toBe(true);
 	});
 
-	test("das Kürzel einer anderen Klasse ist blockierend und wird auch vom ASD-Validator gemeldet", () => {
-		model.proxy.kuerzel = "05b";
-		expect(model.getBlockierendeFehler("kuerzel").isEmpty()).toBe(false);
-		expect(fehlermeldungenKuerzel()).toContain("Kürzel der Klasse: Das eingetragene Kürzel kommt mehrfach vor.");
+	describe("Kombinierte Validatoren", () => {
+
+		test.each([
+			{ kuerzel: "", message: "Kürzel der Klasse: Der eingetragene Wert darf nicht leer sein." },
+			{ kuerzel: "05b", message: "Kürzel der Klasse: Das eingetragene Kürzel kommt mehrfach vor." },
+		])("beim Kürzel '$kuerzel' erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", ({ kuerzel, message }) => {
+			model.proxy.kuerzel = kuerzel;
+			expect(fehlermeldungenKuerzel()).toEqual([message]);
+			expect(model.getBlockierendeFehler("kuerzel").isEmpty()).toBe(false);
+		});
+
+		test.each([
+			{ kuerzel: "   ", message: "Bitte geben Sie einen Wert an." },
+			{ kuerzel: "a".repeat(16), message: "Der Wert darf maximal 15 Zeichen lang sein." },
+		])("beim Kürzel '$kuerzel' bleibt an einem Gymnasium die eigene Meldung stehen, das Speichern ist blockiert", ({ kuerzel, message }) => {
+			model.proxy.kuerzel = kuerzel;
+			expect(fehlermeldungenKuerzel()).toEqual([message]);
+			expect(model.getBlockierendeFehler("kuerzel").isEmpty()).toBe(false);
+		});
+
 	});
 
 	test("das Kürzel einer anderen Klasse in anderer Schreibweise ist zulässig, Groß- und Kleinschreibung wird unterschieden", () => {

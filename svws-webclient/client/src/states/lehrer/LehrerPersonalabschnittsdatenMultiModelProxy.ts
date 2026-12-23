@@ -5,7 +5,9 @@ import type { LehrerRechtsverhaeltnisKatalogEintrag } from "@core/asd/data/lehre
 import { LehrerBeschaeftigungsart } from "@core/asd/types/lehrer/LehrerBeschaeftigungsart";
 import { LehrerEinsatzstatus } from "@core/asd/types/lehrer/LehrerEinsatzstatus";
 import { LehrerRechtsverhaeltnis } from "@core/asd/types/lehrer/LehrerRechtsverhaeltnis";
+import { ValidatorLppb00LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart } from "@core/asd/validate/lehrer/ValidatorLppb00LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart";
 import { ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart } from "@core/asd/validate/lehrer/ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart";
+import { ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll } from "@core/asd/validate/lehrer/ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll";
 import { ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll } from "@core/asd/validate/lehrer/ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll";
 import { ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
 import { ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
@@ -102,16 +104,18 @@ export class LehrerPersonalabschnittsdatenMultiModelProxy extends MultiModelProx
 			kontext), { isBlocking: false, props: ["idRechtsverhaeltnis"], isActive: () => this._umgebung.isStaatsangehoerigkeitPending() });
 
 		// Beschäftigungsart
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.idBeschaeftigungsart), "idBeschaeftigungsart");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => record.proxy.idBeschaeftigungsart),
+			[ValidatorLppb00LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart], "idBeschaeftigungsart");
 		record.addValidator(new ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(
 			{ get: () => record.proxy.idSchuljahresabschnitt },
-			{ get: () => record.proxy.idBeschaeftigungsart ?? -1 },
+			{ get: () => record.proxy.idBeschaeftigungsart },
 			{ get: () => record.proxy.idEinsatzstatus ?? -1 },
 			{ get: () => record.proxy.pflichtstundensoll },
 			kontext), "idBeschaeftigungsart", "idEinsatzstatus", "pflichtstundensoll");
 
 		// Pflichtstundensoll
-		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.pflichtstundensoll, 0, null), "pflichtstundensoll");
+		record.addBlockingValidatorAsd(new ValidatorNumberRange(() => record.proxy.pflichtstundensoll, 0, null),
+			[ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll], "pflichtstundensoll");
 		record.addValidator(new ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll(
 			{ get: () => record.proxy.pflichtstundensoll },
 			{ get: () => record.proxy.idEinsatzstatus },

@@ -145,8 +145,10 @@ export class ModelProxy<T extends object> {
 	 * ASD-Subvalidatoren ersetzt werden. Ob blockiert wird, entscheidet ausschließlich dieser Validator. Die
 	 * ASD-Subvalidatoren beeinflussen nur, welche Meldung angezeigt wird.
 	 *
-	 * Es darf nur dieselbe Regel kombiniert werden: Der Validator prüft genau diese eine Regel und hat keine eigenen
-	 * Subvalidatoren, da sonst auch die Meldungen seiner anderen Regeln ersetzt würden.
+	 * Die ASD-Subvalidatoren sollten zusammen genau das abdecken, was der Validator prüft. Sonst gilt:
+	 * - ASD prüft weniger: Solange ASD einen Fehler meldet, ist die Meldung des Validators nicht sichtbar. Was nur der
+	 *   Validator erkennt, wird erst angezeigt, wenn der ASD-Fehler behoben ist.
+	 * - ASD prüft mehr: Fehler, die nur ASD erkennt, werden angezeigt, blockieren aber nicht.
 	 *
 	 * @param validator          der hinzuzufügende blockierende Validator
 	 * @param asdSubvalidators   die Klassen der ASD-Subvalidatoren, welche dieselbe Regel prüfen

@@ -28,14 +28,6 @@ describe("FoerderschwerpunkteModelProxy", () => {
 		new JsonCoreTypeReaderStatic().readAll();
 	});
 
-	function getAsdFehlercodes(kuerzelStatistik: string): string[] {
-		const eintrag = Object.assign(new FoerderschwerpunktEintrag(), { id: 1, bezeichnung: "Förderschwerpunkt", kuerzelStatistik, sortierung: 32000, istSichtbar: true });
-		const model = new FoerderschwerpunkteModelProxy(() => eintrag, () => manager);
-		return [...model.getFehler("kuerzelStatistik")]
-			.filter(f => !f.isBlocking())
-			.map(f => f.getFehlercode());
-	}
-
 	test("ein Kürzel, das im Schuljahr nicht gültig ist, wird mit IFA02 gemeldet", () => {
 		expect(getAsdFehlercodes("PE")).toEqual(["IFA02"]);
 	});
@@ -47,5 +39,23 @@ describe("FoerderschwerpunkteModelProxy", () => {
 	test("ein unbekanntes Kürzel wird mit IFA00 gemeldet", () => {
 		expect(getAsdFehlercodes("UNBEKANNT")).toEqual(["IFA00"]);
 	});
+
+	test("ohne ASD-Kürzel erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", () => {
+		const model = createModel("");
+		expect([...model.getFehler("kuerzelStatistik")].map(f => f.getFehlermeldung())).toEqual(["Förderschwerpunkt: Kein Wert vorhanden."]);
+		expect(model.getBlockierendeFehler("kuerzelStatistik").isEmpty()).toBe(false);
+	});
+
+	function createModel(kuerzelStatistik: string): FoerderschwerpunkteModelProxy {
+		const eintrag = Object.assign(new FoerderschwerpunktEintrag(), { id: 1, bezeichnung: "Förderschwerpunkt", kuerzelStatistik, sortierung: 32000, istSichtbar: true });
+		return new FoerderschwerpunkteModelProxy(() => eintrag, () => manager);
+	}
+
+	function getAsdFehlercodes(kuerzelStatistik: string): string[] {
+		const model = createModel(kuerzelStatistik);
+		return [...model.getFehler("kuerzelStatistik")]
+			.filter(f => !f.isBlocking())
+			.map(f => f.getFehlercode());
+	}
 
 });

@@ -26,11 +26,6 @@ describe("KonfessionModelProxy", () => {
 		new JsonCoreTypeReaderStatic().readAll();
 	});
 
-	function createModel(idReligion: number): KonfessionModelProxy {
-		const eintrag = Object.assign(new ReligionEintrag(), { id: 1, bezeichnung: "Konfession", idReligion, sortierung: 32000, istSichtbar: true });
-		return new KonfessionModelProxy(() => eintrag, () => []);
-	}
-
 	test("eine im Schuljahr gültige Religion erzeugt keinen Fehler", () => {
 		const model = createModel(Religion.ER.daten(2020)?.id ?? -1);
 		expect(model.getFehler("idReligion").isEmpty()).toBe(true);
@@ -42,5 +37,16 @@ describe("KonfessionModelProxy", () => {
 		expect(fehler.map(f => f.getFehlercode())).toEqual(["IKA01"]);
 		expect(fehler.every(f => !f.isBlocking())).toBe(true);
 	});
+
+	test("ohne ASD-Kürzel erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", () => {
+		const model = createModel(null);
+		expect([...model.getFehler("idReligion")].map(f => f.getFehlermeldung())).toEqual(["Konfession: Kein Wert vorhanden."]);
+		expect(model.getBlockierendeFehler("idReligion").isEmpty()).toBe(false);
+	});
+
+	function createModel(idReligion: number | null): KonfessionModelProxy {
+		const eintrag = Object.assign(new ReligionEintrag(), { id: 1, bezeichnung: "Konfession", idReligion, sortierung: 32000, istSichtbar: true });
+		return new KonfessionModelProxy(() => eintrag, () => []);
+	}
 
 });

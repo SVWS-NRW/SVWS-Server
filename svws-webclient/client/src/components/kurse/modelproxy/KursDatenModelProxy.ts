@@ -3,10 +3,16 @@ import { computed } from "vue";
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import { LehrerStatistikGesamt } from "@core/asd/data/statistik/LehrerStatistikGesamt";
 import { Fach } from "@core/asd/types/fach/Fach";
+import { ValidatorUf00UnterrichtsverteilungsdatenFach } from "@core/asd/validate/kurse/ValidatorUf00UnterrichtsverteilungsdatenFach";
 import { ValidatorUfUnterrichtsverteilungsdatenFach } from "@core/asd/validate/kurse/ValidatorUfUnterrichtsverteilungsdatenFach";
+import { ValidatorUk00UnterrichtsverteilungsdatenKursart } from "@core/asd/validate/kurse/ValidatorUk00UnterrichtsverteilungsdatenKursart";
 import { ValidatorUkUnterrichtsverteilungsdatenKursart } from "@core/asd/validate/kurse/ValidatorUkUnterrichtsverteilungsdatenKursart";
 import { ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft } from "@core/asd/validate/kurse/ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft";
+import { ValidatorUlw00UnterrichtsverteilungsdatenLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUlw00UnterrichtsverteilungsdatenLehrkraefteWochenstunden";
+import { ValidatorUlw10UnterrichtsverteilungsdatenLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUlw10UnterrichtsverteilungsdatenLehrkraefteWochenstunden";
 import { ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden";
+import { ValidatorUw00UnterrichtsverteilungsdatenWochenstunden } from "@core/asd/validate/kurse/ValidatorUw00UnterrichtsverteilungsdatenWochenstunden";
+import { ValidatorUw10UnterrichtsverteilungsdatenWochenstunden } from "@core/asd/validate/kurse/ValidatorUw10UnterrichtsverteilungsdatenWochenstunden";
 import { ValidatorUwUnterrichtsverteilungsdatenWochenstunden } from "@core/asd/validate/kurse/ValidatorUwUnterrichtsverteilungsdatenWochenstunden";
 import { ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft } from "@core/asd/validate/kurse/ValidatorUzlUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteLehrkraft";
 import { ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden";
@@ -110,12 +116,16 @@ export class KursDatenModelProxy extends ModelProxy<KursDaten> {
 			false
 		), "kuerzel", "idJahrgaenge");
 		// Fach
-		this.addBlockingValidator(new ValidatorInputRequired(() => (this.proxy.idFach === 0) ? null : this.proxy.idFach), "idFach");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => (this.proxy.idFach === 0) ? null : this.proxy.idFach),
+			[ValidatorUf00UnterrichtsverteilungsdatenFach], "idFach");
 		// Kursart
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kursartAllg), "kursartAllg");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.kursartAllg),
+			[ValidatorUk00UnterrichtsverteilungsdatenKursart], "kursartAllg");
 		// Wochenstunden
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.wochenstunden), "wochenstunden");
-		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.wochenstunden, 0, 40), "wochenstunden");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.wochenstunden),
+			[ValidatorUw00UnterrichtsverteilungsdatenWochenstunden], "wochenstunden");
+		this.addBlockingValidatorAsd(new ValidatorNumberRange(() => this.proxy.wochenstunden, 0, 40),
+			[ValidatorUw10UnterrichtsverteilungsdatenWochenstunden], "wochenstunden");
 		// sortierung
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.sortierung), "sortierung");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.sortierung, 0, JavaInteger.MAX_VALUE), "sortierung");
@@ -125,8 +135,10 @@ export class KursDatenModelProxy extends ModelProxy<KursDaten> {
 		// Fortschreibungsart
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idKursFortschreibungsart), "idKursFortschreibungsart");
 		// Wochenstunden Lehrkraft (nur prüfen, wenn eine Lehrkraft gesetzt ist)
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.wochenstundenLehrer), "wochenstundenLehrer", "idLehrer");
-		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.wochenstundenLehrer, 0, null), "wochenstundenLehrer");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.wochenstundenLehrer),
+			[ValidatorUlw00UnterrichtsverteilungsdatenLehrkraefteWochenstunden], "wochenstundenLehrer", "idLehrer");
+		this.addBlockingValidatorAsd(new ValidatorNumberRange(() => this.proxy.wochenstundenLehrer, 0, null),
+			[ValidatorUlw10UnterrichtsverteilungsdatenLehrkraefteWochenstunden], "wochenstundenLehrer");
 	}
 
 	// Die ASD-Validatoren der Unterrichtsverteilungsdaten. Sie blockieren das Speichern nicht.

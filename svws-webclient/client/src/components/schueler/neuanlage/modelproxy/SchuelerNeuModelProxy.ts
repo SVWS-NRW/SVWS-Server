@@ -6,9 +6,17 @@ import type { SchuelerNeu } from "@core/asd/data/schueler/SchuelerNeu";
 import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import { Geschlecht } from "@core/asd/types/Geschlecht";
 import { Einschulungsart } from "@core/asd/types/schueler/Einschulungsart";
+import { Schulform } from "@core/asd/types/schule/Schulform";
+import { ValidatorSsd00SchuelerStammdatenGeburtsdatum } from "@core/asd/validate/schueler/ValidatorSsd00SchuelerStammdatenGeburtsdatum";
+import { ValidatorSsd01SchuelerStammdatenGeburtsdatum } from "@core/asd/validate/schueler/ValidatorSsd01SchuelerStammdatenGeburtsdatum";
 import { ValidatorSsdSchuelerStammdatenGeburtsdatum } from "@core/asd/validate/schueler/ValidatorSsdSchuelerStammdatenGeburtsdatum";
+import { ValidatorSsg00SchuelerStammdatenGeschlecht } from "@core/asd/validate/schueler/ValidatorSsg00SchuelerStammdatenGeschlecht";
 import { ValidatorSsgSchuelerStammdatenGeschlecht } from "@core/asd/validate/schueler/ValidatorSsgSchuelerStammdatenGeschlecht";
+import { ValidatorSsn00SchuelerStammdatenNachname } from "@core/asd/validate/schueler/ValidatorSsn00SchuelerStammdatenNachname";
+import { ValidatorSsn10SchuelerStammdatenNachname } from "@core/asd/validate/schueler/ValidatorSsn10SchuelerStammdatenNachname";
 import { ValidatorSsnSchuelerStammdatenNachname } from "@core/asd/validate/schueler/ValidatorSsnSchuelerStammdatenNachname";
+import { ValidatorSsv00SchuelerStammdatenVorname } from "@core/asd/validate/schueler/ValidatorSsv00SchuelerStammdatenVorname";
+import { ValidatorSsv10SchuelerStammdatenVorname } from "@core/asd/validate/schueler/ValidatorSsv10SchuelerStammdatenVorname";
 import { ValidatorSsvSchuelerStammdatenVorname } from "@core/asd/validate/schueler/ValidatorSsvSchuelerStammdatenVorname";
 import type { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
@@ -16,18 +24,21 @@ import type { ReligionEintrag } from "@core/core/data/schule/ReligionEintrag";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 import { useReligionenState } from "@ui/states/kataloge/ReligionenState";
+import { useSchuleState } from "@ui/states/SchuleState";
 import type { SchuelerNeuManager } from "@ui/ui/manager/schueler/SchuelerNeuManager";
+import { ValidatorAgeRange } from "@ui/validation/common/ValidatorAgeRange";
+import { ValidatorDateFormat } from "@ui/validation/common/ValidatorDateFormat";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
-import { ValidatorSchuelerGeburtsdatum } from "@ui/validation/ValidatorSchuelerGeburtsdatum";
+import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
+import { StringPattern, ValidatorStringMatchesPattern } from "@ui/validation/common/ValidatorStringMatchesPattern";
 
 import { ValidatorSchuelerAlleVornamen } from "../../individualdaten/modelproxy/validation/ValidatorSchuelerAlleVornamen";
-import { ValidatorSchuelerNachname } from "../../individualdaten/modelproxy/validation/ValidatorSchuelerNachname";
-import { ValidatorSchuelerVorname } from "../../individualdaten/modelproxy/validation/ValidatorSchuelerVorname";
 
 export class SchuelerNeuModelProxy extends ModelProxy<SchuelerNeu> {
 
 	private readonly _religionenState = useReligionenState();
 	private readonly _jahrgaengeState = useJahrgaengeState();
+	private readonly _schuleState = useSchuleState();
 	private readonly _manager: () => SchuelerNeuManager;
 
 	/**
@@ -52,7 +63,7 @@ export class SchuelerNeuModelProxy extends ModelProxy<SchuelerNeu> {
 	private addAsdValidatoren(vk: ValidatorKontext) {
 		this.addValidator(new ValidatorSsnSchuelerStammdatenNachname({ get: () => this.proxy.nachname }, vk), "nachname");
 		this.addValidator(new ValidatorSsvSchuelerStammdatenVorname({ get: () => this.proxy.vorname }, vk), "vorname");
-		this.addValidator(new ValidatorSsgSchuelerStammdatenGeschlecht({ get: () => this.proxy.geschlecht }, vk), "geschlecht");
+		this.addValidator(new ValidatorSsgSchuelerStammdatenGeschlecht({ get: () => this.geschlecht.value?.id ?? null }, vk), "geschlecht");
 		this.addValidator(new ValidatorSsdSchuelerStammdatenGeburtsdatum({ get: () => this.proxy.geburtsdatum }, vk), "geburtsdatum");
 	}
 
@@ -64,20 +75,31 @@ export class SchuelerNeuModelProxy extends ModelProxy<SchuelerNeu> {
 		this.addValidator(new ValidatorInputRequired(() => this.proxy.idJahrgang), "idJahrgang");
 
 		// Nachname
-		this.addBlockingValidator(new ValidatorSchuelerNachname(() => this.proxy), "nachname");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.nachname),
+			[ValidatorSsn00SchuelerStammdatenNachname, ValidatorSsn10SchuelerStammdatenNachname], "nachname");
+		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.nachname, null, 120), "nachname");
+		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.nachname, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "nachname");
 
 		// Rufname (vorname)
-		this.addBlockingValidator(new ValidatorSchuelerVorname(() => this.proxy), "vorname");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.vorname),
+			[ValidatorSsv00SchuelerStammdatenVorname, ValidatorSsv10SchuelerStammdatenVorname], "vorname");
+		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.vorname, null, 80), "vorname");
+		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.vorname, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "vorname");
 
 		// Alle Vornamen
 		this.addBlockingValidator(new ValidatorSchuelerAlleVornamen(() => this.proxy), "alleVornamen");
 
 		// Geschlecht
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.geschlecht.value), "geschlecht");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.geschlecht.value),
+			[ValidatorSsg00SchuelerStammdatenGeschlecht], "geschlecht");
 
 		// Geburtsdatum
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.geburtsdatum), "geburtsdatum");
-		this.addBlockingValidator(new ValidatorSchuelerGeburtsdatum(() => this.proxy.geburtsdatum, () => null, false), "geburtsdatum");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.geburtsdatum),
+			[ValidatorSsd00SchuelerStammdatenGeburtsdatum], "geburtsdatum");
+		this.addBlockingValidatorAsd(new ValidatorDateFormat(() => this.proxy.geburtsdatum),
+			[ValidatorSsd01SchuelerStammdatenGeburtsdatum], "geburtsdatum");
+		const maxAge = [Schulform.BK, Schulform.SB, Schulform.WB].includes(this._schuleState.schulform) ? 100 : 50;
+		this.addBlockingValidator(new ValidatorAgeRange(() => this.proxy.geburtsdatum, 3, maxAge), "geburtsdatum");
 
 		// Konfession
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idReligion), "idReligion");

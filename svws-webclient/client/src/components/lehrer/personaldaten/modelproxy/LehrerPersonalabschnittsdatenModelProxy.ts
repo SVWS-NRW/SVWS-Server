@@ -8,7 +8,9 @@ import type { LehrerStammdaten } from "@core/asd/data/lehrer/LehrerStammdaten";
 import { LehrerBeschaeftigungsart } from "@core/asd/types/lehrer/LehrerBeschaeftigungsart";
 import { LehrerEinsatzstatus } from "@core/asd/types/lehrer/LehrerEinsatzstatus";
 import { LehrerRechtsverhaeltnis } from "@core/asd/types/lehrer/LehrerRechtsverhaeltnis";
+import { ValidatorLppb00LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart } from "@core/asd/validate/lehrer/ValidatorLppb00LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart";
 import { ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart } from "@core/asd/validate/lehrer/ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart";
+import { ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll } from "@core/asd/validate/lehrer/ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll";
 import { ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll } from "@core/asd/validate/lehrer/ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll";
 import { ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLppr00LehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
 import { ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis } from "@core/asd/validate/lehrer/ValidatorLpprLehrerPersonaldatenPersonalabschnittsdatenRechtsverhaeltnis";
@@ -79,16 +81,18 @@ export class LehrerPersonalabschnittsdatenModelProxy extends ModelProxy<LehrerPe
 			validatorKontext()), "idRechtsverhaeltnis", "pflichtstundensoll");
 
 		// Beschäftigungsart
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idBeschaeftigungsart), "idBeschaeftigungsart");
+		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.idBeschaeftigungsart),
+			[ValidatorLppb00LehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart], "idBeschaeftigungsart");
 		this.addValidator(new ValidatorLppbLehrerPersonaldatenPersonalabschnittsdatenBeschaeftigungsart(
 			{ get: () => this.proxy.idSchuljahresabschnitt },
-			{ get: () => this.proxy.idBeschaeftigungsart ?? -1 },
+			{ get: () => this.proxy.idBeschaeftigungsart },
 			{ get: () => this.proxy.idEinsatzstatus ?? -1 },
 			{ get: () => this.proxy.pflichtstundensoll },
 			validatorKontext()), "idBeschaeftigungsart");
 
 		// Pflichtstundensoll
-		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.pflichtstundensoll, 0, null), "pflichtstundensoll");
+		this.addBlockingValidatorAsd(new ValidatorNumberRange(() => this.proxy.pflichtstundensoll, 0, null),
+			[ValidatorLppp10LehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll], "pflichtstundensoll");
 		this.addValidator(new ValidatorLpppLehrerPersonaldatenPersonalabschnittsdatenPflichtstundensoll(
 			{ get: () => this.proxy.pflichtstundensoll },
 			{ get: () => this.proxy.idEinsatzstatus },

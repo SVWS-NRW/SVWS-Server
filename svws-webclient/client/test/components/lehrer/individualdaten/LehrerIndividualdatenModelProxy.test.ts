@@ -16,6 +16,7 @@ import { LehrerIndividualdatenModelProxy } from "~/components/lehrer/individuald
 const SCHULJAHR_SCHULE = 2000;
 const ID_YUGOSLAWIEN_1992_BIS_2002 = 1089085071;
 const ID_ORT_UNBEKANNTE_PLZ = 1;
+const MESSAGE_WHITESPACE = "Der Wert darf keine führenden oder nachgestellten Leerzeichen enthalten.";
 
 const orte = vi.hoisted(() => new Map<number, unknown>());
 
@@ -50,12 +51,6 @@ describe("LehrerIndividualdatenModelProxy", () => {
 		expect(model.staatsangehoerigkeit.value?.id).toBe(ID_YUGOSLAWIEN_1992_BIS_2002);
 	});
 
-	test("ohne Staatsangehörigkeit erscheint nur die ASD-Meldung LSS00, das Speichern bleibt blockiert", () => {
-		const model = createModel({ idStaatsangehoerigkeit: null });
-		expect([...model.getFehler("idStaatsangehoerigkeit")].map(f => f.getFehlermeldung())).toEqual(["Das Feld 'Staatsangehörigkeit' muss besetzt sein."]);
-		expect(model.getBlockierendeFehler("idStaatsangehoerigkeit").isEmpty()).toBe(false);
-	});
-
 	test("ein Wohnort in NRW mit unzulässiger PLZ wird mit IOP01 als nicht blockierender Fehler am Wohnort gemeldet", () => {
 		const model = createModel({ wohnortID: ID_ORT_UNBEKANNTE_PLZ });
 		const fehler = [...model.getFehler("wohnortID")];
@@ -84,5 +79,69 @@ describe("LehrerIndividualdatenModelProxy", () => {
 		model.reset();
 		expect(model.getFehler("geburtsdatum").isEmpty()).toBe(true);
 	});
+
+	describe("Blockierende Validatoren", () => {
+
+		test.each([" Mustermann", "Mustermann "])("beim Nachnamen '%s' blockieren Leerzeichen am Rand mit der eigenen Meldung", (nachname) => {
+			const model = createModel({ nachname });
+			expect(getErrorMessages(model, "nachname")).toContain(MESSAGE_WHITESPACE);
+			expect(model.getBlockierendeFehler("nachname").isEmpty()).toBe(false);
+		});
+
+		test.each<{ prop: "nachname" | "vorname", maxLength: number }>([
+			{ prop: "nachname", maxLength: 120 },
+			{ prop: "vorname", maxLength: 60 },
+		])("$prop: mehr als $maxLength Zeichen blockieren mit der eigenen Meldung", ({ prop, maxLength }) => {
+			const model = createModel({ [prop]: "M" + "a".repeat(maxLength - 1) });
+			expect(model.getFehler(prop).isEmpty()).toBe(true);
+			const modelTooLong = createModel({ [prop]: "M" + "a".repeat(maxLength) });
+			expect(getErrorMessages(modelTooLong, prop)).toEqual([`Der Wert darf maximal ${maxLength} Zeichen lang sein.`]);
+			expect(modelTooLong.getBlockierendeFehler(prop).isEmpty()).toBe(false);
+		});
+
+	});
+
+	describe("Kombinierte Validatoren", () => {
+
+		test.each<{ prop: keyof LehrerStammdaten, value: string | number | null, message: string }>([
+			{ prop: "nachname", value: "", message: "Nachname der Lehrkraft: Kein Wert vorhanden." },
+			{ prop: "vorname", value: "", message: "Vorname der Lehrkraft: Kein Wert vorhanden." },
+			{ prop: "geschlecht", value: -1, message: "Das Feld 'Geschlecht' muss besetzt sein." },
+			{ prop: "idStaatsangehoerigkeit", value: null, message: "Das Feld 'Staatsangehörigkeit' muss besetzt sein." },
+		])("bei $prop = $value erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", ({ prop, value, message }) => {
+			const model = createModel({ [prop]: value });
+			expect(getErrorMessages(model, prop)).toEqual([message]);
+			expect(model.getBlockierendeFehler(prop).isEmpty()).toBe(false);
+		});
+
+		test.each<{ prop: "nachname" | "vorname", message: string }>([
+			{ prop: "nachname", message: "Nachname der Lehrkraft: Der Nachname darf nicht nur aus Leerzeichen bestehen." },
+			{ prop: "vorname", message: "Vorname der Lehrkraft: Der Vorname darf nicht nur aus Leerzeichen bestehen." },
+		])("$prop: nur Leerzeichen blockieren, die Pflichtfeld-Meldung wird durch ASD ersetzt", ({ prop, message }) => {
+			const model = createModel({ [prop]: "   " });
+			expect(getErrorMessages(model, prop)).toContain(message);
+			expect(getErrorMessages(model, prop)).not.toContain("Bitte geben Sie einen Wert an.");
+			expect(model.getBlockierendeFehler(prop).isEmpty()).toBe(false);
+		});
+
+		test("beim Vornamen mit Leerzeichen am Anfang erscheint die ASD-Meldung statt der eigenen, das Speichern bleibt blockiert", () => {
+			const model = createModel({ vorname: " Max" });
+			expect(getErrorMessages(model, "vorname")).toContain("Vorname der Lehrkraft: Die Eintragung des Vornamens muss linksbündig erfolgen (ohne vorangestellte Leerzeichen oder Tabs).");
+			expect(getErrorMessages(model, "vorname")).not.toContain(MESSAGE_WHITESPACE);
+			expect(model.getBlockierendeFehler("vorname").isEmpty()).toBe(false);
+		});
+
+		test("beim Vornamen mit Leerzeichen am Ende bleibt die eigene Meldung stehen, das Speichern ist blockiert", () => {
+			const model = createModel({ vorname: "Max " });
+			expect(getErrorMessages(model, "vorname")).toEqual([MESSAGE_WHITESPACE]);
+			expect(model.getBlockierendeFehler("vorname").isEmpty()).toBe(false);
+		});
+
+	});
+
+	/** Liefert die angezeigten Fehlermeldungen zu einem Attribut */
+	function getErrorMessages(model: LehrerIndividualdatenModelProxy, prop: keyof LehrerStammdaten): (string | null)[] {
+		return [...model.getFehler(prop)].map(error => error.getFehlermeldung());
+	}
 
 });

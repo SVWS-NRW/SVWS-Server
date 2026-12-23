@@ -86,11 +86,13 @@ describe("KursLehrerModelProxy", () => {
 		expect(model.hatBlockierendeFehler()).toBe(false);
 	});
 
-	test("negative Wochenstunden werden auch vom ASD-Validator gemeldet", () => {
-		const model = createModel(7, 2);
-		model.proxy.wochenstundenLehrer = -1;
-		expect(fehlermeldungen(model, "wochenstundenLehrer"))
-			.toContain("Wochenstunden der zusätzlichen Lehrkraft: Der eingetragene Wert muss mindestens '0' betragen.");
+	test.each([
+		{ wochenstunden: null, message: "Wochenstunden der zusätzlichen Lehrkraft: Kein Wert vorhanden." },
+		{ wochenstunden: -1, message: "Wochenstunden der zusätzlichen Lehrkraft: Der eingetragene Wert muss mindestens '0' betragen." },
+	])("bei $wochenstunden Wochenstunden erscheint nur die ASD-Meldung, das Speichern bleibt blockiert", ({ wochenstunden, message }) => {
+		const model = createModel(7, wochenstunden!);
+		expect(fehlermeldungen(model, "wochenstundenLehrer")).toEqual([message]);
+		expect(model.getBlockierendeFehler("wochenstundenLehrer").isEmpty()).toBe(false);
 	});
 
 });
