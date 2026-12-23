@@ -3,8 +3,8 @@
 		<svws-ui-modal-hilfe> <hilfe-statistik-abitur /> </svws-ui-modal-hilfe>
 	</Teleport>
 	<!-- Die kleinen Tabellen stehen nebeneinander und brechen je nach ihrer Größe um, die Schülerliste folgt darunter -->
-	<div class="page flex flex-wrap items-start content-start gap-8">
-		<ui-table-grid name="Summen Abitur" :manager="() => gridManagerSummen" class="w-fit" hide-selection>
+	<div class="page flex overflow-auto gap-8">
+		<ui-table-grid name="Summen Abitur" :manager="() => gridManagerSummen" class="min-w-fit" hide-selection>
 			<template #header>
 				<th class="text-left">Abitur</th>
 				<th>Anzahl</th>
@@ -14,7 +14,7 @@
 				<td>{{ row.anzahl }}</td>
 			</template>
 		</ui-table-grid>
-		<ui-table-grid name="Häufigkeit der Abiturfächer" :manager="() => gridManagerFaecher" class="w-fit" hide-selection>
+		<ui-table-grid name="Häufigkeit der Abiturfächer" :manager="() => gridManagerFaecher" class="min-w-fit" hide-selection>
 			<template #header>
 				<template v-for="col of gridManagerFaecher.cols.values()" :key="col.kuerzel">
 					<th v-if="gridManagerFaecher.isColVisible(col.kuerzel)" :class="{ 'text-left': col.kuerzel === 'Fach' }">
@@ -35,7 +35,7 @@
 				<td class="font-bold">{{ row.gesamt }}</td>
 			</template>
 		</ui-table-grid>
-		<ui-table-grid name="Häufigkeit der Abiturnoten" :manager="() => gridManagerNoten" class="w-fit" hide-selection>
+		<ui-table-grid name="Häufigkeit der Abiturnoten" :manager="() => gridManagerNoten" class="min-w-fit" hide-selection>
 			<template #header>
 				<th>Note</th>
 				<th>Anzahl</th>
@@ -45,7 +45,7 @@
 				<td>{{ row.anzahl }}</td>
 			</template>
 		</ui-table-grid>
-		<ui-table-grid name="Abiturienten" :manager="() => gridManagerSchueler" class="basis-full w-fit" hide-selection>
+		<ui-table-grid name="Abiturienten" :manager="() => gridManagerSchueler" class="min-w-fit" hide-selection>
 			<template #header>
 				<template v-for="col of gridManagerSchueler.cols.values()" :key="col.kuerzel">
 					<th v-if="gridManagerSchueler.isColVisible(col.kuerzel)" :class="{ 'text-left': col.kuerzel === 'Name' }">
