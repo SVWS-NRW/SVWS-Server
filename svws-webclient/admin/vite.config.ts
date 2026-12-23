@@ -14,7 +14,13 @@ export default defineConfig(({ mode }) => {
 
 	return {
 		publicDir: "images",
-		test: {},
+		test: {
+			environment: "happy-dom",
+			reporters: ["default", "junit", "verbose"],
+			outputFile: { junit: "build/testresults/junit.xml" },
+			include: ["test/**/*.test.ts"],
+			passWithNoTests: true,
+		},
 		base: '/admin/',
 		server: {
 			port: 3001,

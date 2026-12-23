@@ -8,19 +8,19 @@
 				<div v-if="eintrag.isSVWS || revisionNotUpToDate" class="flex flex-col gap-4">
 					<div class="text-headline-md">Sicherung</div>
 					<div class="space-y-2">
-						<ui-card v-if="eintrag.isSVWS" icon="i-ri-save-3-line" title="Backup" subtitle="Daten aus dem Schema werden in ein SQLite-Backup übertragen" :is-open="currentAction === 'backup'" @update:is-open="(isOpen) => setCurrentAction('backup', isOpen)">
-							<svws-ui-button :disabled="loading" title="Backup starten" @click="getBackupSchema" :is-loading="loading">
-								<svws-ui-spinner v-if="loading" spinning />
-								<span v-else class="icon i-ri-play-line" />
-								Backup starten (.sqlite)
-							</svws-ui-button>
-							<template #buttonFooterLeft>
+						<ui-card v-if="eintrag.isSVWS" icon="i-ri-save-3-line" title="Backup" subtitle="Daten aus dem Schema werden in ein SQLite-Backup (.sqlite oder .zip) übertragen" :is-open="currentAction === 'backup'" @update:is-open="(isOpen) => setCurrentAction('backup', isOpen)">
+							<div class="flex gap-2">
+								<svws-ui-button :disabled="loading" title="Backup starten" @click="getBackupSchema" :is-loading="loading">
+									<svws-ui-spinner v-if="loading" spinning />
+									<span v-else class="icon i-ri-play-line" />
+									Backup starten (.sqlite)
+								</svws-ui-button>
 								<svws-ui-button :disabled="loading" title="Backup starten (Zip)" @click="getBackupSchemaZip" :is-loading="loading">
 									<svws-ui-spinner v-if="loading" spinning />
 									<span v-else class="icon i-ri-play-line" />
 									Backup starten (.zip)
 								</svws-ui-button>
-							</template>
+							</div>
 						</ui-card>
 						<ui-card v-if="revisionNotUpToDate" icon="i-ri-speed-line" title="Aktualisieren" :subtitle="`Setzt das Schema auf die aktuelle Revision ${revision} hoch`" :is-open="currentAction === 'upgrade'" @update:is-open="(isOpen) => setCurrentAction('upgrade', isOpen)">
 							<div class="flex flex-col gap-2">

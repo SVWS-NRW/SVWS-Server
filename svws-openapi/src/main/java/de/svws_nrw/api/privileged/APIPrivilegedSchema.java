@@ -670,8 +670,9 @@ public class APIPrivilegedSchema {
 
 	/**
 	 * Die OpenAPI-Methode für den Import einer SQLite-Datenbank in ein Schema mit dem angegebenen Namen.
+	 * Die Datenbank kann auch als ZIP-Datei übergeben werden, die genau eine SQLite-Datei enthält.
 	 *
-	 * @param multipart     SQLite-Datenbank im Binärformat, DB-Username und Passwort für das neue Schema
+	 * @param multipart     SQLite-Datenbank (oder ZIP-Datei) im Binärformat, DB-Username und Passwort für das neue Schema
 	 * @param schemaname    Name des Schemas, in das hinein migriert werden soll
 	 * @param request       die Informationen zur HTTP-Anfrage
 	 *
@@ -711,8 +712,9 @@ public class APIPrivilegedSchema {
 				return fehlerZielSchema;
 			}
 
-			// Erstelle temporär eine SQLite-Datei aus dem übergebenen Byte-Array
-			try (APITempDBFile sqlite = new APITempDBFile(DBDriver.SQLITE, conn.getDBSchema(), logger, log, multipart.database, true)) {
+			// Entpacke ggf. die SQLite-Datei aus einer ZIP-Datei und erstelle daraus temporär eine SQLite-Datei
+			final byte[] sqliteData = DataSQLite.getSQLiteData(multipart.database);
+			try (APITempDBFile sqlite = new APITempDBFile(DBDriver.SQLITE, conn.getDBSchema(), logger, log, sqliteData, true)) {
 				logger.logLn("Importiere in die " + conn.getDBDriver() + "-Datenbank unter " + conn.getDBLocation() + ":");
 				logger.logLn(2, "- verwende den root-benutzer: " + conn.getUser().getUsername());
 				logger.logLn(2, "- erstelle das DB-Schema: " + schemaname);

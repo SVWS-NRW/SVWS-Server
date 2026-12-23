@@ -31,11 +31,18 @@
 								</svws-ui-button>
 							</li>
 						</ul>
-						<svws-ui-button :disabled="apiStatus.pending" @click="backupSchemata" :is-loading="apiStatus.pending" class="mt-4">
-							<svws-ui-spinner v-if="apiStatus.pending" spinning />
-							<span v-else class="icon i-ri-play-line" />
-							Backup erstellen
-						</svws-ui-button>
+						<div class="flex gap-2 mt-4">
+							<svws-ui-button :disabled="apiStatus.pending" @click="backupSchemata('sqlite')" :is-loading="apiStatus.pending">
+								<svws-ui-spinner v-if="apiStatus.pending" spinning />
+								<span v-else class="icon i-ri-play-line" />
+								Backup erstellen (.sqlite)
+							</svws-ui-button>
+							<svws-ui-button :disabled="apiStatus.pending" @click="backupSchemata('zip')" :is-loading="apiStatus.pending">
+								<svws-ui-spinner v-if="apiStatus.pending" spinning />
+								<span v-else class="icon i-ri-play-line" />
+								Backup erstellen (.zip)
+							</svws-ui-button>
+						</div>
 					</div>
 				</ui-card>
 			</div>

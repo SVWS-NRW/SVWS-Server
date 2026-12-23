@@ -280,13 +280,13 @@ export class RouteDataSchema {
 		return result;
 	};
 
-	backupSchemata = async (): Promise<void> => {
+	backupSchemata = async (format: "sqlite" | "zip"): Promise<void> => {
 		await useApiStatusState().call(async () => {
 			this.setPatchedState({ backupFiles: new Array(this.auswahlGruppe.length) });
 			const backupFiles = this.backupFiles;
 			let i = 0;
 			for (const schema of this.auswahlGruppe) {
-				const file = await api.privileged.exportSQLiteFrom(schema.name);
+				const file = (format === "zip") ? await api.privileged.exportZipFrom(schema.name) : await api.privileged.exportSQLiteFrom(schema.name);
 				backupFiles[i] = file;
 				this.setPatchedState({ backupFiles });
 				i++;

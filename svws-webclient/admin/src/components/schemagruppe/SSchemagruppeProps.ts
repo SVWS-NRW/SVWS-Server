@@ -6,6 +6,6 @@ export interface SchemagruppeProps {
 	apiUsername: string;
 	auswahlGruppe: SchemaListeEintrag[];
 	removeSchemata: () => Promise<void>;
-	backupSchemata: () => Promise<void>;
+	backupSchemata: (format: "sqlite" | "zip") => Promise<void>;
 	backupFiles: () => ApiFile[];
 }

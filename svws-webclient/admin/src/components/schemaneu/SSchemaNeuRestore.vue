@@ -2,8 +2,8 @@
 	<ui-card icon="i-ri-device-recover-line" title="Backup importieren" subtitle="Ein SQLite-Backup wird in ein neues Schema wiederhergestellt" :is-open @update:is-open="(open) => emit('opened', open)">
 		<div class="input-wrapper">
 			<div class="space-y-2">
-				<div class="font-bold text-button">Quell-Datenbank: SQLite-Datei (.sqlite) hochladen</div>
-				<input type="file" @change="onFileChanged" :disabled="loading" accept=".sqlite">
+				<div class="font-bold text-button">Quell-Datenbank: SQLite-Datenbank (.sqlite oder .zip) hochladen</div>
+				<input type="file" @change="onFileChanged" :disabled="loading" accept=".sqlite,.zip">
 			</div>
 			<svws-ui-spacing />
 			<div class="font-bold text-button">Ziel-Datenbank (wird erstellt):</div>

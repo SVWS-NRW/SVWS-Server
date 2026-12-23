@@ -216,16 +216,26 @@ public final class DataSQLite {
 	 * @throws ApiOperationException im Fehlerfall
 	 */
 	public static Response importSQLite(final DBEntityManager conn, final byte[] srcDB) throws ApiOperationException {
+		return importSQLiteInternal(conn, getSQLiteData(srcDB));
+	}
+
+
+	/**
+	 * Gibt die SQLite-Datenbank aus der übergebenen Datei zurück. Ist die Datei eine ZIP-Datei,
+	 * so wird die darin enthaltene SQLite-Datei entpackt, ansonsten wird die Datei unverändert
+	 * als SQLite-Datenbank zurückgegeben.
+	 *
+	 * @param srcDB        die SQLite-Datei oder ZIP-Datei
+	 *
+	 * @return die SQLite-Datenbank als Byte-Array
+	 *
+	 * @throws ApiOperationException wenn die ZIP-Datei nicht gelesen werden kann, keine Datei enthält
+	 *                               oder keine SQLite-Datei gefunden wurde
+	 */
+	public static byte[] getSQLiteData(final byte[] srcDB) throws ApiOperationException {
 		// Prüfe, ob es eine ZIP-Datei ist (Magic Bytes: 50 4B 03 04 = "PK..")
 		final boolean isZip = (srcDB.length >= 4) && (srcDB[0] == 0x50) && (srcDB[1] == 0x4B) && (srcDB[2] == 0x03) && (srcDB[3] == 0x04);
-
-		if (!isZip) {
-			// Es ist eine normale SQLite-Datei --> Importieren
-			return importSQLiteInternal(conn, srcDB);
-		}
-
-		// Es ist eine ZIP-Datei --> Entpacken --> Importieren
-		return importSQLiteInternal(conn, extractSQLiteFromZip(srcDB));
+		return isZip ? extractSQLiteFromZip(srcDB) : srcDB;
 	}
 
 
