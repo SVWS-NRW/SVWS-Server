@@ -3,9 +3,14 @@ package de.svws_nrw.service.statistik;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Map;
+import java.util.concurrent.CompletionException;
 
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.oauth.internal.OAuthDomain;
+import de.svws_nrw.oauth.internal.OAuthFlow;
+import de.svws_nrw.oauth.internal.UnknownDomainException;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -20,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -51,7 +57,7 @@ class StatistikabgabeServiceTest {
 	class SendStatistik {
 
 		@Test
-		@DisplayName("sendet ein Dokument mit Schulnummer, Zeitstempel der Clock, Status 1 und leerer Payload")
+		@DisplayName("sendet ein Dokument mit Schulnummer, Zeitstempel der Clock, Status 1 und komprimierten leeren Statistikdaten")
 		void sendStatistik_success_sendsDokument() {
 			cut.sendStatistik();
 
@@ -61,7 +67,7 @@ class StatistikabgabeServiceTest {
 					.satisfies(d -> assertThat(d.producer()).isEqualTo("112233"))
 					.satisfies(d -> assertThat(d.producerCreated()).isEqualTo("2026-12-01T16:30:45"))
 					.satisfies(d -> assertThat(d.status()).isEqualTo(1))
-					.satisfies(d -> assertThat(d.payload()).isEmpty());
+					.satisfies(d -> assertThat(d.payload()).containsOnly(entry("statistikdaten", StatistikabgabePayload.compress(Map.of()))));
 		}
 
 		@Test
@@ -71,7 +77,7 @@ class StatistikabgabeServiceTest {
 
 			assertThat(result)
 					.satisfies(r -> assertThat(r.success).isTrue())
-					.satisfies(r -> assertThat(r.log).containsExactly("Die Statistikabgabe an IT.NRW wurde erfolgreich abgeschlossen."));
+					.satisfies(r -> assertThat(r.log).containsExactly("Die Statistikabgabe wurde erfolgreich abgeschlossen."));
 		}
 
 		@Test
@@ -87,7 +93,7 @@ class StatistikabgabeServiceTest {
 						assertThat(e.getMimeType()).isEqualTo(MediaType.APPLICATION_JSON);
 						assertThat(e.getBody()).isInstanceOfSatisfying(OperationResponse.class, r -> assertThat(r)
 								.satisfies(response -> assertThat(response.success).isFalse())
-								.satisfies(response -> assertThat(response.log).containsExactly("Fehler bei der Statistikabgabe an IT.NRW: Fehlende Berechtigung")));
+								.satisfies(response -> assertThat(response.log).containsExactly("Fehler bei der Statistikabgabe: Fehlende Berechtigung")));
 					});
 		}
 
@@ -102,7 +108,37 @@ class StatistikabgabeServiceTest {
 						assertThat(e.getStatus()).isEqualTo(Response.Status.INTERNAL_SERVER_ERROR);
 						assertThat(e.getCause()).isSameAs(fehler);
 						assertThat(e.getBody()).isInstanceOfSatisfying(OperationResponse.class,
-								r -> assertThat(r.log).endsWith("Fehler bei der Statistikabgabe an IT.NRW: Unerwartet"));
+								r -> assertThat(r.log).endsWith("Fehler bei der Statistikabgabe: Unerwartet"));
+					});
+		}
+
+		@Test
+		@DisplayName("weist auf fehlende Verbindungsdaten hin, wenn für IT.NRW keine hinterlegt sind")
+		void sendStatistik_credentialsMissing_logsHintToEnterCredentials() {
+			final var fehler = new CompletionException(new UnknownDomainException(OAuthDomain.IT_NRW));
+			doThrow(fehler).when(client).sendDokument(any());
+
+			assertThatThrownBy(() -> cut.sendStatistik())
+					.isInstanceOfSatisfying(ApiOperationException.class, e -> {
+						assertThat(e.getStatus()).isEqualTo(Response.Status.INTERNAL_SERVER_ERROR);
+						assertThat(e.getBody()).isInstanceOfSatisfying(OperationResponse.class,
+								r -> assertThat(r.log).containsExactly("Fehler bei der Statistikabgabe: Bitte prüfen Sie, ob die Verbindungsdaten "
+										+ "unter Einstellungen -> Serververbindungen -> IT.NRW eingetragen sind."));
+					});
+		}
+
+		@Test
+		@DisplayName("weist auf ungültige Verbindungsdaten hin, wenn kein Token abgerufen werden kann")
+		void sendStatistik_tokenRequestFails_logsHintToCheckCredentials() {
+			final var fehler = new CompletionException(new OAuthFlow.TokenRequestException("HTTP 401"));
+			doThrow(fehler).when(client).sendDokument(any());
+
+			assertThatThrownBy(() -> cut.sendStatistik())
+					.isInstanceOfSatisfying(ApiOperationException.class, e -> {
+						assertThat(e.getStatus()).isEqualTo(Response.Status.INTERNAL_SERVER_ERROR);
+						assertThat(e.getBody()).isInstanceOfSatisfying(OperationResponse.class,
+								r -> assertThat(r.log).containsExactly("Fehler bei der Statistikabgabe: Bitte prüfen Sie, ob die Verbindungsdaten "
+										+ "unter Einstellungen -> Serververbindungen -> IT.NRW gültig sind."));
 					});
 		}
 
@@ -116,7 +152,7 @@ class StatistikabgabeServiceTest {
 					.isInstanceOfSatisfying(ApiOperationException.class, e -> {
 						assertThat(e.getStatus()).isEqualTo(Response.Status.GATEWAY_TIMEOUT);
 						assertThat(e.getBody()).isInstanceOfSatisfying(OperationResponse.class,
-								r -> assertThat(r.log).endsWith("Fehler bei der Statistikabgabe an IT.NRW: Unbekannter Fehler"));
+								r -> assertThat(r.log).endsWith("Fehler bei der Statistikabgabe: Unbekannter Fehler"));
 					});
 		}
 

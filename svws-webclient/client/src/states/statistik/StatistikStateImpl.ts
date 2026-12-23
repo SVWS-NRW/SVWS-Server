@@ -1,6 +1,7 @@
 
 import { computed } from "vue";
 
+import { OpenApiError } from "@core/api/OpenApiError";
 import type { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLernabschnittsdaten";
 import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerStatistikGesamt";
 import { StatistikGesamt } from "@core/asd/data/statistik/StatistikGesamt";
@@ -8,6 +9,7 @@ import type { ZusatzerhebungenStatistikGesamt } from "@core/asd/data/statistik/Z
 import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import { ValidatorGesamt } from "@core/asd/validate/ValidatorGesamt";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+import { OperationResponse } from "@core/core/data/OperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { useApiStatusState } from "@ui/states/ApiStatusState";
 import type { StatistikState } from "@ui/states/statistik/StatistikState";
@@ -253,8 +255,32 @@ export class StatistikStateImpl extends StateManager<StatistikReactiveState> imp
 		await RouteManager.doRoute({ name });
 	};
 
-	public async sendStatistik() {
-		await api.server.sendStatistik(api.schema);
+	public async sendStatistik(): Promise<OperationResponse> {
+		try {
+			return await api.server.sendStatistik(api.schema);
+		} catch (e) {
+			return await this.getSendeFehler(e);
+		}
+	}
+
+	/**
+	 * Bestimmt das Ergebnis einer fehlgeschlagenen Übermittlung. Enthält die Antwort des Servers keine
+	 * OperationResponse (z. B. bei fehlenden Rechten), so wird eine allgemeine Fehlermeldung erzeugt.
+	 *
+	 * @param error   der aufgetretene Fehler
+	 *
+	 * @returns das Ergebnis mit der Fehlermeldung
+	 */
+	private async getSendeFehler(error: unknown): Promise<OperationResponse> {
+		if ((error instanceof OpenApiError) && (error.response !== null)) {
+			try {
+				return OperationResponse.transpilerFromJSON(await error.response.text());
+			} catch { /* Die Antwort enthält keine OperationResponse */ }
+		}
+		const result = new OperationResponse();
+		result.success = false;
+		result.log.add(`Unerwarteter Fehler bei der Statistikabgabe: ${error instanceof Error ? error.message : 'unbekannt'}`);
+		return result;
 	}
 }
 

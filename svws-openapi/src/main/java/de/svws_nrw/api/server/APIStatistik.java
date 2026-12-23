@@ -135,7 +135,7 @@ public class APIStatistik {
 	@Path("/abgabe")
 	@Operation(summary = "Übermittelt die Statistikdaten der Schule an IT.NRW.",
 			description = "Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent "
-					+ "an den Statistik-Endpunkt von IT.NRW. Derzeit wird dabei nur eine leere Payload übermittelt. "
+					+ "an den Statistik-Endpunkt von IT.NRW. Die Statistikdaten werden dabei komprimiert übertragen, derzeit jedoch ohne Inhalt. "
 					+ "Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.")
 	@ApiResponse(responseCode = "200", description = "Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt. Die Antwort enthält das Log der Übermittlung.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OperationResponse.class)))

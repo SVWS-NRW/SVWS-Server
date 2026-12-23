@@ -5,6 +5,7 @@ import type { SchuelerStatistikGesamt } from "@core/asd/data/statistik/SchuelerS
 import type { StatistikGesamt } from "@core/asd/data/statistik/StatistikGesamt";
 import type { ZusatzerhebungenStatistikGesamt } from "@core/asd/data/statistik/ZusatzerhebungenStatistikGesamt";
 import type { ValidatorGesamt } from "@core/asd/validate/ValidatorGesamt";
+import type { OperationResponse } from "@core/core/data/OperationResponse";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { AppContext } from "@ui/AppContext";
@@ -145,11 +146,11 @@ export interface StatistikState {
 	patchZusatzerhebungen: (data: Partial<ZusatzerhebungenStatistikGesamt>) => Promise<boolean>;
 
 	/**
-	 * Sendet die Statistik an IT.NRW
+	 * Sendet die Statistik an IT.NRW. Auch ein Fehler beim Senden wird als Ergebnis zurückgegeben und nicht geworfen.
 	 *
-	 * @returns ein leeres Promise
+	 * @returns das Ergebnis der Übermittlung mit den Meldungen des Servers
 	 */
-	sendStatistik: () => Promise<void>;
+	sendStatistik: () => Promise<OperationResponse>;
 }
 
 export const StatistikStateKey: InjectionKey<StatistikState> = Symbol('StatistikState');

@@ -10,6 +10,8 @@ import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
 import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.oauth.internal.OAuthFlow;
+import de.svws_nrw.oauth.internal.UnknownDomainException;
 import de.svws_nrw.service.schule.EigeneSchuleService;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
@@ -20,10 +22,15 @@ import jakarta.ws.rs.core.Response.Status;
 public final class StatistikabgabeService {
 
 	private static final int STATUS_NEU = 1;
+	private static final String PAYLOAD_STATISTIKDATEN = "statistikdaten";
 
-	private static final String LOG_ERFOLG = "Die Statistikabgabe an IT.NRW wurde erfolgreich abgeschlossen.";
-	private static final String LOG_FEHLER = "Fehler bei der Statistikabgabe an IT.NRW: %s";
+	private static final String LOG_ERFOLG = "Die Statistikabgabe wurde erfolgreich abgeschlossen.";
+	private static final String LOG_FEHLER = "Fehler bei der Statistikabgabe: %s";
 	private static final String FEHLER_UNBEKANNT = "Unbekannter Fehler";
+	private static final String FEHLER_KEINE_VERBINDUNGSDATEN =
+			"Bitte prüfen Sie, ob die Verbindungsdaten unter Einstellungen -> Serververbindungen -> IT.NRW eingetragen sind.";
+	private static final String FEHLER_VERBINDUNGSDATEN_NICHT_GUELTIG =
+			"Bitte prüfen Sie, ob die Verbindungsdaten unter Einstellungen -> Serververbindungen -> IT.NRW gültig sind.";
 
 	private final StatistikabgabeClient client;
 	private final EigeneSchuleService eigeneSchuleService;
@@ -56,7 +63,14 @@ public final class StatistikabgabeService {
 			sendDokument(logger);
 			return createResponse(true, log);
 		} catch (final RuntimeException e) {
-			logger.logLn(LOG_FEHLER.formatted(getFehlermeldung(e)));
+			if (e.getCause() instanceof UnknownDomainException) {
+				logger.logLn(LOG_FEHLER.formatted(FEHLER_KEINE_VERBINDUNGSDATEN));
+			} else if (e.getCause() instanceof OAuthFlow.TokenRequestException) {
+				logger.logLn(LOG_FEHLER.formatted(FEHLER_VERBINDUNGSDATEN_NICHT_GUELTIG));
+			} else {
+				logger.logLn(LOG_FEHLER.formatted(getFehlermeldung(e)));
+			}
+
 			throw new ApiOperationException(getStatus(e), e, createResponse(false, log), MediaType.APPLICATION_JSON);
 		}
 	}
@@ -73,8 +87,8 @@ public final class StatistikabgabeService {
 	}
 
 	private static Map<String, Object> createPayload() {
-		// Derzeit wird nur eine leere Payload übermittelt
-		return Map.of();
+		// Derzeit werden nur leere Statistikdaten übermittelt
+		return Map.of(PAYLOAD_STATISTIKDATEN, StatistikabgabePayload.compress(Map.of()));
 	}
 
 	private static Logger createLogger(final LogConsumerList log) {

@@ -30,7 +30,15 @@
 					<span class="icon i-ri-error-warning-line icon-ui-danger" /> {{ validator.getFehler().size() }} Fehler in der Gesamtprüfung
 				</div>
 				<div v-else class="font-bold">Keine Fehler</div>
-				<div class="mt-4"><svws-ui-button type="primary" @click="senden()"><svws-ui-spinner :spinning="useApiStatusState().pending" /> Senden</svws-ui-button></div>
+				<div class="mt-4 flex items-baseline gap-4">
+					<svws-ui-button type="primary" class="shrink-0" @click="senden()">
+						<!-- Die Mindesthöhe entspricht dem Spinner, damit sich die Höhe des Buttons beim Laden nicht ändert -->
+						<span class="flex items-center gap-1 min-h-(--icon-size)"><svws-ui-spinner :spinning="useApiStatusState().pending" /> Senden</span>
+					</svws-ui-button>
+					<div v-if="sendeErgebnis !== null" class="min-w-0 text-lg wrap-break-word" :class="sendeErgebnis.success ? 'text-ui-success' : 'text-ui-danger'">
+						<div v-for="(meldung, index) of sendeErgebnis.log" :key="index">{{ meldung }}</div>
+					</div>
+				</div>
 			</svws-ui-dashboard-tile>
 			<svws-ui-dashboard-tile title="Schülerdaten">
 				<div class="font-bold">{{ statistikState.statistikGesamt.schueler.size() }} Schueler angemeldet</div>
@@ -88,10 +96,11 @@
 
 <script setup lang="ts">
 
-	import { computed, ref } from "vue";
+	import { computed, ref, shallowRef } from "vue";
 
 	import { Geschlecht } from "@core/asd/types/Geschlecht";
 	import { ValidatorGesamt } from "@core/asd/validate/ValidatorGesamt";
+	import type { OperationResponse } from "@core/core/data/OperationResponse";
 	import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 	import { ArrayList } from "@core/java/util/ArrayList";
 	import type { List } from "@core/java/util/List";
@@ -111,6 +120,9 @@
 	const statistikState = useStatistikState();
 
 	const summenmodal = ref<'klassen' | null>(null);
+
+	/** Das Ergebnis der letzten Übermittlung an IT.NRW oder null, wenn noch nicht gesendet wurde */
+	const sendeErgebnis = shallowRef<OperationResponse | null>(null);
 
 	const model = new ZusatzerhebungenModelProxy(() => statistikState.statistikGesamt.zusatzerhebungen, statistikState.patchZusatzerhebungen);
 
@@ -181,6 +193,7 @@
 	});
 
 	async function senden() {
-		await useApiStatusState().call(async () => await statistikState.sendStatistik());
+		sendeErgebnis.value = null;
+		sendeErgebnis.value = await useApiStatusState().call(async () => await statistikState.sendStatistik());
 	}
 </script>
