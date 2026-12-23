@@ -111,11 +111,44 @@ describe("SchuelerSchulbesuchBereich", () => {
 		expect(getPatches()).toEqual([{ id: 1 }, { id: 2, idVorherigeSchule: BK }]);
 	});
 
-	test("beim Leeren der Schule behalten Schüler ohne Schulbesuch ihre Tätigkeit", async () => {
+	test("das Leeren der Schule sperrt das Speichern, solange die vorherige Tätigkeit fehlt", async () => {
 		await register({ idHerkunftSonstigeVorherigeSchule: idTaetigkeit }, { idVorherigeSchule: GY_1 });
 		bereich.model.setPending("idVorherigeSchule", null);
+		expect(state.isPatchAllowed).toBe(false);
+		expect(state.patchHinweise).toEqual(["Vorherige Tätigkeit / Herkunft: Bitte geben Sie einen Wert an. (1 von 2)"]);
+	});
+
+	test("eine sonstige Schule ohne Schulform sperrt das Speichern, bis die Schulform angegeben ist", () => {
+		const SONSTIGE_WITHOUT_SCHULFORM = 8;
+		schulen.set(SONSTIGE_WITHOUT_SCHULFORM, Object.assign(new SchulEintrag(), { id: SONSTIGE_WITHOUT_SCHULFORM, schulnummerStatistik: "900008", name: "Ohne Schulform", idSchulform: null }));
+		onTestFinished(() => void schulen.delete(SONSTIGE_WITHOUT_SCHULFORM));
+		const { model } = bereich;
+		model.vorherigeSchule.value = schulen.get(SONSTIGE_WITHOUT_SCHULFORM)!;
+		expect(state.isPatchAllowed).toBe(false);
+		expect(model.getBlockierendeFehler("idHerkunftSchulformVorherigeSchule").size()).toBe(1);
+		model.herkunftSchulform.value = HerkunftSchulform.data().getEintragByID(idGymnasium);
+		expect(state.isPatchAllowed).toBe(true);
+	});
+
+	test("bei der Wahl von Kein Schulbesuch sperrt erst eine geleerte Tätigkeit das Speichern", async () => {
+		await register({ idHerkunftSonstigeVorherigeSchule: idTaetigkeit }, { idVorherigeSchule: GY_1 });
+		const { model } = bereich;
+		model.herkunftsart.value = "KEIN_SCHULBESUCH";
+		expect(state.hasPending).toBe(false);
+		expect(state.isPatchAllowed).toBe(true);
+		model.herkunftSonstige.value = null;
+		expect(state.isPatchAllowed).toBe(false);
+		expect(state.patchHinweise).toEqual(["Vorherige Tätigkeit / Herkunft: Bitte geben Sie einen Wert an. (1 von 2)"]);
+		model.herkunftSonstige.value = HerkunftSonstige.data().getEintragByID(idTaetigkeit);
+		expect(state.isPatchAllowed).toBe(true);
+	});
+
+	test("eine unvollständige gespeicherte Herkunft sperrt keine anderen Änderungen", async () => {
+		await register({ idVorherigeSchule: SONSTIGE, idHerkunftSchulformVorherigeSchule: null }, {});
+		bereich.model.setPending("bemerkungVorherigeSchule", "Bemerkung");
+		expect(state.isPatchAllowed).toBe(true);
 		await state.patchMultiple();
-		expect(getPatches()).toEqual([{ id: 1 }, { id: 2, idVorherigeSchule: null }]);
+		expect(getPatches()).toEqual([{ id: 1, bemerkungVorherigeSchule: "Bemerkung" }, { id: 2, bemerkungVorherigeSchule: "Bemerkung" }]);
 	});
 
 	test("die Art der Herkunft bestimmt nur die Auswahl und ist selbst keine Änderung", () => {

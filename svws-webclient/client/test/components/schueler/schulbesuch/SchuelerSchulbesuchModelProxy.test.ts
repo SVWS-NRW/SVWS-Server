@@ -4,6 +4,7 @@ import { SchuelerSchulbesuchsdaten } from "@core/asd/data/schueler/SchuelerSchul
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { HerkunftBildungsgang } from "@core/asd/types/schueler/HerkunftBildungsgang";
 import { HerkunftSchulform } from "@core/asd/types/schueler/HerkunftSchulform";
+import { HerkunftSonstige } from "@core/asd/types/schueler/HerkunftSonstige";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
@@ -28,6 +29,8 @@ describe("SchuelerSchulbesuchModelProxy", () => {
 		new JsonCoreTypeReaderStatic().readAll();
 		schulen.set(1, schule(1, "900001", "GE"));
 		schulen.set(2, schule(2, "900002", "R"));
+		schulen.set(5, schule(5, "100001", "GY"));
+		schulen.set(6, Object.assign(new SchulEintrag(), { id: 6, schulnummerStatistik: "900006", name: "Schule 6", idSchulform: null }));
 	});
 
 	beforeEach(() => {
@@ -71,11 +74,14 @@ describe("SchuelerSchulbesuchModelProxy", () => {
 		}
 	});
 
-	test("ohne Schule entfernt das Leeren der Schule die vorherige Tätigkeit, etwa beim Wechsel der Art der Herkunft", () => {
+	test("beim Wechsel der Art der Herkunft wird die vorherige Tätigkeit sofort geleert", () => {
 		const daten = Object.assign(new SchuelerSchulbesuchsdaten(), { id: 1, idVorherigeSchule: null, idHerkunftSonstigeVorherigeSchule: 1 });
 		model = new SchuelerSchulbesuchModelProxy(() => daten, () => 2025, patch);
-		model.vorherigeSchule.value = null;
+		model.herkunftsart.value = "SONSTIGE_SCHULE";
 		expect(patch).toHaveBeenCalledExactlyOnceWith({ idHerkunftSonstigeVorherigeSchule: null });
+		expect(model.proxy.idHerkunftSonstigeVorherigeSchule).toBeNull();
+		model.vorherigeSchule.value = schulen.get(2) as SchulEintrag;
+		expect(patch).toHaveBeenLastCalledWith({ idHerkunftSonstigeVorherigeSchule: null, idVorherigeSchule: 2, idHerkunftSchulformVorherigeSchule: idSchulform("R") });
 	});
 
 	test("die Kataloge der vorherigen Schule richten sich wie im Server nach dem Schuljahr der Entlassung, ohne Entlassdatum nach dem Abschnitt", () => {
@@ -111,5 +117,104 @@ describe("SchuelerSchulbesuchModelProxy", () => {
 		model.entlassdatumVorherigeSchule.value = null;
 		expect(patch).toHaveBeenLastCalledWith({ entlassdatumVorherigeSchule: null });
 	});
+
+	test("ein neues Entlassdatum leert die Schulform einer sonstigen Schule trotz Pflichtfeld, wenn es sie in dessen Schuljahr nicht gibt", () => {
+		// Die Schulform GM gibt es nur bis zum Schuljahr 2022/23
+		const idGM = HerkunftSchulform.data().getWertByKuerzel("GM")!.daten(2021)!.id;
+		model = createModel({ idVorherigeSchule: 1, idHerkunftSchulformVorherigeSchule: idGM, entlassdatumVorherigeSchule: "2022-07-31" });
+		model.entlassdatumVorherigeSchule.value = "2024-07-31";
+		expect(patch).toHaveBeenLastCalledWith({ entlassdatumVorherigeSchule: "2024-07-31", idHerkunftSchulformVorherigeSchule: null });
+		expect(getMissingProps()).toEqual(["idHerkunftSchulformVorherigeSchule"]);
+	});
+
+	test("die Wahl einer sonstigen Schule ohne Schulform leert die bisherige Schulform trotz Pflichtfeld", () => {
+		model.vorherigeSchule.value = schulen.get(6) as SchulEintrag;
+		expect(patch).toHaveBeenLastCalledWith({ idVorherigeSchule: 6, idHerkunftSchulformVorherigeSchule: null });
+		expect(getMissingProps()).toEqual(["idHerkunftSchulformVorherigeSchule"]);
+	});
+
+	test("bei einer sonstigen Schule ist nur die Schulform ein Pflichtfeld", () => {
+		model = createModel({ idVorherigeSchule: 1 });
+		expect(model.herkunftsart.value).toBe("SONSTIGE_SCHULE");
+		expect(getMissingProps()).toEqual(["idHerkunftSchulformVorherigeSchule"]);
+		model.herkunftSchulformVorherigeSchule.value = HerkunftSchulform.data().getEintragByID(idSchulform("GE"));
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	test("bei einer Schule in NRW ist weder die Schulform noch die vorherige Tätigkeit ein Pflichtfeld", () => {
+		model = createModel({ idVorherigeSchule: 5 });
+		expect(model.herkunftsart.value).toBe("SCHULE_IN_NRW");
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	test("ohne Schulbesuch ist nur die vorherige Tätigkeit ein Pflichtfeld", () => {
+		model = createModel({});
+		expect(model.herkunftsart.value).toBe("KEIN_SCHULBESUCH");
+		expect(getMissingProps()).toEqual(["idHerkunftSonstigeVorherigeSchule"]);
+		model.herkunftSonstigeKeinSchulbesuch.value = HerkunftSonstige.data().getWerte().getFirst().historie().getLast();
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	test("beim Wechsel der Schule richten sich die Pflichtfelder nach der neuen Schule", () => {
+		model = createModel({ idVorherigeSchule: 5 });
+		model.vorherigeSchule.value = schulen.get(6) as SchulEintrag;
+		expect(getMissingProps()).toEqual(["idHerkunftSchulformVorherigeSchule"]);
+		model.vorherigeSchule.value = schulen.get(2) as SchulEintrag;
+		expect(getMissingProps()).toEqual([]);
+		model.vorherigeSchule.value = null;
+		expect(getMissingProps()).toEqual(["idHerkunftSonstigeVorherigeSchule"]);
+		model.vorherigeSchule.value = schulen.get(5) as SchulEintrag;
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	test("die Wahl der Art der Herkunft leert die Schule und bestimmt die Pflichtfelder, die Schulform erst mit gewählter Schule", () => {
+		model = createModel({ idVorherigeSchule: 5 });
+		model.herkunftsart.value = "SONSTIGE_SCHULE";
+		expect(patch).toHaveBeenLastCalledWith({ idVorherigeSchule: null });
+		expect(model.herkunftsart.value).toBe("SONSTIGE_SCHULE");
+		expect(getMissingProps()).toEqual([]);
+		model.vorherigeSchule.value = schulen.get(6) as SchulEintrag;
+		expect(getMissingProps()).toEqual(["idHerkunftSchulformVorherigeSchule"]);
+		model.herkunftsart.value = "KEIN_SCHULBESUCH";
+		expect(getMissingProps()).toEqual(["idHerkunftSonstigeVorherigeSchule"]);
+		model.herkunftsart.value = "SCHULE_IN_NRW";
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	test("die erneute Wahl derselben Art der Herkunft behält die Schule", () => {
+		model.herkunftsart.value = "SONSTIGE_SCHULE";
+		expect(patch).not.toHaveBeenCalled();
+		expect(model.proxy.idVorherigeSchule).toBe(1);
+	});
+
+	test("nach dem Zurücksetzen ergeben sich die Art der Herkunft und die Pflichtfelder wieder aus der gespeicherten Schule", () => {
+		model = createModel({ idVorherigeSchule: 5 });
+		model.herkunftsart.value = "SONSTIGE_SCHULE";
+		model.reset();
+		expect(model.herkunftsart.value).toBe("SCHULE_IN_NRW");
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	test("eine im Konstruktor deaktivierte Validierung bleibt bei jeder Art der Herkunft deaktiviert", () => {
+		const disabledProps: Array<keyof SchuelerSchulbesuchsdaten> = ["idHerkunftSchulformVorherigeSchule", "idHerkunftSonstigeVorherigeSchule"];
+		model = createModel({ idVorherigeSchule: 1 }, disabledProps);
+		expect(getMissingProps()).toEqual([]);
+		model = createModel({}, disabledProps);
+		expect(getMissingProps()).toEqual([]);
+		model.reset();
+		expect(getMissingProps()).toEqual([]);
+	});
+
+	/** Erzeugt das Model zu den angegebenen Schulbesuchsdaten */
+	function createModel(partial: Partial<SchuelerSchulbesuchsdaten>, disabledProps: Array<keyof SchuelerSchulbesuchsdaten> = []): SchuelerSchulbesuchModelProxy {
+		const daten = Object.assign(new SchuelerSchulbesuchsdaten(), { id: 1, ...partial });
+		return new SchuelerSchulbesuchModelProxy(() => daten, () => 2025, patch, disabledProps);
+	}
+
+	/** Die Pflichtfelder zur Herkunft, bei denen eine Angabe fehlt */
+	function getMissingProps(): Array<keyof SchuelerSchulbesuchsdaten> {
+		const props: Array<keyof SchuelerSchulbesuchsdaten> = ["idHerkunftSchulformVorherigeSchule", "idHerkunftSonstigeVorherigeSchule"];
+		return props.filter(prop => !model.getFehler(prop).isEmpty());
+	}
 
 });

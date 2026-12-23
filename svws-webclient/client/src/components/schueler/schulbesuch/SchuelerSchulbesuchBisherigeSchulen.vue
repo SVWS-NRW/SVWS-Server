@@ -49,7 +49,8 @@
 					<ui-select label="Schule" class="col-span-full"
 						v-model="model.schule.value"
 						:manager="schulenManager"
-						:removable="false" />
+						:validation="() => model.getFehler('idSchule')"
+						required :removable="false" />
 					<svws-ui-text-input span="full" placeholder="Adresse"
 						:model-value="model.adresseSchule.value"
 						readonly />
@@ -63,7 +64,8 @@
 					<svws-ui-text-input placeholder="Start des Schulbesuchs" type="date"
 						v-model="model.datumVon.value" />
 					<svws-ui-text-input placeholder="Ende des Schulbesuchs" type="date"
-						v-model="model.datumBis.value" />
+						v-model="model.datumBis.value"
+						:validation="() => model.getFehler('datumBis')" />
 					<ui-select label="Jahrgang von"
 						v-model="model.jahrgangVon.value"
 						:manager="jahrgangVonManager"
@@ -83,7 +85,7 @@
 						Abbrechen
 					</svws-ui-button>
 					<svws-ui-button @click="sendRequest"
-						:disabled="(!model.schule.value) || !updateKompetenz">
+						:disabled="model.hatBlockierendeFehler() || !updateKompetenz">
 						Speichern
 					</svws-ui-button>
 				</div>

@@ -47,6 +47,7 @@ import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenStat
 import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 import { useKindergaertenState } from "@ui/states/kataloge/KindergaertenState";
 import { useSchuleState } from "@ui/states/SchuleState";
+import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
 
@@ -213,8 +214,14 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 		return (id === null) ? null : (useHerkunftschulenState().herkunftschulen.byId.get(id) ?? null);
 	}
 
-	/** Bestimmt die Art der Herkunft zu einer Schule anhand der Statistik-Schulnummer */
-	private static getHerkunftsart(schule: SchulEintrag | null): SchulbesuchHerkunftsart {
+	/**
+	 * Bestimmt die Art der Herkunft zu einer Schule anhand der Statistik-Schulnummer.
+	 *
+	 * @param schule   die Schule oder null
+	 *
+	 * @returns die Art der Herkunft
+	 */
+	public static getHerkunftsart(schule: SchulEintrag | null): SchulbesuchHerkunftsart {
 		if (SchuldateiUtils.istSchulnummerSchuleNRW(schule?.schulnummerStatistik ?? null)) {
 			return "SCHULE_IN_NRW";
 		}
@@ -245,6 +252,8 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 	}
 
 	protected override addValidatoren(record: MultiModelProxyRecord<SchuelerSchulbesuchsdaten>): void {
+		record.addBlockingValidator(new ValidatorInputRequired(() => this.isSchulformMissingForSonstigeSchule(record.id) ? null : true), "idHerkunftSchulformVorherigeSchule", "idVorherigeSchule");
+		record.addBlockingValidator(new ValidatorInputRequired(() => this.isTaetigkeitMissingForKeinSchulbesuch(record.id) ? null : true), "idHerkunftSonstigeVorherigeSchule", "idVorherigeSchule");
 		record.addBlockingValidator(new ValidatorStringLength(() => record.proxy.bemerkungVorherigeSchule, null, 255), "bemerkungVorherigeSchule");
 		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.einschulungsjahrGrundschule, 1900, 2100), "einschulungsjahrGrundschule");
 		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.wechseljahrSekI, 1900, 2100), "wechseljahrSekI");
@@ -260,6 +269,26 @@ export class SchuelerSchulbesuchMultiModelProxy extends MultiModelProxy<Schueler
 		// Wie bisher wird nur ein ausstehender berufsbildender Abschluss geprüft, gespeicherte bleiben unberührt
 		record.addBlockingValidator(new ValidatorSchuelerSchulbesuchAbschlussBerufsbildend(() => this.pending.schluesselAbschlussartBerufsbildendDieseSchule,
 			() => record.proxy.schluesselAbschlussartAllgemeinbildendDieseSchule), "schluesselAbschlussartBerufsbildendDieseSchule", "schluesselAbschlussartAllgemeinbildendDieseSchule");
+	}
+
+	/** Gibt zurück, ob die vorherige Schule des Schülers eine sonstige Schule ist und die Angabe der Schulform fehlt */
+	private isSchulformMissingForSonstigeSchule(id: number): boolean {
+		const daten = this._schulbesuchsdatenById.value.get(id);
+		if (daten === undefined) {
+			return false;
+		}
+		const herkunft = this.getHerkunft(daten);
+		return (herkunft.art === "SONSTIGE_SCHULE") && (herkunft.schulform === null);
+	}
+
+	/** Gibt zurück, ob der Schüler vorher keine Schule besucht hat und die Angabe der vorherigen Tätigkeit / Herkunft fehlt */
+	private isTaetigkeitMissingForKeinSchulbesuch(id: number): boolean {
+		const daten = this._schulbesuchsdatenById.value.get(id);
+		if (daten === undefined) {
+			return false;
+		}
+		const { idHerkunftSonstigeVorherigeSchule = daten.idHerkunftSonstigeVorherigeSchule } = this.pending;
+		return (this.getHerkunft(daten).art === "KEIN_SCHULBESUCH") && (idHerkunftSonstigeVorherigeSchule === null);
 	}
 
 	/** Bestimmt das Schuljahr der Entlassung von der vorherigen Schule unter Berücksichtigung der ausstehenden Änderung, null ohne Entlassdatum */

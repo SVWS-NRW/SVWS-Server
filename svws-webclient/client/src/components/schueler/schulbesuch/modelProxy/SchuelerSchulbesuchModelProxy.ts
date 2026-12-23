@@ -1,4 +1,5 @@
-import { computed } from "vue";
+import type { ShallowRef, WritableComputedRef } from "vue";
+import { computed, shallowRef } from "vue";
 
 import type { JahrgaengeKatalogEintrag } from "@core/asd/data/jahrgang/JahrgaengeKatalogEintrag";
 import type { PrimarstufeSchuleingangsphaseBesuchsjahreKatalogEintrag } from "@core/asd/data/jahrgang/PrimarstufeSchuleingangsphaseBesuchsjahreKatalogEintrag";
@@ -34,14 +35,17 @@ import type { KatalogEntlassgrund } from "@core/core/data/kataloge/KatalogEntlas
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { Kindergarten } from "@core/core/data/schule/Kindergarten";
 import { DateUtils } from "@core/core/utils/DateUtils";
-import { SchuldateiUtils } from "@core/schulen/v1/utils/SchuldateiUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useEntlassgruendeState } from "@ui/states/kataloge/EntlassgruendeState";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
 import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 import { useKindergaertenState } from "@ui/states/kataloge/KindergaertenState";
+import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 import { ValidatorStringLength } from "@ui/validation/common/ValidatorStringLength";
+
+import type { SchulbesuchHerkunftsart } from "~/states/schueler/SchuelerSchulbesuchMultiModelProxy";
+import { SchuelerSchulbesuchMultiModelProxy } from "~/states/schueler/SchuelerSchulbesuchMultiModelProxy";
 
 export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuchsdaten> {
 
@@ -51,6 +55,12 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 	private readonly _kindergaertenState = useKindergaertenState();
 
 	private readonly schuljahr: () => number;
+
+	/** Die Attribute, deren Validierung im Konstruktor deaktiviert wurde, z.B. weil eine Ansicht sie nicht anzeigt */
+	private readonly _disabledPropValidations: ReadonlySet<keyof SchuelerSchulbesuchsdaten>;
+
+	/** Die vom Benutzer gewählte Art der Herkunft oder null, wenn sie sich aus der vorherigen Schule ergibt */
+	private readonly _selectedHerkunftsart: ShallowRef<SchulbesuchHerkunftsart | null> = shallowRef(null);
 
 	constructor(
 		data: () => SchuelerSchulbesuchsdaten,
@@ -69,16 +79,68 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 				"schluesselAbschlussartAllgemeinbildendVorherigeSchule", "idHerkunftSonstigeVorherigeSchule", "idHochschulabschluss"];
 		super({ data, patch, listOfAutopatchProps, listOfDisabledPropValidations });
 		this.schuljahr = schuljahr;
+		this._disabledPropValidations = new Set(listOfDisabledPropValidations);
 		this.addValidatoren();
+		this.setInactiveValidators();
 		this.validate();
 	}
 
+	public override reset(): void {
+		this._selectedHerkunftsart.value = null;
+		super.reset();
+		this.setInactiveValidators();
+	}
+
 	private addValidatoren() {
+		// Schulform, sie kann erst mit einer gewählten Schule angegeben werden. Der Validator ist nicht blockierend, da die Schulform
+		// beim Wechsel der Schule oder des Entlassdatums automatisch geleert werden kann und dies auch gespeichert werden muss
+		this.addValidator(new ValidatorInputRequired(
+			() => (this.proxy.idVorherigeSchule === null) ? true : this.proxy.idHerkunftSchulformVorherigeSchule),
+		"idHerkunftSchulformVorherigeSchule", "idVorherigeSchule");
+
+		// Vorherige Tätigkeit / Herkunft
+		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.idHerkunftSonstigeVorherigeSchule), "idHerkunftSonstigeVorherigeSchule");
+
+		// Bemerkung
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.bemerkungVorherigeSchule, null, 255), "bemerkungVorherigeSchule");
+
+		// Einschulung
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.einschulungsjahrGrundschule, 1900, 2100), "einschulungsjahrGrundschule");
+
+		// Jahr Wechsel Sek I
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.wechseljahrSekI, 1900, 2100), "wechseljahrSekI");
+
+		// Jahr Wechsel Sek II
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.wechseljahrSekII, 1900, 2100), "wechseljahrSekII");
 	}
+
+	/** Aktiviert bzw. deaktiviert die Validierungen, die nur unter bestimmten Bedingungen gelten */
+	private setInactiveValidators(): void {
+		// Pflichtfelder je Art der Herkunft
+		this.setValidationActive("idHerkunftSchulformVorherigeSchule", this.herkunftsart.value === "SONSTIGE_SCHULE");
+		this.setValidationActive("idHerkunftSonstigeVorherigeSchule", this.herkunftsart.value === "KEIN_SCHULBESUCH");
+	}
+
+	/** Aktiviert bzw. deaktiviert die Validierung eines Attributes. Eine im Konstruktor deaktivierte Validierung bleibt deaktiviert */
+	private setValidationActive(prop: keyof SchuelerSchulbesuchsdaten, isActive: boolean): void {
+		if (isActive && !this._disabledPropValidations.has(prop)) {
+			this.enableValidation(prop);
+		} else {
+			this.disableValidation(prop);
+		}
+	}
+
+	/** Die Art der Herkunft: die gewählte oder die aus der vorherigen Schule abgeleitete. Beim Wechsel werden die vorherige Schule und Tätigkeit geleert */
+	public readonly herkunftsart: WritableComputedRef<SchulbesuchHerkunftsart> = computed({
+		get: () => this._selectedHerkunftsart.value ?? SchuelerSchulbesuchMultiModelProxy.getHerkunftsart(this.vorherigeSchule.value),
+		set: (art: SchulbesuchHerkunftsart) => {
+			if (art === this.herkunftsart.value) {
+				return;
+			}
+			this._selectedHerkunftsart.value = art;
+			this.vorherigeSchule.value = null;
+		},
+	});
 
 	vorherigeSchule = computed<SchulEintrag | null>({
 		get: () => this._herkunftschulenState.herkunftschulen.byId.get(this.proxy.idVorherigeSchule ?? -1) ?? null,
@@ -87,9 +149,11 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 			if ((v !== null) && (v.id === this.proxy.idVorherigeSchule)) {
 				return;
 			}
-			this.proxy.idHerkunftSonstigeVorherigeSchule = null;
 			this.proxy.idVorherigeSchule = v?.id ?? null;
-			if (this.isSonstigeSchule(v?.schulnummerStatistik ?? '')) {
+			this.setInactiveValidators();
+			// Die vorherige Tätigkeit wird erst nach der Schule geleert, damit jeder Patch die Schule enthält
+			this.proxy.idHerkunftSonstigeVorherigeSchule = null;
+			if (SchuelerSchulbesuchMultiModelProxy.getHerkunftsart(v) === "SONSTIGE_SCHULE") {
 				this.herkunftSchulformVorherigeSchule.value = HerkunftSchulform.data().getEintragByID(v?.idSchulform ?? -1) ?? null;
 			} else {
 				this.herkunftSchulformVorherigeSchule.value = null;
@@ -112,23 +176,12 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 		},
 	});
 
-	private isOeffentlicheOderErsatzschuleInNRW(schulnummer: string | null): boolean {
-		return SchuldateiUtils.istSchulnummerSchuleNRW(schulnummer);
-	}
-
-	private isSonstigeSchule(schulnummer: string | null): boolean {
-		return SchuldateiUtils.istSchulnummerSonstigeSchule(schulnummer);
-	}
-
 	schulformVorherigeSchule = computed<Schulform | null>(() => {
-		if (this.proxy.idVorherigeSchule === null) {
-			return null;
-		}
-		const schulnummer = this._herkunftschulenState.herkunftschulen.byId.get(this.proxy.idVorherigeSchule)?.schulnummerStatistik ?? null;
-		if (this.isOeffentlicheOderErsatzschuleInNRW(schulnummer)) {
+		const herkunftsart = SchuelerSchulbesuchMultiModelProxy.getHerkunftsart(this.vorherigeSchule.value);
+		if (herkunftsart === "SCHULE_IN_NRW") {
 			return Schulform.data().getWertByIDOrNull(this.vorherigeSchule.value?.idSchulform ?? -1);
 		}
-		if (this.isSonstigeSchule(schulnummer)) {
+		if (herkunftsart === "SONSTIGE_SCHULE") {
 			return Schulform.data().getWertByKuerzel(this.herkunftSchulformVorherigeSchule.value?.kuerzel ?? '');
 		}
 		return null;

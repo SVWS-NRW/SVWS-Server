@@ -11,6 +11,8 @@ import { AdressenUtils } from "@core/core/utils/AdressenUtils";
 import { DateUtils } from "@core/core/utils/DateUtils";
 import { ModelProxy } from "@ui/model/ModelProxy";
 import { useHerkunftschulenState } from "@ui/states/kataloge/HerkunftschulenState";
+import { ValidatorDateStartEnd } from "@ui/validation/common/ValidatorDateStartEnd";
+import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 
 export class SchuelerSchulbesuchSchuleModelProxy extends ModelProxy<SchuelerSchulbesuchSchule> {
 
@@ -22,6 +24,18 @@ export class SchuelerSchulbesuchSchuleModelProxy extends ModelProxy<SchuelerSchu
 		schuljahr: () => number) {
 		super({ data });
 		this.schuljahr = schuljahr;
+		this.addValidatoren();
+		this.validate();
+	}
+
+	private addValidatoren() {
+		// Schule
+		this.addBlockingValidator(new ValidatorInputRequired(() => this.schule.value), "idSchule");
+
+		// Ende des Schulbesuchs
+		this.addBlockingValidator(new ValidatorDateStartEnd(
+			() => this.proxy.datumVon,
+			() => this.proxy.datumBis), "datumBis", "datumVon");
 	}
 
 	schule = computed<SchulEintrag | null>({

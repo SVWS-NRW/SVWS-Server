@@ -9,11 +9,11 @@
 					<svws-ui-radio-option v-for="[art, label] of herkunftsarten" :key="art" :label :value="art" :model-value="herkunftsart ?? ''" @update:model-value="herkunftsart = art" />
 				</div>
 				<svws-ui-input-wrapper :grid="2">
-					<ui-gruppenprozesse-wrapper v-if="showVorherigeSchule" :model attribute-name="idVorherigeSchule" class="col-span-full">
+					<ui-gruppenprozesse-wrapper v-if="showVorherigeSchule" :model attribute-name="idVorherigeSchule" :nullable="false" class="col-span-full">
 						<ui-select label="Schule" v-model="vorherigeSchule" :manager="vorherigeSchuleManager" :removable="false" searchable />
 					</ui-gruppenprozesse-wrapper>
 					<ui-gruppenprozesse-wrapper v-if="showHerkunftSonstige" :model attribute-name="idHerkunftSonstigeVorherigeSchule" :nullable="false" class="col-span-full">
-						<ui-select label="vorherige Tätigkeit / Herkunft" v-model="herkunftSonstige" :manager="herkunftSonstigeManager" :removable="false" searchable />
+						<ui-select label="vorherige Tätigkeit / Herkunft" v-model="herkunftSonstige" :manager="herkunftSonstigeManager" :validation="() => model.getFehler('idHerkunftSonstigeVorherigeSchule')" required :removable="false" searchable />
 					</ui-gruppenprozesse-wrapper>
 					<div v-if="herkunftsart === null" class="col-span-full">
 						Die Schüler haben eine verschiedene Herkunft. Um sie für alle zu ändern, muss zuerst deren Art gewählt werden.
@@ -23,7 +23,7 @@
 						wenn alle Schüler dieselbe Art der Herkunft und Schulform haben.
 					</div>
 					<ui-gruppenprozesse-wrapper v-if="model.isHerkunftAttributVisible('idHerkunftSchulformVorherigeSchule')" :model attribute-name="idHerkunftSchulformVorherigeSchule" :nullable="false">
-						<ui-select label="Schulform" v-model="herkunftSchulform" :manager="herkunftSchulformManager" :validation="() => model.getFehler('idHerkunftSchulformVorherigeSchule')" :removable="false" :disabled="!model.isHerkunftAttributAllowed('idHerkunftSchulformVorherigeSchule')" searchable />
+						<ui-select label="Schulform" v-model="herkunftSchulform" :manager="herkunftSchulformManager" :validation="() => model.getFehler('idHerkunftSchulformVorherigeSchule')" required :removable="false" :disabled="!model.isHerkunftAttributAllowed('idHerkunftSchulformVorherigeSchule')" searchable />
 					</ui-gruppenprozesse-wrapper>
 					<ui-gruppenprozesse-wrapper v-if="model.isHerkunftAttributVisible('idSchulgliederungVorherigeSchule')" :model attribute-name="idSchulgliederungVorherigeSchule" :nullable="model.isHerkunftAttributAllowed('idSchulgliederungVorherigeSchule')">
 						<ui-select label="Schulgliederung" v-model="schulgliederungVorherigeSchule" :manager="schulgliederungManager" :validation="() => model.getFehler('idSchulgliederungVorherigeSchule')" :removable="false" :disabled="!model.isHerkunftAttributAllowed('idSchulgliederungVorherigeSchule')" searchable statistics />

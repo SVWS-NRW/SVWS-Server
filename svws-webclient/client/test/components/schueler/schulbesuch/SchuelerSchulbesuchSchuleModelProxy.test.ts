@@ -52,4 +52,23 @@ describe("SchuelerSchulbesuchSchuleModelProxy", () => {
 		expect([model.proxy.datumBis, model.proxy.jahrgangBis, model.proxy.schluesselSchulgliederung]).toEqual(["2020-08-01", "02", null]);
 	});
 
+	test("die Schule ist ein Pflichtfeld", () => {
+		const model = createModel({ idSchule: null });
+		expect(model.getBlockierendeFehler("idSchule").size()).toBe(1);
+		model.schule.value = schulen.get(1) as SchulEintrag;
+		expect(model.hatBlockierendeFehler()).toBe(false);
+	});
+
+	test("ein Ende vor dem Start des Schulbesuchs ist ein blockierender Fehler", () => {
+		const model = createModel({ datumVon: "2018-08-01", datumBis: "2018-07-31" });
+		expect(model.getBlockierendeFehler("datumBis").size()).toBe(1);
+		model.datumVon.value = "2018-07-30";
+		expect(model.hatBlockierendeFehler()).toBe(false);
+	});
+
+	test("ein Ende am Tag des Starts und ein Ende ohne Start sind zulässig", () => {
+		expect(createModel({ datumVon: "2018-08-01", datumBis: "2018-08-01" }).hatBlockierendeFehler()).toBe(false);
+		expect(createModel({ datumVon: null, datumBis: "2018-07-31" }).hatBlockierendeFehler()).toBe(false);
+	});
+
 });
