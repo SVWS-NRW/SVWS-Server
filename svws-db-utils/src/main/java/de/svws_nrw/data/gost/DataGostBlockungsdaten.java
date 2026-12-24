@@ -1085,6 +1085,23 @@ public final class DataGostBlockungsdaten extends DataManager<Long> {
 	}
 
 	/**
+	 * Bestimmt die Kursnummer für die Restaurierung einer Blockung aus der Kurzbezeichnung eines Kurses. Hierfür wird die letzte
+	 * Ziffernfolge der Kurzbezeichnung verwendet. Enthält die Kurzbezeichnung keine Ziffern oder ergibt sich keine gültige Kursnummer,
+	 * weil z.B. nur das Fachkürzel S0 eine Ziffer enthält, so wird die Kursnummer 1 verwendet.
+	 *
+	 * @param kurzBez   die Kurzbezeichnung des Kurses
+	 *
+	 * @return die Kursnummer, welche mindestens 1 ist
+	 */
+	static int getKursnummerFromKurzBez(final String kurzBez) {
+		final String[] ziffernfolgen = kurzBez.split("\\D+");
+		if ((ziffernfolgen.length == 0) || ziffernfolgen[ziffernfolgen.length - 1].isEmpty()) {
+			return 1;
+		}
+		return Math.max(1, Integer.parseInt(ziffernfolgen[ziffernfolgen.length - 1]));
+	}
+
+	/**
 	 * Versucht eine Blockung aus den Kursen und den Leistungsdaten wiederherzustellen,
 	 * wenn für den Abiturjahrgang in dem angegebenen Halbjahr bereits eine Blockung
 	 * aktiviert wurde.
@@ -1256,14 +1273,7 @@ public final class DataGostBlockungsdaten extends DataManager<Long> {
 				continue;
 			}
 			mapKursIDs.put(kurs.ID, idKurs);
-			final String[] strKursnummer = kurs.KurzBez.split("\\D+");
-			int kursNummer = 1;
-			if (strKursnummer.length > 0) {
-				final String tmpNummer = strKursnummer[strKursnummer.length - 1];
-				if (!"".equals(tmpNummer)) {
-					kursNummer = Integer.parseInt(tmpNummer);
-				}
-			}
+			int kursNummer = getKursnummerFromKurzBez(kurs.KurzBez);
 			// Teste die Kursnummer auf Duplikate bei dem Fach und ersetze sie ggf. durch eine fortlaufende Nummer
 			while (mapKursNummern.contains(kurs.Fach_ID, kursart.id, kursNummer)) {
 				kursNummer++;
