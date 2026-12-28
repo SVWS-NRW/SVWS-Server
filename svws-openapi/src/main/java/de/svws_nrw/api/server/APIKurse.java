@@ -315,7 +315,7 @@ public class APIKurse {
 	@POST
 	@Path("/{idKurs : \\d+}/schueler/remove")
 	@Operation(summary = "Entfernt Schüler aus dem Kurs.",
-			description = "Entfernt die Schüler aus dem Kurs. Die Leistungsdaten bleiben erhalten, es wird nur der Kurs gelöst. "
+			description = "Entfernt die Schüler aus dem Kurs. Die Leistungsdaten bleiben erhalten, es wird nur der Kurs gelöst, sofern nicht das Löschen der Leistungsdaten angegeben ist. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die geänderte Schülerzuordnung des Kurses",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = KursSchuelerZuordnung.class)))

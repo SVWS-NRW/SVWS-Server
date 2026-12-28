@@ -278,7 +278,7 @@ public final class StundentafelTransferService {
 		request.lernabschnittID = lernabschnitt.ID;
 		request.fachID = fach.Fach_ID;
 		request.kursart = (fach.KursartAllg == null) ? null
-				: SchuelerLeistungsdatenKursartResolver.resolve(fach.KursartAllg, null, schuljahr, lernabschnitt.ASDJahrgang).kursart();
+				: SchuelerLeistungsdatenKursartResolver.resolve(fach.KursartAllg, null, null, schuljahr, lernabschnitt.ASDJahrgang).kursart();
 		request.wochenstunden = fach.WochenStd;
 		request.lehrerID = fach.Lehrer_ID;
 		request.istEpochal = fach.EpochenUnterricht;

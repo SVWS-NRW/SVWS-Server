@@ -277,7 +277,7 @@ public final class LehrerUnterrichtsdatenService {
 		leistungsdaten.stream()
 				.filter(ld -> isRelevant(ld, ids, idsKurse, faecherByKlasse, lernabschnitte))
 				.sorted(Comparator.comparingLong(ld -> ld.ID))
-				.map(ld -> leistungsdatenMapper.toApi(ld, abschnitt.Jahr))
+				.map(ld -> toApi(ld, abschnitt.Jahr))
 				.map(ld -> mitBewertungen ? ld : removeBewertungen(ld))
 				.forEach(daten.leistungsdaten::add);
 
@@ -292,6 +292,21 @@ public final class LehrerUnterrichtsdatenService {
 				.sorted(Comparator.comparingLong(s -> s.id))
 				.forEach(daten.schulleitung::add);
 		return daten;
+	}
+
+	/**
+	 * Wandelt die Leistungsdaten um. Anders als der Mapper wird eine fehlende Kursart nicht durch PUK ersetzt: PUK ist nicht an allen
+	 * Schulformen zulässig, und beim Ändern oder Entfernen des Unterrichts wird nach der gespeicherten Kursart gesucht.
+	 *
+	 * @param dto         die Leistungsdaten aus der Datenbank
+	 * @param schuljahr   das Schuljahr
+	 *
+	 * @return die Leistungsdaten
+	 */
+	private SchuelerLeistungsdaten toApi(final DTOSchuelerLeistungsdaten dto, final int schuljahr) {
+		final SchuelerLeistungsdaten result = leistungsdatenMapper.toApi(dto, schuljahr);
+		result.kursart = dto.Kursart;
+		return result;
 	}
 
 	/**

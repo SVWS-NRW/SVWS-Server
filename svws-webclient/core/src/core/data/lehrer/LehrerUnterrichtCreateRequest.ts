@@ -6,9 +6,9 @@ import { Class } from '../../../java/lang/Class';
 export class LehrerUnterrichtCreateRequest extends JavaObject {
 
 	/**
-	 * Die ID der Lehrkraft, welche als Fachlehrer eingetragen wird (bei Kursunterricht bestimmt der Kurs den Fachlehrer).
+	 * Die ID der Lehrkraft, welche als Fachlehrer eingetragen wird, oder null ohne Lehrkraft (bei Kursunterricht bestimmt der Kurs den Fachlehrer).
 	 */
-	public idLehrer: number = -1;
+	public idLehrer: number | null = null;
 
 	/**
 	 * Die ID des Faches (bei Kursunterricht bestimmt der Kurs das Fach).
@@ -58,9 +58,7 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 	public static transpilerFromJSON(json: string): LehrerUnterrichtCreateRequest {
 		const obj = JSON.parse(json) as Partial<LehrerUnterrichtCreateRequest>;
 		const result = new LehrerUnterrichtCreateRequest();
-		if (obj.idLehrer === undefined)
-			throw new Error('invalid json format, missing attribute idLehrer');
-		result.idLehrer = obj.idLehrer;
+		result.idLehrer = (obj.idLehrer === undefined) ? null : obj.idLehrer === null ? null : obj.idLehrer;
 		if (obj.idFach === undefined)
 			throw new Error('invalid json format, missing attribute idFach');
 		result.idFach = obj.idFach;
@@ -82,7 +80,7 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 
 	public static transpilerToJSON(obj: LehrerUnterrichtCreateRequest): string {
 		let result = '{';
-		result += '"idLehrer" : ' + obj.idLehrer.toString() + ',';
+		result += '"idLehrer" : ' + ((obj.idLehrer === null) ? 'null' : obj.idLehrer.toString()) + ',';
 		result += '"idFach" : ' + obj.idFach.toString() + ',';
 		result += '"idKurs" : ' + ((obj.idKurs === null) ? 'null' : obj.idKurs.toString()) + ',';
 		result += '"istKursunterricht" : ' + obj.istKursunterricht.toString() + ',';
@@ -104,7 +102,7 @@ export class LehrerUnterrichtCreateRequest extends JavaObject {
 	public static transpilerToJSONPatch(obj: Partial<LehrerUnterrichtCreateRequest>): string {
 		let result = '{';
 		if (obj.idLehrer !== undefined) {
-			result += '"idLehrer" : ' + obj.idLehrer.toString() + ',';
+			result += '"idLehrer" : ' + ((obj.idLehrer === null) ? 'null' : obj.idLehrer.toString()) + ',';
 		}
 		if (obj.idFach !== undefined) {
 			result += '"idFach" : ' + obj.idFach.toString() + ',';

@@ -8,8 +8,6 @@ import type { LehrerPersonalabschnittsdatenAnrechnungsstunden } from "@core/asd/
 import type { Schueler } from "@core/asd/data/schueler/Schueler";
 import type { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistungsdaten";
 import type { Schulleitung } from "@core/asd/data/schule/Schulleitung";
-import { Fach } from "@core/asd/types/fach/Fach";
-import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
 import { LehrerLeitungsfunktion } from "@core/asd/types/lehrer/LehrerLeitungsfunktion";
 import type { Schulform } from "@core/asd/types/schule/Schulform";
@@ -27,8 +25,9 @@ import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerList
 import type { Abteilung } from "@core/core/data/schule/Abteilung";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
-import { KursUtils } from "@core/core/utils/kurse/KursUtils";
+import { UnterrichtUtils } from "@core/core/utils/unterricht/UnterrichtUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
+import type { Comparator } from "@core/java/util/Comparator";
 import type { List } from "@core/java/util/List";
 import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useBenutzerState } from "@ui/states/BenutzerState";
@@ -41,6 +40,7 @@ import type { GenericAuswahlHost } from "../GenericAuswahlState";
 import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
 import { faecherStateImpl } from "../kataloge/FaecherStateImpl";
 import { jahrgaengeStateImpl } from "../kataloge/JahrgaengeStateImpl";
+import { StundentafelnListeState } from "../StundentafelnListeState";
 import { api } from "~/router/Api";
 import { routeKlassen } from "~/router/apps/klassen/RouteKlassen";
 import { routeKurse } from "~/router/apps/kurse/RouteKurse";
@@ -69,7 +69,7 @@ export interface LehrerUnterrichtKlasseRow {
 	klasse: KlassenDaten;
 	/** Die ID des Faches */
 	idFach: number;
-	/** Die Kursart aus den Leistungsdaten */
+	/** Die Kursart aus den Leistungsdaten, leer, falls keine eingetragen ist */
 	kursart: string;
 	/** Gibt an, ob die Lehrkraft in diesem Unterricht Zusatzkraft ist */
 	istZusatzkraft: boolean;
@@ -154,12 +154,18 @@ interface LehrerUnterrichtAuswertung {
 	leitungsaufgaben: LehrerUnterrichtLeitungsaufgabe[];
 }
 
+/** Die Angaben eines Schülers, nach denen Listen von Schülern sortiert werden */
+type SchuelerName = Pick<Schueler, "id" | "nachname" | "vorname">;
+
 /**
  * Der State für die Unterrichtsdaten des ausgewählten Lehrers im aktuellen Schuljahresabschnitt. Er stellt die beiden
  * Quellen des Unterrichts gegenüber: die Zuordnung der Lehrkraft in den Kursen und die Leistungsdaten der Schüler.
  * Der State wird im Lazy-Modus betrieben, d.h. die Daten werden nur geladen, solange die Ansicht aktiv ist.
  */
 export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerListeEintrag, LehrerUnterrichtsdaten> {
+
+	/** Der Comparator für Schüler nach Nachname, Vorname und ID, auch für Einträge der Schülerliste */
+	private static readonly comparatorSchueler: Comparator<SchuelerName> = UnterrichtUtils.comparatorSchueler;
 
 	/** Die Funktion, welche die ID des aktuellen Schuljahresabschnittes liefert */
 	private readonly _idSchuljahresabschnitt: () => number;
@@ -392,12 +398,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 * @returns die Fächer
 	 */
 	public get faecher(): FachDaten[] {
-		const schuljahr = this.schuljahr;
-		const schulform = useSchuleState().schulform;
-		return [...useFaecherState().faecher.list].filter(f => {
-			const fach = Fach.data().getWertBySchluessel(f.kuerzelStatistik);
-			return f.istSichtbar && (fach !== null) && (fach.daten(schuljahr) !== null) && Fach.data().hatSchulform(schuljahr, schulform, fach);
-		}).sort((a, b) => a.sortierung - b.sortierung);
+		return [...UnterrichtUtils.getFaecherUnterricht(useFaecherState().faecher.list, this.schuljahr, useSchuleState().schulform)];
 	}
 
 	/**
@@ -421,11 +422,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 * @returns true, wenn der Jahrgang zur gymnasialen Oberstufe gehört
 	 */
 	public istOberstufe(idJahrgang: number | null): boolean {
-		if (idJahrgang === null) {
-			return false;
-		}
-		const idStatistik = useJahrgaengeState().jahrgaenge.byId.get(idJahrgang)?.idJahrgangStatistik ?? null;
-		return (idStatistik !== null) && (Jahrgaenge.data().getWertByIDOrNull(idStatistik)?.istGymOb() ?? false);
+		return UnterrichtUtils.isOberstufe(useJahrgaengeState().jahrgaenge.byId.get(idJahrgang ?? -1) ?? null);
 	}
 
 	/**
@@ -440,20 +437,8 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 * @returns die zulässigen Kursarten
 	 */
 	public getKursartenKlassenunterricht(klasse: KlassenDaten): ZulaessigeKursart[] {
-		const schuljahr = this.schuljahr;
-		const schulform = useSchuleState().schulform;
-		const oberstufe = this.istOberstufe(klasse.idJahrgang);
-		const ohneOberstufenkursarten = !oberstufe && (schulform.daten(schuljahr)?.hatGymOb ?? false);
-		return [...ZulaessigeKursart.getListBySchuljahrAndSchulform(schuljahr, schulform)].filter(k => {
-			const daten = k.daten(schuljahr);
-			if (daten === null) {
-				return false;
-			}
-			if (oberstufe) {
-				return daten.erlaubtGOSt;
-			}
-			return !ohneOberstufenkursarten || !daten.erlaubtGOSt || (daten.kuerzelAllg === null);
-		});
+		const jahrgang = useJahrgaengeState().jahrgaenge.byId.get(klasse.idJahrgang ?? -1) ?? null;
+		return [...UnterrichtUtils.getKursartenKlassenunterricht(jahrgang, this.schuljahr, useSchuleState().schulform)];
 	}
 
 	/**
@@ -465,7 +450,18 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 * @returns die Kursart oder null, falls keine vorbelegt wird
 	 */
 	public getKursartStandard(klasse: KlassenDaten): ZulaessigeKursart | null {
-		return this.getKursartenKlassenunterricht(klasse).includes(ZulaessigeKursart.PUK) ? ZulaessigeKursart.PUK : null;
+		const jahrgang = useJahrgaengeState().jahrgaenge.byId.get(klasse.idJahrgang ?? -1) ?? null;
+		return UnterrichtUtils.getKursartStandard(jahrgang, this.schuljahr, useSchuleState().schulform);
+	}
+
+	/**
+	 * Gibt an, ob beim Anlegen eines Klassenunterrichts eine Kursart angegeben werden muss. An Schulformen, an denen der Unterricht im
+	 * Klassenverband (PUK) nicht zulässig ist (z.B. an Waldorfschulen), hat er keine Kursart.
+	 *
+	 * @returns true, wenn die Kursart erforderlich ist
+	 */
+	public get istKursartErforderlich(): boolean {
+		return ZulaessigeKursart.PUK.hatSchulform(this.schuljahr, useSchuleState().schulform);
 	}
 
 	/**
@@ -487,7 +483,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 */
 	public getSchuelerFuerJahrgaenge(schueler: SchuelerListeEintrag[], idsJahrgaenge: number[]): SchuelerListeEintrag[] {
 		return schueler.filter(s => (idsJahrgaenge.length === 0) || idsJahrgaenge.includes(s.idJahrgang))
-			.sort((a, b) => LehrerUnterrichtsdatenState.compareSchueler(a, b));
+			.sort((a, b) => LehrerUnterrichtsdatenState.comparatorSchueler.compare(a, b));
 	}
 
 	/**
@@ -499,8 +495,8 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 *
 	 * @returns die sortierten IDs
 	 */
-	public sortSchuelerIds(idsSchueler: Iterable<number>, schueler: Iterable<Pick<Schueler, "id" | "nachname" | "vorname">>): number[] {
-		const byId = new Map<number, Pick<Schueler, "id" | "nachname" | "vorname">>();
+	public sortSchuelerIds(idsSchueler: Iterable<number>, schueler: Iterable<SchuelerName>): number[] {
+		const byId = new Map<number, SchuelerName>();
 		for (const s of schueler) {
 			byId.set(s.id, s);
 		}
@@ -509,20 +505,21 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			const sa = byId.get(a);
 			const sb = byId.get(b);
 			if ((sa === undefined) || (sb === undefined)) {
-				return LehrerUnterrichtsdatenState.compare(Number(sa === undefined) - Number(sb === undefined), a - b);
+				return (sa === undefined) ? ((sb === undefined) ? (a - b) : 1) : -1;
 			}
-			return LehrerUnterrichtsdatenState.compareSchueler(sa, sb);
+			return LehrerUnterrichtsdatenState.comparatorSchueler.compare(sa, sb);
 		});
 	}
 
 	/**
-	 * Lädt die Klassen des Schuljahresabschnitts mit ihren Schülern, sortiert nach der Sortierung der Klassen.
+	 * Lädt die Klassen des Schuljahresabschnitts mit ihren Schülern, sortiert nach der Sortierung der Klassen. Bei funktionsbezogener
+	 * Kompetenz sind das nur die Klassen, für die der Benutzer zuständig ist.
 	 *
 	 * @returns die Klassen
 	 */
 	public async loadKlassen(): Promise<KlassenDaten[]> {
 		const klassen = await api.server.getListKlassenDatenBySchuljahresabschnitt(api.schema, this._idSchuljahresabschnitt());
-		return [...klassen].sort((a, b) => a.sortierung - b.sortierung);
+		return [...klassen].filter(k => StundentafelnListeState.hatKompetenzKlasse(k.id)).sort((a, b) => a.sortierung - b.sortierung);
 	}
 
 	/**
@@ -532,16 +529,19 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 */
 	public async loadKurse(): Promise<KursDaten[]> {
 		const kurse = await api.server.getKurseFuerAbschnitt(api.schema, this._idSchuljahresabschnitt());
-		return [...kurse].sort((a, b) => LehrerUnterrichtsdatenState.compareKurse(a, b));
+		const comparator = UnterrichtUtils.createComparatorKurse(useJahrgaengeState().jahrgaenge.list);
+		return [...kurse].sort((a, b) => comparator.compare(a, b));
 	}
 
 	/**
-	 * Lädt die Schüler des Schuljahresabschnitts.
+	 * Lädt die Schüler des Schuljahresabschnitts. Bei funktionsbezogener Kompetenz sind das nur die Schüler der Klassen, für die der
+	 * Benutzer zuständig ist, da der Server eine Anfrage mit anderen Schülern ablehnt.
 	 *
 	 * @returns die Schüler
 	 */
 	public async loadSchueler(): Promise<SchuelerListeEintrag[]> {
-		return [...await api.server.getSchuelerFuerAbschnitt(api.schema, this._idSchuljahresabschnitt())];
+		const schueler = await api.server.getSchuelerFuerAbschnitt(api.schema, this._idSchuljahresabschnitt());
+		return [...schueler].filter(s => StundentafelnListeState.hatKompetenzKlasse(s.idKlasse));
 	}
 
 	/**
@@ -583,17 +583,29 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	}
 
 	/**
-	 * Gibt die Schüler zurück, die beim Anlegen von Klassenunterricht vorausgewählt werden: die Schüler, für die der Unterricht
-	 * anzulegen ist und die das Fach noch nicht belegt haben. Schüler, die das Fach bereits anders belegt haben, können
-	 * zusätzlich ausgewählt werden.
+	 * Gibt die Bezeichnung des Status zurück, wenn dieser weder aktiv noch extern ist.
+	 *
+	 * @param idStatus   die ID des Status
+	 *
+	 * @returns die Bezeichnung des Status oder null, wenn kein Hinweis nötig ist
+	 */
+	public getHinweisStatus(idStatus: number): string | null {
+		return UnterrichtUtils.getHinweisStatus(idStatus, this.schuljahr);
+	}
+
+	/**
+	 * Gibt die Schüler zurück, die beim Anlegen von Klassenunterricht vorausgewählt werden: die aktiven und externen Schüler, für die
+	 * der Unterricht anzulegen ist und die das Fach noch nicht belegt haben. Die übrigen Schüler können zusätzlich ausgewählt werden.
 	 *
 	 * @param ergebnis   das Ergebnis der Prüfung
+	 * @param schueler   die Schüler der Klasse
 	 *
 	 * @returns die IDs der vorausgewählten Schüler
 	 */
-	public getVorauswahlKlassenunterricht(ergebnis: LehrerUnterrichtCreateResponse): number[] {
+	public getVorauswahlKlassenunterricht(ergebnis: LehrerUnterrichtCreateResponse, schueler: Iterable<Schueler>): number[] {
 		const hinweis = new Set(ergebnis.idsSchuelerFachBelegtHinweis);
-		return [...ergebnis.idsSchuelerAnzulegen].filter(id => !hinweis.has(id));
+		const mitUnterricht = new Set([...schueler].filter(s => UnterrichtUtils.needsUnterricht(s.status)).map(s => s.id));
+		return [...ergebnis.idsSchuelerAnzulegen].filter(id => !hinweis.has(id) && mitUnterricht.has(id));
 	}
 
 	/**
@@ -621,10 +633,19 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	}
 
 	/**
-	 * Lädt die Unterrichtsdaten der Lehrkraft neu, z.B. nachdem ein Kurs für sie angelegt wurde.
+	 * Lädt die Unterrichtsdaten der Lehrkraft neu, z.B. nachdem ein Kurs für sie angelegt wurde. Die Kataloge ändern sich dabei nicht und
+	 * werden daher nicht erneut geladen. Wurde der Reiter inzwischen verlassen oder die Lehrkraft oder der Schuljahresabschnitt gewechselt,
+	 * so bleiben die Daten unverändert.
 	 */
 	public async reload(): Promise<void> {
-		await this.laden(this.getIdLehrerOrException());
+		const id = this.id;
+		if (id === null) {
+			return;
+		}
+		const daten = await api.server.getLehrerUnterrichtsdaten(api.schema, id, this._idSchuljahresabschnitt());
+		if ((this.id === id) && (this.daten?.idSchuljahresabschnitt === daten.idSchuljahresabschnitt)) {
+			this.setDaten(daten);
+		}
 	}
 
 	/**
@@ -948,7 +969,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			const schuelerMitLeistungsdaten: LehrerUnterrichtSchueler[] = [];
 			const schuelerAndereLehrkraft: LehrerUnterrichtSchueler[] = [];
 			const schuelerOhneLeistungsdaten: LehrerUnterrichtSchueler[] = [];
-			for (const schueler of [...gruppe.klasse.schueler].sort((a, b) => LehrerUnterrichtsdatenState.compareSchueler(a, b))) {
+			for (const schueler of [...gruppe.klasse.schueler].sort((a, b) => UnterrichtUtils.comparatorSchueler.compare(a, b))) {
 				const lernabschnitt = LehrerUnterrichtsdatenState.getLernabschnittBySchueler(daten, schueler.id);
 				const leistungenFach = (lernabschnitt === null) ? [] : daten.leistungsdaten.toArray()
 					.map(ld => ld as SchuelerLeistungsdaten)
@@ -971,12 +992,48 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			});
 		}
 		// Sortiert wird je Rolle nach Jahrgang, im Jahrgang nach Fach und dann nach Klasse, Klassen ohne Jahrgang stehen am Ende
-		const faecher = useFaecherState().faecher.byId;
-		const sortierungFach = (idFach: number) => faecher.get(idFach)?.sortierung ?? Number.MAX_SAFE_INTEGER;
-		return rows.sort((a, b) => LehrerUnterrichtsdatenState.compare(Number(a.istZusatzkraft) - Number(b.istZusatzkraft),
-			LehrerUnterrichtsdatenState.getSortierungJahrgang(a.klasse.idJahrgang) - LehrerUnterrichtsdatenState.getSortierungJahrgang(b.klasse.idJahrgang),
-			sortierungFach(a.idFach) - sortierungFach(b.idFach), a.klasse.sortierung - b.klasse.sortierung, a.klasse.id - b.klasse.id,
-			a.idFach - b.idFach, a.kursart.localeCompare(b.kursart, "de-DE")));
+		return rows.sort((a, b) => LehrerUnterrichtsdatenState.compareKlassenunterricht(a, b));
+	}
+
+	/**
+	 * Vergleicht zwei Zeilen des Klassenunterrichts nach Rolle, Jahrgang, Fach, Klasse und Kursart.
+	 *
+	 * @param a   die erste Zeile
+	 * @param b   die zweite Zeile
+	 *
+	 * @returns das Ergebnis des Vergleichs
+	 */
+	private static compareKlassenunterricht(a: LehrerUnterrichtKlasseRow, b: LehrerUnterrichtKlasseRow): number {
+		if (a.istZusatzkraft !== b.istZusatzkraft) {
+			return a.istZusatzkraft ? 1 : -1;
+		}
+		let cmp = LehrerUnterrichtsdatenState.getSortierungJahrgang(a.klasse.idJahrgang) - LehrerUnterrichtsdatenState.getSortierungJahrgang(b.klasse.idJahrgang);
+		if (cmp !== 0) {
+			return cmp;
+		}
+		cmp = LehrerUnterrichtsdatenState.getSortierungFach(a.idFach) - LehrerUnterrichtsdatenState.getSortierungFach(b.idFach);
+		if (cmp !== 0) {
+			return cmp;
+		}
+		cmp = LehrerUnterrichtsdatenState.compareSortierung(a.klasse, b.klasse);
+		if (cmp !== 0) {
+			return cmp;
+		}
+		cmp = a.idFach - b.idFach;
+		return (cmp === 0) ? a.kursart.localeCompare(b.kursart, "de-DE") : cmp;
+	}
+
+	/**
+	 * Vergleicht zwei Einträge, z.B. Klassen oder Abteilungen, nach Sortierung und ID.
+	 *
+	 * @param a   der erste Eintrag
+	 * @param b   der zweite Eintrag
+	 *
+	 * @returns das Ergebnis des Vergleichs
+	 */
+	private static compareSortierung(a: { id: number, sortierung: number }, b: { id: number, sortierung: number }): number {
+		const cmp = a.sortierung - b.sortierung;
+		return (cmp === 0) ? (a.id - b.id) : cmp;
 	}
 
 	/**
@@ -1000,7 +1057,7 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			}
 			const schuelerMitLeistungsdaten: LehrerUnterrichtSchueler[] = [];
 			const schuelerOhneLeistungsdaten: LehrerUnterrichtSchueler[] = [];
-			for (const schueler of [...kurs.schueler].sort((a, b) => LehrerUnterrichtsdatenState.compareSchueler(a, b))) {
+			for (const schueler of [...kurs.schueler].sort((a, b) => UnterrichtUtils.comparatorSchueler.compare(a, b))) {
 				const lernabschnitt = LehrerUnterrichtsdatenState.getLernabschnittBySchueler(daten, schueler.id);
 				const ld = (lernabschnitt === null) ? undefined : leistungen.find(l => l.lernabschnittID === lernabschnitt.id);
 				if (ld === undefined) {
@@ -1020,22 +1077,13 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			});
 		}
 		// Sortiert wird je Rolle wie in der Kursauswahl
-		return rows.sort((a, b) => LehrerUnterrichtsdatenState.compare(Number(a.istZusatzkraft) - Number(b.istZusatzkraft),
-			LehrerUnterrichtsdatenState.compareKurse(a.kurs, b.kurs)));
-	}
-
-	/**
-	 * Vergleicht zwei Kurse nach Jahrgang und im Jahrgang wie in der Kursverwaltung. Kurse ohne eindeutigen Jahrgang stehen am Ende.
-	 *
-	 * @param a   der erste Kurs
-	 * @param b   der zweite Kurs
-	 *
-	 * @returns das Ergebnis des Vergleichs
-	 */
-	private static compareKurse(a: KursDaten, b: KursDaten): number {
-		const sortierungJahrgang = (kurs: KursDaten) => (kurs.idJahrgaenge.size() === 1)
-			? LehrerUnterrichtsdatenState.getSortierungJahrgang(kurs.idJahrgaenge.get(0)) : Number.MAX_SAFE_INTEGER;
-		return LehrerUnterrichtsdatenState.compare(sortierungJahrgang(a) - sortierungJahrgang(b), KursUtils.comparator.compare(a, b));
+		const comparatorKurse = UnterrichtUtils.createComparatorKurse(useJahrgaengeState().jahrgaenge.list);
+		return rows.sort((a, b) => {
+			if (a.istZusatzkraft !== b.istZusatzkraft) {
+				return a.istZusatzkraft ? 1 : -1;
+			}
+			return comparatorKurse.compare(a.kurs, b.kurs);
+		});
 	}
 
 	/**
@@ -1067,20 +1115,32 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	private static createLeitungsaufgaben(daten: LehrerUnterrichtsdaten, idLehrer: number): LehrerUnterrichtLeitungsaufgabe[] {
 		const result: LehrerUnterrichtLeitungsaufgabe[] = [];
 		const schulleitung = daten.schulleitung.toArray().map(sl => sl as Schulleitung).filter(sl => sl.idLehrer === idLehrer);
-		for (const sl of schulleitung.sort((a, b) => LehrerUnterrichtsdatenState.compare(
-			LehrerUnterrichtsdatenState.getSortierungLeitungsfunktion(a) - LehrerUnterrichtsdatenState.getSortierungLeitungsfunktion(b), a.id - b.id))) {
+		for (const sl of schulleitung.sort((a, b) => LehrerUnterrichtsdatenState.compareSchulleitung(a, b))) {
 			result.push({ art: "Schulleitung", id: sl.id, bezeichnung: sl.bezeichnung, text: LehrerUnterrichtsdatenState.getTextSchulleitung(sl) });
 		}
 		const abteilungen = daten.abteilungen.toArray().map(a => a as Abteilung).filter(a => a.idAbteilungsleiter === idLehrer);
-		for (const abteilung of abteilungen.sort((a, b) => LehrerUnterrichtsdatenState.compare(a.sortierung - b.sortierung, a.id - b.id))) {
+		for (const abteilung of abteilungen.sort((a, b) => LehrerUnterrichtsdatenState.compareSortierung(a, b))) {
 			result.push({ art: "Abteilungsleitung", id: abteilung.id, bezeichnung: abteilung.bezeichnung, text: `Abteilungsleitung (${abteilung.bezeichnung})` });
 		}
 		const klassen = daten.klassen.toArray().map(k => k as KlassenDaten).filter(k => k.klassenLeitungen.contains(idLehrer));
-		for (const klasse of klassen.sort((a, b) => LehrerUnterrichtsdatenState.compare(a.sortierung - b.sortierung, a.id - b.id))) {
+		for (const klasse of klassen.sort((a, b) => LehrerUnterrichtsdatenState.compareSortierung(a, b))) {
 			const kuerzel = klasse.kuerzel ?? "";
 			result.push({ art: "Klassenleitung", id: klasse.id, bezeichnung: kuerzel, text: `Klassenleitung (${kuerzel})` });
 		}
 		return result;
+	}
+
+	/**
+	 * Vergleicht zwei Einträge der Schulleitung nach Funktion und ID.
+	 *
+	 * @param a   der erste Eintrag
+	 * @param b   der zweite Eintrag
+	 *
+	 * @returns das Ergebnis des Vergleichs
+	 */
+	private static compareSchulleitung(a: Schulleitung, b: Schulleitung): number {
+		const cmp = LehrerUnterrichtsdatenState.getSortierungLeitungsfunktion(a) - LehrerUnterrichtsdatenState.getSortierungLeitungsfunktion(b);
+		return (cmp === 0) ? (a.id - b.id) : cmp;
 	}
 
 	/**
@@ -1123,6 +1183,17 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 	 */
 	private static getSortierungJahrgang(idJahrgang: number | null): number {
 		return (idJahrgang === null) ? Number.MAX_SAFE_INTEGER : (useJahrgaengeState().jahrgaenge.byId.get(idJahrgang)?.sortierung ?? Number.MAX_SAFE_INTEGER);
+	}
+
+	/**
+	 * Gibt die Sortierung des Faches zurück. Unbekannte Fächer werden ans Ende sortiert.
+	 *
+	 * @param idFach   die ID des Faches
+	 *
+	 * @returns die Sortierung
+	 */
+	private static getSortierungFach(idFach: number): number {
+		return useFaecherState().faecher.byId.get(idFach)?.sortierung ?? Number.MAX_SAFE_INTEGER;
 	}
 
 	/**
@@ -1173,34 +1244,6 @@ export class LehrerUnterrichtsdatenState extends GenericDatenStateImpl<LehrerLis
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * Gibt das erste Vergleichsergebnis ungleich 0 zurück.
-	 *
-	 * @param results   die Vergleichsergebnisse in der Reihenfolge ihrer Priorität
-	 *
-	 * @returns das erste Ergebnis ungleich 0 oder 0
-	 */
-	private static compare(...results: number[]): number {
-		for (const result of results) {
-			if (result !== 0) {
-				return result;
-			}
-		}
-		return 0;
-	}
-
-	/**
-	 * Vergleicht zwei Schüler nach Nachname, Vorname und ID.
-	 *
-	 * @param a   der erste Schüler
-	 * @param b   der zweite Schüler
-	 *
-	 * @returns das Ergebnis des Vergleichs
-	 */
-	private static compareSchueler(a: Pick<Schueler, "id" | "nachname" | "vorname">, b: Pick<Schueler, "id" | "nachname" | "vorname">): number {
-		return LehrerUnterrichtsdatenState.compare(a.nachname.localeCompare(b.nachname, "de-DE"), a.vorname.localeCompare(b.vorname, "de-DE"), a.id - b.id);
 	}
 
 	/**

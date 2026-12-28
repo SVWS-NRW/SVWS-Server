@@ -10,6 +10,7 @@ import { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistung
 import { Schulleitung } from "@core/asd/data/schule/Schulleitung";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
+import { SchuelerStatus } from "@core/asd/types/schueler/SchuelerStatus";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { ValidatorFehlerart } from "@core/asd/validate/ValidatorFehlerart";
@@ -27,6 +28,7 @@ import { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEint
 import { Abteilung } from "@core/core/data/schule/Abteilung";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 import { ArrayList } from "@core/java/util/ArrayList";
+import { Arrays } from "@core/java/util/Arrays";
 
 import type { LehrerUnterrichtKursRow } from "~/states/lehrer/LehrerUnterrichtsdatenState";
 import { LehrerUnterrichtsdatenState } from "~/states/lehrer/LehrerUnterrichtsdatenState";
@@ -48,16 +50,20 @@ const server = vi.hoisted(() => ({
 const kontext = vi.hoisted(() => ({
 	schulform: null as unknown,
 	kompetenzen: null as Set<unknown> | null,
-	jahrgaenge: new Map<number, { sortierung: number }>(),
+	kompetenzenKlasse: new Set<number>(),
+	jahrgaenge: new Map<number, { id: number, sortierung: number }>(),
 	faecher: [] as unknown[],
 }));
 const doRoute = vi.hoisted(() => vi.fn());
 
 vi.mock("~/router/Api", () => ({ api: { server, schema: "test" } }));
-vi.mock("~/states/kataloge/FaecherStateImpl", () => ({ faecherStateImpl: { init: vi.fn() } }));
-vi.mock("~/states/kataloge/JahrgaengeStateImpl", () => ({ jahrgaengeStateImpl: { init: vi.fn() } }));
+const initKatalog = vi.hoisted(() => vi.fn());
+
+vi.mock("~/states/kataloge/FaecherStateImpl", () => ({ faecherStateImpl: { init: initKatalog } }));
+vi.mock("~/states/kataloge/JahrgaengeStateImpl", () => ({ jahrgaengeStateImpl: { init: initKatalog } }));
 vi.mock("@ui/states/BenutzerState", () => ({
-	useBenutzerState: () => ({ benutzerHatKompetenz: (k: unknown) => (kontext.kompetenzen === null) || kontext.kompetenzen.has(k) }),
+	useBenutzerState: () => ({ benutzerHatKompetenz: (k: unknown) => (kontext.kompetenzen === null) || kontext.kompetenzen.has(k),
+		kompetenzenKlasse: kontext.kompetenzenKlasse }),
 }));
 vi.mock("@ui/states/SchuleState", () => ({ useSchuleState: () => ({ schulform: kontext.schulform }) }));
 vi.mock("@ui/states/AbschnittState", () => ({ useAbschnittState: () => ({ get: () => ({ schuljahr: 2025 }) }) }));
@@ -206,6 +212,26 @@ describe("LehrerUnterrichtsdatenState", () => {
 		expect([...fach100.validation.fehler].map(f => f.getFehlermeldung()).join()).toContain("PUK");
 	});
 
+	test("Klassenunterricht: Eine fehlende Kursart bleibt leer und ist kein Hinweis", () => {
+		const daten = szenario();
+		[...daten.leistungsdaten].forEach(ld => ld.kursart = null);
+		for (const schulform of [Schulform.WB, Schulform.GY]) {
+			kontext.schulform = schulform;
+			state.setDaten(Object.assign(new LehrerUnterrichtsdaten(), daten));
+			const [fach100] = state.klassenunterricht;
+			expect(fach100.kursart).toBe("");
+			expect([...fach100.validation.fehler].map(f => f.getFehlermeldung()).join()).not.toContain("Kursart '");
+		}
+	});
+
+	test("Klassenunterricht: Die Kursart ist nur an Schulformen erforderlich, die den Unterricht im Klassenverband (PUK) kennen", () => {
+		const ohneKlassenverband = [Schulform.FW, Schulform.HI, Schulform.WB, Schulform.WF];
+		for (const schulform of [...ohneKlassenverband, Schulform.GY, Schulform.GE, Schulform.BK, Schulform.G]) {
+			kontext.schulform = schulform;
+			expect(state.istKursartErforderlich).toBe(!ohneKlassenverband.includes(schulform));
+		}
+	});
+
 	test("Kursunterricht: Kursleitung, dann weitere Lehrkraft, Kurse nur aus Leistungsdaten bei den Kursleitungen", () => {
 		const rows = state.kursunterricht;
 		expect(rows.map(z => [z.kurs.id, z.istZusatzkraft, z.istNurInLeistungsdaten])).toEqual([[30, false, false], [32, false, true], [31, true, false]]);
@@ -252,8 +278,8 @@ describe("LehrerUnterrichtsdatenState", () => {
 
 		beforeEach(() => {
 			kontext.jahrgaenge.clear();
-			kontext.jahrgaenge.set(1, { sortierung: 1 });
-			kontext.jahrgaenge.set(2, { sortierung: 2 });
+			kontext.jahrgaenge.set(1, { id: 1, sortierung: 1 });
+			kontext.jahrgaenge.set(2, { id: 2, sortierung: 2 });
 			kontext.faecher.length = 0;
 			kontext.faecher.push({ id: 100, sortierung: 5 }, { id: 200, sortierung: 3 }, { id: 300, sortierung: 1 });
 		});
@@ -501,6 +527,22 @@ describe("LehrerUnterrichtsdatenState", () => {
 			expect(server.getKurseFuerAbschnitt).toHaveBeenCalledWith("test", ID_ABSCHNITT);
 		});
 
+		test("lädt mit funktionsbezogener Kompetenz nur die eigenen Klassen und deren Schüler", async () => {
+			server.getListKlassenDatenBySchuljahresabschnitt.mockResolvedValue(liste([1, 2].map(id => Object.assign(new KlassenDaten(), { id }))));
+			server.getSchuelerFuerAbschnitt.mockResolvedValue(liste([[11, 1], [12, 2], [13, -1]].map(([id, idKlasse]) => Object.assign(new SchuelerListeEintrag(), { id, idKlasse }))));
+			expect((await state.loadSchueler()).map(s => s.id)).toEqual([11, 12, 13]);
+
+			kontext.kompetenzen = new Set([BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN]);
+			kontext.kompetenzenKlasse.add(2);
+			try {
+				expect((await state.loadKlassen()).map(k => k.id)).toEqual([2]);
+				expect((await state.loadSchueler()).map(s => s.id)).toEqual([12]);
+			} finally {
+				kontext.kompetenzen = null;
+				kontext.kompetenzenKlasse.clear();
+			}
+		});
+
 		test("Text eines Kurses mit Jahrgang zur Unterscheidung gleichnamiger Kurse", () => {
 			kontext.jahrgaenge.clear();
 			kontext.jahrgaenge.set(1, Object.assign(new JahrgangsDaten(), { id: 1, kuerzel: "EF" }));
@@ -526,13 +568,16 @@ describe("LehrerUnterrichtsdatenState", () => {
 			expect(state.createUnterricht([1], 100, "PUK", 3, null).istKursunterricht).toBe(false);
 		});
 
-		test("wählt beim Klassenunterricht nur Schüler vor, die das Fach noch nicht belegt haben", () => {
+		test("wählt beim Klassenunterricht nur aktive und externe Schüler vor, die das Fach noch nicht belegt haben", () => {
 			const ergebnis = new LehrerUnterrichtCreateResponse();
-			[1, 2, 3].forEach(id => ergebnis.idsSchuelerAnzulegen.add(id));
+			[1, 2, 3, 6].forEach(id => ergebnis.idsSchuelerAnzulegen.add(id));
 			ergebnis.idsSchuelerFachBelegtHinweis.add(2);
 			ergebnis.idsSchuelerVorhanden.add(4);
 			ergebnis.idsSchuelerFachBelegt.add(5);
-			expect(state.getVorauswahlKlassenunterricht(ergebnis)).toEqual([1, 3]);
+			const mitStatus = (id: number, status: SchuelerStatus) => Object.assign(schueler(id), { status: status.daten(2025)!.id });
+			const alle = [mitStatus(1, SchuelerStatus.AKTIV), mitStatus(2, SchuelerStatus.AKTIV), mitStatus(3, SchuelerStatus.EXTERN), mitStatus(6, SchuelerStatus.ABGANG)];
+			expect(state.getVorauswahlKlassenunterricht(ergebnis, alle)).toEqual([1, 3]);
+			expect(alle.map(s => state.getHinweisStatus(s.status))).toEqual([null, null, null, SchuelerStatus.ABGANG.daten(2025)!.text]);
 		});
 
 		test("prüft ohne Neuladen und legt an mit anschließendem Neuladen der Unterrichtsdaten", async () => {
@@ -551,8 +596,31 @@ describe("LehrerUnterrichtsdatenState", () => {
 
 		test("lädt die Unterrichtsdaten der Lehrkraft neu", async () => {
 			server.getLehrerUnterrichtsdaten.mockResolvedValue(szenario());
+			initKatalog.mockClear();
 			await state.reload();
 			expect(server.getLehrerUnterrichtsdaten).toHaveBeenCalledExactlyOnceWith("test", ID_LEHRER, ID_ABSCHNITT);
+			expect(initKatalog).not.toHaveBeenCalled();
+		});
+
+		test("Erneutes Laden: Ohne geladene Daten, z.B. nach dem Verlassen des Reiters, wird nichts geladen", async () => {
+			state.reset();
+			await state.reload();
+			expect(server.getLehrerUnterrichtsdaten).not.toHaveBeenCalled();
+			expect(state.hasDaten).toBe(false);
+		});
+
+		test("Erneutes Laden: Eine verspätete Antwort wird nach einem Wechsel oder dem Verlassen des Reiters verworfen", async () => {
+			for (const aktuell of [Object.assign(szenario(), { idsLehrer: Arrays.asList([ID_ANDERE_LEHRKRAFT]) }), Object.assign(szenario(), { idSchuljahresabschnitt: ID_ABSCHNITT + 1 }), null]) {
+				state.setDaten(szenario());
+				const antwort = Promise.withResolvers<LehrerUnterrichtsdaten>();
+				server.getLehrerUnterrichtsdaten.mockReturnValueOnce(antwort.promise);
+				const reload = state.reload();
+				state.setDaten(aktuell);
+				const erwartet = state.daten;
+				antwort.resolve(szenario());
+				await reload;
+				expect(state.daten).toBe(erwartet);
+			}
 		});
 
 		test("legt einen Kurs mit der Lehrkraft als Kursleitung im Schuljahresabschnitt an", async () => {

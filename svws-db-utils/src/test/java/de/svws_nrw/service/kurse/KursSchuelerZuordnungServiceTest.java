@@ -668,6 +668,45 @@ class KursSchuelerZuordnungServiceTest {
 	}
 
 	@Nested
+	@DisplayName("5a Schüler entfernen und Leistungsdaten löschen")
+	class RemoveWithLeistungsdaten {
+
+		private KursSchuelerZuordnungRequest requestDelete(final Long... idsSchueler) {
+			final var request = request(idsSchueler);
+			request.leistungsdatenLoeschen = true;
+			return request;
+		}
+
+		@Test
+		@DisplayName("Die Leistungsdaten der Schüler im Kurs werden gelöscht, die anderer Schüler nicht")
+		void delete() {
+			final var ld = addLeistung(addSchueler(100L, ID_JAHRGANG, "09", 2), ID_KURS, "E");
+			addLeistung(addSchueler(101L, ID_JAHRGANG, "09", 2), ID_KURS, "E");
+
+			remove(ID_KURS, requestDelete(100L));
+
+			verify(leistungsdatenRepository).delete(List.of(ld));
+			verify(leistungsdatenRepository, never()).update(anyCollection());
+		}
+
+		@Test
+		@DisplayName("Mit erfassten Daten ist das Löschen immer gesperrt (409), auch wenn die Sperre nicht angegeben ist")
+		void withRecordedData() {
+			final var withNote = addLeistung(addSchueler(100L, ID_JAHRGANG, "09", 2), ID_KURS, "E");
+			withNote.NotenKrz = "2";
+			addLeistung(addSchueler(101L, ID_JAHRGANG, "09", 2), ID_KURS, "E");
+			final var request = requestDelete(100L, 101L);
+			request.sperreBeiErfasstenDaten = false;
+
+			assertStatus(() -> remove(ID_KURS, request), Response.Status.CONFLICT);
+
+			assertThat(withNote.Kurs_ID).isEqualTo(ID_KURS);
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+		}
+
+	}
+
+	@Nested
 	@DisplayName("6 Fehler")
 	class Errors {
 

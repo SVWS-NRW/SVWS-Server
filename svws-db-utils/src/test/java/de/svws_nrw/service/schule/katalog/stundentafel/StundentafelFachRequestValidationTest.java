@@ -40,7 +40,6 @@ class StundentafelFachRequestValidationTest {
 	@DisplayName("CreateRequest: Wochenstunden 0 bis 999, Gewichtung 0 bis 9")
 	void createRequest(final int wochenstunden, final int gewichtung, final boolean gueltig) {
 		final var request = new StundentafelFachCreateRequest();
-		request.idStundentafel = 1L;
 		request.idFach = 2L;
 		request.wochenstunden = wochenstunden;
 		request.gewichtungAllgemeinbildend = gewichtung;

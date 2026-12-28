@@ -3,10 +3,13 @@ package de.svws_nrw.service.klassen;
 import de.svws_nrw.mapper.klassen.KlassenMapper;
 import de.svws_nrw.mapper.schueler.SchuelerMapper;
 import de.svws_nrw.repo.klassen.KlassenRepositoryFactory;
+import de.svws_nrw.repo.kurse.KurseRepositoryFactory;
 import de.svws_nrw.repo.lehrer.LehrerRepositoryFactory;
 import de.svws_nrw.repo.schueler.SchuelerRepositoryFactory;
 import de.svws_nrw.repo.schule.EigeneSchuleRepositoryFactory;
 import de.svws_nrw.repo.schule.kataloge.KatalogRepositoryFactory;
+import de.svws_nrw.service.klassen.unterrichtsdaten.KlassenUnterrichtsdatenService;
+import de.svws_nrw.service.kurse.KursServiceFactory;
 import de.svws_nrw.service.schule.EigeneSchuleServiceFactory;
 
 /**
@@ -116,6 +119,22 @@ public final class KlassenServiceFactory {
 				KlassenMapper.INSTANCE,
 				getKlassenleitungService(),
 				defaultSorter);
+	}
+
+	/**
+	 * Erstellt einen neuen Service für den Unterricht der Schüler einer Klasse
+	 *
+	 * @return der Service
+	 */
+	public KlassenUnterrichtsdatenService getKlassenUnterrichtsdatenService() {
+		final var kursService = KursServiceFactory.getNewInstance(KurseRepositoryFactory.getNewInstance(), schuelerRepositoryFactory, lehrerRepositoryFactory,
+				eigeneSchuleRepositoryFactory, katalogRepositoryFactory).getKursService();
+		return new KlassenUnterrichtsdatenService(
+				klassenRepositoryFactory.getKlassenRepository(),
+				schuelerRepositoryFactory.getSchuelerRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
+				kursService);
 	}
 
 	/**

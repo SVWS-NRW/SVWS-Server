@@ -1,8 +1,10 @@
 package de.svws_nrw.service.lehrer.unterrichtsdaten;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -26,8 +28,9 @@ import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenRecorde
 import jakarta.ws.rs.core.Response.Status;
 
 /**
- * Dieser Service entfernt einen Unterricht einer Lehrkraft komplett. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten
- * ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist. Bei Kursunterricht der
+ * Dieser Service entfernt einen Unterricht einer Lehrkraft. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten
+ * ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, bei allen oder nur bei den
+ * angegebenen Schülern. Bei Kursunterricht der
  * Kursleitung werden die Leistungsdaten aller Schüler des Kurses und danach der Kurs entfernt. Sind bei Schülern in diesen
  * Leistungsdaten bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene
  * Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Alle Änderungen erfolgen in einer Transaktion.
@@ -75,7 +78,8 @@ public final class LehrerUnterrichtDeleteService {
 	 *
 	 * @throws ApiOperationException   (BAD_REQUEST) bei ungültigen Daten, (NOT_FOUND) wenn der Schuljahresabschnitt, die Lehrkraft
 	 *                                 oder der Kurs nicht existiert oder die Lehrkraft nicht Fachlehrer bzw. Kursleitung des Unterrichts
-	 *                                 ist, (CONFLICT) wenn bei Schülern bereits Daten erfasst sind, (FORBIDDEN) bei fehlenden Kompetenzen
+	 *                                 ist, (CONFLICT) wenn bei Schülern bereits Daten erfasst sind oder
+	 *                                 zu dem Kurs Schüler anderer Klassen als der angegebenen gehören, (FORBIDDEN) bei fehlenden Kompetenzen
 	 */
 	public LehrerUnterrichtDeleteResponse delete(final long idSchuljahresabschnitt, final LehrerUnterrichtDeleteRequest daten, final boolean checkOnly) {
 		validate(daten);
@@ -83,7 +87,7 @@ public final class LehrerUnterrichtDeleteService {
 			schuljahresabschnitteRepository.findById(idSchuljahresabschnitt)
 					.orElseThrow(() -> new ApiOperationException(Status.NOT_FOUND,
 							"Es konnte kein Schuljahresabschnitt mit der ID %d gefunden werden.".formatted(idSchuljahresabschnitt)));
-			if (lehrerRepository.existsByIds(List.of(daten.idLehrer)).isEmpty()) {
+			if ((daten.idLehrer != null) && lehrerRepository.existsByIds(List.of(daten.idLehrer)).isEmpty()) {
 				throw new ApiOperationException(Status.NOT_FOUND, "Es konnte kein Lehrer mit der ID %d gefunden werden.".formatted(daten.idLehrer));
 			}
 			final DTOKurs kurs = (daten.idKurs == null) ? null : getKursOfKursleitung(daten, idSchuljahresabschnitt);
@@ -105,6 +109,12 @@ public final class LehrerUnterrichtDeleteService {
 					}
 				}
 				benutzerKompetenzService.pruefeKompetenzLeistungsdatenAendernKlassen(idsKlassen.toArray(new Long[0]));
+			}
+
+			if ((kurs != null) && (daten.idKlasse != null)
+					&& lernabschnitte.values().stream().anyMatch(la -> !Objects.equals(la.Klassen_ID, daten.idKlasse))) {
+				throw new ApiOperationException(Status.CONFLICT,
+						"Der Kurs kann nicht entfernt werden, da ihm auch Schüler anderer Klassen oder frühere Lernabschnitte aus anderen Klassen zugeordnet sind.");
 			}
 
 			// Bestimme das Ergebnis und entferne ggf. den Unterricht
@@ -143,6 +153,9 @@ public final class LehrerUnterrichtDeleteService {
 		if ((daten.idKurs == null) && ((daten.idKlasse == null) || (daten.idFach < 0))) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Für Klassenunterricht müssen eine Klasse und ein Fach angegeben werden.");
 		}
+		if ((daten.idsSchueler != null) && ((daten.idKurs != null) || daten.idsSchueler.isEmpty())) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Einzelne Schüler können nur bei Klassenunterricht und nicht als leere Liste angegeben werden.");
+		}
 	}
 
 	/**
@@ -162,7 +175,7 @@ public final class LehrerUnterrichtDeleteService {
 		if (kurs.Schuljahresabschnitts_ID != idSchuljahresabschnitt) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Der Kurs mit der ID %d gehört nicht zum Schuljahresabschnitt.".formatted(daten.idKurs));
 		}
-		if ((kurs.Lehrer_ID == null) || (kurs.Lehrer_ID != daten.idLehrer)) {
+		if (!Objects.equals(kurs.Lehrer_ID, daten.idLehrer)) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Die Lehrkraft ist nicht die Kursleitung des Kurses.");
 		}
 		return kurs;
@@ -176,7 +189,8 @@ public final class LehrerUnterrichtDeleteService {
 	 *
 	 * @return die Leistungsdaten
 	 *
-	 * @throws ApiOperationException   (NOT_FOUND) wenn die Lehrkraft nicht Fachlehrer des Klassenunterrichts ist
+	 * @throws ApiOperationException   (NOT_FOUND) wenn die Lehrkraft nicht Fachlehrer des Klassenunterrichts ist oder einer der
+	 *                                 angegebenen Schüler den Unterricht nicht hat
 	 */
 	private List<DTOSchuelerLeistungsdaten> getLeistungenKlassenunterricht(final LehrerUnterrichtDeleteRequest daten, final long idSchuljahresabschnitt) {
 		final List<DTOSchuelerLeistungsdaten> leistungen = LehrerUnterrichtKlassenunterricht.getLeistungsdaten(lernabschnittRepository,
@@ -184,7 +198,26 @@ public final class LehrerUnterrichtDeleteService {
 		if (leistungen.isEmpty()) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Die Lehrkraft ist nicht Fachlehrer des Klassenunterrichts.");
 		}
-		return leistungen;
+		return (daten.idsSchueler == null) ? leistungen : filterBySchueler(leistungen, new HashSet<>(daten.idsSchueler));
+	}
+
+	/**
+	 * Schränkt die Leistungsdaten auf die angegebenen Schüler ein.
+	 *
+	 * @param leistungen    die Leistungsdaten des Klassenunterrichts
+	 * @param idsSchueler   die IDs der Schüler
+	 *
+	 * @return die Leistungsdaten der Schüler
+	 *
+	 * @throws ApiOperationException   (NOT_FOUND) wenn einer der Schüler den Klassenunterricht nicht hat
+	 */
+	private List<DTOSchuelerLeistungsdaten> filterBySchueler(final List<DTOSchuelerLeistungsdaten> leistungen, final Set<Long> idsSchueler) {
+		final Map<Long, Long> idSchuelerByLernabschnitt = lernabschnittRepository.findListByIds(leistungen.stream().map(ld -> ld.Abschnitt_ID).distinct().toList())
+				.stream().collect(Collectors.toMap(la -> la.ID, la -> la.Schueler_ID));
+		if (!idSchuelerByLernabschnitt.values().containsAll(idsSchueler)) {
+			throw new ApiOperationException(Status.NOT_FOUND, "Nicht alle angegebenen Schüler haben den Klassenunterricht.");
+		}
+		return leistungen.stream().filter(ld -> idsSchueler.contains(idSchuelerByLernabschnitt.get(ld.Abschnitt_ID))).toList();
 	}
 
 	/**

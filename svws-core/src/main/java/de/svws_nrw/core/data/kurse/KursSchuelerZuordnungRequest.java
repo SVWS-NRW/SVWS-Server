@@ -56,6 +56,13 @@ public class KursSchuelerZuordnungRequest {
 	public boolean sperreBeiErfasstenDaten = true;
 
 	/**
+	 * Entfernen: Gibt an, ob die Leistungsdaten der Schüler im Kurs gelöscht werden (true). Das ist bei bereits erfassten Daten immer
+	 * gesperrt. Sonst bleiben die Leistungsdaten erhalten und es wird nur der Kurs gelöst.
+	 */
+	@Schema(description = "Entfernen: die Leistungsdaten löschen, statt nur den Kurs zu lösen", example = "false")
+	public boolean leistungsdatenLoeschen = false;
+
+	/**
 	 * Kursart setzen: die Kursart, die gesetzt wird. Zuordnen: die Kursart, welche die Schüler im Kurs erhalten, oder null, wenn sie
 	 * wie bisher bestimmt wird. Zulässig sind die Kursarten, zwischen denen beim Kurs gewechselt werden kann (siehe
 	 * {@link KursSchuelerZuordnung#kursarten}).

@@ -41,6 +41,12 @@ export class KursSchuelerZuordnungRequest extends JavaObject {
 	public sperreBeiErfasstenDaten: boolean = true;
 
 	/**
+	 *  Entfernen: Gibt an, ob die Leistungsdaten der Schüler im Kurs gelöscht werden (true). Das ist bei bereits erfassten Daten immer
+	 *  gesperrt. Sonst bleiben die Leistungsdaten erhalten und es wird nur der Kurs gelöst.
+	 */
+	public leistungsdatenLoeschen: boolean = false;
+
+	/**
 	 *  Kursart setzen: die Kursart, die gesetzt wird. Zuordnen: die Kursart, welche die Schüler im Kurs erhalten, oder null, wenn sie
 	 *  wie bisher bestimmt wird. Zulässig sind die Kursarten, zwischen denen beim Kurs gewechselt werden kann (siehe
 	 *  {@link KursSchuelerZuordnung#kursarten}).
@@ -87,6 +93,9 @@ export class KursSchuelerZuordnungRequest extends JavaObject {
 		if (obj.sperreBeiErfasstenDaten === undefined)
 			throw new Error('invalid json format, missing attribute sperreBeiErfasstenDaten');
 		result.sperreBeiErfasstenDaten = obj.sperreBeiErfasstenDaten;
+		if (obj.leistungsdatenLoeschen === undefined)
+			throw new Error('invalid json format, missing attribute leistungsdatenLoeschen');
+		result.leistungsdatenLoeschen = obj.leistungsdatenLoeschen;
 		result.kursart = (obj.kursart === undefined) ? null : obj.kursart === null ? null : obj.kursart;
 		return result;
 	}
@@ -113,6 +122,7 @@ export class KursSchuelerZuordnungRequest extends JavaObject {
 		result += ' ]' + ',';
 		result += '"nurMitFachwahl" : ' + obj.nurMitFachwahl.toString() + ',';
 		result += '"sperreBeiErfasstenDaten" : ' + obj.sperreBeiErfasstenDaten.toString() + ',';
+		result += '"leistungsdatenLoeschen" : ' + obj.leistungsdatenLoeschen.toString() + ',';
 		result += '"kursart" : ' + ((obj.kursart === null) ? 'null' : JSON.stringify(obj.kursart)) + ',';
 		result = result.slice(0, -1);
 		result += '}';
@@ -152,6 +162,9 @@ export class KursSchuelerZuordnungRequest extends JavaObject {
 		}
 		if (obj.sperreBeiErfasstenDaten !== undefined) {
 			result += '"sperreBeiErfasstenDaten" : ' + obj.sperreBeiErfasstenDaten.toString() + ',';
+		}
+		if (obj.leistungsdatenLoeschen !== undefined) {
+			result += '"leistungsdatenLoeschen" : ' + obj.leistungsdatenLoeschen.toString() + ',';
 		}
 		if (obj.kursart !== undefined) {
 			result += '"kursart" : ' + ((obj.kursart === null) ? 'null' : JSON.stringify(obj.kursart)) + ',';

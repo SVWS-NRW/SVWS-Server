@@ -8,7 +8,7 @@
 					<ui-select label="Fach" v-model="model.fach.value" :manager="fachManager" :validation="() => model.getFehler('idFach')"
 						:removable="false" required />
 					<ui-select label="Kursart" v-model="model.kursart.value" :manager="kursartManager" :validation="() => model.getFehler('kursart')"
-						:removable="false" required :disabled="klasse === null" />
+						:removable="!unterrichtsdaten.istKursartErforderlich" :required="unterrichtsdaten.istKursartErforderlich" :disabled="klasse === null" />
 					<svws-ui-input-number placeholder="Wochenstunden" v-model="model.proxy.wochenstunden" :validation="() => model.getFehler('wochenstunden')"
 						:min="0" :max="40" required />
 				</svws-ui-input-wrapper>
@@ -24,6 +24,7 @@
 							<svws-ui-checkbox :model-value="ausgewaehlt.has(id)" @update:model-value="value => setSelected(id, value === true)">
 								{{ getName(id) }}
 							</svws-ui-checkbox>
+							<span v-if="getHinweisStatus(id) !== null" class="text-ui-secondary" title="Der Status ist nicht Aktiv oder Extern">Status: {{ getHinweisStatus(id) }}</span>
 							<span v-if="fachBelegtHinweis.has(id)" class="inline-flex gap-1 items-center text-ui-warning"
 								title="Der Schüler hat das Fach bereits mit einer anderen Kursart oder in einem Kurs belegt, der Unterricht kann trotzdem angelegt werden">
 								<span class="icon-sm i-ri-question-fill icon-ui-warning shrink-0" />
@@ -85,7 +86,8 @@
 
 	const unterrichtsdaten = useLehrerAuswahlState().unterrichtsdaten;
 
-	const model = new LehrerUnterrichtCreateModelProxy(() => new LehrerUnterrichtCreateRequest(), () => unterrichtsdaten.schuljahr);
+	const model = new LehrerUnterrichtCreateModelProxy(() => new LehrerUnterrichtCreateRequest(), () => unterrichtsdaten.schuljahr,
+		unterrichtsdaten.istKursartErforderlich);
 
 	const klassen = shallowRef<KlassenDaten[]>([]);
 	const klasse = shallowRef<KlassenDaten | null>(null);
@@ -94,7 +96,7 @@
 	const ergebnis = shallowRef<LehrerUnterrichtCreateResponse | null>(null);
 	/** Die IDs der Schüler, die das Fach bereits belegt haben, für die der Unterricht aber mit einem Hinweis angelegt werden kann */
 	const fachBelegtHinweis = computed<Set<number>>(() => new Set((ergebnis.value === null) ? [] : ergebnis.value.idsSchuelerFachBelegtHinweis));
-	/** Die IDs der ausgewählten Schüler, vorausgewählt sind die Schüler, für die der Unterricht anzulegen ist und die das Fach noch nicht belegt haben */
+	/** Die IDs der ausgewählten Schüler, vorausgewählt sind die aktiven und externen Schüler, die das Fach noch nicht belegt haben */
 	const ausgewaehlt = ref<Set<number>>(new Set());
 	/** Die IDs der Schüler aus dem Ergebnis der Prüfung, jeweils nach den Namen der Schüler der Klasse sortiert */
 	const sortiert = computed<Record<"anzulegen" | "vorhanden" | "fachBelegt" | "ohneLernabschnitt", number[]>>(() => {
@@ -149,13 +151,18 @@
 		const result = await unterrichtsdaten.checkUnterricht(unterrichtsdaten.createUnterricht(idsSchueler, idFach, kursart, 0, null));
 		if (nummer === pruefung) {
 			ergebnis.value = result;
-			ausgewaehlt.value = new Set(unterrichtsdaten.getVorauswahlKlassenunterricht(result));
+			ausgewaehlt.value = new Set(unterrichtsdaten.getVorauswahlKlassenunterricht(result, k.schueler));
 		}
 	});
 
 	function getName(idSchueler: number): string {
 		const schueler = [...(klasse.value?.schueler ?? [])].find(s => s.id === idSchueler);
 		return (schueler === undefined) ? `#${idSchueler}` : `${schueler.nachname}, ${schueler.vorname}`;
+	}
+
+	function getHinweisStatus(idSchueler: number): string | null {
+		const schueler = [...(klasse.value?.schueler ?? [])].find(s => s.id === idSchueler);
+		return (schueler === undefined) ? null : unterrichtsdaten.getHinweisStatus(schueler.status);
 	}
 
 	function setSelected(idSchueler: number, value: boolean): void {

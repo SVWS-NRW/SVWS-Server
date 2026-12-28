@@ -85,7 +85,7 @@
 	const isKurs = computed<boolean>(() => "kurs" in props.row);
 
 	const title = computed<string>(() => ("kurs" in props.row) ? props.row.kurs.kuerzel
-		: `${props.row.klasse.kuerzel ?? ""}, ${unterrichtsdaten.getKuerzelFach(props.row.idFach)} (${props.row.kursart})`);
+		: `${props.row.klasse.kuerzel ?? ""}, ${unterrichtsdaten.getKuerzelFach(props.row.idFach)}${(props.row.kursart === "") ? "" : ` (${props.row.kursart})`}`);
 
 	const role = computed<string>(() => {
 		if (!("kurs" in props.row)) {

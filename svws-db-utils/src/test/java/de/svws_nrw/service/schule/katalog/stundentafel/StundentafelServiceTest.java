@@ -1,7 +1,9 @@
 package de.svws_nrw.service.schule.katalog.stundentafel;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import de.svws_nrw.asd.types.schule.Schulform;
@@ -39,9 +41,14 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openapitools.jackson.nullable.JsonNullable;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -227,6 +234,82 @@ class StundentafelServiceTest {
 
 			verify(eigeneSchuleService, times(1)).getSchuljahr();
 			verify(eigeneSchuleService, times(1)).getSchulform();
+		}
+
+	}
+
+	@Nested
+	@DisplayName("create mit Fächern")
+	class CreateWithFaecher {
+
+		private static StundentafelFachCreateRequest fach(final long idFach, final String kursartAllg, final Long idLehrer, final int sortierung) {
+			final var fach = new StundentafelFachCreateRequest();
+			fach.idFach = idFach;
+			fach.kursartAllg = kursartAllg;
+			fach.idLehrer = idLehrer;
+			fach.wochenstunden = 4;
+			fach.sortierung = sortierung;
+			return fach;
+		}
+
+		private StundentafelCreateRequest request(final StundentafelFachCreateRequest... faecher) {
+			final var request = new StundentafelCreateRequest();
+			request.bezeichnung = "Aus Unterricht 05A";
+			request.faecher = List.of(faecher);
+			return request;
+		}
+
+		@BeforeEach
+		void setUp() {
+			lenient().when(eigeneSchuleService.getSchuljahr()).thenReturn(SCHULJAHR);
+			lenient().when(eigeneSchuleService.getSchulform()).thenReturn(SCHULFORM);
+			lenient().when(faecherRepository.findMapByIds(anyCollection())).thenReturn(Map.of(ID_FACH, new DTOFach(ID_FACH, false), ID_FACH + 1,
+					new DTOFach(ID_FACH + 1, false)));
+			lenient().when(lehrerRepository.existsByIds(Set.of(ID_LEHRER))).thenReturn(Set.of(ID_LEHRER));
+			lenient().when(repository.create(any(DTOStundentafel.class))).thenAnswer(i -> {
+				final DTOStundentafel entity = i.getArgument(0);
+				entity.ID = ID_STUNDENTAFEL;
+				return entity;
+			});
+			lenient().when(fachRepository.create(ArgumentMatchers.<List<DTOStundentafelFaecher>>any())).thenAnswer(i -> i.getArgument(0));
+		}
+
+		private void assertNothingCreated(final StundentafelCreateRequest request) {
+			assertApiError(() -> service.create(request), Status.BAD_REQUEST);
+			verify(repository, never()).create(any(DTOStundentafel.class));
+			verify(fachRepository, never()).create(ArgumentMatchers.<List<DTOStundentafelFaecher>>any());
+		}
+
+		@Test
+		@DisplayName("legt die Fächer zusammen mit der Stundentafel an")
+		void creates() {
+			final Stundentafel result = service.create(request(fach(ID_FACH, "GK", null, 2), fach(ID_FACH + 1, "E", ID_LEHRER, 1)));
+
+			assertThat(result.faecher).extracting(f -> f.idFach).containsExactly(ID_FACH + 1, ID_FACH);
+			assertThat(result.faecher).extracting(f -> f.idStundentafel).containsOnly(ID_STUNDENTAFEL);
+			assertThat(result.faecher).extracting(f -> f.kursartAllg).containsExactly("E", "GK");
+			assertThat(result.faecher).extracting(f -> f.idLehrer).containsExactly(ID_LEHRER, null);
+			verify(faecherRepository, times(1)).findMapByIds(anyCollection());
+			verify(lehrerRepository, times(1)).existsByIds(anyCollection());
+		}
+
+		@Test
+		@DisplayName("ein doppeltes oder unbekanntes Fach, eine ungültige Kursart oder Lehrkraft: BAD_REQUEST, es wird nichts angelegt")
+		void invalid() {
+			assertNothingCreated(request(fach(ID_FACH, "GK", null, 1), fach(ID_FACH, "LK", null, 2)));
+			assertNothingCreated(request(fach(99L, "GK", null, 1)));
+			assertNothingCreated(request(fach(ID_FACH, "GKM", null, 1)));
+			assertNothingCreated(request(fach(ID_FACH, "GK", 99L, 1)));
+		}
+
+		@Test
+		@DisplayName("das JSON-Format der Stundentafel des Clients wird akzeptiert, die IDs der Fächer werden ignoriert")
+		void json() throws JsonProcessingException {
+			final var request = new ObjectMapper().readValue(
+					"{\"bezeichnung\":\"A\",\"faecher\":[{\"id\":-1,\"idStundentafel\":-1,\"idFach\":20,\"wochenstunden\":4}]}", StundentafelCreateRequest.class);
+
+			assertThat(request.faecher).hasSize(1);
+			assertThat(request.faecher.get(0).idFach).isEqualTo(ID_FACH);
 		}
 
 	}
@@ -443,7 +526,6 @@ class StundentafelServiceTest {
 
 		private StundentafelFachCreateRequest request() {
 			final var request = new StundentafelFachCreateRequest();
-			request.idStundentafel = ID_STUNDENTAFEL;
 			request.idFach = ID_FACH;
 			request.kursartAllg = "GK";
 			request.wochenstunden = 4;
@@ -462,7 +544,7 @@ class StundentafelServiceTest {
 			stubSchule();
 			when(fachRepository.create(any(DTOStundentafelFaecher.class))).thenAnswer(i -> i.getArgument(0));
 
-			final StundentafelFach result = service.createFach(request());
+			final StundentafelFach result = service.createFach(ID_STUNDENTAFEL, request());
 
 			assertThat(result.idFach).isEqualTo(ID_FACH);
 			assertThat(result.kursartAllg).isEqualTo("GK");
@@ -472,10 +554,10 @@ class StundentafelServiceTest {
 		}
 
 		@Test
-		@DisplayName("unbekannte Stundentafel liefert BAD_REQUEST")
+		@DisplayName("unbekannte Stundentafel liefert NOT_FOUND")
 		void unknownStundencreateStundentafel() {
 			when(repository.findById(ID_STUNDENTAFEL)).thenReturn(Optional.empty());
-			assertApiError(() -> service.createFach(request()), Status.BAD_REQUEST);
+			assertApiError(() -> service.createFach(ID_STUNDENTAFEL, request()), Status.NOT_FOUND);
 		}
 
 		@Test
@@ -483,7 +565,7 @@ class StundentafelServiceTest {
 		void unknownFach() {
 			when(repository.findById(ID_STUNDENTAFEL)).thenReturn(Optional.of(createStundentafel(ID_STUNDENTAFEL, 1)));
 			when(faecherRepository.findById(ID_FACH)).thenReturn(Optional.empty());
-			assertApiError(() -> service.createFach(request()), Status.BAD_REQUEST);
+			assertApiError(() -> service.createFach(ID_STUNDENTAFEL, request()), Status.BAD_REQUEST);
 		}
 
 		@Test
@@ -491,7 +573,7 @@ class StundentafelServiceTest {
 		void duplicateFach() {
 			stubValid();
 			when(fachRepository.existsByStundentafelAndFach(ID_STUNDENTAFEL, ID_FACH)).thenReturn(true);
-			assertApiError(() -> service.createFach(request()), Status.BAD_REQUEST);
+			assertApiError(() -> service.createFach(ID_STUNDENTAFEL, request()), Status.BAD_REQUEST);
 			verify(fachRepository, never()).create(any(DTOStundentafelFaecher.class));
 		}
 
@@ -505,7 +587,7 @@ class StundentafelServiceTest {
 			final var request = request();
 			request.kursartAllg = kursartAllg;
 
-			assertThat(service.createFach(request).kursartAllg).isEqualTo(kursartAllg);
+			assertThat(service.createFach(ID_STUNDENTAFEL, request).kursartAllg).isEqualTo(kursartAllg);
 		}
 
 		@Test
@@ -516,7 +598,7 @@ class StundentafelServiceTest {
 			final var request = request();
 			request.kursartAllg = null;
 
-			assertThat(service.createFach(request).kursartAllg).isNull();
+			assertThat(service.createFach(ID_STUNDENTAFEL, request).kursartAllg).isNull();
 		}
 
 		@ParameterizedTest(name = "{0}")
@@ -527,7 +609,7 @@ class StundentafelServiceTest {
 			stubSchule();
 			final var request = request();
 			request.kursartAllg = kursartAllg;
-			assertApiError(() -> service.createFach(request), Status.BAD_REQUEST);
+			assertApiError(() -> service.createFach(ID_STUNDENTAFEL, request), Status.BAD_REQUEST);
 		}
 
 		@Test
@@ -538,7 +620,7 @@ class StundentafelServiceTest {
 			final var request = request();
 			request.idLehrer = ID_LEHRER;
 			when(lehrerRepository.existsById(ID_LEHRER)).thenReturn(false);
-			assertApiError(() -> service.createFach(request), Status.BAD_REQUEST);
+			assertApiError(() -> service.createFach(ID_STUNDENTAFEL, request), Status.BAD_REQUEST);
 		}
 
 	}

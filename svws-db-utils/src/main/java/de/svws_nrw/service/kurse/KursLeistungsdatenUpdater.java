@@ -80,7 +80,8 @@ final class KursLeistungsdatenUpdater {
 
 	/**
 	 * Übernimmt die Kursarten der Kurse. Die Kursart der Leistungsdaten und ggf. das Abiturfach ergeben sich dabei wie beim
-	 * Zuordnen zu einem Kurs aus der allgemeinen Kursart, dem bisherigen Abiturfach und dem Jahrgang des Schülers.
+	 * Zuordnen zu einem Kurs aus der allgemeinen Kursart sowie der bisherigen Kursart, dem bisherigen Abiturfach und dem Jahrgang
+	 * des Schülers.
 	 *
 	 * @param kurse   die bereits geänderten Kurse
 	 *
@@ -103,7 +104,8 @@ final class KursLeistungsdatenUpdater {
 		checkLeistungskursEinfuehrungsphase(leistungen, kursartAllg);
 		leistungen.stream()
 				.collect(Collectors.groupingBy(
-						leistung -> SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, leistung.abiturfach(), schuljahr, leistung.jahrgang()),
+						leistung -> SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, leistung.kursart(), leistung.abiturfach(), schuljahr,
+								leistung.jahrgang()),
 						Collectors.mapping(SchuelerLeistungsdatenAbiturfach::id, Collectors.toList())))
 				.forEach((neu, ids) -> leistungsdatenRepository.updateKursartByIds(ids, kursartAllg, neu.kursart(), neu.abifach()));
 	}

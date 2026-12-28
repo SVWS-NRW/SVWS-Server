@@ -20,6 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
@@ -134,7 +136,7 @@ class LehrerUnterrichtLehrerServiceTest {
 		final var la2 = createLernabschnitt(1002L, 2L, ID_KLASSE, 0);
 		final var la3 = createLernabschnitt(1003L, 3L, ID_KLASSE, 1);
 		final var la4 = createLernabschnitt(1004L, 4L, ID_KLASSE_KURS, 0);
-		when(lernabschnittRepository.findListByKlasseAndSchuljahresabschnitt(ID_KLASSE, ID_ABSCHNITT)).thenReturn(List.of(la1, la2, la3));
+		when(lernabschnittRepository.findListAktuellNichtGeloeschtByKlassen(List.of(ID_KLASSE), ID_ABSCHNITT)).thenReturn(List.of(la1, la2));
 		when(lernabschnittRepository.findListByIds(anyCollection())).thenAnswer(invocation -> List.of(la1, la2, la3, la4).stream()
 				.filter(la -> invocation.<java.util.Collection<Long>>getArgument(0).contains(la.ID)).toList());
 		ld1 = createLeistung(1L, 1001L, ID_FACH, "PUK", ID_OLD);
@@ -412,6 +414,74 @@ class LehrerUnterrichtLehrerServiceTest {
 		assertStatus(klasse(ID_NEW, ID_DIFFERENT, false), Response.Status.NOT_FOUND);
 		assertStatus(kurs(ID_NEW, ID_DIFFERENT, false), Response.Status.NOT_FOUND);
 		verify(leistungsdatenRepository, never()).update(anyCollection());
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht: Eine Lehrkraft wird nur dort nachgetragen, wo kein Fachlehrer eingetragen ist")
+	void klasseFachlehrerAdd() {
+		ld2.Fachlehrer_ID = null;
+		final var request = klasse(ID_OLD, ID_NEW, false);
+		request.idLehrer = null;
+
+		service.patch(ID_ABSCHNITT, request);
+
+		assertThat(ld2.Fachlehrer_ID).isEqualTo(ID_NEW);
+		assertThat(ld1.Fachlehrer_ID).isEqualTo(ID_OLD);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht: Eine Kursleitung wird bei einem Kurs ohne Kursleitung nachgetragen")
+	void kursKursleitungAdd() {
+		kurs.Lehrer_ID = null;
+		k1.Fachlehrer_ID = null;
+		final var request = new LehrerUnterrichtLehrerRequest();
+		request.idLehrer = null;
+		request.idLehrerNeu = ID_NEW;
+		request.idKurs = ID_KURS;
+
+		service.patch(ID_ABSCHNITT, request);
+
+		assertThat(kurs.Lehrer_ID).isEqualTo(ID_NEW);
+		assertThat(k1.Fachlehrer_ID).isEqualTo(ID_NEW);
+		assertThat(k2.Fachlehrer_ID).isEqualTo(ID_DIFFERENT);
+	}
+
+	@ParameterizedTest(name = "Kurs mit {0} Std., Lehrkraft {1} -> {2}, Stunden der Kursleitung {3} -> {4}")
+	@CsvSource(nullValues = "null", value = {
+			// Beim Nachtragen werden fehlende Stunden aus dem Kurs übernommen
+			"3,    null, 6,    0.0,  3.0",
+			"3,    null, 6,    null, 3.0",
+			"3,    null, 6,    1.5,  1.5",
+			"null, null, 6,    0.0,  0.0",
+			// Beim Austragen werden sie auf 0 gesetzt, beim Ersetzen bleiben sie erhalten
+			"3,    5,    null, 3.0,  0.0",
+			"3,    5,    6,    2.0,  2.0",
+			"3,    5,    6,    0.0,  0.0",
+	})
+	@DisplayName("Kursunterricht: Die Wochenstunden der Kursleitung beim Nachtragen, Austragen und Ersetzen")
+	void kursKursleitungWochenstunden(final Integer wochenstunden, final Long idLehrer, final Long idLehrerNeu, final Double bisher, final Double erwartet) {
+		kurs.Lehrer_ID = idLehrer;
+		kurs.WochenStd = wochenstunden;
+		kurs.WochenstdKL = bisher;
+		final var request = new LehrerUnterrichtLehrerRequest();
+		request.idLehrer = idLehrer;
+		request.idLehrerNeu = idLehrerNeu;
+		request.idKurs = ID_KURS;
+
+		service.patch(ID_ABSCHNITT, request);
+
+		assertThat(kurs.WochenstdKL).isEqualTo(erwartet);
+	}
+
+	@Test
+	@DisplayName("Ohne bisherige und ohne neue Lehrkraft sowie beim Nachtragen einer Zusatzkraft sind die Daten ungültig")
+	void addInvalid() {
+		final var withoutLehrer = klasse(ID_OLD, null, false);
+		withoutLehrer.idLehrer = null;
+		assertStatus(withoutLehrer, Response.Status.BAD_REQUEST);
+		final var zusatzkraft = klasse(ID_OLD, ID_NEW, true);
+		zusatzkraft.idLehrer = null;
+		assertStatus(zusatzkraft, Response.Status.BAD_REQUEST);
 	}
 
 }

@@ -11,7 +11,7 @@ import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange
 
 /**
  * Der ModelProxy für die Eingaben beim Anlegen eines Unterrichts einer Lehrkraft für mehrere Schüler. Bei
- * Klassenunterricht sind Fach und Kursart erforderlich, bei Kursunterricht bestimmt der Kurs Fach, Kursart und
+ * Klassenunterricht sind Fach und in der Regel Kursart erforderlich, bei Kursunterricht bestimmt der Kurs Fach, Kursart und
  * Wochenstunden. Die Daten werden nicht gepatcht, sondern gesammelt über {@link proxy} abgerufen.
  */
 export class LehrerUnterrichtCreateModelProxy extends ModelProxy<LehrerUnterrichtCreateRequest> {
@@ -22,20 +22,23 @@ export class LehrerUnterrichtCreateModelProxy extends ModelProxy<LehrerUnterrich
 	/**
 	 * Erstellt einen neuen ModelProxy.
 	 *
-	 * @param data        Zugriff auf die Ausgangsdaten
-	 * @param schuljahr   die Funktion, welche das Schuljahr liefert
+	 * @param data                     Zugriff auf die Ausgangsdaten
+	 * @param schuljahr                die Funktion, welche das Schuljahr liefert
+	 * @param istKursartErforderlich   true, wenn bei Klassenunterricht eine Kursart angegeben werden muss
 	 */
-	public constructor(data: () => LehrerUnterrichtCreateRequest, schuljahr: () => number) {
+	public constructor(data: () => LehrerUnterrichtCreateRequest, schuljahr: () => number, istKursartErforderlich: boolean = true) {
 		super({ data });
 		this._schuljahr = schuljahr;
-		this.addValidatoren();
+		this.addValidatoren(istKursartErforderlich);
 		this.setInactiveValidators();
 		this.validate();
 	}
 
-	private addValidatoren(): void {
+	private addValidatoren(istKursartErforderlich: boolean): void {
 		this.addBlockingValidator(new ValidatorInputRequired(() => (this.proxy.idFach < 0) ? null : this.proxy.idFach), "idFach");
-		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kursart), "kursart");
+		if (istKursartErforderlich) {
+			this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.kursart), "kursart");
+		}
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.wochenstunden, 0, 40), "wochenstunden");
 	}
 

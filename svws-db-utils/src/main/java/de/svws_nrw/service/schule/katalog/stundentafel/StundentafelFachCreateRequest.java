@@ -17,11 +17,6 @@ public class StundentafelFachCreateRequest {
 	/** Die maximale Gewichtung für den allgemeinbildenden Teil, wie bei den Leistungsdaten */
 	public static final int MAX_GEWICHTUNG = 9;
 
-	/** Die ID der Stundentafel */
-	@Schema(description = "Die ID der Stundentafel", example = "12")
-	@NotNull
-	public Long idStundentafel;
-
 	/** Die ID des Faches */
 	@Schema(description = "Die ID des Faches", example = "17")
 	@NotNull

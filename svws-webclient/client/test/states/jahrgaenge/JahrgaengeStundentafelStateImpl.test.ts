@@ -24,6 +24,7 @@ const server = vi.hoisted(() => ({
 	getFachklassen: vi.fn(),
 	getKlassenDatenMinimalBySchuljahresabschnitt: vi.fn(),
 	addStundentafel: vi.fn(),
+	addStundentafelFach: vi.fn(),
 	patchStundentafel: vi.fn(),
 	deleteStundentafeln: vi.fn(),
 	deleteStundentafelFaecher: vi.fn(),
@@ -271,6 +272,16 @@ describe("JahrgaengeStundentafelStateImpl", () => {
 		expect([...server.deleteStundentafeln.mock.calls[0][0] as ArrayList<number>]).toEqual([1]);
 		expect(state.stundentafeln.map(s => s.id)).toEqual([2]);
 		expect(state.stundentafel?.id).toBe(2);
+	});
+
+	test("addFach: Fügt das Fach der ausgewählten Stundentafel hinzu", async () => {
+		const state = await createLoadedState(createStundentafel(1, 10, createFach(3, 1)));
+		server.addStundentafelFach.mockResolvedValue(createFach(4, 2));
+
+		await state.addFach({ idFach: 104, sortierung: 2 });
+
+		expect(server.addStundentafelFach).toHaveBeenCalledExactlyOnceWith({ idFach: 104, sortierung: 2 }, "test", 1);
+		expect(state.faecher.map(f => f.id)).toEqual([3, 4]);
 	});
 
 	test("removeFaecher: Entfernt nur die erfolgreich gelöschten Fächer und meldet den Rest als Fehler", async () => {

@@ -3,9 +3,11 @@ package de.svws_nrw.service.schule.katalog.stundentafel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import de.svws_nrw.asd.data.kurse.ZulaessigeKursartKatalogEintrag;
 import de.svws_nrw.asd.data.schule.SchulgliederungKatalogEintrag;
@@ -99,7 +101,7 @@ public final class StundentafelService {
 	}
 
 	/**
-	 * Legt eine neue Stundentafel ohne Fächer an. Ist ein Jahrgang angegeben, so wird die Schulgliederung aus dem Jahrgang
+	 * Legt eine neue Stundentafel mit den angegebenen Fächern an. Ist eine der Angaben ungültig, so wird nichts angelegt. Ist ein Jahrgang angegeben, so wird die Schulgliederung aus dem Jahrgang
 	 * übernommen, ansonsten wird eine allgemeine Stundentafel mit der angegebenen Schulgliederung angelegt.
 	 *
 	 * @param request   die Daten der Stundentafel
@@ -107,7 +109,8 @@ public final class StundentafelService {
 	 * @return die angelegte Stundentafel
 	 *
 	 * @throws ApiOperationException   (BAD_REQUEST) wenn der Jahrgang oder die Fachklasse nicht existiert, die Schulgliederung
-	 *                                 ungültig ist oder bei einer Stundentafel eines Jahrgangs angegeben wurde
+	 *                                 ungültig ist oder bei einer Stundentafel eines Jahrgangs angegeben wurde oder wenn eines der
+	 *                                 Fächer, seine Kursart oder Lehrkraft ungültig oder ein Fach mehrfach angegeben ist
 	 */
 	public Stundentafel create(final StundentafelCreateRequest request) {
 		return TransactionSupport.transactional(() -> {
@@ -125,8 +128,10 @@ public final class StundentafelService {
 				sgl = getSchulgliederungKuerzel(request.idSchulgliederung, schuljahr, schulform);
 			}
 			validateFachklasse(request.idFachklasse);
+			final List<StundentafelFachCreateRequest> faecher = Objects.requireNonNullElse(request.faecher, List.of());
+			validateFaecher(faecher);
 			final DTOStundentafel created = repository.create(mapper.toDomain(request, jahrgang, sgl));
-			return toApi(created, List.of(), schuljahr, schulform);
+			return toApi(created, createFaecher(created.ID, faecher), schuljahr, schulform);
 		});
 	}
 
@@ -178,22 +183,23 @@ public final class StundentafelService {
 	/**
 	 * Fügt der Stundentafel ein Fach hinzu.
 	 *
-	 * @param request   die Daten des Faches
+	 * @param idStundentafel   die ID der Stundentafel
+	 * @param request          die Daten des Faches
 	 *
 	 * @return das angelegte Fach der Stundentafel
 	 *
-	 * @throws ApiOperationException   (BAD_REQUEST) wenn die Stundentafel, das Fach, die Kursart oder die Lehrkraft ungültig ist
-	 *                                 oder das Fach bereits in der Stundentafel enthalten ist
+	 * @throws ApiOperationException   (NOT_FOUND) wenn die Stundentafel nicht existiert, (BAD_REQUEST) wenn das Fach, die Kursart oder die
+	 *                                 Lehrkraft ungültig ist oder das Fach bereits in der Stundentafel enthalten ist
 	 */
-	public StundentafelFach createFach(final StundentafelFachCreateRequest request) {
+	public StundentafelFach createFach(final long idStundentafel, final StundentafelFachCreateRequest request) {
 		return TransactionSupport.transactional(() -> {
-			if (repository.findById(request.idStundentafel).isEmpty()) {
-				throw new ApiOperationException(Status.BAD_REQUEST, "Keine Stundentafel mit der ID %d gefunden.".formatted(request.idStundentafel));
+			if (repository.findById(idStundentafel).isEmpty()) {
+				throw new ApiOperationException(Status.NOT_FOUND, "Keine Stundentafel mit der ID %d gefunden.".formatted(idStundentafel));
 			}
-			validateFach(request.idStundentafel, request.idFach);
+			validateFach(idStundentafel, request.idFach);
 			validateKursart(request.kursartAllg);
 			validateLehrer(request.idLehrer);
-			return mapper.toApi(fachRepository.create(mapper.toDomain(request)));
+			return mapper.toApi(fachRepository.create(mapper.toDomain(request, idStundentafel)));
 		});
 	}
 
@@ -238,6 +244,15 @@ public final class StundentafelService {
 	public List<LongIdOperationResponse> deleteFaecher(final List<Long> ids) {
 		return TransactionSupport.transactional(() -> BulkDeleteUtils.delete(ids, fachRepository, f -> f.ID, "Fach der Stundentafel",
 				BulkDeleteUtils.LONG_ID));
+	}
+
+	private List<StundentafelFach> createFaecher(final long idStundentafel, final List<StundentafelFachCreateRequest> faecher) {
+		if (faecher.isEmpty()) {
+			return List.of();
+		}
+		repository.flush();
+		return fachRepository.create(faecher.stream().map(f -> mapper.toDomain(f, idStundentafel)).toList()).stream()
+				.sorted(COMPARATOR_FACH).map(mapper::toApi).toList();
 	}
 
 	private Stundentafel toApi(final DTOStundentafel entity, final List<StundentafelFach> faecher, final int schuljahr, final Schulform schulform) {
@@ -299,6 +314,41 @@ public final class StundentafelService {
 		if ((idFachklasse != null) && !fachklasseRepository.existsById(idFachklasse)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Keine Fachklasse mit der ID %d gefunden.".formatted(idFachklasse));
 		}
+	}
+
+	/**
+	 * Prüft die Fächer, die mit einer neuen Stundentafel angelegt werden, mit je einer Abfrage für alle Fächer und alle Lehrkräfte.
+	 *
+	 * @param faecher   die Fächer
+	 *
+	 * @throws ApiOperationException   (BAD_REQUEST) wenn ein Fach, eine Kursart oder eine Lehrkraft ungültig oder ein Fach mehrfach
+	 *                                 angegeben ist
+	 */
+	private void validateFaecher(final List<StundentafelFachCreateRequest> faecher) {
+		if (faecher.isEmpty()) {
+			return;
+		}
+		final Set<Long> idsFaecher = new HashSet<>();
+		final Set<Long> idsLehrer = new HashSet<>();
+		for (final StundentafelFachCreateRequest fach : faecher) {
+			if (!idsFaecher.add(fach.idFach)) {
+				throw new ApiOperationException(Status.BAD_REQUEST, "Das Fach mit der ID %d ist mehrfach angegeben.".formatted(fach.idFach));
+			}
+			if (fach.idLehrer != null) {
+				idsLehrer.add(fach.idLehrer);
+			}
+		}
+		idsFaecher.removeAll(faecherRepository.findMapByIds(idsFaecher).keySet());
+		if (!idsFaecher.isEmpty()) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Keine Fächer mit den IDs %s gefunden.".formatted(idsFaecher));
+		}
+		if (!idsLehrer.isEmpty()) {
+			idsLehrer.removeAll(lehrerRepository.existsByIds(idsLehrer));
+		}
+		if (!idsLehrer.isEmpty()) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Keine Lehrer mit den IDs %s gefunden.".formatted(idsLehrer));
+		}
+		faecher.stream().map(f -> f.kursartAllg).filter(Objects::nonNull).distinct().forEach(this::validateKursart);
 	}
 
 	private void validateFach(final long idStundentafel, final long idFach) {

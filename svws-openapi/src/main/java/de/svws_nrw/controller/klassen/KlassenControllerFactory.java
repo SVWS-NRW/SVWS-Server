@@ -1,5 +1,7 @@
 package de.svws_nrw.controller.klassen;
 
+import de.svws_nrw.controller.klassen.unterrichtsdaten.KlassenUnterrichtsdatenController;
+import de.svws_nrw.controller.klassen.unterrichtsdaten.KlassenUnterrichtsdatenControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
@@ -15,25 +17,10 @@ public final class KlassenControllerFactory {
 	private final KlassenServiceFactory klassenServiceFactory;
 
 	/**
-	 * Erstellt eine neue Factory.
-	 *
-	 * @param klassenServiceFactory   die Factory für die Klassen-Services
+	 * Erstellt eine neue Factory. Die Datenbankverbindung muss bereits aufgebaut sein, da die Services darauf zugreifen.
 	 */
-	private KlassenControllerFactory(final KlassenServiceFactory klassenServiceFactory) {
-		this.klassenServiceFactory = klassenServiceFactory;
-	}
-
-	/**
-	 * Baut die Datenbankverbindung für den Benutzer auf, prüft die Kompetenzen und erstellt die Factory.
-	 *
-	 * @param request             die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
-	 * @param benutzerKompetenz   die erforderlichen Benutzerkompetenzen
-	 *
-	 * @return die neue Factory
-	 */
-	private static KlassenControllerFactory getNewInstance(final HttpServletRequest request, final BenutzerKompetenz... benutzerKompetenz) {
-		DBBenutzerUtils.getDBConnection(request, ServerMode.STABLE, benutzerKompetenz);
-		return new KlassenControllerFactory(KlassenServiceFactory.getNewInstance());
+	private KlassenControllerFactory() {
+		this.klassenServiceFactory = KlassenServiceFactory.getNewInstance();
 	}
 
 	/**
@@ -47,7 +34,23 @@ public final class KlassenControllerFactory {
 	 * @return eine KlassenControllerFactory-Instanz mit Leseberechtigung
 	 */
 	public static KlassenControllerFactory withReadAccess(final HttpServletRequest request) {
-		return getNewInstance(request, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
+		DBBenutzerUtils.getDBConnection(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
+		return new KlassenControllerFactory();
+	}
+
+	/**
+	 * Erstellt eine Factory-Instanz mit Leseberechtigung für den Unterricht der Klassen, der sich noch in der Entwicklung befindet.
+	 * <p>
+	 * Erfordert die Kompetenz {@link BenutzerKompetenz#UNTERRICHTSVERTEILUNG_ANSEHEN}.
+	 * </p>
+	 *
+	 * @param request   die HTTP-Anfrage zur Initialisierung der Datenbankverbindung
+	 *
+	 * @return eine KlassenControllerFactory-Instanz mit Leseberechtigung
+	 */
+	public static KlassenControllerFactory withUnterrichtReadAccess(final HttpServletRequest request) {
+		DBBenutzerUtils.getDBConnection(request, ServerMode.DEV, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN);
+		return new KlassenControllerFactory();
 	}
 
 	/**
@@ -61,7 +64,8 @@ public final class KlassenControllerFactory {
 	 * @return eine KlassenControllerFactory-Instanz mit Schreibberechtigung
 	 */
 	public static KlassenControllerFactory withWriteAccess(final HttpServletRequest request) {
-		return getNewInstance(request, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+		DBBenutzerUtils.getDBConnection(request, ServerMode.STABLE, BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ALLGEMEIN_AENDERN);
+		return new KlassenControllerFactory();
 	}
 
 	/**
@@ -72,7 +76,8 @@ public final class KlassenControllerFactory {
 	 * @return eine KlassenControllerFactory-Instanz ohne zusätzliche Berechtigungsanforderung
 	 */
 	public static KlassenControllerFactory withNoAccess(final HttpServletRequest request) {
-		return getNewInstance(request, BenutzerKompetenz.KEINE);
+		DBBenutzerUtils.getDBConnection(request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
+		return new KlassenControllerFactory();
 	}
 
 	/**
@@ -82,6 +87,15 @@ public final class KlassenControllerFactory {
 	 */
 	public KlassenController getKlassenController() {
 		return new KlassenControllerImpl(klassenServiceFactory.getKlassenService());
+	}
+
+	/**
+	 * Erstellt eine neue KlassenUnterrichtsdatenController-Instanz.
+	 *
+	 * @return ein neuer Controller für den Unterricht der Klassen
+	 */
+	public KlassenUnterrichtsdatenController getKlassenUnterrichtsdatenController() {
+		return new KlassenUnterrichtsdatenControllerImpl(klassenServiceFactory.getKlassenUnterrichtsdatenService());
 	}
 
 }

@@ -10,6 +10,7 @@ import java.util.TreeSet;
 
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.kurse.ZulaessigeKursart;
+import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtCreateRequest;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtCreateResponse;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
@@ -22,6 +23,7 @@ import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
+import de.svws_nrw.service.benutzer.BenutzerKompetenzService;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenCreateRequest;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService;
 import jakarta.ws.rs.core.Response.Status;
@@ -34,10 +36,13 @@ import jakarta.ws.rs.core.Response.Status;
  * Außerdem werden Schüler übersprungen, die das Fach mit der gleichen allgemeinen Kursart (z.B. GK oder DK) belegt haben oder in
  * der gymnasialen Oberstufe mit einer Kursart der Laufbahn belegt haben, wenn auch der Unterricht eine solche Kursart hat. Ist das
  * Fach sonst bereits belegt, so wird der Unterricht trotzdem angelegt und der Schüler mit einem Hinweis gemeldet. Das Anlegen erfolgt über
- * {@link SchuelerLeistungsdatenService#createMultiple(List)} in einer Transaktion, einschließlich der dortigen
- * Prüfung der Kompetenzen für die Klassen der Lernabschnitte.
+ * {@link SchuelerLeistungsdatenService#createMultiple(List)} in einer Transaktion. Die Kompetenzen für die Klassen der Lernabschnitte
+ * werden bereits vorab geprüft, da auch das Ergebnis der Prüfung Angaben zu den Leistungsdaten der Schüler enthält.
  */
 public final class LehrerUnterrichtCreateService {
+
+	/** Die maximale Anzahl an Wochenstunden, wie bei den Leistungsdaten */
+	private static final int MAX_WOCHENSTUNDEN = 999;
 
 	private final SchuljahresabschnitteRepository schuljahresabschnitteRepository;
 	private final LehrerRepository lehrerRepository;
@@ -45,6 +50,7 @@ public final class LehrerUnterrichtCreateService {
 	private final SchuelerLeistungsdatenRepository leistungsdatenRepository;
 	private final KurseRepository kurseRepository;
 	private final SchuelerLeistungsdatenService leistungsdatenService;
+	private final BenutzerKompetenzService benutzerKompetenzService;
 
 	/**
 	 * Erstellt einen neuen Service.
@@ -55,16 +61,19 @@ public final class LehrerUnterrichtCreateService {
 	 * @param leistungsdatenRepository          das Repository für die Leistungsdaten der Schüler
 	 * @param kurseRepository                   das Repository für die Kurse
 	 * @param leistungsdatenService             der Service zum Anlegen der Leistungsdaten
+	 * @param benutzerKompetenzService          der Service für die Prüfung der Kompetenzen des Benutzers
 	 */
 	public LehrerUnterrichtCreateService(final SchuljahresabschnitteRepository schuljahresabschnitteRepository, final LehrerRepository lehrerRepository,
 			final SchuelerLernabschnittRepository lernabschnittRepository, final SchuelerLeistungsdatenRepository leistungsdatenRepository,
-			final KurseRepository kurseRepository, final SchuelerLeistungsdatenService leistungsdatenService) {
+			final KurseRepository kurseRepository, final SchuelerLeistungsdatenService leistungsdatenService,
+			final BenutzerKompetenzService benutzerKompetenzService) {
 		this.schuljahresabschnitteRepository = schuljahresabschnitteRepository;
 		this.lehrerRepository = lehrerRepository;
 		this.lernabschnittRepository = lernabschnittRepository;
 		this.leistungsdatenRepository = leistungsdatenRepository;
 		this.kurseRepository = kurseRepository;
 		this.leistungsdatenService = leistungsdatenService;
+		this.benutzerKompetenzService = benutzerKompetenzService;
 	}
 
 	/**
@@ -77,14 +86,14 @@ public final class LehrerUnterrichtCreateService {
 	 * @return das Ergebnis mit den anzulegenden bzw. angelegten und den übersprungenen Schülern
 	 *
 	 * @throws ApiOperationException   (BAD_REQUEST) bei ungültigen Daten, (NOT_FOUND) wenn der Schuljahresabschnitt,
-	 *                                 die Lehrkraft oder der Kurs nicht existiert
+	 *                                 die Lehrkraft oder der Kurs nicht existiert, (FORBIDDEN) bei fehlenden Kompetenzen
 	 */
 	public LehrerUnterrichtCreateResponse create(final long idSchuljahresabschnitt, final LehrerUnterrichtCreateRequest daten, final boolean checkOnly) {
 		validate(daten, checkOnly);
 		final DTOSchuljahresabschnitte abschnitt = schuljahresabschnitteRepository.findById(idSchuljahresabschnitt)
 				.orElseThrow(() -> new ApiOperationException(Status.NOT_FOUND,
 						"Es konnte kein Schuljahresabschnitt mit der ID %d gefunden werden.".formatted(idSchuljahresabschnitt)));
-		if (lehrerRepository.existsByIds(List.of(daten.idLehrer)).isEmpty()) {
+		if ((daten.idLehrer != null) && lehrerRepository.existsByIds(List.of(daten.idLehrer)).isEmpty()) {
 			throw new ApiOperationException(Status.NOT_FOUND, "Es konnte kein Lehrer mit der ID %d gefunden werden.".formatted(daten.idLehrer));
 		}
 		final DTOKurs kurs = (daten.idKurs == null) ? null : getKurs(daten.idKurs, abschnitt.ID);
@@ -98,9 +107,14 @@ public final class LehrerUnterrichtCreateService {
 		for (final DTOSchuelerLernabschnittsdaten la : lernabschnittRepository.getMapByLernabschnittIDAndSchuljahreabschnitt(idsSchueler, abschnitt.ID).values()) {
 			lernabschnittBySchueler.put(la.Schueler_ID, la);
 		}
+		benutzerKompetenzService.pruefeKompetenzLeistungsdatenAendernKlassen(
+				lernabschnittBySchueler.values().stream().map(la -> la.Klassen_ID).distinct().toArray(Long[]::new));
 		final List<Long> idsLernabschnitte = lernabschnittBySchueler.values().stream().map(la -> la.ID).toList();
 		final List<DTOSchuelerLeistungsdaten> leistungsdaten = idsLernabschnitte.isEmpty() ? List.of()
 				: leistungsdatenRepository.findListByLernabschnitt(idsLernabschnitte);
+
+		final HashMap2D<Long, Long, String> kursartenPreviousYear = (!checkOnly && (daten.kursart == null) && isDifferenzierungskurs(kurs, abschnitt.Jahr))
+				? getKursartenPreviousYear(lernabschnittBySchueler.keySet(), idFach, abschnitt.Jahr) : new HashMap2D<>();
 
 		// Ordne die Schüler zu und erstelle die Requests für die anzulegenden Leistungsdaten
 		final LehrerUnterrichtCreateResponse ergebnis = new LehrerUnterrichtCreateResponse();
@@ -121,7 +135,7 @@ public final class LehrerUnterrichtCreateService {
 						ergebnis.idsSchuelerFachBelegtHinweis.add(idSchueler);
 					}
 					ergebnis.idsSchuelerAnzulegen.add(idSchueler);
-					requests.add(createRequest(la.ID, idFach, kurs, daten));
+					requests.add(createRequest(la.ID, idFach, kurs, daten, kursartenPreviousYear.getOrNull(idSchueler, idFach)));
 				}
 			}
 		}
@@ -149,8 +163,8 @@ public final class LehrerUnterrichtCreateService {
 		if (daten.istKursunterricht && (daten.idKurs == null) && !checkOnly) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Kursunterricht ohne Kurs kann nur geprüft, aber nicht angelegt werden.");
 		}
-		if (daten.wochenstunden < 0) {
-			throw new ApiOperationException(Status.BAD_REQUEST, "Die Wochenstunden dürfen nicht negativ sein.");
+		if ((daten.wochenstunden < 0) || (daten.wochenstunden > MAX_WOCHENSTUNDEN)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Die Wochenstunden müssen zwischen 0 und %d liegen.".formatted(MAX_WOCHENSTUNDEN));
 		}
 	}
 
@@ -192,6 +206,21 @@ public final class LehrerUnterrichtCreateService {
 			return (kurs != null) && (ld.Kurs_ID != null) && (ld.Kurs_ID == kurs.ID);
 		}
 		return (ld.Kurs_ID == null) && (ld.Fach_ID == idFach) && kursartAllg.equals(getKursartAllg(ld, schuljahr));
+	}
+
+	/**
+	 * Prüft, ob vorhandene Leistungsdaten im Fach verhindern, dass der Schüler dort einen Klassenunterricht mit der Kursart hat.
+	 *
+	 * @param ld          die vorhandenen Leistungsdaten im Fach
+	 * @param la          der Lernabschnitt der Leistungsdaten
+	 * @param kursart     das Kürzel der Kursart des Klassenunterrichts
+	 * @param schuljahr   das Schuljahr
+	 *
+	 * @return true, wenn das Fach bereits mit der Kursart belegt ist
+	 */
+	static boolean istBelegt(final DTOSchuelerLeistungsdaten ld, final DTOSchuelerLernabschnittsdaten la, final String kursart, final int schuljahr) {
+		final String kursartAllg = getKursartAllg(kursart, schuljahr);
+		return exists(ld, null, false, ld.Fach_ID, kursartAllg, schuljahr) || istGesperrt(List.of(ld), kursartAllg, la, schuljahr);
 	}
 
 	/**
@@ -282,29 +311,49 @@ public final class LehrerUnterrichtCreateService {
 	 *
 	 * @return true, wenn der Jahrgang zur gymnasialen Oberstufe gehört
 	 */
-	private static boolean istGymOb(final DTOSchuelerLernabschnittsdaten la) {
+	static boolean istGymOb(final DTOSchuelerLernabschnittsdaten la) {
 		final Jahrgaenge jahrgang = (la.ASDJahrgang == null) ? null : Jahrgaenge.data().getWertBySchluessel(la.ASDJahrgang);
 		return (jahrgang != null) && jahrgang.istGymOb();
 	}
 
+	private static boolean isDifferenzierungskurs(final DTOKurs kurs, final int schuljahr) {
+		return (kurs != null) && Objects.equals(kurs.KursartAllg, ZulaessigeKursart.E.daten(schuljahr).kuerzelAllg);
+	}
+
+	/**
+	 * Bestimmt mit einer Abfrage die Kursarten E und G der Schüler in dem Fach im letzten Abschnitt des Vorjahres.
+	 *
+	 * @param idsSchueler   die IDs der Schüler
+	 * @param idFach        die ID des Faches
+	 * @param schuljahr     das Schuljahr des Unterrichts
+	 *
+	 * @return die Kursart je ID des Schülers und ID des Faches
+	 */
+	private HashMap2D<Long, Long, String> getKursartenPreviousYear(final Set<Long> idsSchueler, final long idFach, final int schuljahr) {
+		final int previousYear = schuljahr - 1;
+		return leistungsdatenRepository.getMap2DKursartOfLastAbschnitt(previousYear, idsSchueler, List.of(idFach),
+				List.of(ZulaessigeKursart.E.daten(previousYear).kuerzel, ZulaessigeKursart.G.daten(previousYear).kuerzel));
+	}
+
 	/**
 	 * Erstellt den Request für die Leistungsdaten eines Lernabschnitts. Bei Kursunterricht bestimmt der Kurs den
-	 * Fachlehrer und ggf. die Kursart.
+	 * Fachlehrer und ggf. die Kursart. In einem Differenzierungskurs (DK) wird die Kursart E oder G aus dem Vorjahr übernommen.
 	 *
-	 * @param idLernabschnitt   die ID des Lernabschnitts
-	 * @param idFach            die ID des Faches
-	 * @param kurs              der Kurs oder null bei Klassenunterricht
-	 * @param daten             die Daten des Unterrichts
+	 * @param idLernabschnitt       die ID des Lernabschnitts
+	 * @param idFach                die ID des Faches
+	 * @param kurs                  der Kurs oder null bei Klassenunterricht
+	 * @param daten                 die Daten des Unterrichts
+	 * @param kursartPreviousYear   die Kursart aus dem Vorjahr, die ohne Angabe einer Kursart gilt, oder null
 	 *
 	 * @return der Request
 	 */
 	private static SchuelerLeistungsdatenCreateRequest createRequest(final long idLernabschnitt, final long idFach, final DTOKurs kurs,
-			final LehrerUnterrichtCreateRequest daten) {
+			final LehrerUnterrichtCreateRequest daten, final String kursartPreviousYear) {
 		final var request = new SchuelerLeistungsdatenCreateRequest();
 		request.lernabschnittID = idLernabschnitt;
 		request.fachID = idFach;
 		request.kursID = (kurs == null) ? null : kurs.ID;
-		request.kursart = daten.kursart;
+		request.kursart = (daten.kursart == null) ? kursartPreviousYear : daten.kursart;
 		request.lehrerID = (kurs == null) ? daten.idLehrer : null;
 		request.wochenstunden = daten.wochenstunden;
 		return request;

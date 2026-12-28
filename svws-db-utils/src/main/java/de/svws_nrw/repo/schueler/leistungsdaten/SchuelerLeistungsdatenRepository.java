@@ -58,13 +58,13 @@ public interface SchuelerLeistungsdatenRepository extends Repository<DTOSchueler
 	void updateSchulnummerByKurse(Collection<Long> idsKurse, Integer schulnummer);
 
 	/**
-	 * Ermittelt die Leistungsdaten der Kurse, deren allgemeine Kursart von der übergebenen abweicht, mit ihrem Abiturfach
-	 * und dem Jahrgang ihres Lernabschnitts.
+	 * Ermittelt die Leistungsdaten der Kurse, deren allgemeine Kursart von der übergebenen abweicht, mit ihrem Abiturfach,
+	 * ihrer Kursart und dem Jahrgang ihres Lernabschnitts.
 	 *
 	 * @param idsKurse      die IDs der Kurse
 	 * @param kursartAllg   die allgemeine Kursart
 	 *
-	 * @return die Abiturfächer und Jahrgänge der Leistungsdaten
+	 * @return die Abiturfächer, Jahrgänge und Kursarten der Leistungsdaten
 	 */
 	List<SchuelerLeistungsdatenAbiturfach> findAbiturfaecherByKurseAndAbweichenderKursart(Collection<Long> idsKurse, String kursartAllg);
 

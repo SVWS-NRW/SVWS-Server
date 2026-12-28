@@ -284,6 +284,7 @@ class LehrerUnterrichtsdatenServiceTest {
 			ld.id = dto.ID;
 			ld.lernabschnittID = dto.Abschnitt_ID;
 			ld.fachID = 1;
+			ld.kursart = (dto.Kursart == null) ? "PUK" : dto.Kursart;
 			ld.wochenstunden = 3;
 			ld.note = "2+";
 			ld.noteQuartal = "2";
@@ -348,6 +349,15 @@ class LehrerUnterrichtsdatenServiceTest {
 		setupScenario();
 		final LehrerUnterrichtsdaten daten = service.getByIdLehrer(ID_LEHRER, ID_ABSCHNITT);
 		assertThat(daten.leistungsdaten).extracting(ld -> ld.id).containsExactly(1L, 2L, 3L, 5L, 6L, 7L, 8L);
+	}
+
+	@Test
+	@DisplayName("Leistungsdaten: eine fehlende Kursart bleibt leer und wird nicht durch PUK ersetzt")
+	void testLeistungsdatenOhneKursart() {
+		setupScenario();
+		alleLeistungsdaten.stream().filter(ld -> ld.ID == 2L).forEach(ld -> ld.Kursart = "PUK");
+		final LehrerUnterrichtsdaten daten = service.getByIdLehrer(ID_LEHRER, ID_ABSCHNITT);
+		assertThat(daten.leistungsdaten).filteredOn(ld -> ld.id <= 2L).extracting(ld -> ld.kursart).containsExactly(null, "PUK");
 	}
 
 	@Test

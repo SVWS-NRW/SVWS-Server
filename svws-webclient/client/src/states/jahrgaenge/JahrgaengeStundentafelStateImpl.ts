@@ -221,7 +221,7 @@ export class JahrgaengeStundentafelStateImpl extends GenericDatenStateImpl<Jahrg
 
 	public async addFach(data: Partial<StundentafelFach>): Promise<void> {
 		const stundentafel = this.getStundentafelOrException();
-		const result = await api.server.addStundentafelFach({ ...data, idStundentafel: stundentafel.id }, api.schema);
+		const result = await api.server.addStundentafelFach(data, api.schema, stundentafel.id);
 		stundentafel.faecher.add(result);
 		this.replaceStundentafel(stundentafel);
 	}

@@ -56,6 +56,22 @@ describe("KlassenAuswahlStateImpl: Stundentafel zuweisen", () => {
 		expect(idAbschnitt).toBe(17);
 	});
 
+	test("assignStundentafel: Aktualisiert danach den Unterricht der Klasse, falls er geladen ist", async () => {
+		server.transferStundentafel.mockResolvedValue(new StundentafelTransferResponse());
+		vi.spyOn(state.stammdaten, "datenOrException").mockReturnValue(Object.assign(new KlassenDaten(), { id: 7, idSchuljahresabschnitt: 17 }));
+		const reload = vi.spyOn(state.unterrichtsdaten, "reload").mockResolvedValue();
+		const hasDaten = vi.spyOn(state.unterrichtsdaten, "hasDaten", "get").mockReturnValue(false);
+
+		await state.assignStundentafel(1);
+		expect(reload).not.toHaveBeenCalled();
+
+		hasDaten.mockReturnValue(true);
+		await state.assignStundentafel(1);
+		expect(reload).toHaveBeenCalledTimes(1);
+		hasDaten.mockRestore();
+		reload.mockRestore();
+	});
+
 	test("assignStundentafeln: Übernimmt je Stundentafel alle Klassen in einem Aufruf und protokolliert Erfolg und Fehler je Stundentafel", async () => {
 		const response = new StundentafelTransferResponse();
 		response.leistungsdaten.add(new SchuelerLeistungsdaten());

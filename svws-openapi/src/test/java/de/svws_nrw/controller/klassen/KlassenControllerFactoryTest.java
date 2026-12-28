@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import de.svws_nrw.controller.klassen.unterrichtsdaten.KlassenUnterrichtsdatenControllerImpl;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
@@ -109,6 +110,16 @@ class KlassenControllerFactoryTest {
 		final var factory = KlassenControllerFactory.withReadAccess(request);
 
 		assertThat(factory.getKlassenController()).isNotNull().isInstanceOf(KlassenControllerImpl.class);
+	}
+
+	@Test
+	@DisplayName("withUnterrichtReadAccess | Der Unterricht ist nur im DEV-Mode mit UNTERRICHTSVERTEILUNG_ANSEHEN erreichbar")
+	void withUnterrichtReadAccess() {
+		final var factory = KlassenControllerFactory.withUnterrichtReadAccess(request);
+
+		dbBenutzerUtilsMock.verify(() -> DBBenutzerUtils.getDBConnection(
+				eq(request), eq(ServerMode.DEV), eq(BenutzerKompetenz.UNTERRICHTSVERTEILUNG_ANSEHEN)), times(1));
+		assertThat(factory.getKlassenUnterrichtsdatenController()).isNotNull().isInstanceOf(KlassenUnterrichtsdatenControllerImpl.class);
 	}
 
 }

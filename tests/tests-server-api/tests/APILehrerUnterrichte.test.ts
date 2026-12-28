@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import { LehrerUnterrichtCreateRequest } from "@core/core/data/lehrer/LehrerUnterrichtCreateRequest";
 import { LehrerUnterrichtDeleteRequest } from "@core/core/data/lehrer/LehrerUnterrichtDeleteRequest";
+import { LehrerUnterrichtKursartRequest } from "@core/core/data/lehrer/LehrerUnterrichtKursartRequest";
 import { LehrerUnterrichtLehrerRequest } from "@core/core/data/lehrer/LehrerUnterrichtLehrerRequest";
 import { ArrayList } from "@core/java/util/ArrayList";
 
@@ -77,6 +78,26 @@ describe("Lehrer Unterrichte Tests ", () => {
 			await expect(api.patchLehrerUnterrichtLehrer(daten, schema, 99999)).rejects.toHaveProperty("status", 404);
 			daten.idLehrer = 99999;
 			await expect(api.patchLehrerUnterrichtLehrer(daten, schema, 13)).rejects.toHaveProperty("status", 404);
+		});
+
+		test("patchLehrerUnterrichtKursart: ungültige Anfragen werden beim Prüfen und beim Ändern abgelehnt", async () => {
+			const daten = new LehrerUnterrichtKursartRequest();
+			daten.idLehrer = 76;
+			daten.idKlasse = 1;
+			daten.idFach = 99999;
+			daten.kursart = "PUK";
+			daten.kursartNeu = "PUK";
+			const expectStatus = async (idSchuljahresabschnitt: number, status: number) => {
+				await expect(api.checkLehrerUnterrichtKursart(daten, schema, idSchuljahresabschnitt)).rejects.toHaveProperty("status", status);
+				await expect(api.patchLehrerUnterrichtKursart(daten, schema, idSchuljahresabschnitt)).rejects.toHaveProperty("status", status);
+			};
+			// gleiche Kursart
+			await expectStatus(13, 400);
+			// unbekannter Schuljahresabschnitt
+			daten.kursartNeu = "PUT";
+			await expectStatus(99999, 404);
+			// unbekannter Unterricht
+			await expectStatus(13, 404);
 		});
 
 		test("deleteLehrerUnterricht: ungültige Anfragen werden abgelehnt", async () => {

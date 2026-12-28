@@ -128,6 +128,7 @@ import { KlassenartKatalogEintrag } from '../asd/data/klassen/KlassenartKatalogE
 import { KlassenDaten } from '../asd/data/klassen/KlassenDaten';
 import { KlassenDatenMinimal } from '../asd/data/klassen/KlassenDatenMinimal';
 import { KlassenListeEintrag } from '../asd/data/klassen/KlassenListeEintrag';
+import { KlassenUnterrichtsdaten } from '../core/data/klassen/KlassenUnterrichtsdaten';
 import { KursDaten } from '../asd/data/kurse/KursDaten';
 import { KursLehrer } from '../asd/data/kurse/KursLehrer';
 import { KursSchuelerZuordnung } from '../core/data/kurse/KursSchuelerZuordnung';
@@ -162,6 +163,8 @@ import { LehrerUnterrichtCreateRequest } from '../core/data/lehrer/LehrerUnterri
 import { LehrerUnterrichtCreateResponse } from '../core/data/lehrer/LehrerUnterrichtCreateResponse';
 import { LehrerUnterrichtDeleteRequest } from '../core/data/lehrer/LehrerUnterrichtDeleteRequest';
 import { LehrerUnterrichtDeleteResponse } from '../core/data/lehrer/LehrerUnterrichtDeleteResponse';
+import { LehrerUnterrichtKursartRequest } from '../core/data/lehrer/LehrerUnterrichtKursartRequest';
+import { LehrerUnterrichtKursartResponse } from '../core/data/lehrer/LehrerUnterrichtKursartResponse';
 import { LehrerUnterrichtLehrerRequest } from '../core/data/lehrer/LehrerUnterrichtLehrerRequest';
 import { LehrerUnterrichtsdaten } from '../core/data/lehrer/LehrerUnterrichtsdaten';
 import { LehrerUnterrichtsfach } from '../core/data/lehrer/LehrerUnterrichtsfach';
@@ -9925,6 +9928,33 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der GET-Methode getKlassenUnterrichtsdaten für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/{id : \d+}/unterricht
+	 *
+	 * Liefert die Schüler der Klasse, die Angaben zum Unterricht aus ihren Leistungsdaten im Schuljahresabschnitt der Klasse und die zugehörigen Kurse. Bewertungen sind nicht enthalten. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Unterrichtsverteilung besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Unterrichtsdaten der Klasse
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: KlassenUnterrichtsdaten
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Unterrichtsverteilung anzusehen.
+	 *   Code 404: Es wurde keine Klasse mit der angegebenen ID gefunden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Die Unterrichtsdaten der Klasse
+	 */
+	public async getKlassenUnterrichtsdaten(schema: string, id: number): Promise<KlassenUnterrichtsdaten> {
+		const path = "/db/{schema}/klassen/{id : \\d+}/unterricht"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return KlassenUnterrichtsdaten.transpilerFromJSON(text);
+	}
+
+
+	/**
 	 * Implementierung der POST-Methode setKlassenSortierungFuerAbschnitt für den Zugriff auf die URL https://{hostname}/db/{schema}/klassen/abschnitt/{abschnitt : \d+}/sortierung/setdefault
 	 *
 	 * Setzte eine Default-Sortierung für die Klassen anhand der Sortierung der Jahrgänge und der Parallelität der Klassen.Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Anpassen von Klassendaten besitzt.
@@ -10482,7 +10512,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode removeKursSchueler für den Zugriff auf die URL https://{hostname}/db/{schema}/kurse/{idKurs : \d+}/schueler/remove
 	 *
-	 * Entfernt die Schüler aus dem Kurs. Die Leistungsdaten bleiben erhalten, es wird nur der Kurs gelöst. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.
+	 * Entfernt die Schüler aus dem Kurs. Die Leistungsdaten bleiben erhalten, es wird nur der Kurs gelöst, sofern nicht das Löschen der Leistungsdaten angegeben ist. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Kursdaten und Leistungsdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die geänderte Schülerzuordnung des Kurses
@@ -13896,7 +13926,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der DELETE-Methode deleteLehrerUnterricht für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/delete
 	 *
-	 * Entfernt den Unterricht in einer Transaktion. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.
+	 * Entfernt den Unterricht in einer Transaktion. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist (bei allen oder nur bei den angegebenen Schülern), bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Unterricht wurde entfernt.
@@ -13904,8 +13934,8 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: LehrerUnterrichtDeleteResponse
 	 *   Code 400: Die Daten des Unterrichts sind ungültig.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.
-	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts.
-	 *   Code 409: Bei Schülern sind in dem Unterricht bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst.
+	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts oder ein angegebener Schüler hat ihn nicht.
+	 *   Code 409: Bei Schülern sind in dem Unterricht bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst. Oder zu dem Kurs gehören Schüler anderer Klassen als der angegebenen.
 	 *
 	 * @param {LehrerUnterrichtDeleteRequest} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -13927,7 +13957,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode checkDeleteLehrerUnterricht für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/delete/check
 	 *
-	 * Prüft, welche Leistungsdaten entfernt würden und bei welchen Schülern bereits Daten erfasst sind, ohne etwas zu entfernen. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.
+	 * Prüft, welche Leistungsdaten entfernt würden und bei welchen Schülern bereits Daten erfasst sind, ohne etwas zu entfernen. Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist (bei allen oder nur bei den angegebenen Schülern), bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Das Ergebnis der Prüfung
@@ -13935,7 +13965,8 @@ export class ApiServer extends BaseApi {
 	 *     - Rückgabe-Typ: LehrerUnterrichtDeleteResponse
 	 *   Code 400: Die Daten des Unterrichts sind ungültig.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.
-	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts.
+	 *   Code 404: Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts oder ein angegebener Schüler hat ihn nicht.
+	 *   Code 409: Zu dem Kurs gehören Schüler anderer Klassen als der angegebenen.
 	 *
 	 * @param {LehrerUnterrichtDeleteRequest} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -13951,6 +13982,66 @@ export class ApiServer extends BaseApi {
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return LehrerUnterrichtDeleteResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der PATCH-Methode patchLehrerUnterrichtKursart für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/kursart
+	 *
+	 * Ändert die Kursart in einer Transaktion. Betroffen sind die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse, in denen die Lehrkraft Fachlehrer ist. Schüler, die das Fach in anderen Leistungsdaten bereits mit der neuen Kursart belegt haben, werden übersprungen. In der gymnasialen Oberstufe ist die Änderung nicht möglich. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Kursart wurde geändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtKursartResponse
+	 *   Code 400: Die Daten sind ungültig, die Kursart ist nicht zulässig oder der Unterricht gehört zur gymnasialen Oberstufe.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt oder der Unterricht wurde nicht gefunden.
+	 *
+	 * @param {Partial<LehrerUnterrichtKursartRequest>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Kursart wurde geändert.
+	 */
+	public async patchLehrerUnterrichtKursart(data: Partial<LehrerUnterrichtKursartRequest>, schema: string, abschnitt: number): Promise<LehrerUnterrichtKursartResponse> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/kursart"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtKursartRequest.transpilerToJSONPatch(data);
+		const result: string = await super.patchJSONWithResponse(path, body);
+		const text = result;
+		return LehrerUnterrichtKursartResponse.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode checkLehrerUnterrichtKursart für den Zugriff auf die URL https://{hostname}/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \d+}/unterricht/kursart/check
+	 *
+	 * Prüft, bei welchen Schülern die Kursart geändert würde, ohne etwas zu ändern. Betroffen sind die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse, in denen die Lehrkraft Fachlehrer ist. Schüler, die das Fach in anderen Leistungsdaten bereits mit der neuen Kursart belegt haben, werden übersprungen. In der gymnasialen Oberstufe ist die Änderung nicht möglich. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Das Ergebnis der Prüfung
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: LehrerUnterrichtKursartResponse
+	 *   Code 400: Die Daten sind ungültig, die Kursart ist nicht zulässig oder der Unterricht gehört zur gymnasialen Oberstufe.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt oder der Unterricht wurde nicht gefunden.
+	 *
+	 * @param {LehrerUnterrichtKursartRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Das Ergebnis der Prüfung
+	 */
+	public async checkLehrerUnterrichtKursart(data: LehrerUnterrichtKursartRequest, schema: string, abschnitt: number): Promise<LehrerUnterrichtKursartResponse> {
+		const path = "/db/{schema}/lehrer/unterrichtsdaten/{abschnitt : \\d+}/unterricht/kursart/check"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = LehrerUnterrichtKursartRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return LehrerUnterrichtKursartResponse.transpilerFromJSON(text);
 	}
 
 
@@ -24965,6 +25056,36 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der POST-Methode addStundentafelFach für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/{id : \d+}/faecher/create
+	 *
+	 * Fügt einer Stundentafel ein Fach hinzu, das noch nicht in ihr enthalten ist.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 201: Das Fach wurde hinzugefügt.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: StundentafelFach
+	 *   Code 400: Die Daten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
+	 *   Code 404: Die Stundentafel wurde nicht gefunden.
+	 *
+	 * @param {Partial<StundentafelFach>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 *
+	 * @returns Das Fach wurde hinzugefügt.
+	 */
+	public async addStundentafelFach(data: Partial<StundentafelFach>, schema: string, id: number): Promise<StundentafelFach> {
+		const path = "/db/{schema}/stundentafeln/{id : \\d+}/faecher/create"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
+		const body: string = StundentafelFach.transpilerToJSONPatch(data);
+		const result: string = await super.postJSON(path, body);
+		const text = result;
+		return StundentafelFach.transpilerFromJSON(text);
+	}
+
+
+	/**
 	 * Implementierung der POST-Methode transferStundentafelToLernabschnitt für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/{id : \d+}/transfer/lernabschnitt/{idLernabschnitt : \d+}
 	 *
 	 * Für den Lernabschnitt werden Leistungsdaten zu den sichtbaren Fächern der Stundentafel angelegt. Fächer, die bereits in den Leistungsdaten vorhanden sind, werden übersprungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
@@ -24996,7 +25117,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode addStundentafel für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/create
 	 *
-	 * Legt eine neue Stundentafel ohne Fächer an. ASD-Jahrgang und Schulgliederung werden aus dem Jahrgang übernommen.
+	 * Legt eine neue Stundentafel in einer Transaktion mit den ggf. angegebenen Fächern an. ASD-Jahrgang und Schulgliederung werden aus dem Jahrgang übernommen.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 201: Die Stundentafel wurde angelegt.
@@ -25076,33 +25197,6 @@ export class ApiServer extends BaseApi {
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const body: string = StundentafelFach.transpilerToJSONPatch(data);
 		const result: string = await super.patchJSONWithResponse(path, body);
-		const text = result;
-		return StundentafelFach.transpilerFromJSON(text);
-	}
-
-
-	/**
-	 * Implementierung der POST-Methode addStundentafelFach für den Zugriff auf die URL https://{hostname}/db/{schema}/stundentafeln/faecher/create
-	 *
-	 * Fügt einer Stundentafel ein Fach hinzu, das noch nicht in ihr enthalten ist.
-	 *
-	 * Mögliche HTTP-Antworten:
-	 *   Code 201: Das Fach wurde hinzugefügt.
-	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: StundentafelFach
-	 *   Code 400: Die Daten sind fehlerhaft.
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
-	 *
-	 * @param {Partial<StundentafelFach>} data - der Request-Body für die HTTP-Methode
-	 * @param {string} schema - der Pfad-Parameter schema
-	 *
-	 * @returns Das Fach wurde hinzugefügt.
-	 */
-	public async addStundentafelFach(data: Partial<StundentafelFach>, schema: string): Promise<StundentafelFach> {
-		const path = "/db/{schema}/stundentafeln/faecher/create"
-			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema);
-		const body: string = StundentafelFach.transpilerToJSONPatch(data);
-		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return StundentafelFach.transpilerFromJSON(text);
 	}

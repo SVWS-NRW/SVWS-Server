@@ -21,9 +21,9 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 @TranspilerDTO
 public class LehrerUnterrichtCreateRequest {
 
-	/** Die ID der Lehrkraft, welche als Fachlehrer eingetragen wird (bei Kursunterricht bestimmt der Kurs den Fachlehrer). */
-	@Schema(description = "die ID der Lehrkraft", example = "42")
-	public long idLehrer = -1;
+	/** Die ID der Lehrkraft, welche als Fachlehrer eingetragen wird, oder null ohne Lehrkraft (bei Kursunterricht bestimmt der Kurs den Fachlehrer). */
+	@Schema(description = "die ID der Lehrkraft oder null ohne Lehrkraft", example = "42", nullable = true)
+	public Long idLehrer = null;
 
 	/** Die ID des Faches (bei Kursunterricht bestimmt der Kurs das Fach). */
 	@Schema(description = "die ID des Faches", example = "17")

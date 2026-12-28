@@ -2,10 +2,15 @@ package de.svws_nrw.service.lehrer.unterrichtsdaten;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,6 +35,7 @@ import org.mockito.quality.Strictness;
 
 import de.svws_nrw.asd.data.schueler.SchuelerLeistungsdaten;
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
+import de.svws_nrw.core.adt.map.HashMap2D;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtCreateRequest;
 import de.svws_nrw.db.dto.current.schild.kurse.DTOKurs;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
@@ -39,6 +47,7 @@ import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
+import de.svws_nrw.service.benutzer.BenutzerKompetenzService;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenCreateRequest;
 import de.svws_nrw.service.schueler.leistungsdaten.SchuelerLeistungsdatenService;
 import jakarta.ws.rs.core.Response;
@@ -78,6 +87,9 @@ class LehrerUnterrichtCreateServiceTest {
 	@Mock
 	private SchuelerLeistungsdatenService leistungsdatenService;
 
+	@Mock
+	private BenutzerKompetenzService benutzerKompetenzService;
+
 	private LehrerUnterrichtCreateService service;
 
 	private final Map<Long, DTOSchuelerLernabschnittsdaten> lernabschnitte = new HashMap<>();
@@ -90,7 +102,7 @@ class LehrerUnterrichtCreateServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new LehrerUnterrichtCreateService(schuljahresabschnitteRepository, lehrerRepository, lernabschnittRepository, leistungsdatenRepository,
-				kurseRepository, leistungsdatenService);
+				kurseRepository, leistungsdatenService, benutzerKompetenzService);
 		when(schuljahresabschnitteRepository.findById(ID_ABSCHNITT)).thenReturn(Optional.of(new DTOSchuljahresabschnitte(ID_ABSCHNITT, 2025, 1)));
 		when(lehrerRepository.existsByIds(anyCollection())).thenReturn(Set.of(ID_LEHRER));
 		final var kurs = new DTOKurs(ID_KURS, ID_ABSCHNITT, "D-GK1", ID_FACH);
@@ -273,6 +285,38 @@ class LehrerUnterrichtCreateServiceTest {
 	}
 
 	@Test
+	@DisplayName("Kursunterricht in einem DK-Kurs: Die Kursart E oder G wird aus dem Vorjahr übernommen, ohne Vorjahr bestimmt sie der Kurs")
+	void kursunterrichtKursartVorjahr() {
+		setKursartKurs("DK");
+		setLeistungsdaten("PUK", null, "PUK");
+		final var kursarten = new HashMap2D<Long, Long, String>();
+		kursarten.put(1L, ID_FACH, "E");
+		kursarten.put(3L, ID_FACH, "G");
+		when(leistungsdatenRepository.getMap2DKursartOfLastAbschnitt(eq(2024), anyCollection(), eq(List.of(ID_FACH)), eq(List.of("E", "G"))))
+				.thenReturn(kursarten);
+
+		service.create(ID_ABSCHNITT, kursunterricht(), false);
+
+		assertThat(captureRequests()).extracting(r -> r.lernabschnittID, r -> r.kursart)
+				.containsExactly(tuple(1001L, "E"), tuple(1002L, null), tuple(1003L, "G"), tuple(1005L, null));
+		verify(leistungsdatenRepository, times(1)).getMap2DKursartOfLastAbschnitt(anyInt(), anyCollection(), anyCollection(), anyCollection());
+	}
+
+	@Test
+	@DisplayName("Kursunterricht: Das Vorjahr wird beim Prüfen, bei angegebener Kursart und bei anderen Kursen als DK nicht abgefragt")
+	void kursunterrichtOhneKursartVorjahr() {
+		setKursartKurs("DK");
+		service.create(ID_ABSCHNITT, kursunterricht(), true);
+		final var daten = kursunterricht();
+		daten.kursart = "G";
+		service.create(ID_ABSCHNITT, daten, false);
+		setKursartKurs("E");
+		service.create(ID_ABSCHNITT, kursunterricht(), false);
+
+		verify(leistungsdatenRepository, never()).getMap2DKursartOfLastAbschnitt(anyInt(), anyCollection(), anyCollection(), anyCollection());
+	}
+
+	@Test
 	@DisplayName("Kursunterricht: Kursarten ohne allgemeine Kursart (z.B. mehrere AGs) dürfen mehrfach vorkommen und ergeben nur einen Hinweis")
 	void kursunterrichtOhneAllgemeineKursart() {
 		setKursartKurs("AGGT");
@@ -386,6 +430,24 @@ class LehrerUnterrichtCreateServiceTest {
 		verify(leistungsdatenService, never()).createMultiple(anyList());
 	}
 
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	@DisplayName("Ohne Kompetenz für die Klasse eines der Schüler - FORBIDDEN, auch beim Prüfen und wenn nichts anzulegen ist")
+	void ohneKompetenz(final boolean checkOnly) {
+		lernabschnitte.get(1001L).Klassen_ID = 20L;
+		when(lernabschnittRepository.getMapByLernabschnittIDAndSchuljahreabschnitt(anyCollection(), anyLong()))
+				.thenReturn(Map.of(1001L, lernabschnitte.get(1001L)));
+		doThrow(new ApiOperationException(Response.Status.FORBIDDEN, "keine Kompetenz"))
+				.when(benutzerKompetenzService).pruefeKompetenzLeistungsdatenAendernKlassen(20L);
+		final var daten = klassenunterricht();
+		daten.idsSchueler.clear();
+		daten.idsSchueler.add(1L);
+
+		assertApiException(() -> service.create(ID_ABSCHNITT, daten, checkOnly), Response.Status.FORBIDDEN);
+		verify(leistungsdatenRepository, never()).findListByLernabschnitt(anyCollection());
+		verify(leistungsdatenService, never()).createMultiple(anyList());
+	}
+
 	@Test
 	@DisplayName("Unbekannter Schuljahresabschnitt - NOT_FOUND")
 	void abschnittUnbekannt() {
@@ -417,7 +479,7 @@ class LehrerUnterrichtCreateServiceTest {
 	}
 
 	@Test
-	@DisplayName("Ungültige Anfragen - BAD_REQUEST: keine Daten, keine Schülerliste, kein Fach ohne Kurs, negative Wochenstunden")
+	@DisplayName("Ungültige Anfragen - BAD_REQUEST: keine Daten, keine Schülerliste, kein Fach ohne Kurs, negative oder zu viele Wochenstunden")
 	void ungueltig() {
 		assertApiException(() -> service.create(ID_ABSCHNITT, null, false), Response.Status.BAD_REQUEST);
 		final var ohneListe = klassenunterricht();
@@ -429,7 +491,22 @@ class LehrerUnterrichtCreateServiceTest {
 		final var negativ = klassenunterricht();
 		negativ.wochenstunden = -1;
 		assertApiException(() -> service.create(ID_ABSCHNITT, negativ, false), Response.Status.BAD_REQUEST);
+		final var zuViele = klassenunterricht();
+		zuViele.wochenstunden = 1000;
+		assertApiException(() -> service.create(ID_ABSCHNITT, zuViele, false), Response.Status.BAD_REQUEST);
 		verify(leistungsdatenService, never()).createMultiple(anyList());
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht ohne Lehrkraft wird ohne Fachlehrer angelegt")
+	void klassenunterrichtWithoutLehrer() {
+		final var daten = klassenunterricht();
+		daten.idLehrer = null;
+
+		service.create(ID_ABSCHNITT, daten, false);
+
+		assertThat(captureRequests()).isNotEmpty().allSatisfy(r -> assertThat(r.lehrerID).isNull());
+		verify(lehrerRepository, never()).existsByIds(anyCollection());
 	}
 
 }

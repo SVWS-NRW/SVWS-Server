@@ -36,7 +36,8 @@ public final class SchuelerLeistungsdatenKursartResolver {
 	/**
 	 * Ordnet die Leistungsdaten dem Kurs zu. Der Fachlehrer wird auf den Lehrer des Kurses gesetzt, die
 	 * Schulnummer bei externem Unterricht auf die des Kurses. Weicht die allgemeine Kursart des Kurses von der der
-	 * Leistungsdaten ab, so werden Kursart und ggf. Abiturfach angepasst.
+	 * Leistungsdaten ab, so werden Kursart und ggf. Abiturfach angepasst. Bei der allgemeinen Kursart DK bleibt die
+	 * Kursart E erhalten, sonst wird G gesetzt.
 	 *
 	 * @param entity      die Leistungsdaten
 	 * @param kurs        der Kurs, dem die Leistungsdaten zugeordnet werden
@@ -60,7 +61,7 @@ public final class SchuelerLeistungsdatenKursartResolver {
 	 * @param kursart     die zu setzende Kursart
 	 * @param schuljahr   das Schuljahr des Lernabschnitts der Leistungsdaten
 	 */
-	static void assignKursart(final DTOSchuelerLeistungsdaten entity, final ZulaessigeKursart kursart, final int schuljahr) {
+	public static void assignKursart(final DTOSchuelerLeistungsdaten entity, final ZulaessigeKursart kursart, final int schuljahr) {
 		final var daten = kursart.daten(schuljahr);
 		entity.Kursart = daten.kuerzel;
 		entity.KursartAllg = (daten.kuerzelAllg == null) ? daten.kuerzel : daten.kuerzelAllg;
@@ -71,18 +72,21 @@ public final class SchuelerLeistungsdatenKursartResolver {
 	 * Kurses ändert. Es gelten dieselben Regeln wie beim Zuordnen zu einem Kurs.
 	 *
 	 * @param kursartAllg   die neue allgemeine Kursart des Kurses
+	 * @param kursart       die bisherige Kursart der Leistungsdaten oder null
 	 * @param abifach       das bisherige Abiturfach der Leistungsdaten oder null
 	 * @param schuljahr     das Schuljahr des Kurses
 	 * @param jahrgang      der Statistik-Jahrgang des Lernabschnitts der Leistungsdaten oder null
 	 *
 	 * @return die Kursart und das Abiturfach
 	 */
-	public static KursartUndAbifach resolve(final String kursartAllg, final String abifach, final int schuljahr, final String jahrgang) {
+	public static KursartUndAbifach resolve(final String kursartAllg, final String kursart, final String abifach, final int schuljahr,
+			final String jahrgang) {
 		final var entity = new DTOSchuelerLeistungsdaten(-1L, -1L, -1L);
+		entity.Kursart = kursart;
 		entity.AbiFach = abifach;
-		final var kursart = determineKursart(entity, kursartAllg, schuljahr, jahrgang);
+		final var kursartNeu = determineKursart(entity, kursartAllg, schuljahr, jahrgang);
 
-		return new KursartUndAbifach(kursart, entity.AbiFach);
+		return new KursartUndAbifach(kursartNeu, entity.AbiFach);
 	}
 
 	/**
@@ -133,8 +137,9 @@ public final class SchuelerLeistungsdatenKursartResolver {
 		if (kursartAllg.equals(kuerzelG.kuerzel)) {
 			return kuerzelG.kuerzel;
 		}
+		// Die Kursart E gehört auch zur allgemeinen Kursart DK und bleibt daher erhalten
 		if (kursartAllg.equals(kuerzelE.kuerzelAllg)) {
-			return kuerzelG.kuerzel;
+			return kuerzelE.kuerzel.equals(entity.Kursart) ? kuerzelE.kuerzel : kuerzelG.kuerzel;
 		}
 		if (kursartAllg.equals(ZulaessigeKursart.GKM.daten(schuljahr).kuerzelAllg)) {
 			return determineGrundkursart(entity, schuljahr, jahrgang);

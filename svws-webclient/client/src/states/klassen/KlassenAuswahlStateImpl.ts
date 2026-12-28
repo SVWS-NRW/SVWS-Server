@@ -46,6 +46,7 @@ import { comparatorKlassenListeEintrag, KlassenAuswahlFilter } from "./KlassenAu
 import type { KlassenAuswahlState, StundentafelKlasseAssignment } from "./KlassenAuswahlState";
 import { klassenAuswahlStateRoutingAdapter } from "./KlassenAuswahlStateRoutingAdapter";
 import { KlassenStammdatenState } from "./KlassenStammdatenState";
+import { KlassenUnterrichtsdatenState } from "./KlassenUnterrichtsdatenState";
 
 type KlassenAuswahlReactiveState = GenericAuswahlReactiveState<KlassenListeEintrag>;
 
@@ -89,6 +90,8 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	/** Der State für die Stammdaten */
 	private readonly _stammdaten = new KlassenStammdatenState(this);
 
+	/** Der State für den Unterricht der ausgewählten Klasse */
+	private readonly _unterrichtsdaten = new KlassenUnterrichtsdatenState(this, this._lehrer, () => this._stammdaten.datenOrException());
 
 	/** Der Filter der Auswahlliste */
 	private readonly _filter = new KlassenAuswahlFilter(
@@ -187,10 +190,28 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		return this._stundentafeln;
 	}
 
+	public get unterrichtsdaten(): KlassenUnterrichtsdatenState {
+		return this._unterrichtsdaten;
+	}
+
+	public async loadUnterrichtsdaten(): Promise<void> {
+		if (this._stammdaten.hasDaten) {
+			await this._unterrichtsdaten.activate(this.selected.id);
+		}
+	}
+
+	public unloadUnterrichtsdaten(): void {
+		this._unterrichtsdaten.deactivate();
+	}
+
 	// Als Property definiert, da die Methode an das Modal zum Zuweisen übergeben wird
 	public assignStundentafel = async (idStundentafel: number): Promise<StundentafelTransferResponse> => {
 		const klasse = this._stammdaten.datenOrException();
-		return await KlassenAuswahlStateImpl.transferStundentafel(idStundentafel, [klasse.id], klasse.idSchuljahresabschnitt);
+		const result = await KlassenAuswahlStateImpl.transferStundentafel(idStundentafel, [klasse.id], klasse.idSchuljahresabschnitt);
+		if (this._unterrichtsdaten.hasDaten) {
+			await this._unterrichtsdaten.reload();
+		}
+		return result;
 	};
 
 	public async assignStundentafeln(assignments: StundentafelKlasseAssignment[], idSchuljahresabschnitt: number): Promise<[boolean, List<string>]> {
@@ -270,6 +291,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 		this._stundenplaene.reset();
 		this._stundentafeln.reset();
 		this._stammdaten.reset();
+		this._unterrichtsdaten.reset();
 		this._lehrer.reset();
 		this._jahrgaenge.reset();
 		this._fachklassen.reset();

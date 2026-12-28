@@ -5,6 +5,7 @@ import java.util.List;
 import de.svws_nrw.asd.data.klassen.KlassenDatenMinimal;
 import de.svws_nrw.asd.data.klassen.KlassenListeEintrag;
 import de.svws_nrw.core.data.LongIdOperationResponse;
+import de.svws_nrw.core.data.klassen.KlassenUnterrichtsdaten;
 import de.svws_nrw.data.klassen.DataKlassenliste;
 import org.jboss.resteasy.annotations.GZIP;
 import de.svws_nrw.asd.data.klassen.KlassenDaten;
@@ -160,6 +161,34 @@ public class APIKlassen {
 		return KlassenControllerFactory
 				.withReadAccess(request)
 				.getKlassenController()
+				.get(id);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für die Abfrage des Klassen- und Kursunterrichts der Schüler einer Klasse.
+	 *
+	 * @param schema    das Datenbankschema
+	 * @param id        die ID der Klasse
+	 * @param request   die Informationen zur HTTP-Anfrage
+	 *
+	 * @return die Unterrichtsdaten der Klasse
+	 */
+	@GET
+	@GZIP
+	@Path("/{id : \\d+}/unterricht")
+	@Operation(summary = "Liefert den Klassen- und Kursunterricht der Schüler einer Klasse.",
+			description = "Liefert die Schüler der Klasse, die Angaben zum Unterricht aus ihren Leistungsdaten im Schuljahresabschnitt der Klasse und die zugehörigen Kurse. "
+					+ "Bewertungen sind nicht enthalten. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Unterrichtsverteilung besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Unterrichtsdaten der Klasse",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = KlassenUnterrichtsdaten.class)))
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Unterrichtsverteilung anzusehen.")
+	@ApiResponse(responseCode = "404", description = "Es wurde keine Klasse mit der angegebenen ID gefunden.")
+	public Response getKlassenUnterrichtsdaten(@PathParam("schema") final String schema, @PathParam("id") final long id,
+			@Context final HttpServletRequest request) {
+		return KlassenControllerFactory
+				.withUnterrichtReadAccess(request)
+				.getKlassenUnterrichtsdatenController()
 				.get(id);
 	}
 

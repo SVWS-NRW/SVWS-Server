@@ -31,6 +31,22 @@ describe("APIKlassen Tests", () => {
 			expect(result.response?.status).toMatchSnapshot();
 		});
 
+		test('GET: Unterricht einer Klasse mit den Schülern, Leistungsdaten und Kursen', async () => {
+			const klasse = await api.getKlasse(schema, 348);
+			const result = await api.getKlassenUnterrichtsdaten(schema, 348);
+			expect(result.idKlasse).toBe(348);
+			expect(result.idSchuljahresabschnitt).toBe(klasse.idSchuljahresabschnitt);
+			const idsSchueler = new Set([...result.schueler].map(s => s.id));
+			expect(idsSchueler).toEqual(new Set([...klasse.schueler].map(s => s.id)));
+			expect([...result.leistungsdaten].every(ld => idsSchueler.has(ld.idSchueler))).toBe(true);
+			const idsKurse = new Set([...result.leistungsdaten].map(ld => ld.idKurs).filter(id => id !== null));
+			expect(new Set([...result.kurse].map(k => k.id))).toEqual(idsKurse);
+		});
+
+		test('GET: Unterricht einer Klasse, die nicht existiert', async () => {
+			await expect(api.getKlassenUnterrichtsdaten(schema, 99999)).rejects.toHaveProperty("status", 404);
+		});
+
 		test('GET: Alle Katalog Klassenarten', async () => {
 			const result = await handleRequest(api, api.getKatalogKlassenarten, schema);
 			expect(result.content).toMatchSnapshot();

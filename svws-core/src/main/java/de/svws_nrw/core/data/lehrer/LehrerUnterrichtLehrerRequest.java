@@ -15,9 +15,12 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 @TranspilerDTO
 public class LehrerUnterrichtLehrerRequest {
 
-	/** Die ID der Lehrkraft, welche ausgetragen bzw. ersetzt wird. */
-	@Schema(description = "die ID der bisherigen Lehrkraft", example = "42")
-	public long idLehrer = -1;
+	/**
+	 * Die ID der Lehrkraft, welche ausgetragen bzw. ersetzt wird, oder null, wenn die neue Lehrkraft dort als Fachlehrer bzw. Kursleitung
+	 * nachgetragen wird, wo noch keine Lehrkraft eingetragen ist.
+	 */
+	@Schema(description = "die ID der bisherigen Lehrkraft oder null beim Nachtragen", example = "42", nullable = true)
+	public Long idLehrer = null;
 
 	/** Die ID der Lehrkraft, welche die bisherige Lehrkraft ersetzt, oder null, wenn die Lehrkraft nur ausgetragen wird. */
 	@Schema(description = "die ID der neuen Lehrkraft oder null beim Austragen", example = "43")

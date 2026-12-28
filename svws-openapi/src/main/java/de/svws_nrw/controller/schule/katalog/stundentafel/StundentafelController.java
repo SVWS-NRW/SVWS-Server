@@ -52,11 +52,12 @@ public interface StundentafelController {
 	/**
 	 * Fügt einer Stundentafel ein Fach hinzu.
 	 *
-	 * @param request   die Daten des Faches
+	 * @param idStundentafel   die ID der Stundentafel
+	 * @param request          die Daten des Faches
 	 *
 	 * @return die Response
 	 */
-	Response createFach(StundentafelFachCreateRequest request);
+	Response createFach(long idStundentafel, StundentafelFachCreateRequest request);
 
 	/**
 	 * Ändert ein Fach einer Stundentafel.

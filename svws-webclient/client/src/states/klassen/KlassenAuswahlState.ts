@@ -24,6 +24,7 @@ import type { StundentafelnListeState } from "../StundentafelnListeState";
 
 import type { KlassenAuswahlFilter } from "./KlassenAuswahlFilter";
 import type { KlassenStammdatenState } from "./KlassenStammdatenState";
+import type { KlassenUnterrichtsdatenState } from "./KlassenUnterrichtsdatenState";
 
 /** Die Zuweisung einer Stundentafel zu einer Klasse im Gruppenprozess */
 export interface StundentafelKlasseAssignment {
@@ -151,7 +152,25 @@ export interface KlassenAuswahlState extends GenericAuswahlState<KlassenListeEin
 	get stundentafeln(): StundentafelnListeState;
 
 	/**
+	 * Gibt den State für den Unterricht der ausgewählten Klasse zurück.
+	 *
+	 * @returns der State für den Unterricht
+	 */
+	get unterrichtsdaten(): KlassenUnterrichtsdatenState;
+
+	/**
+	 * Lädt die Unterrichtsdaten der ausgewählten Klasse.
+	 */
+	loadUnterrichtsdaten(): Promise<void>;
+
+	/**
+	 * Verwirft die Unterrichtsdaten, der State folgt der Auswahl dann nicht mehr.
+	 */
+	unloadUnterrichtsdaten(): void;
+
+	/**
 	 * Übernimmt die Fächer der Stundentafel in die Leistungsdaten der Schüler der ausgewählten Klasse (Lernabschnitt mit Wechselnummer 0).
+	 * Ist der Unterricht der Klasse geladen, so wird er danach aktualisiert.
 	 *
 	 * @param idStundentafel   die ID der Stundentafel
 	 *

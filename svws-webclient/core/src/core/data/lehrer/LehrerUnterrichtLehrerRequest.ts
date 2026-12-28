@@ -4,9 +4,10 @@ import { Class } from '../../../java/lang/Class';
 export class LehrerUnterrichtLehrerRequest extends JavaObject {
 
 	/**
-	 * Die ID der Lehrkraft, welche ausgetragen bzw. ersetzt wird.
+	 *  Die ID der Lehrkraft, welche ausgetragen bzw. ersetzt wird, oder null, wenn die neue Lehrkraft dort als Fachlehrer bzw. Kursleitung
+	 *  nachgetragen wird, wo noch keine Lehrkraft eingetragen ist.
 	 */
-	public idLehrer: number = -1;
+	public idLehrer: number | null = null;
 
 	/**
 	 * Die ID der Lehrkraft, welche die bisherige Lehrkraft ersetzt, oder null, wenn die Lehrkraft nur ausgetragen wird.
@@ -57,9 +58,7 @@ export class LehrerUnterrichtLehrerRequest extends JavaObject {
 	public static transpilerFromJSON(json: string): LehrerUnterrichtLehrerRequest {
 		const obj = JSON.parse(json) as Partial<LehrerUnterrichtLehrerRequest>;
 		const result = new LehrerUnterrichtLehrerRequest();
-		if (obj.idLehrer === undefined)
-			throw new Error('invalid json format, missing attribute idLehrer');
-		result.idLehrer = obj.idLehrer;
+		result.idLehrer = (obj.idLehrer === undefined) ? null : obj.idLehrer === null ? null : obj.idLehrer;
 		result.idLehrerNeu = (obj.idLehrerNeu === undefined) ? null : obj.idLehrerNeu === null ? null : obj.idLehrerNeu;
 		result.idKurs = (obj.idKurs === undefined) ? null : obj.idKurs === null ? null : obj.idKurs;
 		result.idKlasse = (obj.idKlasse === undefined) ? null : obj.idKlasse === null ? null : obj.idKlasse;
@@ -75,7 +74,7 @@ export class LehrerUnterrichtLehrerRequest extends JavaObject {
 
 	public static transpilerToJSON(obj: LehrerUnterrichtLehrerRequest): string {
 		let result = '{';
-		result += '"idLehrer" : ' + obj.idLehrer.toString() + ',';
+		result += '"idLehrer" : ' + ((obj.idLehrer === null) ? 'null' : obj.idLehrer.toString()) + ',';
 		result += '"idLehrerNeu" : ' + ((obj.idLehrerNeu === null) ? 'null' : obj.idLehrerNeu.toString()) + ',';
 		result += '"idKurs" : ' + ((obj.idKurs === null) ? 'null' : obj.idKurs.toString()) + ',';
 		result += '"idKlasse" : ' + ((obj.idKlasse === null) ? 'null' : obj.idKlasse.toString()) + ',';
@@ -90,7 +89,7 @@ export class LehrerUnterrichtLehrerRequest extends JavaObject {
 	public static transpilerToJSONPatch(obj: Partial<LehrerUnterrichtLehrerRequest>): string {
 		let result = '{';
 		if (obj.idLehrer !== undefined) {
-			result += '"idLehrer" : ' + obj.idLehrer.toString() + ',';
+			result += '"idLehrer" : ' + ((obj.idLehrer === null) ? 'null' : obj.idLehrer.toString()) + ',';
 		}
 		if (obj.idLehrerNeu !== undefined) {
 			result += '"idLehrerNeu" : ' + ((obj.idLehrerNeu === null) ? 'null' : obj.idLehrerNeu.toString()) + ',';

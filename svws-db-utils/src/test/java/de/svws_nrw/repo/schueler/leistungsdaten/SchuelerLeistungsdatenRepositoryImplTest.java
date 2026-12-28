@@ -205,14 +205,15 @@ class SchuelerLeistungsdatenRepositoryImplTest {
 	}
 
 	@Test
-	@DisplayName("Test: Abiturfach und Jahrgang der Leistungsdaten mit abweichender Kursart werden mit einer Anfrage bestimmt.")
+	@DisplayName("Test: Abiturfach, Jahrgang und Kursart der Leistungsdaten mit abweichender Kursart werden mit einer Anfrage bestimmt.")
 	void testFindAbiturfaecherByKurseAndAbweichenderKursart() {
 		final List<Long> ids = List.of(1L, 2L);
-		when(conn.queryList(contains("SELECT e.ID, e.AbiFach, a.ASDJahrgang"), eq(Object[].class), eq(ids), eq("GK")))
-				.thenReturn(List.of(new Object[] { 11L, "3", "Q1" }, new Object[] { 12L, null, null }));
+		when(conn.queryList(contains("SELECT e.ID, e.AbiFach, a.ASDJahrgang, e.Kursart"), eq(Object[].class), eq(ids), eq("GK")))
+				.thenReturn(List.of(new Object[] { 11L, "3", "Q1", "GKS" }, new Object[] { 12L, null, null, null }));
 
 		assertThat(repository.findAbiturfaecherByKurseAndAbweichenderKursart(ids, "GK"))
-				.containsExactly(new SchuelerLeistungsdatenAbiturfach(11L, "3", "Q1"), new SchuelerLeistungsdatenAbiturfach(12L, null, null));
+				.containsExactly(new SchuelerLeistungsdatenAbiturfach(11L, "3", "Q1", "GKS"),
+						new SchuelerLeistungsdatenAbiturfach(12L, null, null, null));
 	}
 
 	@Test

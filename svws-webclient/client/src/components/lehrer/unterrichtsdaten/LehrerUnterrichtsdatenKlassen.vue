@@ -18,7 +18,7 @@
 				</button>
 			</td>
 			<td :class="getSeparatorClass(index)">{{ unterrichtsdaten.getJahrgangKlasse(row) }}</td>
-			<td :class="getSeparatorClass(index)">{{ row.kursart }}</td>
+			<td :class="getSeparatorClass(index)">{{ row.kursart || "—" }}</td>
 			<td class="text-right font-bold" :class="getSeparatorClass(index)">{{ formatStunden(row.wochenstunden) }}</td>
 			<td :class="getSeparatorClass(index)">
 				<!-- Die Zellen der Tabelle sind Block-Elemente, daher steht der Hinweis in einem eigenen Flex-Container hinter der Anzahl -->
@@ -52,7 +52,7 @@
 	<lehrer-unterrichtsdaten-klassenunterricht-modal v-if="showModalAnlegen" v-model:show="showModalAnlegen" />
 	<lehrer-unterrichtsdaten-lehrer-modal v-if="rowLehrer !== null" :show="rowLehrer !== null" @update:show="closeModalLehrer" :row="rowLehrer" />
 	<lehrer-unterrichtsdaten-schueler-modal v-if="selectedRow !== null" :show="selectedRow !== null" @update:show="closeModal"
-		:titel="`Klasse ${selectedRow.klasse.kuerzel ?? ''}, ${unterrichtsdaten.getKuerzelFach(selectedRow.idFach)} (${selectedRow.kursart})`"
+		:titel="`Klasse ${selectedRow.klasse.kuerzel ?? ''}, ${unterrichtsdaten.getKuerzelFach(selectedRow.idFach)}${(selectedRow.kursart === '') ? '' : ` (${selectedRow.kursart})`}`"
 		:gruppen="[
 			{ titel: 'Mit Leistungsdaten in diesem Unterricht', schueler: selectedRow.schuelerMitLeistungsdaten, istHinweis: false },
 			{ titel: 'Im Fach bei einer anderen Lehrkraft oder mit anderer Kursart', schueler: selectedRow.schuelerAndereLehrkraft, istHinweis: true },

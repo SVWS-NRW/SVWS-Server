@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtLehrerRequest;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
@@ -28,7 +29,8 @@ import jakarta.ws.rs.core.Response.Status;
  * der Kurs bleiben dabei bestehen. Bei Klassenunterricht werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse
  * (Lernabschnitte mit der Wechselnummer 0) geändert, in denen die Lehrkraft Fachlehrer bzw. Zusatzkraft ist. Bei Kursunterricht wird die
  * Kursleitung bzw. die weitere Lehrkraft im Kurs ersetzt und in den Leistungsdaten des Kurses der Fachlehrer bzw. die Zusatzkraft, wo
- * sie die bisherige Lehrkraft ist. Wird eine Zusatzkraft ausgetragen, so werden auch ihre Wochenstunden in den Leistungsdaten auf 0
+ * sie die bisherige Lehrkraft ist. Ohne Kursleitung sind ihre Wochenstunden im Kurs 0, beim Nachtragen werden sie aus dem Kurs übernommen,
+ * sofern noch keine eingetragen sind. Wird eine Zusatzkraft ausgetragen, so werden auch ihre Wochenstunden in den Leistungsdaten auf 0
  * gesetzt. Alle Änderungen erfolgen in einer Transaktion.
  */
 public final class LehrerUnterrichtLehrerService {
@@ -65,7 +67,8 @@ public final class LehrerUnterrichtLehrerService {
 	}
 
 	/**
-	 * Trägt die Lehrkraft aus dem Unterricht aus oder ersetzt sie durch die neue Lehrkraft.
+	 * Trägt die Lehrkraft aus dem Unterricht aus oder ersetzt sie durch die neue Lehrkraft. Ist keine bisherige Lehrkraft angegeben,
+	 * so wird die neue Lehrkraft dort als Fachlehrer bzw. Kursleitung nachgetragen, wo noch keine eingetragen ist.
 	 *
 	 * @param idSchuljahresabschnitt   die ID des Schuljahresabschnitts
 	 * @param daten                    die Daten zum Austragen bzw. Ersetzen
@@ -100,8 +103,11 @@ public final class LehrerUnterrichtLehrerService {
 		if (daten == null) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Es wurden keine Daten zum Austragen bzw. Ersetzen der Lehrkraft übergeben.");
 		}
-		if ((daten.idLehrerNeu != null) && (daten.idLehrerNeu == daten.idLehrer)) {
+		if (Objects.equals(daten.idLehrerNeu, daten.idLehrer)) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Die neue Lehrkraft muss sich von der bisherigen Lehrkraft unterscheiden.");
+		}
+		if ((daten.idLehrer == null) && daten.istZusatzkraft) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Eine Lehrkraft kann nur als Fachlehrer bzw. Kursleitung nachgetragen werden.");
 		}
 		if ((daten.idKurs == null) && ((daten.idKlasse == null) || (daten.idFach < 0))) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Für Klassenunterricht müssen eine Klasse und ein Fach angegeben werden.");
@@ -116,7 +122,7 @@ public final class LehrerUnterrichtLehrerService {
 	 * @throws ApiOperationException   (NOT_FOUND) wenn eine der Lehrkräfte nicht existiert
 	 */
 	private void checkLehrer(final LehrerUnterrichtLehrerRequest daten) {
-		final List<Long> ids = (daten.idLehrerNeu == null) ? List.of(daten.idLehrer) : List.of(daten.idLehrer, daten.idLehrerNeu);
+		final List<Long> ids = Stream.of(daten.idLehrer, daten.idLehrerNeu).filter(Objects::nonNull).toList();
 		final Set<Long> vorhanden = lehrerRepository.existsByIds(ids);
 		for (final long id : ids) {
 			if (!vorhanden.contains(id)) {
@@ -143,6 +149,20 @@ public final class LehrerUnterrichtLehrerService {
 	}
 
 	/**
+	 * Passt die Wochenstunden der Kursleitung an, bevor diese geändert wird. Wird die Kursleitung ersetzt, so bleiben sie erhalten.
+	 *
+	 * @param kurs          der Kurs mit der bisherigen Kursleitung
+	 * @param idLehrerNeu   die ID der neuen Kursleitung oder null zum Austragen
+	 */
+	private static void updateWochenstundenKursleitung(final DTOKurs kurs, final Long idLehrerNeu) {
+		if (idLehrerNeu == null) {
+			kurs.WochenstdKL = 0.0;
+		} else if ((kurs.Lehrer_ID == null) && (kurs.WochenStd != null) && ((kurs.WochenstdKL == null) || (kurs.WochenstdKL == 0))) {
+			kurs.WochenstdKL = kurs.WochenStd.doubleValue();
+		}
+	}
+
+	/**
 	 * Trägt die Lehrkraft aus dem Kursunterricht aus bzw. ersetzt sie: als Kursleitung bzw. weitere Lehrkraft im Kurs und in den
 	 * Leistungsdaten des Kurses. Ist sie nur in den Leistungsdaten eingetragen, so wird der Kurs nicht geändert.
 	 *
@@ -156,7 +176,7 @@ public final class LehrerUnterrichtLehrerService {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Der Kurs mit der ID %d gehört nicht zum Schuljahresabschnitt.".formatted(daten.idKurs));
 		}
 		final List<DTOKursLehrer> weitereLehrkraefte = kurslehrerRepository.getListByIdKurs(kurs.ID);
-		final boolean istKursleitung = !daten.istZusatzkraft && (kurs.Lehrer_ID != null) && (kurs.Lehrer_ID == daten.idLehrer);
+		final boolean istKursleitung = !daten.istZusatzkraft && Objects.equals(kurs.Lehrer_ID, daten.idLehrer);
 		final DTOKursLehrer weitereLehrkraft = !daten.istZusatzkraft ? null
 				: weitereLehrkraefte.stream().filter(kl -> kl.Lehrer_ID == daten.idLehrer).findFirst().orElse(null);
 		final List<DTOSchuelerLeistungsdaten> leistungen = leistungsdatenRepository.findListByKurs(kurs.ID).stream()
@@ -190,6 +210,7 @@ public final class LehrerUnterrichtLehrerService {
 
 		// Ändere den Kurs und die Leistungsdaten
 		if (istKursleitung) {
+			updateWochenstundenKursleitung(kurs, daten.idLehrerNeu);
 			kurs.Lehrer_ID = daten.idLehrerNeu;
 			kurseRepository.update(kurs);
 		}

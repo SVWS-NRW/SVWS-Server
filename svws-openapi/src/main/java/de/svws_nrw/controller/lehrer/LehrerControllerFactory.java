@@ -30,6 +30,8 @@ import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateCont
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtCreateControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtDeleteController;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtDeleteControllerImpl;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtKursartController;
+import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtKursartControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtLehrerController;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtLehrerControllerImpl;
 import de.svws_nrw.controller.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenController;
@@ -334,6 +336,15 @@ public final class LehrerControllerFactory {
 	 */
 	public LehrerUnterrichtLehrerController getLehrerUnterrichtLehrerController() {
 		return new LehrerUnterrichtLehrerControllerImpl(serviceFactory.getLehrerUnterrichtLehrerService());
+	}
+
+	/**
+	 * Gibt einen neuen Controller für das Ändern der Kursart eines Klassenunterrichts zurück.
+	 *
+	 * @return der Controller
+	 */
+	public LehrerUnterrichtKursartController getLehrerUnterrichtKursartController() {
+		return new LehrerUnterrichtKursartControllerImpl(serviceFactory.getLehrerUnterrichtKursartService());
 	}
 
 	/**

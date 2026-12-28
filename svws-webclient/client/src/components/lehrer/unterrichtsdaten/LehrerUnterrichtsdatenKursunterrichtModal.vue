@@ -59,6 +59,7 @@
 								<svws-ui-checkbox :model-value="ausgewaehlt.has(s.id)" @update:model-value="value => setSelected(s.id, value === true)">
 									{{ getName(s) }}
 								</svws-ui-checkbox>
+								<span v-if="unterrichtsdaten.getHinweisStatus(s.status) !== null" class="text-ui-secondary" title="Der Status ist nicht Aktiv oder Extern">Status: {{ unterrichtsdaten.getHinweisStatus(s.status) }}</span>
 								<span v-if="fachBelegtHinweis.has(s.id)" class="inline-flex gap-1 items-center text-ui-warning"
 									title="Der Schüler hat das Fach bereits mit einer anderen Kursart oder in einem weiteren Kurs belegt, der Unterricht kann trotzdem angelegt werden">
 									<span class="icon-sm i-ri-question-fill icon-ui-warning shrink-0" />
@@ -241,6 +242,7 @@
 
 	// Prüft für einen bestehenden Kurs bzw. für Fach und Kursart eines neuen Kurses, welche Schüler den Unterricht oder das Fach schon haben
 	watch([modus, kurs, kursModel.fach, kursModel.kursartAllg, kandidaten], async ([m, k, fach, kursartAllg, liste]) => {
+		const nummer = ++pruefung;
 		model.setKurs(k);
 		ergebnis.value = null;
 		const idFach = (m === "neu") ? (fach?.id ?? null) : (k?.idFach ?? null);
@@ -248,7 +250,6 @@
 			return;
 		}
 		const idsSchueler = liste.map(s => s.id);
-		const nummer = ++pruefung;
 		const result = await unterrichtsdaten.checkUnterricht((m === "neu") ? unterrichtsdaten.createPruefungNeuerKurs(idsSchueler, idFach, kursartAllg)
 			: unterrichtsdaten.createUnterricht(idsSchueler, idFach, null, 0, k?.id ?? null));
 		if (nummer === pruefung) {

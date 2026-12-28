@@ -108,11 +108,10 @@ class StundentafelControllerImplTest {
 	@DisplayName("createFach | 201 mit dem angelegten Fach")
 	void createFach() {
 		final var request = new StundentafelFachCreateRequest();
-		request.idStundentafel = 1L;
 		request.idFach = 2L;
 		final var daten = new StundentafelFach();
-		when(stundentafelService.createFach(request)).thenReturn(daten);
-		try (Response result = controller.createFach(request)) {
+		when(stundentafelService.createFach(1, request)).thenReturn(daten);
+		try (Response result = controller.createFach(1, request)) {
 			assertThat(result.getStatus()).isEqualTo(201);
 			assertThat(result.getEntity()).isEqualTo(daten);
 		}
@@ -122,10 +121,9 @@ class StundentafelControllerImplTest {
 	@DisplayName("createFach | 400 bei negativen Wochenstunden (Bean-Validation)")
 	void createFach_invalid() {
 		final var request = new StundentafelFachCreateRequest();
-		request.idStundentafel = 1L;
 		request.idFach = 2L;
 		request.wochenstunden = -1;
-		assertThatThrownBy(() -> controller.createFach(request)).isInstanceOf(ApiOperationException.class)
+		assertThatThrownBy(() -> controller.createFach(1, request)).isInstanceOf(ApiOperationException.class)
 				.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST);
 	}
 

@@ -122,12 +122,13 @@ public interface StundentafelMapper {
 	/**
 	 * Erstellt aus einem {@link StundentafelFachCreateRequest} eine neue {@link DTOStundentafelFaecher}-Entity ohne ID.
 	 *
-	 * @param request   der Request
+	 * @param request          der Request
+	 * @param idStundentafel   die ID der Stundentafel, zu der das Fach gehört
 	 *
 	 * @return die neue Entity
 	 */
-	default DTOStundentafelFaecher toDomain(final StundentafelFachCreateRequest request) {
-		final DTOStundentafelFaecher entity = new DTOStundentafelFaecher(-1, request.idStundentafel, request.idFach);
+	default DTOStundentafelFaecher toDomain(final StundentafelFachCreateRequest request, final long idStundentafel) {
+		final DTOStundentafelFaecher entity = new DTOStundentafelFaecher(-1, idStundentafel, request.idFach);
 		entity.KursartAllg = request.kursartAllg;
 		entity.WochenStd = (request.wochenstunden == null) ? 0 : request.wochenstunden;
 		entity.Lehrer_ID = request.idLehrer;

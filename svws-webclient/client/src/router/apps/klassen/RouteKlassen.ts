@@ -10,6 +10,7 @@ import { ConfigElement } from "@ui/utils/Config";
 
 import { RouteDataKlassen } from "~/router/apps/klassen/RouteDataKlassen";
 import { routeKlassenDaten } from "~/router/apps/klassen/RouteKlassenDaten";
+import { routeKlassenUnterrichte } from "~/router/apps/klassen/RouteKlassenUnterrichte";
 import { routeKlassenStundenplan } from "~/router/apps/klassen/stundenplan/RouteKlassenStundenplan";
 import type { RouteApp } from "~/router/apps/RouteApp";
 import { routeError } from "~/router/error/RouteError";
@@ -42,6 +43,7 @@ export class RouteKlassen extends RouteTabNode<RouteDataKlassen, RouteApp> {
 		super.children = [
 			routeKlassenDaten,
 			routeKlassenNeu,
+			routeKlassenUnterrichte,
 			routeKlassenStundenplan,
 			routeKlassenAllgemeinesGruppenprozesse,
 			routeKlassenDatenGruppenprozesse,

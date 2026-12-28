@@ -86,10 +86,10 @@ public final class SchuelerLeistungsdatenRepositoryImpl extends RepositoryImpl<D
 		if (idsKurse.isEmpty()) {
 			return new ArrayList<>();
 		}
-		return conn.queryList("SELECT e.ID, e.AbiFach, a.ASDJahrgang FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a"
+		return conn.queryList("SELECT e.ID, e.AbiFach, a.ASDJahrgang, e.Kursart FROM DTOSchuelerLeistungsdaten e, DTOSchuelerLernabschnittsdaten a"
 				+ " WHERE a.ID = e.Abschnitt_ID AND e.Kurs_ID IN ?1 AND (e.KursartAllg IS NULL OR e.KursartAllg <> ?2)",
 				Object[].class, idsKurse, kursartAllg).stream()
-				.map(row -> new SchuelerLeistungsdatenAbiturfach((Long) row[0], (String) row[1], (String) row[2]))
+				.map(row -> new SchuelerLeistungsdatenAbiturfach((Long) row[0], (String) row[1], (String) row[2], (String) row[3]))
 				.toList();
 	}
 

@@ -50,6 +50,7 @@ import de.svws_nrw.service.klassen.KlassenServiceFactory;
 import de.svws_nrw.service.kurse.KursServiceFactory;
 import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtCreateService;
 import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtDeleteService;
+import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtKursartService;
 import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtLehrerService;
 import de.svws_nrw.service.lehrer.unterrichtsdaten.LehrerUnterrichtsdatenService;
 import de.svws_nrw.service.lehrer.unterrichtsfach.LehrerUnterrichtsfachService;
@@ -394,7 +395,8 @@ public final class LehrerServiceFactory {
 				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
 				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
 				KurseRepositoryFactory.getNewInstance().getKurseRepository(),
-				SchuelerServiceFactory.getNewInstance().getSchuelerLeistungsdatenService()
+				SchuelerServiceFactory.getNewInstance().getSchuelerLeistungsdatenService(),
+				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()).getBenutzerKompetenzService()
 		);
 	}
 
@@ -411,6 +413,22 @@ public final class LehrerServiceFactory {
 				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
 				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
 				KurseRepositoryFactory.getNewInstance().getKurseRepository(),
+				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()).getBenutzerKompetenzService()
+		);
+	}
+
+	/**
+	 * Erstellt einen neuen {@link LehrerUnterrichtKursartService}.
+	 *
+	 * @return ein neuer {@code LehrerUnterrichtKursartService}
+	 */
+	public LehrerUnterrichtKursartService getLehrerUnterrichtKursartService() {
+		final var schuelerRepositoryFactory = SchuelerRepositoryFactory.getNewInstance();
+		return new LehrerUnterrichtKursartService(
+				eigeneSchuleRepositoryFactory.getSchuljahresabschnitteRepository(),
+				eigeneSchuleRepositoryFactory.getSchuleRepository(),
+				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
+				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
 				BenutzerServiceFactory.getNewInstance(BenutzerRepositoryFactory.getNewInstance()).getBenutzerKompetenzService()
 		);
 	}

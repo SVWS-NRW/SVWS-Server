@@ -326,9 +326,9 @@ public final class KursSchuelerZuordnungService {
 	}
 
 	/**
-	 * Entfernt die Schüler aus den Kursen. Die Leistungsdaten bleiben erhalten, es wird nur der Kurs gelöst. Ist das Entfernen bei
-	 * erfassten Daten gesperrt, so wird nichts geändert, wenn bei einem der Schüler Noten, Bemerkungen, Mahnungen oder Fehlstunden
-	 * erfasst sind. Alle Kurse werden in einer Transaktion geändert.
+	 * Entfernt die Schüler aus den Kursen. Die Leistungsdaten bleiben erhalten und es wird nur der Kurs gelöst, sofern nicht das Löschen
+	 * der Leistungsdaten angegeben ist. Ist das Entfernen bei erfassten Daten gesperrt oder sollen die Leistungsdaten gelöscht werden, so
+	 * wird nichts geändert, wenn bei einem der Schüler Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst sind. Alle Kurse werden in einer Transaktion geändert.
 	 *
 	 * @param requests   die IDs der Schüler und die Angabe, ob das Entfernen bei erfassten Daten gesperrt ist, zugeordnet zur ID des Kurses
 	 *
@@ -343,14 +343,15 @@ public final class KursSchuelerZuordnungService {
 			final List<KursSchuelerZuordnungContext> contexts = loadContexts(requests.keySet(), getIdsSchueler(requests));
 			final List<DTOSchuelerLernabschnittsdaten> lernabschnitte = new ArrayList<>();
 			final List<DTOSchuelerLeistungsdaten> leistungen = new ArrayList<>();
+			final List<DTOSchuelerLeistungsdaten> leistungenDelete = new ArrayList<>();
 			final List<DTOSchuelerLeistungsdaten> leistungenLocked = new ArrayList<>();
 			for (final KursSchuelerZuordnungContext context : contexts) {
 				final KursSchuelerZuordnungRequest request = requests.get(context.kurs().ID);
 				final List<DTOSchuelerLernabschnittsdaten> list = getLernabschnitteInKurs(context, request.idsSchueler);
 				final List<DTOSchuelerLeistungsdaten> listLeistungen = list.stream().map(context::getLeistungInKurs).toList();
 				lernabschnitte.addAll(list);
-				leistungen.addAll(listLeistungen);
-				if (request.sperreBeiErfasstenDaten) {
+				(request.leistungsdatenLoeschen ? leistungenDelete : leistungen).addAll(listLeistungen);
+				if (request.sperreBeiErfasstenDaten || request.leistungsdatenLoeschen) {
 					leistungenLocked.addAll(listLeistungen);
 				}
 			}
@@ -362,6 +363,9 @@ public final class KursSchuelerZuordnungService {
 			leistungen.forEach(ld -> ld.Kurs_ID = null);
 			if (!leistungen.isEmpty()) {
 				repositories.leistungsdatenRepository().update(leistungen);
+			}
+			if (!leistungenDelete.isEmpty()) {
+				repositories.leistungsdatenRepository().delete(leistungenDelete);
 			}
 		});
 		return getByKursIds(requests.keySet());

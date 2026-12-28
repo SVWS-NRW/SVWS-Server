@@ -7,6 +7,8 @@ import de.svws_nrw.core.data.lehrer.LehrerUnterrichtCreateRequest;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtCreateResponse;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtDeleteRequest;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtDeleteResponse;
+import de.svws_nrw.core.data.lehrer.LehrerUnterrichtKursartRequest;
+import de.svws_nrw.core.data.lehrer.LehrerUnterrichtKursartResponse;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtLehrerRequest;
 import de.svws_nrw.core.data.lehrer.LehrerUnterrichtsdaten;
 import io.swagger.v3.oas.annotations.Operation;
@@ -239,6 +241,72 @@ public class APILehrerUnterrichte {
 
 
 	/**
+	 * Die OpenAPI-Methode für die Prüfung, bei welchen Schülern die Kursart eines Klassenunterrichts geändert würde.
+	 *
+	 * @param schema      das Datenbankschema
+	 * @param abschnitt   die ID des Schuljahresabschnitts
+	 * @param daten       die Daten zum Ändern der Kursart
+	 * @param request     die Informationen zur HTTP-Anfrage
+	 *
+	 * @return das Ergebnis der Prüfung
+	 */
+	@POST
+	@Path("/{abschnitt : \\d+}/unterricht/kursart/check")
+	@Operation(summary = "Prüft, bei welchen Schülern die Kursart eines Klassenunterrichts geändert würde.",
+			description = "Prüft, bei welchen Schülern die Kursart geändert würde, ohne etwas zu ändern. "
+					+ "Betroffen sind die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse, in denen die Lehrkraft Fachlehrer ist. Schüler, die das "
+					+ "Fach in anderen Leistungsdaten bereits mit der neuen Kursart belegt haben, werden übersprungen. In der gymnasialen Oberstufe ist die Änderung "
+					+ "nicht möglich. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Das Ergebnis der Prüfung",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LehrerUnterrichtKursartResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten sind ungültig, die Kursart ist nicht zulässig oder der Unterricht gehört zur gymnasialen Oberstufe.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Der Schuljahresabschnitt oder der Unterricht wurde nicht gefunden.")
+	public Response checkLehrerUnterrichtKursart(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
+			@RequestBody(description = "Die Daten zum Ändern der Kursart", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = LehrerUnterrichtKursartRequest.class))) final LehrerUnterrichtKursartRequest daten,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
+				.getLehrerUnterrichtKursartController()
+				.check(abschnitt, daten);
+	}
+
+
+	/**
+	 * Die OpenAPI-Methode für das Ändern der Kursart eines Klassenunterrichts.
+	 *
+	 * @param schema      das Datenbankschema
+	 * @param abschnitt   die ID des Schuljahresabschnitts
+	 * @param daten       die Daten zum Ändern der Kursart
+	 * @param request     die Informationen zur HTTP-Anfrage
+	 *
+	 * @return das Ergebnis mit den geänderten und den übersprungenen Schülern
+	 */
+	@PATCH
+	@Path("/{abschnitt : \\d+}/unterricht/kursart")
+	@Operation(summary = "Ändert die Kursart eines Klassenunterrichts.",
+			description = "Ändert die Kursart in einer Transaktion. "
+					+ "Betroffen sind die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse, in denen die Lehrkraft Fachlehrer ist. Schüler, die das "
+					+ "Fach in anderen Leistungsdaten bereits mit der neuen Kursart belegt haben, werden übersprungen. In der gymnasialen Oberstufe ist die Änderung "
+					+ "nicht möglich. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.")
+	@ApiResponse(responseCode = "200", description = "Die Kursart wurde geändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LehrerUnterrichtKursartResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Daten sind ungültig, die Kursart ist nicht zulässig oder der Unterricht gehört zur gymnasialen Oberstufe.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten zu ändern.")
+	@ApiResponse(responseCode = "404", description = "Der Schuljahresabschnitt oder der Unterricht wurde nicht gefunden.")
+	public Response patchLehrerUnterrichtKursart(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
+			@RequestBody(description = "Die Daten zum Ändern der Kursart", required = true,
+					content = @Content(mediaType = MediaType.APPLICATION_JSON,
+							schema = @Schema(implementation = LehrerUnterrichtKursartRequest.class))) final LehrerUnterrichtKursartRequest daten,
+			@Context final HttpServletRequest request) {
+		return LehrerControllerFactory.withUnterrichtCreateAccessStable(request)
+				.getLehrerUnterrichtKursartController()
+				.patch(abschnitt, daten);
+	}
+
+
+	/**
 	 * Die OpenAPI-Methode für die Prüfung, welche Leistungsdaten beim Entfernen eines Unterrichts einer Lehrkraft entfernt würden.
 	 *
 	 * @param schema      das Datenbankschema
@@ -252,7 +320,7 @@ public class APILehrerUnterrichte {
 	@Path("/{abschnitt : \\d+}/unterricht/delete/check")
 	@Operation(summary = "Prüft, welche Leistungsdaten beim Entfernen eines Unterrichts einer Lehrkraft entfernt würden.",
 			description = "Prüft, welche Leistungsdaten entfernt würden und bei welchen Schülern bereits Daten erfasst sind, ohne etwas zu entfernen. "
-					+ "Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, "
+					+ "Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist (bei allen oder nur bei den angegebenen Schülern), "
 					+ "bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des "
 					+ "Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von "
 					+ "Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.")
@@ -260,7 +328,8 @@ public class APILehrerUnterrichte {
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LehrerUnterrichtDeleteResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Die Daten des Unterrichts sind ungültig.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.")
-	@ApiResponse(responseCode = "404", description = "Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts.")
+	@ApiResponse(responseCode = "404", description = "Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts oder ein angegebener Schüler hat ihn nicht.")
+	@ApiResponse(responseCode = "409", description = "Zu dem Kurs gehören Schüler anderer Klassen als der angegebenen.")
 	public Response checkDeleteLehrerUnterricht(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
 			@RequestBody(description = "Die Daten des Unterrichts", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
@@ -273,7 +342,7 @@ public class APILehrerUnterrichte {
 
 
 	/**
-	 * Die OpenAPI-Methode für das komplette Entfernen eines Unterrichts einer Lehrkraft.
+	 * Die OpenAPI-Methode für das Entfernen eines Unterrichts einer Lehrkraft.
 	 *
 	 * @param schema      das Datenbankschema
 	 * @param abschnitt   die ID des Schuljahresabschnitts
@@ -284,9 +353,9 @@ public class APILehrerUnterrichte {
 	 */
 	@DELETE
 	@Path("/{abschnitt : \\d+}/unterricht/delete")
-	@Operation(summary = "Entfernt einen Unterricht einer Lehrkraft komplett.",
+	@Operation(summary = "Entfernt einen Unterricht einer Lehrkraft.",
 			description = "Entfernt den Unterricht in einer Transaktion. "
-					+ "Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist, "
+					+ "Bei Klassenunterricht des Fachlehrers werden die Leistungsdaten ohne Kurs in Fach und Kursart der Schüler der Klasse entfernt, in denen die Lehrkraft Fachlehrer ist (bei allen oder nur bei den angegebenen Schülern), "
 					+ "bei Kursunterricht der Kursleitung die Leistungsdaten aller Schüler des Kurses und der Kurs. Sind bei Schülern bereits Daten erfasst (Note, Quartalsnote, Note des "
 					+ "Berufsabschlusses, benotete Teilleistungen, fachbezogene Bemerkungen, Mahnung oder Fehlstunden), so wird nichts entfernt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von "
 					+ "Leistungsdaten und bei Kursunterricht zum Ändern der Unterrichtsverteilung besitzt.")
@@ -294,8 +363,8 @@ public class APILehrerUnterrichte {
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LehrerUnterrichtDeleteResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Die Daten des Unterrichts sind ungültig.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Leistungsdaten bzw. Kurse zu ändern.")
-	@ApiResponse(responseCode = "404", description = "Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts.")
-	@ApiResponse(responseCode = "409", description = "Bei Schülern sind in dem Unterricht bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst.")
+	@ApiResponse(responseCode = "404", description = "Der Schuljahresabschnitt, die Lehrkraft oder der Kurs wurde nicht gefunden oder die Lehrkraft ist nicht Fachlehrer bzw. Kursleitung des Unterrichts oder ein angegebener Schüler hat ihn nicht.")
+	@ApiResponse(responseCode = "409", description = "Bei Schülern sind in dem Unterricht bereits Noten, Bemerkungen, Mahnungen oder Fehlstunden erfasst. Oder zu dem Kurs gehören Schüler anderer Klassen als der angegebenen.")
 	public Response deleteLehrerUnterricht(@PathParam("schema") final String schema, @PathParam("abschnitt") final long abschnitt,
 			@RequestBody(description = "Die Daten des Unterrichts", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,

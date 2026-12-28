@@ -55,9 +55,9 @@ public final class StundentafelControllerImpl implements StundentafelController 
 	}
 
 	@Override
-	public Response createFach(final StundentafelFachCreateRequest request) {
+	public Response createFach(final long idStundentafel, final StundentafelFachCreateRequest request) {
 		BeanValidator.validate(request);
-		return Responses.created(stundentafelService.createFach(request));
+		return Responses.created(stundentafelService.createFach(idStundentafel, request));
 	}
 
 	@Override

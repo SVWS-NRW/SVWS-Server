@@ -81,7 +81,7 @@ public class APIStundentafeln {
 	@POST
 	@Path("/create")
 	@Operation(summary = "Legt eine neue Stundentafel an.",
-			description = "Legt eine neue Stundentafel ohne Fächer an. ASD-Jahrgang und Schulgliederung werden aus dem Jahrgang übernommen.")
+			description = "Legt eine neue Stundentafel in einer Transaktion mit den ggf. angegebenen Fächern an. ASD-Jahrgang und Schulgliederung werden aus dem Jahrgang übernommen.")
 	@ApiResponse(responseCode = "201", description = "Die Stundentafel wurde angelegt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Stundentafel.class)))
 	@ApiResponse(responseCode = "400", description = "Die Daten sind fehlerhaft.")
@@ -147,24 +147,26 @@ public class APIStundentafeln {
 	 * Die OpenAPI-Methode für das Hinzufügen eines Faches zu einer Stundentafel.
 	 *
 	 * @param schema    das Datenbankschema
+	 * @param id        die ID der Stundentafel
 	 * @param input     die Daten des Faches
 	 * @param request   die Informationen zur HTTP-Anfrage
 	 *
 	 * @return das angelegte Fach der Stundentafel
 	 */
 	@POST
-	@Path("/faecher/create")
+	@Path("/{id : \\d+}/faecher/create")
 	@Operation(summary = "Fügt einer Stundentafel ein Fach hinzu.", description = "Fügt einer Stundentafel ein Fach hinzu, das noch nicht in ihr enthalten ist.")
 	@ApiResponse(responseCode = "201", description = "Das Fach wurde hinzugefügt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = StundentafelFach.class)))
 	@ApiResponse(responseCode = "400", description = "Die Daten sind fehlerhaft.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.")
-	public Response addStundentafelFach(@PathParam("schema") final String schema,
+	@ApiResponse(responseCode = "404", description = "Die Stundentafel wurde nicht gefunden.")
+	public Response addStundentafelFach(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@RequestBody(description = "Die Daten des Faches", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = StundentafelFach.class))) final StundentafelFachCreateRequest input,
 			@Context final HttpServletRequest request) {
-		return StundentafelControllerFactory.withWriteAccessStable(request).getStundentafelController().createFach(input);
+		return StundentafelControllerFactory.withWriteAccessStable(request).getStundentafelController().createFach(id, input);
 	}
 
 	/**

@@ -49,7 +49,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 	})
 	@DisplayName("resolve bestimmt Kursart und Abiturfach wie beim Zuordnen zu einem Kurs")
 	void resolve(final String kursartAllg, final String abifach, final String kursart, final String abifachNeu) {
-		assertThat(SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, abifach, SCHULJAHR, "Q2"))
+		assertThat(SchuelerLeistungsdatenKursartResolver.resolve(kursartAllg, null, abifach, SCHULJAHR, "Q2"))
 				.isEqualTo(new SchuelerLeistungsdatenKursartResolver.KursartUndAbifach(kursart, abifachNeu));
 	}
 
@@ -86,7 +86,7 @@ class SchuelerLeistungsdatenKursartResolverTest {
 		assertThat(entity)
 				.hasFieldOrPropertyWithValue("Kursart", kursart)
 				.hasFieldOrPropertyWithValue("AbiFach", abifachNeu);
-		assertThat(SchuelerLeistungsdatenKursartResolver.resolve("GK", abifach, schuljahr, jahrgang))
+		assertThat(SchuelerLeistungsdatenKursartResolver.resolve("GK", null, abifach, schuljahr, jahrgang))
 				.isEqualTo(new SchuelerLeistungsdatenKursartResolver.KursartUndAbifach(kursart, abifachNeu));
 	}
 
@@ -132,6 +132,20 @@ class SchuelerLeistungsdatenKursartResolverTest {
 					.hasFieldOrPropertyWithValue("AbiFach", erwartetesAbifach)
 					.hasFieldOrPropertyWithValue("Kurs_ID", ID_KURS)
 					.hasFieldOrPropertyWithValue("Fachlehrer_ID", ID_KURSLEHRER);
+		}
+
+		@ParameterizedTest(name = "bisher {0}, Kurs {1} -> Kursart {2}")
+		@CsvSource({ "E, DK, E", "G, DK, G", "PUK, DK, G", "E, G, G", "G, E, E" })
+		@DisplayName("Bei einem Differenzierungskurs (DK) bleibt die Kursart E erhalten")
+		void kursartEBleibtBeiDK(final String kursart, final String kursartAllgKurs, final String erwarteteKursart) {
+			final var entity = createLeistungsdaten(kursart, null);
+			entity.Kursart = kursart;
+
+			SchuelerLeistungsdatenKursartResolver.assignKurs(entity, createKurs(kursartAllgKurs), SCHULJAHR, "09");
+
+			assertThat(entity)
+					.hasFieldOrPropertyWithValue("Kursart", erwarteteKursart)
+					.hasFieldOrPropertyWithValue("KursartAllg", kursartAllgKurs);
 		}
 
 		@Test

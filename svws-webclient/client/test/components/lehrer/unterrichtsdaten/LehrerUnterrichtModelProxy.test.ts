@@ -45,6 +45,15 @@ describe("LehrerUnterrichtCreateModelProxy", () => {
 		expect(model.hatBlockierendeFehler()).toBe(false);
 	});
 
+	test("Klassenunterricht: Ist die Kursart nicht erforderlich, so kann sie leer bleiben", () => {
+		model = new LehrerUnterrichtCreateModelProxy(() => Object.assign(new LehrerUnterrichtCreateRequest(), { idFach: 100, wochenstunden: 3 }), () => SCHULJAHR, false);
+		expect(model.hatBlockierendeFehler()).toBe(false);
+		model.kursart.value = ZulaessigeKursart.PUT;
+		model.kursart.value = null;
+		expect(model.proxy.kursart).toBeNull();
+		expect(model.hatBlockierendeFehler()).toBe(false);
+	});
+
 	test("Fach und Kursart werden über die Kataloge gesetzt und gelesen, gespeichert werden ID und Kürzel", () => {
 		model.fach.value = katalog.faecher.get(100) as FachDaten;
 		model.kursart.value = ZulaessigeKursart.PUK;

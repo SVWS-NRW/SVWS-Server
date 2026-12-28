@@ -21,6 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
@@ -116,7 +118,7 @@ class LehrerUnterrichtDeleteServiceTest {
 		final var la1 = createLernabschnitt(1001L, 1L, ID_KLASSE);
 		final var la2 = createLernabschnitt(1002L, 2L, ID_KLASSE);
 		final var la4 = createLernabschnitt(1004L, 4L, ID_KLASSE_KURS);
-		when(lernabschnittRepository.findListByKlasseAndSchuljahresabschnitt(ID_KLASSE, ID_ABSCHNITT)).thenReturn(List.of(la1, la2));
+		when(lernabschnittRepository.findListAktuellNichtGeloeschtByKlassen(List.of(ID_KLASSE), ID_ABSCHNITT)).thenReturn(List.of(la1, la2));
 		when(lernabschnittRepository.findListByIds(anyCollection())).thenAnswer(invocation -> List.of(la1, la2, la4).stream()
 				.filter(la -> invocation.<Collection<Long>>getArgument(0).contains(la.ID)).toList());
 		ld1 = createLeistung(1L, 1001L, ID_FACH, ID_LEHRER);
@@ -203,6 +205,46 @@ class LehrerUnterrichtDeleteServiceTest {
 		assertThat(captor.getValue()).containsExactlyInAnyOrder(ld1, ld2);
 		verify(benutzerKompetenzService).pruefeKompetenzLeistungsdatenAendernKlassen(ID_KLASSE);
 		verify(kurseRepository, never()).delete(any(DTOKurs.class));
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht einzelner Schüler: Nur deren Leistungsdaten werden entfernt, erfasste Daten anderer Schüler sperren das nicht")
+	void klasseDeleteEinzelneSchueler() {
+		ld2.NotenKrz = "2";
+		final LehrerUnterrichtDeleteRequest request = klasse(ID_LEHRER);
+		request.idsSchueler = List.of(1L);
+
+		final LehrerUnterrichtDeleteResponse ergebnis = service.delete(ID_ABSCHNITT, request, false);
+
+		assertThat(ergebnis.idsLeistungsdaten).containsExactly(1L);
+		assertThat(ergebnis.idsSchuelerMitNoten).isEmpty();
+		final ArgumentCaptor<List<DTOSchuelerLeistungsdaten>> captor = ArgumentCaptor.captor();
+		verify(leistungsdatenRepository).delete(captor.capture());
+		assertThat(captor.getValue()).containsExactly(ld1);
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht einzelner Schüler: Erfasste Daten eines angegebenen Schülers sperren das Entfernen")
+	void klasseDeleteEinzelneSchuelerMitErfasstenDaten() {
+		ld2.NotenKrz = "2";
+		final LehrerUnterrichtDeleteRequest request = klasse(ID_LEHRER);
+		request.idsSchueler = List.of(1L, 2L);
+		assertStatus(ID_ABSCHNITT, request, false, Response.Status.CONFLICT);
+		verify(leistungsdatenRepository, never()).delete(anyCollection());
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht einzelner Schüler: Ungültig sind eine leere Liste, Schüler ohne den Unterricht und die Angabe bei Kursunterricht")
+	void klasseDeleteEinzelneSchuelerUngueltig() {
+		final LehrerUnterrichtDeleteRequest request = klasse(ID_LEHRER);
+		request.idsSchueler = List.of();
+		assertStatus(ID_ABSCHNITT, request, false, Response.Status.BAD_REQUEST);
+		request.idsSchueler = List.of(1L, 4L);
+		assertStatus(ID_ABSCHNITT, request, false, Response.Status.NOT_FOUND);
+		final LehrerUnterrichtDeleteRequest requestKurs = kurs(ID_LEHRER);
+		requestKurs.idsSchueler = List.of(1L);
+		assertStatus(ID_ABSCHNITT, requestKurs, false, Response.Status.BAD_REQUEST);
+		verify(leistungsdatenRepository, never()).delete(anyCollection());
 	}
 
 	@Test
@@ -325,6 +367,67 @@ class LehrerUnterrichtDeleteServiceTest {
 		assertStatus(ID_ABSCHNITT + 1, klasse(ID_LEHRER), false, Response.Status.NOT_FOUND);
 		when(kurseRepository.findById(ID_KURS)).thenReturn(Optional.of(new DTOKurs(ID_KURS, ID_ABSCHNITT + 1, "D-GK1", ID_FACH)));
 		assertStatus(ID_ABSCHNITT, kurs(ID_LEHRER), false, Response.Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("Klassenunterricht ohne Lehrkraft: Es werden nur die Leistungsdaten ohne Fachlehrer entfernt")
+	void klasseWithoutLehrer() {
+		ld2.Fachlehrer_ID = null;
+		final var request = klasse(ID_LEHRER);
+		request.idLehrer = null;
+
+		assertThat(service.delete(ID_ABSCHNITT, request, false).idsLeistungsdaten).containsExactly(2L);
+	}
+
+	@Test
+	@DisplayName("Kursunterricht ohne Lehrkraft: Der Kurs wird nur entfernt, wenn er keine Kursleitung hat")
+	void kursWithoutKursleitung() {
+		final var request = kurs(ID_LEHRER);
+		request.idLehrer = null;
+		assertStatus(ID_ABSCHNITT, request, false, Response.Status.NOT_FOUND);
+
+		kurs.Lehrer_ID = null;
+		assertThat(service.delete(ID_ABSCHNITT, request, false).istKursEntfernt).isTrue();
+	}
+
+	@Test
+	@DisplayName("Kursunterricht: Mit Angabe der Klasse wird der Kurs nur entfernt, wenn er keine Schüler anderer Klassen hat")
+	void kursOnlyOfKlasse() {
+		final var request = kurs(ID_LEHRER);
+		request.idKlasse = ID_KLASSE;
+		assertThatThrownBy(() -> service.delete(ID_ABSCHNITT, request, true))
+				.hasFieldOrPropertyWithValue("status", Response.Status.CONFLICT)
+				.hasFieldOrPropertyWithValue("body",
+						"Der Kurs kann nicht entfernt werden, da ihm auch Schüler anderer Klassen oder frühere Lernabschnitte aus anderen Klassen zugeordnet sind.");
+		assertStatus(ID_ABSCHNITT, request, false, Response.Status.CONFLICT);
+		verify(kurseRepository, never()).delete(kurs);
+
+		when(leistungsdatenRepository.findListByKurs(ID_KURS)).thenReturn(List.of(k1, k2));
+		assertThat(service.delete(ID_ABSCHNITT, request, false).istKursEntfernt).isTrue();
+	}
+
+	@ParameterizedTest
+	@DisplayName("Kursunterricht: Ein früherer Lernabschnitt eines Schülers sperrt das Entfernen nur, wenn er aus einer anderen Klasse stammt")
+	@CsvSource({ "true", "false" })
+	void kursFruehererLernabschnitt(final boolean istKlassenwechsel) {
+		final var la = createLernabschnitt(1001L, 1L, ID_KLASSE);
+		final var laFrueher = createLernabschnitt(1011L, 1L, istKlassenwechsel ? ID_KLASSE_KURS : ID_KLASSE);
+		laFrueher.WechselNr = 1;
+		final var ldFrueher = createLeistung(21L, 1011L, ID_FACH, ID_LEHRER);
+		ldFrueher.Kurs_ID = ID_KURS;
+		when(lernabschnittRepository.findListByIds(anyCollection())).thenReturn(List.of(la, laFrueher));
+		when(leistungsdatenRepository.findListByKurs(ID_KURS)).thenReturn(List.of(k1, ldFrueher));
+		final var request = kurs(ID_LEHRER);
+		request.idKlasse = ID_KLASSE;
+		if (istKlassenwechsel) {
+			assertStatus(ID_ABSCHNITT, request, true, Response.Status.CONFLICT);
+			assertStatus(ID_ABSCHNITT, request, false, Response.Status.CONFLICT);
+			verify(leistungsdatenRepository, never()).delete(anyCollection());
+			verify(kurseRepository, never()).delete(kurs);
+		} else {
+			assertThat(service.delete(ID_ABSCHNITT, request, false).idsLeistungsdaten).containsExactlyInAnyOrder(11L, 21L);
+			verify(kurseRepository).delete(kurs);
+		}
 	}
 
 }

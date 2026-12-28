@@ -659,7 +659,7 @@ class KursServiceTest {
 		final var request = new KursPatchRequest();
 		request.kursartAllg = JsonNullable.of("LK");
 		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "LK")).thenReturn(List.of(
-				new SchuelerLeistungsdatenAbiturfach(11L, null, "Q2"), new SchuelerLeistungsdatenAbiturfach(12L, "2", "Q2")));
+				new SchuelerLeistungsdatenAbiturfach(11L, null, "Q2", null), new SchuelerLeistungsdatenAbiturfach(12L, "2", "Q2", null)));
 
 		service.patch(1L, request);
 
@@ -676,10 +676,10 @@ class KursServiceTest {
 		final var request = new KursPatchRequest();
 		request.kursartAllg = JsonNullable.of("GK");
 		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "GK")).thenReturn(List.of(
-				new SchuelerLeistungsdatenAbiturfach(11L, "3", "EF"),
-				new SchuelerLeistungsdatenAbiturfach(12L, "3", "Q1"),
-				new SchuelerLeistungsdatenAbiturfach(13L, "3", "Q2"),
-				new SchuelerLeistungsdatenAbiturfach(14L, "1", "Q2")));
+				new SchuelerLeistungsdatenAbiturfach(11L, "3", "EF", null),
+				new SchuelerLeistungsdatenAbiturfach(12L, "3", "Q1", null),
+				new SchuelerLeistungsdatenAbiturfach(13L, "3", "Q2", null),
+				new SchuelerLeistungsdatenAbiturfach(14L, "1", "Q2", null)));
 
 		service.patch(1L, request);
 
@@ -697,12 +697,49 @@ class KursServiceTest {
 		final var request = new KursPatchRequest();
 		request.kursartAllg = JsonNullable.of("LK");
 		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "LK")).thenReturn(List.of(
-				new SchuelerLeistungsdatenAbiturfach(11L, null, "Q1"), new SchuelerLeistungsdatenAbiturfach(12L, null, "EF")));
+				new SchuelerLeistungsdatenAbiturfach(11L, null, "Q1", null), new SchuelerLeistungsdatenAbiturfach(12L, null, "EF", null)));
 
 		assertThatThrownBy(() -> service.patch(1L, request)).isInstanceOf(ApiOperationException.class)
 				.hasMessage("Die Kursart LK ist in der EF nicht zulässig, das trifft auf 1 Schüler zu.")
 				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
 		verify(schuelerLeistungsdatenRepository, never()).updateKursartByIds(anyCollection(), any(), any(), any());
+	}
+
+	@Test
+	@DisplayName("patch: Bei der Kursart DK behalten Schüler die Kursart E, alle übrigen erhalten G")
+	void patch_kursartEBleibtBeiDK() {
+		when(eigeneSchuleRepository.getSchulform()).thenReturn(Schulform.GE);
+		mockKursFuerPatch().KursartAllg = "E";
+		mockAbschnitt();
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("DK");
+		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "DK")).thenReturn(List.of(
+				new SchuelerLeistungsdatenAbiturfach(11L, null, "09", "E"),
+				new SchuelerLeistungsdatenAbiturfach(12L, null, "09", "G"),
+				new SchuelerLeistungsdatenAbiturfach(13L, null, "09", "PUK"),
+				new SchuelerLeistungsdatenAbiturfach(14L, null, "09", null)));
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(11L), "DK", "E", null);
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(12L, 13L, 14L), "DK", "G", null);
+		verifyNoMoreInteractions(schuelerLeistungsdatenRepository);
+	}
+
+	@Test
+	@DisplayName("patch: Bei der Kursart G erhalten auch Schüler mit der Kursart E die Kursart G")
+	void patch_kursartEWirdG() {
+		when(eigeneSchuleRepository.getSchulform()).thenReturn(Schulform.GE);
+		mockKursFuerPatch().KursartAllg = "E";
+		mockAbschnitt();
+		final var request = new KursPatchRequest();
+		request.kursartAllg = JsonNullable.of("G");
+		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(1L), "G"))
+				.thenReturn(List.of(new SchuelerLeistungsdatenAbiturfach(11L, null, "09", "E")));
+
+		service.patch(1L, request);
+
+		verify(schuelerLeistungsdatenRepository).updateKursartByIds(List.of(11L), "G", "G", null);
 	}
 
 	private static KursBatchPatchRequest createBatchRequest(final long id) {
@@ -729,7 +766,7 @@ class KursServiceTest {
 		when(lehrerRepository.existsByIds(List.of(7L))).thenReturn(Set.of(7L));
 		when(schuleRepository.existsBySchulnummern(List.of("123456"))).thenReturn(Set.of("123456"));
 		when(schuelerLeistungsdatenRepository.findAbiturfaecherByKurseAndAbweichenderKursart(List.of(2L, 1L), "GK"))
-				.thenReturn(List.of(new SchuelerLeistungsdatenAbiturfach(11L, "1", "Q2"), new SchuelerLeistungsdatenAbiturfach(12L, null, "Q2")));
+				.thenReturn(List.of(new SchuelerLeistungsdatenAbiturfach(11L, "1", "Q2", null), new SchuelerLeistungsdatenAbiturfach(12L, null, "Q2", null)));
 		final var requests = List.of(createBatchRequest(2L), createBatchRequest(1L));
 		requests.forEach(request -> {
 			request.idFach = JsonNullable.of(8L);

@@ -19,23 +19,12 @@ vi.mock("~/router/RouteManager", () => ({ RouteManager: { doRoute: vi.fn() } }))
 vi.mock("~/states/klassen/KlassenAuswahlState", () => ({ useKlassenAuswahlState: () => context.state }));
 vi.mock("@ui/states/SchuleState", () => ({ useSchuleState: () => ({ schulform: Schulform.GY, schuljahr: 2026 }) }));
 vi.mock("@ui/states/AbschnittState", () => ({ useAbschnittState: () => ({ auswahl: { id: 17, schuljahr: 2026, abschnitt: 1 } }) }));
-// Der ModelProxy der Klassendaten ist für das Zuweisen der Stundentafel nicht relevant
-vi.mock("~/components/klassen/modelproxy/KlassenDatenModelProxy", () => ({
-	KlassenDatenModelProxy: class {
-		public proxy = {};
-		public jahrgang = { value: null };
-		public pruefungsordnungen = [];
-		public getFehler = () => [];
-		public patch = vi.fn();
-		public getPruefungsordnungText = () => "";
-	},
-}));
 vi.mock("@ui/states/BenutzerState", () => ({ useBenutzerState: () => ({ benutzerHatKompetenz: () => true }) }));
 
 /**
- * Prüft die Einzelansicht der Klassendaten.
+ * Prüft die Ansicht des Unterrichts einer Klasse.
  */
-describe("KlassenDaten", () => {
+describe("KlassenUnterrichte", () => {
 
 	let state: KlassenAuswahlStateImpl;
 
@@ -53,9 +42,9 @@ describe("KlassenDaten", () => {
 		vi.spyOn(state.stammdaten, "datenOrException").mockReturnValue(Object.assign(new KlassenDaten(), { id: 7, kuerzel: "5a", idSchuljahresabschnitt: 17 }));
 		vi.spyOn(state.stundentafeln, "isAvailable", "get").mockReturnValue(true);
 		vi.spyOn(state.stundentafeln, "getStundentafeln").mockReturnValue([]);
-		const KlassenDatenView = (await import("~/components/klassen/daten/KlassenDaten.vue")).default;
+		const KlassenUnterrichteView = (await import("~/components/klassen/unterrichte/KlassenUnterrichte.vue")).default;
 
-		const wrapper = shallowMount(KlassenDatenView, { global: { stubs: { teleport: true, SvwsUiSubNav: { template: "<div><slot /></div>" } } } });
+		const wrapper = shallowMount(KlassenUnterrichteView, { global: { stubs: { teleport: true, SvwsUiSubNav: { template: "<div><slot /></div>" } } } });
 		const assign = wrapper.findComponent({ name: "StundentafelZuweisenModal" }).props("assign") as (id: number) => Promise<StundentafelTransferResponse>;
 		await flushPromises();
 
@@ -68,9 +57,9 @@ describe("KlassenDaten", () => {
 		vi.spyOn(state.stundentafeln, "isAvailable", "get").mockReturnValue(true);
 		vi.spyOn(state.stundentafeln, "getStundentafeln").mockReturnValue([new Stundentafel()]);
 		const hatKompetenz = vi.spyOn(state.stundentafeln, "hatKompetenzKlasse").mockReturnValue(false);
-		const KlassenDatenView = (await import("~/components/klassen/daten/KlassenDaten.vue")).default;
+		const KlassenUnterrichteView = (await import("~/components/klassen/unterrichte/KlassenUnterrichte.vue")).default;
 
-		const wrapper = shallowMount(KlassenDatenView, { global: { stubs: { teleport: true, SvwsUiSubNav: { template: "<div><slot /></div>" },
+		const wrapper = shallowMount(KlassenUnterrichteView, { global: { stubs: { teleport: true, SvwsUiSubNav: { template: "<div><slot /></div>" },
 			StundentafelZuweisenModal: { template: "<div><slot :open-modal='() => {}' /></div>" } } } });
 		const button = () => wrapper.findAllComponents({ name: "SvwsUiButton" }).find(b => b.attributes("title")?.startsWith("Übernimmt die Fächer") === true)!;
 
@@ -83,9 +72,9 @@ describe("KlassenDaten", () => {
 			id: 7, kuerzel: "5a", idSchuljahresabschnitt: 17, idJahrgang: 5, idSchulgliederung: -1, idFachklasse: 71 }));
 		vi.spyOn(state.stundentafeln, "isAvailable", "get").mockReturnValue(true);
 		const getStundentafeln = vi.spyOn(state.stundentafeln, "getStundentafeln").mockReturnValue([]);
-		const KlassenDatenView = (await import("~/components/klassen/daten/KlassenDaten.vue")).default;
+		const KlassenUnterrichteView = (await import("~/components/klassen/unterrichte/KlassenUnterrichte.vue")).default;
 
-		shallowMount(KlassenDatenView, { global: { stubs: { teleport: true, SvwsUiSubNav: { template: "<div><slot /></div>" },
+		shallowMount(KlassenUnterrichteView, { global: { stubs: { teleport: true, SvwsUiSubNav: { template: "<div><slot /></div>" },
 			StundentafelZuweisenModal: { template: "<div><slot :open-modal='() => {}' /></div>" } } } });
 
 		expect(getStundentafeln).toHaveBeenCalledWith(5, null, 71);
