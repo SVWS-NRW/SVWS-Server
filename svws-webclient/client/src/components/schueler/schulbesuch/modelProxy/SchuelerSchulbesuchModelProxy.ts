@@ -144,17 +144,19 @@ export class SchuelerSchulbesuchModelProxy extends ModelProxy<SchuelerSchulbesuc
 
 	vorherigeSchule = computed<SchulEintrag | null>({
 		get: () => this._herkunftschulenState.herkunftschulen.byId.get(this.proxy.idVorherigeSchule ?? -1) ?? null,
-		set: (v: SchulEintrag | null) => {
+		// Beim Entfernen der Auswahl liefert das Select undefined, daher wird der Wert auf null normalisiert
+		set: (v: SchulEintrag | null | undefined) => {
+			const schule = v ?? null;
 			// Bei derselben Schule bleibt eine abweichend gewählte Schulform erhalten
-			if ((v !== null) && (v.id === this.proxy.idVorherigeSchule)) {
+			if ((schule !== null) && (schule.id === this.proxy.idVorherigeSchule)) {
 				return;
 			}
-			this.proxy.idVorherigeSchule = v?.id ?? null;
+			this.proxy.idVorherigeSchule = schule?.id ?? null;
 			this.setInactiveValidators();
 			// Die vorherige Tätigkeit wird erst nach der Schule geleert, damit jeder Patch die Schule enthält
 			this.proxy.idHerkunftSonstigeVorherigeSchule = null;
-			if (SchuelerSchulbesuchMultiModelProxy.getHerkunftsart(v) === "SONSTIGE_SCHULE") {
-				this.herkunftSchulformVorherigeSchule.value = HerkunftSchulform.data().getEintragByID(v?.idSchulform ?? -1) ?? null;
+			if (SchuelerSchulbesuchMultiModelProxy.getHerkunftsart(schule) === "SONSTIGE_SCHULE") {
+				this.herkunftSchulformVorherigeSchule.value = HerkunftSchulform.data().getEintragByID(schule?.idSchulform ?? -1) ?? null;
 			} else {
 				this.herkunftSchulformVorherigeSchule.value = null;
 			}

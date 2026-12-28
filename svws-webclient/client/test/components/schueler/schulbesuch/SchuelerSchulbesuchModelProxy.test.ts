@@ -40,6 +40,15 @@ describe("SchuelerSchulbesuchModelProxy", () => {
 		model = new SchuelerSchulbesuchModelProxy(() => daten, () => 2025, patch);
 	});
 
+	test("das Entfernen der Schule im Select (undefined statt null) leert die vorherige Schule und ihre Schulform", async () => {
+		// ui-select setzt beim Entfernen der Auswahl undefined
+		model.vorherigeSchule.value = undefined as unknown as null;
+		await new Promise(resolve => setTimeout(resolve));
+		const patched = Object.assign({}, ...patch.mock.calls.map(c => c[0] as object)) as Record<string, unknown>;
+		expect(patched.idVorherigeSchule).toBeNull();
+		expect(patched.idHerkunftSchulformVorherigeSchule).toBeNull();
+	});
+
 	test("die erneute Wahl derselben sonstigen Schule behält die abweichend gewählte Schulform", () => {
 		model.vorherigeSchule.value = schulen.get(1) as SchulEintrag;
 		expect(patch).not.toHaveBeenCalled();
