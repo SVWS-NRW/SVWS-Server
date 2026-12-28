@@ -325,6 +325,32 @@ describe("KursSchuelerzuordnung", () => {
 		expect(await openTooltip(wrapper, unlocked)).toBeNull();
 	});
 
+	test("deaktivierte Tooltips ohne Sperre oder Hinweis erzeugen keine Vue-Warnung zu nicht übernommenen Attributen", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		try {
+			mountComponent();
+			await flushPromises();
+			const warnings = warn.mock.calls.map(c => String(c[0])).filter(text => text.includes("Extraneous non-props attributes"));
+			expect(warnings).toEqual([]);
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	test("aktive Tooltips nehmen in den Zellen die volle Breite ein", async () => {
+		state.setDaten(Object.assign(createZuordnung(), {
+			istGost: true,
+			kandidaten: ArrayList.of(Object.assign(createEintrag(101, "Aktiv", SchuelerStatus.AKTIV), { hatFachOhneKurs: true, hatFachwahl: false })),
+		}));
+		const wrapper = mountComponent();
+		await flushPromises();
+		const cells = wrapper.findAll("table")[1].findAll("td");
+		const trigger = cells[cells.length - 1].find(".tooltip-trigger");
+		expect(trigger.classes()).toEqual(expect.arrayContaining(["w-full", "min-w-0"]));
+		const locked = findButton(wrapper, "Aktiv, Vorname");
+		expect(wrapper.findAll(".tooltip-trigger").find(t => t.element.contains(locked.element))?.classes()).toContain("w-full");
+	});
+
 	test("ohne passende Fachwahl steht in den Hinweisen „Keine passende Fachwahl“", async () => {
 		state.setDaten(Object.assign(createZuordnung(), {
 			istGost: true,

@@ -63,7 +63,7 @@
 						<svws-ui-checkbox :model-value="selectedSchueler.has(row.idSchueler)" @update:model-value="v => toggle('schueler', row, v === true)" />
 					</td>
 					<td class="flex items-start">
-						<svws-ui-tooltip :disabled="getRemoveLockText(row) === null" :indicator="false" class="w-full">
+						<svws-ui-tooltip :disabled="getRemoveLockText(row) === null" :indicator="false" v-bind="getTooltipAttrs(getRemoveLockText(row) !== null, 'w-full')">
 							<button type="button" class="w-full text-left" :class="{ 'cursor-pointer hover:font-bold': !readonly && !schuelerzuordnung.isRemoveLocked(row) }"
 								:disabled="readonly || isLoading || schuelerzuordnung.isRemoveLocked(row)" :title="getRemoveTitle(row)" @click.stop="remove([row.idSchueler])">
 								{{ row.nachname }}, {{ row.vorname }}
@@ -155,7 +155,7 @@
 						<svws-ui-checkbox :model-value="selectedKandidaten.has(row.idSchueler)" @update:model-value="v => toggle('kandidaten', row, v === true)" />
 					</td>
 					<td class="flex items-start">
-						<svws-ui-tooltip :disabled="getAssignLockText(row) === null" :indicator="false" class="w-full">
+						<svws-ui-tooltip :disabled="getAssignLockText(row) === null" :indicator="false" v-bind="getTooltipAttrs(getAssignLockText(row) !== null, 'w-full')">
 							<button type="button" class="w-full text-left" :class="{ 'cursor-pointer hover:font-bold': !readonly && !schuelerzuordnung.isAssignLocked(row) }"
 								:disabled="readonly || isLoading || schuelerzuordnung.isAssignLocked(row)" :title="getAssignTitle(row)" @click.stop="assign([row.idSchueler])">
 								{{ row.nachname }}, {{ row.vorname }}
@@ -175,7 +175,8 @@
 						</div>
 					</td>
 					<td>
-						<svws-ui-tooltip :disabled="schuelerzuordnung.getHinweise(row).length === 0" :indicator="false" class="w-full min-w-0">
+						<svws-ui-tooltip :disabled="schuelerzuordnung.getHinweise(row).length === 0" :indicator="false"
+							v-bind="getTooltipAttrs(schuelerzuordnung.getHinweise(row).length > 0, 'w-full min-w-0')">
 							<div class="flex items-center gap-1 min-w-0 w-full text-left">
 								<span v-if="row.hatFachwahl === false" class="icon-sm icon-ui-danger i-ri-error-warning-line shrink-0" />
 								<span class="truncate">
@@ -285,6 +286,12 @@
 			{ kuerzel: "Hinweise", name: "Hinweise", width: "minmax(8rem, 1.5fr)" },
 		],
 	}));
+
+	// Die Klassen für einen Tooltip, nur wenn er aktiv ist. Ein deaktivierter Tooltip rendert nur seinen Inhalt ohne eigenes
+	// Element und kann die Klassen daher nicht übernehmen (Vue-Warnung), der Inhalt nimmt die Breite dann selbst ein.
+	function getTooltipAttrs(enabled: boolean, classes: string): { class?: string } {
+		return enabled ? { class: classes } : {};
+	}
 
 	// Der Text des Tooltips, wenn das Entfernen gesperrt ist, sonst null
 	function getRemoveLockText(entry: KursSchuelerZuordnungEintrag): string | null {
