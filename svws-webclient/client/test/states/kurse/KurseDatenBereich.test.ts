@@ -1,8 +1,12 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { KursDaten } from "@core/asd/data/kurse/KursDaten";
 import { KursLehrer } from "@core/asd/data/kurse/KursLehrer";
 import { Schueler } from "@core/asd/data/schueler/Schueler";
+import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
+import { Schulform } from "@core/asd/types/schule/Schulform";
+import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
+import { ValidatorKontext } from "@core/asd/validate/ValidatorKontext";
 import { ArrayList } from "@core/java/util/ArrayList";
 
 import { GenericGruppenprozessState } from "~/states/GenericGruppenprozessState";
@@ -19,10 +23,29 @@ const server = vi.hoisted(() => ({
 
 vi.mock("~/router/Api", () => ({ api: { server, schema: "test" } }));
 vi.mock("@ui/states/ApiStatusState", () => ({ useApiStatusState: () => ({ call: async <T>(f: () => Promise<T>) => await f() }) }));
+vi.mock("@ui/states/SchuleState", () => ({
+	useSchuleState: () => ({ schuljahr: 2025, validatorKontext: new ValidatorKontext(123456, Schulform.GY, ArrayList.of(schuljahresabschnitt), 1, false) }),
+}));
+vi.mock("@ui/states/AbschnittState", () => ({
+	useAbschnittState: () => ({ get: () => schuljahresabschnitt, istSchuljahresabschnittAktuell: () => abschnitt.istAktuell }),
+}));
 vi.mock("~/states/kurse/KurseAuswahlState", () => {
 	const katalog = { get: (id: number) => ({ id, kuerzel: "K" + id, vorname: "V", nachname: "N" }) };
-	return { useKurseAuswahlState: () => ({ jahrgaenge: katalog, lehrer: katalog, faecher: katalog, stammdaten: { query }, liste: { list: () => kursliste } }) };
+	const faecher = { get: (id: number) => (id === 0) ? null : { id, kuerzel: "K" + id, kuerzelStatistik: KUERZEL_STATISTIK.get(id) ?? "D" } };
+	return { useKurseAuswahlState: () => ({
+		jahrgaenge: katalog, lehrer: katalog, faecher, stammdaten: { query }, liste: { list: () => kursliste },
+		getIdsStatistikrelevanteLehrer: () => ArrayList.of(5, 7),
+	}) };
 });
+
+/** Fach 12 hat ein unbekanntes Statistik-Kürzel, Fach 13 ist seit 2023 nicht mehr gültig, alle anderen Fächer sind Deutsch */
+const KUERZEL_STATISTIK = new Map([[12, "XYZ"], [13, "BH"]]);
+
+/** Der Schuljahresabschnitt der Kurse */
+const schuljahresabschnitt = Object.assign(new Schuljahresabschnitt(), { id: 1, schuljahr: 2025, abschnitt: 1 });
+
+/** Gibt an, ob der ausgewählte Schuljahresabschnitt der aktuelle Abschnitt der Schule ist */
+const abschnitt = { istAktuell: true };
 
 /** Die Abfrage aus dem State der Stammdaten */
 const query = new KursFolgeaenderungenQuery();
@@ -42,10 +65,15 @@ describe("KurseDatenBereich", () => {
 	let state: GenericGruppenprozessState<KursDaten>;
 	let bereich: KurseDatenBereich;
 
+	beforeAll(() => {
+		new JsonCoreTypeReaderStatic().readAll();
+	});
+
 	beforeEach(async () => {
 		vi.resetAllMocks();
+		abschnitt.istAktuell = true;
 		server.getKurseSchuelerMitDoppeltemFach.mockResolvedValue([]);
-		const basis = { idFach: 10, kursartAllg: "GK", wochenstunden: 3 };
+		const basis = { idSchuljahresabschnitt: 1, idFach: 10, kursartAllg: "GK", wochenstunden: 3 };
 		kurse = new Map<number, KursDaten>([
 			[1, Object.assign(new KursDaten(), {
 				...basis, id: 1, kuerzel: "D-GK1", idLehrer: 5, wochenstundenLehrer: 3, idJahrgaenge: ArrayList.of(5), schienen: ArrayList.of(2),
@@ -184,6 +212,68 @@ describe("KurseDatenBereich", () => {
 		expect(state.isPatchAllowed).toBe(false);
 		await expect(state.patchMultiple()).rejects.toThrow();
 		expect(server.patchKurse).not.toHaveBeenCalled();
+	});
+
+	describe("ASD-Validatoren", () => {
+
+		/** Liefert die Fehlermeldungen zu einem Attribut, auch die der nicht blockierenden Validatoren */
+		function getMeldungen(attr: keyof KursDaten): (string | null)[] {
+			return [...bereich.model.getFehler(attr)].map(fehler => fehler.getFehlermeldung());
+		}
+
+		test("zulässige Werte werden nicht beanstandet", () => {
+			bereich.model.setPending("idFach", 11);
+			bereich.model.setPending("kursartAllg", "LK");
+			bereich.model.setPending("wochenstunden", 5);
+			bereich.model.setPending("idLehrer", 7);
+			bereich.model.setPending("wochenstundenLehrer", 5);
+			expect(bereich.model.getAlleFehler().isEmpty()).toBe(true);
+		});
+
+		test.each<{ attr: keyof KursDaten, value: string | number | null, meldung: string }>([
+			{ attr: "idFach", value: 12, meldung: "Fach des Kurses: Das Feld 'Fach' muss zulässig sein. " },
+			{ attr: "idFach", value: 13, meldung: "Fach des Kurses: Der eingetragene Wert für das Feld 'Fach' ist für das ausgewählte Schuljahr nicht gültig. Bitte prüfen." },
+			{ attr: "kursartAllg", value: "XY", meldung: "Kursart der Unterrichtsverteilungsdaten: Das Feld 'Kursart' muss zulässig sein." },
+			{ attr: "idLehrer", value: null, meldung: "Lehrkraft: Kein Wert vorhanden." },
+			{ attr: "idLehrer", value: 6, meldung: "Lehrkraft: Das Feld 'Lehrkraft' muss zulässig sein." },
+		])("$attr = '$value' wird gemeldet, blockiert aber nicht", ({ attr, value, meldung }) => {
+			bereich.model.setPending(attr, value);
+			expect(getMeldungen(attr)).toEqual([meldung]);
+			expect(state.isPatchAllowed).toBe(true);
+		});
+
+		test.each<{ attr: keyof KursDaten, value: string | number | null, bezeichnung: string, meldung: string }>([
+			{ attr: "idFach", value: 0, bezeichnung: "Fach", meldung: "Fach des Kurses: Kein Wert vorhanden." },
+			{ attr: "kursartAllg", value: "", bezeichnung: "Kursart", meldung: "Kursart der Unterrichtsverteilungsdaten: Kein Wert vorhanden." },
+			{ attr: "wochenstunden", value: null, bezeichnung: "Wochenstunden des Kurses", meldung: "Wochenstunden des Kurses: Kein Wert vorhanden." },
+			{ attr: "wochenstunden", value: -1, bezeichnung: "Wochenstunden des Kurses", meldung: "Wochenstunden des Kurses: Der eingetragene Wert muss mindestens '0' betragen." },
+			{ attr: "wochenstunden", value: 41, bezeichnung: "Wochenstunden des Kurses", meldung: "Der Wert darf höchstens 40 sein." },
+			{ attr: "wochenstundenLehrer", value: null, bezeichnung: "Wochenstunden der Lehrkraft", meldung: "Wochenstunden der Lehrkraft: Kein Wert vorhanden. (1 von 2)" },
+			{ attr: "wochenstundenLehrer", value: -1, bezeichnung: "Wochenstunden der Lehrkraft", meldung: "Wochenstunden der Lehrkraft: Es sind nur Werte >= 0 erlaubt (1 von 2)" },
+		])("bei $attr = '$value' erscheint nur eine Meldung, das Speichern ist blockiert", ({ attr, value, bezeichnung, meldung }) => {
+			bereich.model.setPending(attr, value);
+			expect(getMeldungen(attr)).toEqual([meldung]);
+			expect(state.isPatchAllowed).toBe(false);
+			expect(state.patchHinweise).toEqual([`${bezeichnung}: ${meldung}`]);
+		});
+
+		test("die Wochenstunden der Lehrkraft werden nach dem Ändern der Lehrkraft neu geprüft", () => {
+			bereich.model.setPending("wochenstundenLehrer", -1);
+			bereich.model.setPending("idLehrer", 7);
+			expect(getMeldungen("wochenstundenLehrer")).toEqual(["Wochenstunden der Lehrkraft: Es sind nur Werte >= 0 erlaubt"]);
+			bereich.model.setPending("idLehrer", null);
+			expect(getMeldungen("wochenstundenLehrer")).toEqual([]);
+			expect(state.isPatchAllowed).toBe(true);
+		});
+
+		test("außerhalb des aktuellen Schuljahresabschnitts wird nur geprüft, ob eine Lehrkraft eingetragen ist", () => {
+			abschnitt.istAktuell = false;
+			bereich.model.setPending("idLehrer", 6);
+			expect(getMeldungen("idLehrer")).toEqual([]);
+			bereich.model.setPending("idLehrer", null);
+			expect(getMeldungen("idLehrer")).toEqual(["Lehrkraft: Kein Wert vorhanden."]);
+		});
+
 	});
 
 	test("Schienen werden nach ihrer Nummer sortiert", () => {

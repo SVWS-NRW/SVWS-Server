@@ -1,12 +1,28 @@
 import type { KursDaten } from "@core/asd/data/kurse/KursDaten";
+import { LehrerStatistikGesamt } from "@core/asd/data/statistik/LehrerStatistikGesamt";
+import { Fach } from "@core/asd/types/fach/Fach";
+import { ValidatorUf00UnterrichtsverteilungsdatenFach } from "@core/asd/validate/kurse/ValidatorUf00UnterrichtsverteilungsdatenFach";
+import { ValidatorUfUnterrichtsverteilungsdatenFach } from "@core/asd/validate/kurse/ValidatorUfUnterrichtsverteilungsdatenFach";
+import { ValidatorUk00UnterrichtsverteilungsdatenKursart } from "@core/asd/validate/kurse/ValidatorUk00UnterrichtsverteilungsdatenKursart";
+import { ValidatorUkUnterrichtsverteilungsdatenKursart } from "@core/asd/validate/kurse/ValidatorUkUnterrichtsverteilungsdatenKursart";
+import { ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft } from "@core/asd/validate/kurse/ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft";
+import { ValidatorUlw00UnterrichtsverteilungsdatenLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUlw00UnterrichtsverteilungsdatenLehrkraefteWochenstunden";
+import { ValidatorUlw10UnterrichtsverteilungsdatenLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUlw10UnterrichtsverteilungsdatenLehrkraefteWochenstunden";
+import { ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden } from "@core/asd/validate/kurse/ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden";
+import { ValidatorUw00UnterrichtsverteilungsdatenWochenstunden } from "@core/asd/validate/kurse/ValidatorUw00UnterrichtsverteilungsdatenWochenstunden";
+import { ValidatorUw10UnterrichtsverteilungsdatenWochenstunden } from "@core/asd/validate/kurse/ValidatorUw10UnterrichtsverteilungsdatenWochenstunden";
+import { ValidatorUwUnterrichtsverteilungsdatenWochenstunden } from "@core/asd/validate/kurse/ValidatorUwUnterrichtsverteilungsdatenWochenstunden";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { SchulEintrag } from "@core/core/data/kataloge/SchulEintrag";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import { KursFortschreibungsart } from "@core/core/types/KursFortschreibungsart";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
+import { ArrayList } from "@core/java/util/ArrayList";
+import type { List } from "@core/java/util/List";
 import type { MultiModelProxyConfiguration } from "@ui/model/MultiModelProxy";
 import { MultiModelProxy } from "@ui/model/MultiModelProxy";
 import type { MultiModelProxyRecord } from "@ui/model/MultiModelProxyRecord";
+import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useSchuleState } from "@ui/states/SchuleState";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
@@ -22,6 +38,9 @@ import { useKurseAuswahlState } from "./KurseAuswahlState";
  * Jahrgänge, Schienen und zusätzliche Lehrkräfte sind Listen und daher nicht enthalten.
  */
 export class KurseMultiModelProxy extends MultiModelProxy<KursDaten> {
+
+	/** Die ID für ein Fach, dessen Statistik-Kürzel keinem Fach des Core-Types zugeordnet werden kann. Der ASD-Validator UF meldet es als unzulässig. */
+	private static readonly ID_FACH_STATISTIK_UNBEKANNT = -1;
 
 	/** Die Mapper für Attribute, die eine individuelle Aufbereitung in der UI benötigen */
 	private static readonly DISPLAY_MAPPERS = new Map<keyof KursDaten, (value: any) => any>([
@@ -71,16 +90,28 @@ export class KurseMultiModelProxy extends MultiModelProxy<KursDaten> {
 	}
 
 	protected override addValidatoren(record: MultiModelProxyRecord<KursDaten>): void {
+		this.addBlockingValidatoren(record);
+		this.addAsdValidatoren(record);
+	}
+
+	// Die blockierenden Validatoren. Prüft ein ASD-Validator dieselbe Regel, so wird dessen Meldung angezeigt.
+	private addBlockingValidatoren(record: MultiModelProxyRecord<KursDaten>): void {
 		// Fach, Kursart und Fortschreibungsart
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.idFach), "idFach");
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.kursartAllg), "kursartAllg");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => (record.proxy.idFach === 0) ? null : record.proxy.idFach),
+			[ValidatorUf00UnterrichtsverteilungsdatenFach], "idFach");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => record.proxy.kursartAllg),
+			[ValidatorUk00UnterrichtsverteilungsdatenKursart], "kursartAllg");
 		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.idKursFortschreibungsart), "idKursFortschreibungsart");
 
 		// Wochenstunden
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.wochenstunden), "wochenstunden");
-		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.wochenstunden, 0, 40), "wochenstunden");
-		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.wochenstundenLehrer), "wochenstundenLehrer");
-		record.addBlockingValidator(new ValidatorNumberRange(() => record.proxy.wochenstundenLehrer, 0, null), "wochenstundenLehrer");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => record.proxy.wochenstunden),
+			[ValidatorUw00UnterrichtsverteilungsdatenWochenstunden], "wochenstunden");
+		record.addBlockingValidatorAsd(new ValidatorNumberRange(() => record.proxy.wochenstunden, 0, 40),
+			[ValidatorUw10UnterrichtsverteilungsdatenWochenstunden], "wochenstunden");
+		record.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.getWochenstundenLehrer(record.proxy)),
+			[ValidatorUlw00UnterrichtsverteilungsdatenLehrkraefteWochenstunden], "wochenstundenLehrer", "idLehrer");
+		record.addBlockingValidatorAsd(new ValidatorNumberRange(() => this.getWochenstundenLehrer(record.proxy), 0, null),
+			[ValidatorUlw10UnterrichtsverteilungsdatenLehrkraefteWochenstunden], "wochenstundenLehrer", "idLehrer");
 
 		// Sortierung
 		record.addBlockingValidator(new ValidatorInputRequired(() => record.proxy.sortierung), "sortierung");
@@ -89,6 +120,78 @@ export class KurseMultiModelProxy extends MultiModelProxy<KursDaten> {
 		// Zeugnisbezeichnung
 		record.addBlockingValidator(new ValidatorStringLength(() => record.proxy.bezeichnungZeugnis, null, 130), "bezeichnungZeugnis");
 		record.addBlockingValidator(new ValidatorStringMatchesPattern(() => record.proxy.bezeichnungZeugnis, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "bezeichnungZeugnis");
+	}
+
+	// Die ASD-Validatoren der Unterrichtsverteilungsdaten. Sie blockieren das Speichern nicht.
+	private addAsdValidatoren(record: MultiModelProxyRecord<KursDaten>): void {
+		const kontext = useSchuleState().validatorKontext;
+
+		record.addValidator(new ValidatorUfUnterrichtsverteilungsdatenFach(
+			{ get: () => this.getIdFachStatistik(record.proxy) },
+			kontext
+		), "idFach");
+		record.addValidator(new ValidatorUkUnterrichtsverteilungsdatenKursart(
+			{ get: () => record.proxy.idSchuljahresabschnitt },
+			{ get: () => record.proxy.kursartAllg },
+			kontext
+		), "kursartAllg");
+		record.addValidator(new ValidatorUwUnterrichtsverteilungsdatenWochenstunden(
+			{ get: () => record.proxy.wochenstunden },
+			kontext
+		), "wochenstunden");
+		record.addValidator(new ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft(
+			{ get: () => record.proxy.idLehrer },
+			{ get: () => this.getZulaessigeLehrerUll(record.proxy) },
+			kontext
+		), "idLehrer");
+		record.addValidator(new ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden(
+			{ get: () => this.getWochenstundenLehrer(record.proxy) },
+			kontext
+		), "wochenstundenLehrer", "idLehrer");
+	}
+
+	/**
+	 * Bestimmt die ID des Faches im Core-Type Fach anhand des Statistik-Kürzels des Faches der Schule, so wie sie der ASD-Validator UF
+	 * erwartet. Verwendet wird der Eintrag, der im Schuljahr des Kurses gültig ist, sonst der letzte Eintrag, damit der ASD-Validator ein
+	 * nicht mehr gültiges Fach erkennt.
+	 *
+	 * @param kurs   der Kurs einschließlich der ausstehenden Änderungen
+	 *
+	 * @returns die ID des Faches im Core-Type, null, wenn kein Fach gesetzt ist
+	 */
+	private getIdFachStatistik(kurs: Readonly<KursDaten>): number | null {
+		const fach = useKurseAuswahlState().faecher.get(kurs.idFach);
+		if (fach === null) {
+			return null;
+		}
+		const schuljahr = useAbschnittState().get(kurs.idSchuljahresabschnitt).schuljahr;
+		const eintrag = Fach.data().getEintragBySchuljahrUndSchluessel(schuljahr, fach.kuerzelStatistik)
+			?? Fach.data().getLastEintragBySchluesselOrNull(fach.kuerzelStatistik);
+		return eintrag?.id ?? KurseMultiModelProxy.ID_FACH_STATISTIK_UNBEKANNT;
+	}
+
+	/**
+	 * Liefert die Lehrkräfte, gegen die der ASD-Validator ULL die Lehrkraft des Kurses prüft. Da die Statistikrelevanz nur den heutigen
+	 * Stand der Lehrkraft wiedergibt, sind dies nur im aktuellen Schuljahresabschnitt der Schule die statistikrelevanten Lehrkräfte. In
+	 * anderen Abschnitten gilt die Lehrkraft des Kurses als zulässig, geprüft wird dann nur, ob eine Lehrkraft eingetragen ist. Gesetzt
+	 * ist jeweils nur die ID, da der Validator nur diese prüft.
+	 *
+	 * @param kurs   der Kurs einschließlich der ausstehenden Änderungen
+	 *
+	 * @returns die Liste der Lehrkräfte
+	 */
+	private getZulaessigeLehrerUll(kurs: Readonly<KursDaten>): List<LehrerStatistikGesamt> {
+		const ids = useAbschnittState().istSchuljahresabschnittAktuell()
+			? [...useKurseAuswahlState().getIdsStatistikrelevanteLehrer()]
+			: [kurs.idLehrer];
+		return ArrayList.of(...ids
+			.filter(id => id !== null)
+			.map(id => Object.assign(new LehrerStatistikGesamt(), { id })));
+	}
+
+	/** Bestimmt die zu prüfenden Wochenstunden der Lehrkraft. Ohne Lehrkraft werden sie nicht geändert (siehe getPatch) und gelten daher als zulässig */
+	private getWochenstundenLehrer(kurs: Readonly<KursDaten>): number {
+		return (kurs.idLehrer === null) ? 0 : kurs.wochenstundenLehrer;
 	}
 
 	/**

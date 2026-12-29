@@ -13,27 +13,49 @@
 					</template>
 					<svws-ui-input-wrapper :grid="2">
 						<ui-gruppenprozesse-wrapper :model attribute-name="idFach" :nullable="false">
-							<ui-select label="Fach" v-model="fach" :manager="fachManager" :validation="() => model.getFehler('idFach')" :removable="false" searchable statistics />
+							<ui-select label="Fach"
+								v-model="fach"
+								:manager="fachManager"
+								:validation="() => model.getFehler('idFach')"
+								:removable="false" searchable statistics />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="kursartAllg" :nullable="false">
-							<ui-select label="Kursart" v-model="kursartAllg" :manager="kursartManager" :validation="() => model.getFehler('kursartAllg')" :removable="false" statistics />
+							<ui-select label="Kursart"
+								v-model="kursartAllg"
+								:manager="kursartManager"
+								:validation="() => model.getFehler('kursartAllg')"
+								:removable="false" statistics />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="wochenstunden" :nullable="false">
-							<svws-ui-input-number placeholder="Wochenstunden des Kurses" v-model="wochenstunden" :validation="() => model.getFehler('wochenstunden')"
+							<svws-ui-input-number placeholder="Wochenstunden des Kurses"
+								v-model="wochenstunden"
+								:validation="() => model.getFehler('wochenstunden')"
 								:min="0" :max="40" statistics />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="idKursFortschreibungsart" :nullable="false">
-							<ui-select label="Fortschreibungsart" v-model="fortschreibungsart" :manager="fortschreibungsartManager"
-								:validation="() => model.getFehler('idKursFortschreibungsart')" :removable="false" />
+							<ui-select label="Fortschreibungsart"
+								v-model="fortschreibungsart"
+								:manager="fortschreibungsartManager"
+								:validation="() => model.getFehler('idKursFortschreibungsart')"
+								:removable="false" />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="bezeichnungZeugnis">
-							<svws-ui-text-input placeholder="Zeugnisbezeichnung" v-model="bezeichnungZeugnis" :validation="() => model.getFehler('bezeichnungZeugnis')" :max-len="130" />
+							<svws-ui-text-input placeholder="Zeugnisbezeichnung"
+								v-model="bezeichnungZeugnis"
+								:validation="() => model.getFehler('bezeichnungZeugnis')"
+								:max-len="130" />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="sortierung" :nullable="false">
-							<svws-ui-input-number placeholder="Sortierung" v-model="sortierung" :validation="() => model.getFehler('sortierung')" :min="0" />
+							<svws-ui-input-number placeholder="Sortierung"
+								v-model="sortierung"
+								:validation="() => model.getFehler('sortierung')"
+								:min="0" />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="schulnummer">
-							<ui-select label="Schulnummer (Kooperation)" v-model="schule" :manager="schuleManager" :removable="false" searchable />
+							<ui-select label="Schulnummer (Kooperation)"
+								v-model="schule"
+								:manager="schuleManager"
+								:removable="false" searchable />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="istEpochalunterricht" :nullable="false">
 							<svws-ui-checkbox v-model="istEpochalunterricht" :indeterminate="!model.isPending('istEpochalunterricht')">Epochalunterricht</svws-ui-checkbox>
@@ -43,11 +65,18 @@
 				<svws-ui-content-card title="Lehrkraft">
 					<svws-ui-input-wrapper :grid="2">
 						<ui-gruppenprozesse-wrapper :model attribute-name="idLehrer">
-							<ui-select label="Lehrkraft" v-model="lehrer" :manager="lehrerManager" :removable="false" searchable statistics />
+							<ui-select label="Lehrkraft"
+								v-model="lehrer"
+								:manager="lehrerManager"
+								:validation="() => model.getFehler('idLehrer')"
+								:removable="false" searchable statistics />
 						</ui-gruppenprozesse-wrapper>
 						<ui-gruppenprozesse-wrapper :model attribute-name="wochenstundenLehrer" :nullable="false">
-							<svws-ui-input-number placeholder="Wochenstunden der Lehrkraft" v-model="wochenstundenLehrer" :validation="() => model.getFehler('wochenstundenLehrer')"
-								:min="0" :disabled="model.countMitLehrkraft === 0" statistics />
+							<svws-ui-input-number placeholder="Wochenstunden der Lehrkraft"
+								v-model="wochenstundenLehrer"
+								:validation="() => model.getFehler('wochenstundenLehrer')"
+								statistics :min="0"
+								:disabled="model.countMitLehrkraft === 0" />
 						</ui-gruppenprozesse-wrapper>
 						<div v-if="model.isPending('wochenstundenLehrer') && (model.countMitLehrkraft < model.count)" class="col-span-full">
 							Die Wochenstunden werden nur bei den Kursen mit Lehrkraft geändert ({{ model.countMitLehrkraft }} von {{ model.count }}).
