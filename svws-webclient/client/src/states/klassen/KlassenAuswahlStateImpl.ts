@@ -26,14 +26,13 @@ import { HashSet } from "@core/java/util/HashSet";
 import type { JavaSet } from "@core/java/util/JavaSet";
 import type { List } from "@core/java/util/List";
 import { useAbschnittState } from "@ui/states/AbschnittState";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { ListeMitAuswahl } from "@ui/ui/manager/ListeMitAuswahl";
 
-import { abschnittStateImpl } from "../AbschnittStateImpl";
 import { AuswahlKatalog } from "../AuswahlKatalog";
 import type { GenericAuswahlReactiveState } from "../GenericAuswahlStateImpl";
 import { GenericAuswahlStateImpl } from "../GenericAuswahlStateImpl";
 import { SchuelerStatusFilter } from "../SchuelerStatusFilter";
-import { schuleStateImpl } from "../SchuleStateImpl";
 import { StundenplaeneListeState } from "../StundenplaeneListeState";
 import { StundentafelnListeState } from "../StundentafelnListeState";
 import { api } from "~/router/Api";
@@ -97,7 +96,14 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	private readonly _filter = new KlassenAuswahlFilter(
 		() => this._state.value.liste?.list() ?? new ArrayList<KlassenListeEintrag>(),
 		() => this.idSelected,
-		{ schule: schuleStateImpl, jahrgaenge: this._jahrgaenge, lehrer: this._lehrer }
+		{
+			// Der State der Schule wird erst beim Zugriff bestimmt, da er beim Erzeugen dieses States noch nicht registriert ist
+			get schule() {
+				return useSchuleState();
+			},
+			jahrgaenge: this._jahrgaenge,
+			lehrer: this._lehrer,
+		}
 	);
 
 	public constructor() {
@@ -131,7 +137,11 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	}
 
 	public get mitFachklassen(): boolean {
-		return [Schulform.BK, Schulform.SB, Schulform.HI].includes(schuleStateImpl.schulform);
+		return [Schulform.BK, Schulform.SB, Schulform.HI].includes(useSchuleState().schulform);
+	}
+
+	public get mitParallelitaet(): boolean {
+		return ![Schulform.BK, Schulform.SB].includes(useSchuleState().schulform);
 	}
 
 	public get teilstandorte(): AuswahlKatalog<Teilstandort, string> {
@@ -321,7 +331,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	 * @returns Eine Promise mit den Anpassungen für die Auswahlliste und deren Daten im KlassenState
 	 */
 	protected async createListe(idSchuljahresabschnitt: number): Promise<Partial<KlassenAuswahlReactiveState>> {
-		const schuljahresabschnitt = abschnittStateImpl.getOrNull(idSchuljahresabschnitt);
+		const schuljahresabschnitt = useAbschnittState().getOrNull(idSchuljahresabschnitt);
 		if (schuljahresabschnitt === null) {
 			throw new DeveloperNotificationException('Es ist kein gültiger Schuljahresabschnitt ausgewählt');
 		}
@@ -417,7 +427,7 @@ export class KlassenAuswahlStateImpl extends GenericAuswahlStateImpl<KlassenList
 	};
 
 	public async add(partialKlasse: Partial<KlassenDaten>): Promise<void> {
-		const neueKlasse = await api.server.addKlasse({ ...partialKlasse, idSchuljahresabschnitt: abschnittStateImpl.auswahl.id }, api.schema);
+		const neueKlasse = await api.server.addKlasse({ ...partialKlasse, idSchuljahresabschnitt: useAbschnittState().auswahl.id }, api.schema);
 		await this.setSchuljahresabschnitt(this._state.value.idSchuljahresabschnitt, true);
 		await this.navigator.select(neueKlasse.id);
 	};

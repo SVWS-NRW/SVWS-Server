@@ -72,6 +72,14 @@ export interface KlassenAuswahlState extends GenericAuswahlState<KlassenListeEin
 	get mitFachklassen(): boolean;
 
 	/**
+	 * Gibt zurück, ob bei der Schulform der Schule die Parallelität der Klassen gepflegt wird. An den Schulformen BK und SB
+	 * wird sie nicht benötigt.
+	 *
+	 * @returns true, wenn die Parallelität gepflegt wird, und ansonsten false
+	 */
+	get mitParallelitaet(): boolean;
+
+	/**
 	 * Gibt die Teilstandorte der Schule zurück.
 	 *
 	 * @returns der Katalog der Teilstandorte mit dem Adressmerkmal als ID

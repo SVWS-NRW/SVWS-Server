@@ -20,6 +20,9 @@ const jahrgaenge = vi.hoisted((): { id: number, kuerzel: string, idJahrgangStati
 /** Die Lehrkräfte der Schule, nur Lehrkraft 10 ist für die Statistik relevant */
 const lehrer = vi.hoisted(() => [{ id: 10, istRelevantFuerStatistik: true }, { id: 11, istRelevantFuerStatistik: false }]);
 
+/** Die Schulform der Schule, Standard ist das Gymnasium */
+const schule = vi.hoisted(() => ({ schulform: null as Schulform | null }));
+
 /** Gibt an, ob der ausgewählte Schuljahresabschnitt der aktuelle Abschnitt der Schule ist */
 const abschnitt = vi.hoisted(() => ({ istAktuell: true }));
 
@@ -28,14 +31,19 @@ vi.mock("~/states/klassen/KlassenAuswahlState", () => ({
 		jahrgaenge: { list: () => jahrgaenge, get: (id: number) => jahrgaenge.find(jahrgang => jahrgang.id === id) ?? null },
 		fachklassen: { get: () => null },
 		lehrer: { list: () => lehrer },
+		get mitParallelitaet() {
+			return ![Schulform.BK, Schulform.SB].includes(schule.schulform ?? Schulform.GY);
+		},
 	}),
 }));
 vi.mock("@ui/states/SchuleState", () => ({
 	useSchuleState: () => ({
-		schulform: Schulform.GY,
+		get schulform() {
+			return schule.schulform ?? Schulform.GY;
+		},
 		get validatorKontext() {
 			const abschnitt = Object.assign(new Schuljahresabschnitt(), { id: 1, schuljahr: 2025, abschnitt: 1 });
-			return new ValidatorKontext(123456, Schulform.GY, ArrayList.of(abschnitt), 1, false);
+			return new ValidatorKontext(123456, schule.schulform ?? Schulform.GY, ArrayList.of(abschnitt), 1, false);
 		},
 	}),
 }));
@@ -66,6 +74,7 @@ describe("KlassenDatenModelProxy", () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
 		abschnitt.istAktuell = true;
+		schule.schulform = null;
 		const klasse = Object.assign(new KlassenDaten(), { id: 1, kuerzel: "05a", parallelitaet: "A", idJahrgang: 5, idFachklasse: 100 });
 		klassen = [
 			Object.assign(new KlassenListeEintrag(), { id: 1, kuerzel: "05a" }),
@@ -205,6 +214,14 @@ describe("KlassenDatenModelProxy", () => {
 			modelNeu.proxy.parallelitaet = "B";
 			expect(modelNeu.getFehler("idJahrgang").isEmpty()).toBe(false);
 			expect(modelNeu.getFehler("parallelitaet").isEmpty()).toBe(false);
+		});
+
+		test.each([Schulform.BK, Schulform.SB])("bei der Schulform %s wird die Kombination nicht geprüft, da es dort keine Parallelität gibt", (schulform) => {
+			schule.schulform = schulform;
+			const klasse = Object.assign(new KlassenDaten(), { id: 1, kuerzel: "05a", parallelitaet: "B", idJahrgang: 5 });
+			const modelBK = new KlassenDatenModelProxy(() => klasse, () => klassen);
+			expect(modelBK.getFehler("idJahrgang").isEmpty()).toBe(true);
+			expect(modelBK.getFehler("parallelitaet").isEmpty()).toBe(true);
 		});
 
 		test("die Kombination einer anderen Klasse wird auch bei Änderung des Jahrgangs gemeldet", () => {

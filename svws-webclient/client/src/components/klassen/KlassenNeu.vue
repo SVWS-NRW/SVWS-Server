@@ -18,11 +18,12 @@
 						:validation="() => modelProxy.getFehler('idJahrgang')"
 						:manager="jahrgangManager"
 						:removable="false" />
-					<ui-select label="Parallelität"
+					<ui-select v-if="klassenState.mitParallelitaet" label="Parallelität"
 						v-model="modelProxy.parallelitaet.value"
 						:validation="() => modelProxy.getFehler('parallelitaet')"
 						:manager="parallelitaetManager"
 						:removable="false" />
+					<div v-else />
 					<svws-ui-spacing />
 
 					<ui-select v-if="!modelProxy.listeVorgaengerklassen.value.isEmpty()" label="Vorgängerklasse"
@@ -44,13 +45,13 @@
 						:validation="() => modelProxy.getFehler('idSchulgliederung')"
 						:manager="schulgliederungManager"
 						:removable="false" />
-					<ui-select v-if="klassenState.mitFachklassen" label="Fachklasse"
-						v-model="modelProxy.fachklasse.value"
-						:manager="fachklasseManager" />
 					<ui-select label="Prüfungsordnung"
 						v-model="modelProxy.proxy.pruefungsordnung"
 						:validation="() => modelProxy.getFehler('pruefungsordnung')"
 						:manager="pruefungsordnungManager" />
+					<ui-select v-if="klassenState.mitFachklassen" label="Fachklasse" class="col-span-full"
+						v-model="modelProxy.fachklasse.value"
+						:manager="fachklasseManager" />
 					<ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" label="Klassenart"
 						v-model="modelProxy.klassenart.value"
 						:validation="() => modelProxy.getFehler('idKlassenart')"
@@ -61,7 +62,7 @@
 						:validation="() => modelProxy.getFehler('idAllgemeinbildendOrganisationsform')"
 						:manager="organisationsformAllgemeinbildendManager"
 						:removable="false" />
-					<ui-select v-if="schuleState.schulform.istBerufsbildend()" label="Organisationsform"
+					<ui-select v-if="schuleState.schulform.istBerufsbildend()" label="Organisationsform" class="col-span-full"
 						v-model="modelProxy.organisationsformBerufsbildend.value"
 						:validation="() => modelProxy.getFehler('idBerufsbildendOrganisationsform')"
 						:manager="organisationsformBerufsbildendManager"

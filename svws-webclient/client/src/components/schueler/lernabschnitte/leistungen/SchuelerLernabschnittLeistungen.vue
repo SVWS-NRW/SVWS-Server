@@ -275,6 +275,7 @@
 		() => [...lernabschnitte.klassen],
 		() => [...lernabschnitte.jahrgaenge],
 		() => [...lernabschnitte.foerderschwerpunkte],
+		() => [...lernabschnitte.fachklassen],
 		async (data: Partial<SchuelerLernabschnittsdaten>) => {
 			await lernabschnitte.patchLernabschnitt(data);
 			return true;

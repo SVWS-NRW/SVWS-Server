@@ -5,11 +5,13 @@ import { SchuelerLeistungsdaten } from "@core/asd/data/schueler/SchuelerLeistung
 import { SchuelerLernabschnittsdaten } from "@core/asd/data/schueler/SchuelerLernabschnittsdaten";
 import { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabschnitt";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
+import { Schulform } from "@core/asd/types/schule/Schulform";
 import { JsonCoreTypeReaderStatic } from "@core/asd/utils/JsonCoreTypeReaderStatic";
 import { Stundentafel } from "@core/core/data/jahrgang/Stundentafel";
 import { StundentafelTransferResponse } from "@core/core/data/jahrgang/StundentafelTransferResponse";
 import { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
+import { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 
@@ -33,10 +35,12 @@ function abschnitt(id: number): Schuljahresabschnitt {
 const mocks = vi.hoisted(() => ({
 	getSchuelerLernabschnittsliste: vi.fn(),
 	getSchuelerLernabschnittsdatenByID: vi.fn(),
+	patchSchuelerLernabschnittsdaten: vi.fn(async () => { /* nichts zu tun */ }),
 	getKurseFuerAbschnitt: vi.fn(async () => new ArrayList()),
 	getListKlassenDatenBySchuljahresabschnitt: vi.fn(async () => new ArrayList()),
 	getLehrerFuerAbschnitt: vi.fn(async () => new ArrayList()),
 	transferStundentafelToLernabschnitt: vi.fn(),
+	getFachklassen: vi.fn(async () => new ArrayList<FachklasseEintrag>()),
 }));
 
 vi.mock("~/router/Api", () => ({
@@ -53,12 +57,14 @@ vi.mock("~/router/RouteNode", () => ({
 }));
 
 /** Der aktuelle Schuljahresabschnitt der App ist 2, damit beim Laden zunächst der Lernabschnitt 12 ausgewählt wird */
-vi.mock("~/states/AbschnittStateImpl", () => ({
-	abschnittStateImpl: { auswahl: { id: 2 }, getOrNull: (id: number) => abschnitt(id) },
+vi.mock("@ui/states/AbschnittState", () => ({
+	useAbschnittState: () => ({ auswahl: { id: 2 }, getOrNull: (id: number) => abschnitt(id) }),
 }));
 
-vi.mock("~/states/SchuleStateImpl", () => ({
-	schuleStateImpl: {},
+const schule = vi.hoisted(() => ({ schulform: null as unknown }));
+
+vi.mock("@ui/states/SchuleState", () => ({
+	useSchuleState: () => schule,
 }));
 
 vi.mock("@ui/states/BenutzerState", () => ({
@@ -193,6 +199,38 @@ describe("Tests für SchuelerLernabschnitteState", () => {
 		state.reset();
 
 		expect(state.stundentafeln.getStundentafeln(5, null, null)).toEqual([]);
+	});
+
+	test("Fachklassen | Nach einer Änderung der Fachklasse wird die statistische Fachklasse neu geladen, sonst nicht", async () => {
+		const state = await aktiverState();
+
+		await state.patchLernabschnitt({ tutorID: 7 });
+		expect(mocks.getSchuelerLernabschnittsdatenByID).not.toHaveBeenCalled();
+
+		mocks.getSchuelerLernabschnittsdatenByID.mockResolvedValueOnce(Object.assign(daten(12, 2), { fachklasseID: 5, idFachklasseStatistik: 42000 }));
+		await state.patchLernabschnitt({ fachklasseID: 5 });
+		expect(mocks.patchSchuelerLernabschnittsdaten).toHaveBeenLastCalledWith({ fachklasseID: 5 }, "test", 12);
+		expect(state.lernabschnitt.fachklasseID).toBe(5);
+		expect(state.lernabschnitt.idFachklasseStatistik).toBe(42000);
+	});
+
+	test("Fachklassen | Werden nur an Schulformen mit Fachklassen geladen", async () => {
+		schule.schulform = Schulform.GY;
+		mocks.getFachklassen.mockClear();
+		const ohne = await aktiverState();
+		expect(ohne.mitFachklassen).toBe(false);
+		expect(mocks.getFachklassen).not.toHaveBeenCalled();
+		expect([...ohne.fachklassen]).toEqual([]);
+
+		schule.schulform = Schulform.BK;
+		const fachklasse = Object.assign(new FachklasseEintrag(), { id: 5, kuerzel: "FK", sortierung: 1 });
+		const liste = new ArrayList<FachklasseEintrag>();
+		liste.add(fachklasse);
+		mocks.getFachklassen.mockResolvedValueOnce(liste);
+		const mit = await aktiverState();
+		expect(mit.mitFachklassen).toBe(true);
+		expect([...mit.fachklassen]).toEqual([fachklasse]);
+		schule.schulform = null;
 	});
 
 });

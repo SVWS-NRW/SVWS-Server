@@ -136,17 +136,20 @@ export class KlassenDatenModelProxy extends ModelProxy<KlassenDaten> {
 			kontext
 		), "idSchulgliederung");
 
-		// idJahrgang und parallelitaet: Die Kombination aus Jahrgang und Parallelität der Klasse darf nur einmal vorkommen
-		this.addValidator(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet(
-			{ get: () => this.getStatistikdatenAllerKlassen(klassen) },
-			{ get: () => this.proxy.id },
-			kontext
-		), "idJahrgang", "parallelitaet");
-		this.addValidator(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet(
-			{ get: () => this.getStatistikdatenAllerKlassen(klassen) },
-			{ get: () => this.proxy.id },
-			kontext
-		), "parallelitaet", "idJahrgang");
+		// idJahrgang und parallelitaet: Die Kombination aus Jahrgang und Parallelität der Klasse darf nur einmal vorkommen.
+		// Bei Schulformen ohne Parallelität (BK und SB) entfällt die Prüfung.
+		if (this._klassenState.mitParallelitaet) {
+			this.addValidator(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet(
+				{ get: () => this.getStatistikdatenAllerKlassen(klassen) },
+				{ get: () => this.proxy.id },
+				kontext
+			), "idJahrgang", "parallelitaet");
+			this.addValidator(new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet(
+				{ get: () => this.getStatistikdatenAllerKlassen(klassen) },
+				{ get: () => this.proxy.id },
+				kontext
+			), "parallelitaet", "idJahrgang");
+		}
 
 		// idKlassenart: nur bei Schulformen, bei denen die Klassenart in der Oberfläche angezeigt wird
 		// Die Prüfung gegen die Klassenarten der Schüler (KK20) erfolgt bei der Klassenart in den Lernabschnittsdaten der Schüler

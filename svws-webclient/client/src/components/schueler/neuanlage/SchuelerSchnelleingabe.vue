@@ -125,6 +125,7 @@
 		() => [...props.manager().klassenAktuell],
 		() => [],
 		() => [],
+		() => [],
 		(data) => props.patchLernabschnittsdaten(data, props.manager().lernabschnittsdaten.id),
 		disabledValidationLernabschnittsdaten
 	);

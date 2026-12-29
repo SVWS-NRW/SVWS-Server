@@ -26,11 +26,12 @@
 						:validation="() => modelProxy.getFehler('idJahrgang')"
 						:manager="jahrgangManager"
 						:disabled="!hatKompetenzUpdate" :removable="false" />
-					<ui-select label="Parallelität"
+					<ui-select v-if="klassenState.mitParallelitaet" label="Parallelität"
 						v-model="modelProxy.parallelitaet.value"
 						:validation="() => modelProxy.getFehler('parallelitaet')"
 						:manager="parallelitaetManager"
 						:disabled="!hatKompetenzUpdate" :removable="false" />
+					<div v-else />
 					<svws-ui-spacing />
 
 					<ui-select label="Teilstandort"
@@ -67,14 +68,14 @@
 						:validation="() => modelProxy.getFehler('idSchulgliederung')"
 						:manager="schulgliederungManager"
 						:disabled="!hatKompetenzUpdate" :removable="false" />
-					<ui-select v-if="klassenState.mitFachklassen" label="Fachklasse"
-						v-model="modelProxy.fachklasse.value"
-						:manager="fachklasseManager"
-						:disabled="!hatKompetenzUpdate" />
 					<ui-select label="Prüfungsordnung"
 						v-model="modelProxy.proxy.pruefungsordnung"
 						:validation="() => modelProxy.getFehler('pruefungsordnung')"
 						:manager="pruefungsordnungManager"
+						:disabled="!hatKompetenzUpdate" />
+					<ui-select v-if="klassenState.mitFachklassen" label="Fachklasse" class="col-span-full"
+						v-model="modelProxy.fachklasse.value"
+						:manager="fachklasseManager"
 						:disabled="!hatKompetenzUpdate" />
 					<ui-select v-if="schuleState.schulform.istAllgemeinbildend() || schuleState.schulform.istWeiterbildung()" label="Klassenart"
 						v-model="modelProxy.klassenart.value"
@@ -86,7 +87,7 @@
 						:validation="() => modelProxy.getFehler('idAllgemeinbildendOrganisationsform')"
 						:manager="organisationsformAllgemeinbildendManager"
 						:disabled="!hatKompetenzUpdate" :removable="false" />
-					<ui-select v-if="schuleState.schulform.istBerufsbildend()" label="Organisationsform"
+					<ui-select v-if="schuleState.schulform.istBerufsbildend()" label="Organisationsform" class="col-span-full"
 						v-model="modelProxy.organisationsformBerufsbildend.value"
 						:validation="() => modelProxy.getFehler('idBerufsbildendOrganisationsform')"
 						:manager="organisationsformBerufsbildendManager"

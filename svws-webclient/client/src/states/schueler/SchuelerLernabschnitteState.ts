@@ -7,6 +7,7 @@ import type { Schuljahresabschnitt } from "@core/asd/data/schule/Schuljahresabsc
 import { Fach } from "@core/asd/types/fach/Fach";
 import { Jahrgaenge } from "@core/asd/types/jahrgang/Jahrgaenge";
 import { ZulaessigeKursart } from "@core/asd/types/kurse/ZulaessigeKursart";
+import { Schulform } from "@core/asd/types/schule/Schulform";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import type { FachDaten } from "@core/core/data/fach/FachDaten";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
@@ -14,6 +15,7 @@ import type { StundentafelTransferResponse } from "@core/core/data/jahrgang/Stun
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 import type { SchuelerLernabschnittListeEintrag } from "@core/core/data/schueler/SchuelerLernabschnittListeEintrag";
 import type { SchuelerListeEintrag } from "@core/core/data/schueler/SchuelerListeEintrag";
+import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
 import { DeveloperNotificationException } from "@core/core/exceptions/DeveloperNotificationException";
 import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
@@ -26,10 +28,12 @@ import { ArrayList } from "@core/java/util/ArrayList";
 import type { Collection } from "@core/java/util/Collection";
 import type { Comparator } from "@core/java/util/Comparator";
 import type { List } from "@core/java/util/List";
+import { useAbschnittState } from "@ui/states/AbschnittState";
 import { useBenutzerState } from "@ui/states/BenutzerState";
 import { useFaecherState } from "@ui/states/kataloge/FaecherState";
 import { useFoerderschwerpunkteState } from "@ui/states/kataloge/FoerderschwerpunkteState";
 import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
+import { useSchuleState } from "@ui/states/SchuleState";
 import { FaecherListeManager } from "@ui/ui/manager/kataloge/FaecherListeManager";
 import { FoerderschwerpunkteListeManager } from "@ui/ui/manager/kataloge/FoerderschwerpunkteListeManager";
 
@@ -37,8 +41,6 @@ import { AuswahlKatalog } from "../AuswahlKatalog";
 import type { GenericAuswahlHost } from "../GenericAuswahlState";
 import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
 import { api } from "~/router/Api";
-import { abschnittStateImpl } from "~/states/AbschnittStateImpl";
-import { schuleStateImpl } from "~/states/SchuleStateImpl";
 import { StundentafelnListeState } from "~/states/StundentafelnListeState";
 
 import { SchuelerFoerderempfehlungenState } from "./SchuelerFoerderempfehlungenState";
@@ -67,6 +69,8 @@ export interface SchuelerLernabschnittAuswahl {
 	/** Die Lehrer des Schuljahresabschnittes */
 	lehrer: AuswahlKatalog<LehrerListeEintrag>;
 
+	/** Die Fachklassen des Schuljahresabschnittes */
+	fachklassen: AuswahlKatalog<FachklasseEintrag>;
 }
 
 /**
@@ -104,6 +108,10 @@ const compLehrer: Comparator<LehrerListeEintrag> = { compare: (a: LehrerListeEin
 	cmp = a.sortierung - b.sortierung;
 	return (cmp === 0) ? JavaLong.compare(a.id, b.id) : cmp;
 } };
+
+/** Der Comparator für die Sortierung der Fachklassen wie bei den Klassen nach der Sortierung und dem Kürzel */
+const compFachklassen: Comparator<FachklasseEintrag> = { compare: (a: FachklasseEintrag, b: FachklasseEintrag) =>
+	(a.sortierung !== b.sortierung) ? (a.sortierung - b.sortierung) : (a.kuerzel ?? "").localeCompare(b.kuerzel ?? "", "de-DE") };
 
 /**
  * Der State für die Lernabschnitte des ausgewählten Schülers. Er wird im Lazy-Modus betrieben: Die Lernabschnitte werden nur
@@ -273,6 +281,24 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	}
 
 	/**
+	 * Gibt an, ob die Schulform der Schule Fachklassen kennt (BK, SB und HI). Nur dann werden die Fachklassen geladen und angezeigt.
+	 *
+	 * @returns true, wenn die Schulform Fachklassen kennt
+	 */
+	public get mitFachklassen(): boolean {
+		return [Schulform.BK, Schulform.SB, Schulform.HI].includes(useSchuleState().schulform);
+	}
+
+	/**
+	 * Gibt die sortierte Liste der Fachklassen im Schuljahresabschnitt des ausgewählten Lernabschnitts zurück.
+	 *
+	 * @returns die Fachklassen
+	 */
+	public get fachklassen(): List<FachklasseEintrag> {
+		return this.auswahlOrException().fachklassen.list();
+	}
+
+	/**
 	 * Gibt die aktiven Lehrer im Schuljahresabschnitt des ausgewählten Lernabschnitts sortiert zurück.
 	 *
 	 * @returns die aktiven Lehrer
@@ -344,7 +370,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	 * @returns die Bezeichnung oder null, falls keine angegeben werden kann
 	 */
 	public get lernbereichsnote1Bezeichnung(): string | null {
-		return this.statistikJahrgang?.getLernbereichsnote1Bezeichnung(schuleStateImpl.schulform, this.gliederung, this.schuljahr) ?? null;
+		return this.statistikJahrgang?.getLernbereichsnote1Bezeichnung(useSchuleState().schulform, this.gliederung, this.schuljahr) ?? null;
 	}
 
 	/**
@@ -353,7 +379,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	 * @returns die Bezeichnung oder null, falls keine angegeben werden kann
 	 */
 	public get lernbereichsnote2Bezeichnung(): string | null {
-		return this.statistikJahrgang?.getLernbereichsnote2Bezeichnung(schuleStateImpl.schulform, this.gliederung, this.schuljahr) ?? null;
+		return this.statistikJahrgang?.getLernbereichsnote2Bezeichnung(useSchuleState().schulform, this.gliederung, this.schuljahr) ?? null;
 	}
 
 	/**
@@ -564,7 +590,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 		}
 		// Wenn kein passender Lernabschnitt gefunden wurde, dann prüfe, ob ein Lernabschnitt für das aktuelle Halbjahr vorhanden ist.
 		if (found === null) {
-			const idAktuell = abschnittStateImpl.auswahl.id;
+			const idAktuell = useAbschnittState().auswahl.id;
 			for (const current of liste) {
 				if ((current.schuljahresabschnitt === idAktuell) && (current.wechselNr === 0)) {
 					found = current;
@@ -585,15 +611,18 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 		let klassen: AuswahlKatalog<KlassenDaten>;
 		let kurse: AuswahlKatalog<KursDaten>;
 		let lehrer: AuswahlKatalog<LehrerListeEintrag>;
+		let fachklassen: AuswahlKatalog<FachklasseEintrag>;
 		if ((bisherige !== null) && (found.schuljahresabschnitt === bisherige.eintrag.schuljahresabschnitt)) {
 			klassen = bisherige.klassen;
 			kurse = bisherige.kurse;
 			lehrer = bisherige.lehrer;
+			fachklassen = bisherige.fachklassen;
 		} else {
-			const [listKurse, listKlassen, listLehrer] = await Promise.all([
+			const [listKurse, listKlassen, listLehrer, listFachklassen] = await Promise.all([
 				api.server.getKurseFuerAbschnitt(api.schema, found.schuljahresabschnitt),
 				api.server.getListKlassenDatenBySchuljahresabschnitt(api.schema, found.schuljahresabschnitt),
 				api.server.getLehrerFuerAbschnitt(api.schema, found.schuljahresabschnitt),
+				this.mitFachklassen ? api.server.getFachklassen(api.schema) : new ArrayList<FachklasseEintrag>(),
 			]);
 			klassen = new AuswahlKatalog<KlassenDaten>(k => k.id, KlassenUtils.comparator);
 			klassen.set(listKlassen);
@@ -601,12 +630,14 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 			kurse.set(listKurse);
 			lehrer = new AuswahlKatalog<LehrerListeEintrag>(l => l.id, compLehrer);
 			lehrer.set(listLehrer);
+			fachklassen = new AuswahlKatalog<FachklasseEintrag>(f => f.id, compFachklassen);
+			fachklassen.set(listFachklassen);
 		}
-		const schuljahresabschnitt = abschnittStateImpl.getOrNull(daten.schuljahresabschnitt);
+		const schuljahresabschnitt = useAbschnittState().getOrNull(daten.schuljahresabschnitt);
 		if (schuljahresabschnitt === null) {
 			throw new DeveloperNotificationException("Der Schülerlernabschnitt hat keinen gültigen Schuljahresabschnitt zugeordnet. Dies darf nicht vorkommen.");
 		}
-		return { eintrag: found, daten, schuljahresabschnitt, klassen, kurse, lehrer };
+		return { eintrag: found, daten, schuljahresabschnitt, klassen, kurse, lehrer, fachklassen };
 	}
 
 	/**
@@ -678,9 +709,11 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 		const daten = this.lernabschnitt;
 		await api.server.patchSchuelerLernabschnittsdaten(data, api.schema, daten.id);
 		Object.assign(daten, data);
-		// Der Server schreibt die EP-Jahre bei Änderungen an der Laufbahn ggf. fort (Jahrgang 3 und 4), daher wird der Wert neu geladen
-		if ((data.jahrgangID !== undefined) || (data.idEpJahre !== undefined)) {
-			daten.idEpJahre = (await api.server.getSchuelerLernabschnittsdatenByID(api.schema, daten.id)).idEpJahre;
+		// Der Server schreibt die EP-Jahre bei Änderungen an der Laufbahn ggf. fort (Jahrgang 3 und 4) und ermittelt die statistische
+		// Fachklasse aus der Fachklasse und dem Schuljahr des Lernabschnitts, daher werden diese Werte neu geladen
+		if ((data.jahrgangID !== undefined) || (data.idEpJahre !== undefined) || (data.fachklasseID !== undefined)) {
+			const { idEpJahre, idFachklasseStatistik } = await api.server.getSchuelerLernabschnittsdatenByID(api.schema, daten.id);
+			Object.assign(daten, { idEpJahre, idFachklasseStatistik });
 		}
 		this.commit();
 	};

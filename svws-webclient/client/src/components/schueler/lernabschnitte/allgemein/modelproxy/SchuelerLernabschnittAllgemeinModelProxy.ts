@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, watch } from "vue";
 
 import type { BilingualeSpracheKatalogEintrag } from "@core/asd/data/fach/BilingualeSpracheKatalogEintrag";
 import type { PrimarstufeSchuleingangsphaseBesuchsjahreKatalogEintrag } from "@core/asd/data/jahrgang/PrimarstufeSchuleingangsphaseBesuchsjahreKatalogEintrag";
@@ -22,8 +22,10 @@ import { Schulform } from "@core/asd/types/schule/Schulform";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
 import { WeiterbildungskollegOrganisationsformen } from "@core/asd/types/schule/WeiterbildungskollegOrganisationsformen";
 import { ValidatorKk20KlassenKlassenart } from "@core/asd/validate/klassen/ValidatorKk20KlassenKlassenart";
+import { ValidatorSlbSchuelerLernabschnittsdatenFachklassen } from "@core/asd/validate/schueler/ValidatorSlbSchuelerLernabschnittsdatenFachklassen";
 import type { JahrgangsDaten } from "@core/core/data/jahrgang/JahrgangsDaten";
 import type { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
+import type { FachklasseEintrag } from "@core/core/data/schule/FachklasseEintrag";
 import type { FoerderschwerpunktEintrag } from "@core/core/data/schule/FoerderschwerpunktEintrag";
 import { PruefungsordnungUtils } from "@core/core/utils/schule/PruefungsordnungUtils";
 import { ArrayList } from "@core/java/util/ArrayList";
@@ -43,6 +45,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	private readonly klassen: () => KlassenDaten[];
 	private readonly jahrgaenge: () => JahrgangsDaten[];
 	private readonly foerderschwerpunkte: () => FoerderschwerpunktEintrag[];
+	private readonly fachklassen: () => FachklasseEintrag[];
 	private readonly schuleState = useSchuleState();
 	private readonly abschnittState = useAbschnittState();
 
@@ -52,6 +55,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 		klassen: () => KlassenDaten[],
 		jahrgaenge: () => JahrgangsDaten[],
 		foerderschwerpunkte: () => FoerderschwerpunktEintrag[],
+		fachklassen: () => FachklasseEintrag[],
 		patch?: (data: Partial<SchuelerLernabschnittsdaten>) => Promise<boolean>,
 		listOfDisabledPropValidations: Iterable<keyof SchuelerLernabschnittsdaten> = []
 	) {
@@ -61,17 +65,21 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 			"bilingualerZweig", "foerderschwerpunkt1ID", "foerderschwerpunkt2ID",
 			"hatAOSF", "hatAutismus", "hatSchwerbehinderungsNachweis",
 			"hatZieldifferentenUnterricht", "datumAnfang", "datumEnde", "idEpJahre",
-			"noteLernbereichNW", "noteLernbereichGSbzwAL", "idBetreuung", "pruefungsOrdnung",
+			"noteLernbereichNW", "noteLernbereichGSbzwAL", "idBetreuung", "pruefungsOrdnung", "fachklasseID",
 		];
 		super({ data, patch, listOfAutopatchProps, listOfDisabledPropValidations });
 		this.lehrer = lehrer;
 		this.klassen = klassen;
 		this.jahrgaenge = jahrgaenge;
 		this.foerderschwerpunkte = foerderschwerpunkte;
+		this.fachklassen = fachklassen;
 
 		this.addValidatoren();
 
 		this.validate();
+
+		// Nach dem Speichern der Fachklasse wird die statistische Fachklasse neu geladen, sodass erneut geprüft werden muss
+		watch(this.idFachklasseStatistik, () => this.validate());
 	}
 
 	private addValidatoren() {
@@ -110,11 +118,50 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 			{ get: () => ((this.klasse.value === null) || (this.proxy.idKlassenart === null)) ? null : ArrayList.of(this.proxy.idKlassenart) },
 			this.schuleState.validatorKontext
 		), "idKlassenart", "klassenID");
+		// Die ASD-Prüfung der Fachklasse (SLB) erfolgt anhand der statistischen Fachklasse
+		this.addValidator(new ValidatorSlbSchuelerLernabschnittsdatenFachklassen(
+			{ get: () => this.proxy.schuljahresabschnitt },
+			{ get: () => this.idFachklasseStatistik.value },
+			this.schuleState.validatorKontext
+		), "fachklasseID");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.noteLernbereichNW, 0, null), "noteLernbereichNW");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.noteLernbereichGSbzwAL, 0, null), "noteLernbereichGSbzwAL");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenGrenzwert, 0, null), "fehlstundenGrenzwert");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenGesamt, 0, null), "fehlstundenGesamt");
 		this.addBlockingValidator(new ValidatorNumberRange(() => this.proxy.fehlstundenUnentschuldigt, 0, null), "fehlstundenUnentschuldigt");
+	}
+
+	/**
+	 * Die Fachklasse wird bei einem Klassenwechsel zusammen mit der Klasse gespeichert. Ist der Wechsel gesperrt, so wird auch die
+	 * Fachklasse zurückgehalten, damit nicht die bisherige Klasse mit der Fachklasse der neuen Klasse gespeichert wird.
+	 *
+	 * @param prop   das zu prüfende Attribut
+	 *
+	 * @returns true, wenn das Attribut gepatcht werden darf, und ansonsten false
+	 */
+	public override isValidForPatch(prop: keyof SchuelerLernabschnittsdaten): boolean {
+		if ((prop === "fachklasseID") && this.istKlassenwechselGesperrt()) {
+			return false;
+		}
+		return super.isValidForPatch(prop);
+	}
+
+	/**
+	 * Gibt an, ob ein Klassenwechsel aussteht, der wegen eines blockierenden Fehlers nicht gespeichert werden kann. Passen Klasse und
+	 * Jahrgang bereits im gespeicherten Lernabschnitt nicht zusammen, so ist dies kein Klassenwechsel.
+	 *
+	 * @returns true, wenn ein gesperrter Klassenwechsel aussteht, und ansonsten false
+	 */
+	private istKlassenwechselGesperrt(): boolean {
+		return (this.pending.klassenID !== undefined) && !this.getBlockierendeFehler("klassenID").isEmpty();
+	}
+
+	/** Verwirft die ausstehende Fachklasse, wenn sie von der Klasse des ausstehenden Klassenwechsels stammt. */
+	private verwerfeFachklasseDesKlassenwechsels(): void {
+		const { fachklasseID, ...pending } = this.pending;
+		if ((fachklasseID !== undefined) && (fachklasseID === this.klasse.value?.idFachklasse)) {
+			this.pending = pending;
+		}
 	}
 
 	/**
@@ -143,7 +190,7 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	pruefungsordnungen = computed<string[]>(() => {
 		const schuljahr = this.schuljahr;
 		const klassenart = Klassenart.data().getWertByIDOrNull(this.proxy.idKlassenart);
-		const fachklasse = Fachklasse.data().getWertByIDOrNull(this.proxy.idFachklasseStatistik)?.daten(schuljahr) ?? null;
+		const fachklasse = Fachklasse.data().getWertByIDOrNull(this.idFachklasseStatistik.value)?.daten(schuljahr) ?? null;
 		const result = [...PruefungsordnungUtils.getAuswahl(schuljahr, this.schuleState.schulform, this.statistikGliederung.value,
 			this.statistikJahrgang.value, klassenart, fachklasse)];
 		const aktuell = this.proxy.pruefungsOrdnung;
@@ -168,7 +215,19 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 
 	klasse = computed<KlassenDaten | null>({
 		get: () => this.klassen().find(k => k.id === this.proxy.klassenID) ?? null,
-		set: (v: KlassenDaten | null) => this.proxy.klassenID = v?.id ?? null,
+		set: (v: KlassenDaten | null) => {
+			const istGesperrt = this.istKlassenwechselGesperrt();
+			if (istGesperrt) {
+				this.verwerfeFachklasseDesKlassenwechsels();
+			}
+			const istRueckkehr = istGesperrt && (v?.id === this.data.klassenID);
+			// Hat die neue Klasse eine Fachklasse, so wird diese im selben Patch übernommen, ansonsten bleibt die bisherige erhalten
+			if ((v === null) || (v.idFachklasse === null) || istRueckkehr) {
+				this.proxy.klassenID = v?.id ?? null;
+				return;
+			}
+			void this.applyToPending({ klassenID: v.id, fachklasseID: v.idFachklasse });
+		},
 	});
 
 	jahrgang = computed<JahrgangsDaten | null>({
@@ -186,6 +245,30 @@ export class SchuelerLernabschnittAllgemeinModelProxy extends ModelProxy<Schuele
 	tutor = computed<LehrerListeEintrag | null>({
 		get: () => this.lehrer().find(l => l.id === this.proxy.tutorID) ?? null,
 		set: (v: LehrerListeEintrag | null) => this.proxy.tutorID = v?.id ?? null,
+	});
+
+	fachklasse = computed<FachklasseEintrag | null>({
+		get: () => this.fachklassen().find(fk => fk.id === this.proxy.fachklasseID) ?? null,
+		set: (v: FachklasseEintrag | null) => this.proxy.fachklasseID = v?.id ?? null,
+	});
+
+	/**
+	 * Die ID der statistischen Fachklasse. Bei der gespeicherten Fachklasse ist dies der Wert des Lernabschnitts, da er zu dessen Schuljahr
+	 * passt. Der Katalog der Schule bezieht sich auf das aktuelle Schuljahr und wird nur bei einer noch nicht gespeicherten Fachklasse
+	 * verwendet, damit die Auswahl der Prüfungsordnung nicht erst nach dem Speichern passt.
+	 */
+	private readonly idFachklasseStatistik = computed<number | null>(() => (this.proxy.fachklasseID === this.data.fachklasseID)
+		? this.data.idFachklasseStatistik : (this.fachklasse.value?.idFachklasse ?? null));
+
+	/**
+	 * Die Fachklassen zur Auswahl: die sichtbaren Fachklassen, deren Schulgliederung der Schulgliederung des Lernabschnitts entspricht.
+	 * Verglichen wird wie bei den Klassen über das Kürzel, da die Historieneinträge abweichen können. Eine bereits gesetzte Fachklasse
+	 * bleibt auswählbar, auch wenn sie nicht passt.
+	 */
+	selectableFachklassen = computed<FachklasseEintrag[]>(() => {
+		const kuerzel = Schulgliederung.data().getEintragByID(this.proxy.idSchulgliederung)?.kuerzel ?? null;
+		return this.fachklassen().filter(fk => (fk.id === this.proxy.fachklasseID)
+			|| (fk.istSichtbar && (kuerzel !== null) && (Schulgliederung.data().getEintragByID(fk.idSchulgliederung)?.kuerzel === kuerzel)));
 	});
 
 	sonderpaedagoge = computed<LehrerListeEintrag | null>({

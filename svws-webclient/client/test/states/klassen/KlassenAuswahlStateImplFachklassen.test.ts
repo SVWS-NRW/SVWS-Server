@@ -8,9 +8,9 @@ const schule = vi.hoisted(() => ({ schulform: null as unknown }));
 
 vi.mock("~/router/Api", () => ({ api: { server: {}, schema: "test" } }));
 vi.mock("~/router/RouteManager", () => ({ RouteManager: { doRoute: vi.fn() } }));
-vi.mock("~/states/SchuleStateImpl", () => ({ schuleStateImpl: schule }));
+vi.mock("@ui/states/SchuleState", () => ({ useSchuleState: () => schule }));
 
-describe("KlassenAuswahlStateImpl: Fachklassen je Schulform", () => {
+describe("KlassenAuswahlStateImpl: Fachklassen und Parallelität je Schulform", () => {
 
 	let state: KlassenAuswahlStateImpl;
 
@@ -28,6 +28,16 @@ describe("KlassenAuswahlStateImpl: Fachklassen je Schulform", () => {
 	test.each([Schulform.GY, Schulform.WB, Schulform.G])("Bei der Schulform %s werden keine Fachklassen gepflegt", (schulform) => {
 		schule.schulform = schulform;
 		expect(state.mitFachklassen).toBe(false);
+	});
+
+	test.each([Schulform.BK, Schulform.SB])("Bei der Schulform %s wird die Parallelität nicht gepflegt", (schulform) => {
+		schule.schulform = schulform;
+		expect(state.mitParallelitaet).toBe(false);
+	});
+
+	test.each([Schulform.HI, Schulform.GY, Schulform.WB, Schulform.G])("Bei der Schulform %s wird die Parallelität gepflegt", (schulform) => {
+		schule.schulform = schulform;
+		expect(state.mitParallelitaet).toBe(true);
 	});
 
 });

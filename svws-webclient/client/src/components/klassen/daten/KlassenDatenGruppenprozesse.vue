@@ -15,9 +15,10 @@
 					<ui-gruppenprozesse-wrapper :model attribute-name="idJahrgang">
 						<ui-select label="Klassen-Jahrgang" v-model="jahrgang" :manager="jahrgangManager" :removable="false" searchable />
 					</ui-gruppenprozesse-wrapper>
-					<ui-gruppenprozesse-wrapper :model attribute-name="parallelitaet">
+					<ui-gruppenprozesse-wrapper v-if="klassenState.mitParallelitaet" :model attribute-name="parallelitaet">
 						<ui-select label="Parallelität" v-model="parallelitaet" :manager="parallelitaetManager" :removable="false" />
 					</ui-gruppenprozesse-wrapper>
+					<div v-else />
 					<div v-if="model.pending.idJahrgang === null" class="col-span-full">
 						Die Klassen werden jahrgangsübergreifend (JU), die Schüler behalten ihren Jahrgang.
 					</div>

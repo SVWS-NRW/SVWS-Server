@@ -57,6 +57,16 @@
 						:manager="pruefungsordnungManager"
 						:validation="() => model.getFehler('pruefungsOrdnung')"
 						:readonly="!hatUpdateKompetenz" />
+				</svws-ui-input-wrapper>
+				<svws-ui-input-wrapper v-if="lernabschnitte.mitFachklassen" :grid="1">
+					<ui-select label="Fachklasse"
+						v-model="model.fachklasse.value"
+						:manager="fachklasseManager"
+						:validation="() => model.getFehler('fachklasseID')"
+						:readonly="!hatUpdateKompetenz" statistics />
+					<svws-ui-spacing />
+				</svws-ui-input-wrapper>
+				<svws-ui-input-wrapper :grid="2">
 					<ui-select label="Organisationsform"
 						v-model="model.organisationsform.value"
 						:manager="organisationsformManager"
@@ -117,6 +127,7 @@
 	import { Schulgliederung } from '@core/asd/types/schule/Schulgliederung';
 	import type { JahrgangsDaten } from '@core/core/data/jahrgang/JahrgangsDaten';
 	import type { LehrerListeEintrag } from '@core/core/data/lehrer/LehrerListeEintrag';
+	import type { FachklasseEintrag } from '@core/core/data/schule/FachklasseEintrag';
 	import type { FoerderschwerpunktEintrag } from '@core/core/data/schule/FoerderschwerpunktEintrag';
 	import { BenutzerKompetenz } from '@core/core/types/benutzer/BenutzerKompetenz';
 	import { useBenutzerState } from '@ui/states/BenutzerState';
@@ -138,6 +149,7 @@
 	);
 	const schulform = computed<Schulform>(() => schuleState.schulform);
 	const istPrimarSchulform = computed<boolean>(() => schulform.value.hatPrimarbereich());
+
 	/** Die EP-Jahre sind nur in den Jahrgängen 1 und 2 änderbar, ab Jahrgang 3 werden sie vom Server fortgeschrieben. */
 	const epJahreSchreibgeschuetzt = computed<boolean>(() => {
 		const jahrgang = lernabschnitte.statistikJahrgang;
@@ -167,6 +179,7 @@
 		() => [...lernabschnitte.klassen],
 		() => [...lernabschnitte.jahrgaenge],
 		() => [...lernabschnitte.foerderschwerpunkte],
+		() => [...lernabschnitte.fachklassen],
 		async (data: Partial<SchuelerLernabschnittsdaten>) => {
 			await lernabschnitte.patchLernabschnitt(data);
 			return true;
@@ -177,6 +190,16 @@
 		options: klassen,
 		optionDisplayText: i => i.kuerzel ?? '—',
 		selectionDisplayText: i => i.kuerzel ?? '—',
+	});
+
+	function getSelectTextFachklasse(fk: FachklasseEintrag): string {
+		return (fk.kuerzel ?? '') + ' - ' + (fk.bezeichnung ?? '');
+	}
+
+	const fachklasseManager = new SelectManager<FachklasseEintrag>({
+		options: model.selectableFachklassen,
+		optionDisplayText: getSelectTextFachklasse,
+		selectionDisplayText: getSelectTextFachklasse,
 	});
 
 	const jahrgangManager = new SelectManager<JahrgangsDaten>({
