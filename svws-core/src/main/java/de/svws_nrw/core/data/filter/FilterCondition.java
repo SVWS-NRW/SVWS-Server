@@ -26,7 +26,8 @@ public class FilterCondition {
 	public @NotNull String comparator = "";
 
 	/** Die Vergleichswerte als Zeichenketten */
-	@Schema(description = "Die Vergleichswerte. Der Server interpretiert sie anhand des Typs des Filterattributes: Zahlen, ISO-Datum, Schlüssel oder ID. "
+	@Schema(description = "Die Vergleichswerte. Der Server interpretiert sie anhand des Typs des Filterattributes: ganze Zahlen, "
+			+ "Kommazahlen mit Punkt als Dezimaltrennzeichen, ISO-Datum, Schlüssel oder ID. "
 			+ "Bei is_null und is_not_null bleibt die Liste leer, bei between sind es genau zwei Werte.",
 			example = "[\"2\", \"3\"]")
 	public @NotNull List<String> values = new ArrayList<>();

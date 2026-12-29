@@ -22942,7 +22942,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode sendStatistik für den Zugriff auf die URL https://{hostname}/db/{schema}/statistik/abgabe
 	 *
-	 * Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent an den Statistik-Endpunkt von IT.NRW. Derzeit wird dabei nur eine leere Payload übermittelt. Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.
+	 * Übermittelt die Statistikdaten der Schule als Statistikdokument mit der Schulnummer als Produzent an den Statistik-Endpunkt von IT.NRW. Die Statistikdaten werden dabei komprimiert übertragen, derzeit jedoch ohne Inhalt. Dies erfordert die Kompetenz zur Statistikabgabe an IT.NRW.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Das Statistikdokument wurde erfolgreich an IT.NRW übermittelt. Die Antwort enthält das Log der Übermittlung.

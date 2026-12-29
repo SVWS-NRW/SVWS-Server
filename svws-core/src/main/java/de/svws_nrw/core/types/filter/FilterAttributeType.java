@@ -8,8 +8,10 @@ import jakarta.validation.constraints.NotNull;
 public enum FilterAttributeType {
 	/** Zeichenkette */
 	STRING("string"),
-	/** Zahl */
+	/** Ganze Zahl */
 	NUMBER("number"),
+	/** Kommazahl */
+	DECIMAL("decimal"),
 	/** Datum */
 	DATE("date"),
 	/** Wahrheitswert */

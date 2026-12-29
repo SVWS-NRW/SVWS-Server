@@ -45,6 +45,12 @@ class FilterPredicateBuilderTest {
 	private Path<Integer> numberPath;
 
 	@Mock
+	private Path<Double> decimalPath;
+
+	@Mock
+	private Path<Float> floatPath;
+
+	@Mock
 	private Predicate first;
 
 	@Mock
@@ -186,6 +192,39 @@ class FilterPredicateBuilderTest {
 			when(cb.between(numberPath, 1, 9)).thenReturn(first);
 
 			final var result = cut.buildCondition(condition("anzahl", FilterComparator.BETWEEN, 1, 9));
+
+			assertThat(result).isSameAs(first);
+		}
+
+		@Test
+		@DisplayName("LESS_THAN | vergleicht mit einer Kommazahl")
+		void buildCondition_lessThanDecimal_comparesValue() {
+			when(root.<Double>get("betrag")).thenReturn(decimalPath);
+			when(cb.lessThan(decimalPath, 2.5)).thenReturn(first);
+
+			final var result = cut.buildCondition(condition("betrag", FilterComparator.LESS_THAN, 2.5));
+
+			assertThat(result).isSameAs(first);
+		}
+
+		@Test
+		@DisplayName("GREATER_THAN | vergleicht mit einer Kommazahl")
+		void buildCondition_greaterThanDecimal_comparesValue() {
+			when(root.<Double>get("betrag")).thenReturn(decimalPath);
+			when(cb.greaterThan(decimalPath, 2.5)).thenReturn(first);
+
+			final var result = cut.buildCondition(condition("betrag", FilterComparator.GREATER_THAN, 2.5));
+
+			assertThat(result).isSameAs(first);
+		}
+
+		@Test
+		@DisplayName("BETWEEN | prüft bei Float-Feldern beide Grenzen als Float")
+		void buildCondition_betweenFloat_comparesBothBounds() {
+			when(root.<Float>get("stunden")).thenReturn(floatPath);
+			when(cb.between(floatPath, 0.1f, 2.5f)).thenReturn(first);
+
+			final var result = cut.buildCondition(condition("stunden", FilterComparator.BETWEEN, 0.1f, 2.5f));
 
 			assertThat(result).isSameAs(first);
 		}

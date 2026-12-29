@@ -15,34 +15,39 @@ export class FilterAttributeType extends JavaEnum<FilterAttributeType> {
 	public static readonly STRING: FilterAttributeType = new FilterAttributeType("STRING", 0, "string");
 
 	/**
-	 * Zahl
+	 * Ganze Zahl
 	 */
 	public static readonly NUMBER: FilterAttributeType = new FilterAttributeType("NUMBER", 1, "number");
 
 	/**
+	 * Kommazahl
+	 */
+	public static readonly DECIMAL: FilterAttributeType = new FilterAttributeType("DECIMAL", 2, "decimal");
+
+	/**
 	 * Datum
 	 */
-	public static readonly DATE: FilterAttributeType = new FilterAttributeType("DATE", 2, "date");
+	public static readonly DATE: FilterAttributeType = new FilterAttributeType("DATE", 3, "date");
 
 	/**
 	 * Wahrheitswert
 	 */
-	public static readonly BOOLEAN: FilterAttributeType = new FilterAttributeType("BOOLEAN", 3, "boolean");
+	public static readonly BOOLEAN: FilterAttributeType = new FilterAttributeType("BOOLEAN", 4, "boolean");
 
 	/**
 	 * Wert aus einem Enum
 	 */
-	public static readonly ENUM: FilterAttributeType = new FilterAttributeType("ENUM", 4, "enum");
+	public static readonly ENUM: FilterAttributeType = new FilterAttributeType("ENUM", 5, "enum");
 
 	/**
 	 * Wert aus einem CoreType
 	 */
-	public static readonly CORETYPE: FilterAttributeType = new FilterAttributeType("CORETYPE", 5, "coretype");
+	public static readonly CORETYPE: FilterAttributeType = new FilterAttributeType("CORETYPE", 6, "coretype");
 
 	/**
 	 * Wert aus einem Katalog
 	 */
-	public static readonly CATALOG: FilterAttributeType = new FilterAttributeType("CATALOG", 6, "catalog");
+	public static readonly CATALOG: FilterAttributeType = new FilterAttributeType("CATALOG", 7, "catalog");
 
 	/**
 	 * Ein eindeutiger Schlüssel zur Identifizierung des Enum-Eintrags

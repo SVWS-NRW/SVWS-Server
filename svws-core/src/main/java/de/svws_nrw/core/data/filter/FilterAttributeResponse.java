@@ -29,7 +29,7 @@ public class FilterAttributeResponse {
 	public String keyCategory;
 
 	/** Der Typ des Attributes */
-	@Schema(description = "Der Typ des Attributes: string, number, date, boolean, enum, coretype oder catalog", example = "coretype",
+	@Schema(description = "Der Typ des Attributes: string, number, decimal, date, boolean, enum, coretype oder catalog", example = "coretype",
 			accessMode = Schema.AccessMode.READ_ONLY)
 	public String type;
 

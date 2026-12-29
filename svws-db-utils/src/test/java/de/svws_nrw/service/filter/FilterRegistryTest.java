@@ -329,6 +329,16 @@ class FilterRegistryTest {
 		}
 
 		@Test
+		@DisplayName("wirft IllegalStateException, wenn der Typ des Properties nicht zum Typ des Attributes passt")
+		void constructor_propertyTypeNotMatchingAttributeType_throwsException() {
+			assertThatThrownBy(() -> createRegistry("idStatus"))
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining("idStatus")
+					.hasMessageContaining("int")
+					.hasMessageContaining("Attributtyp enum");
+		}
+
+		@Test
 		@DisplayName("wirft IllegalStateException, wenn das Property nicht existiert")
 		void rejectsUnknownProperty() {
 			assertThatThrownBy(() -> createRegistry("gibtEsNicht"))

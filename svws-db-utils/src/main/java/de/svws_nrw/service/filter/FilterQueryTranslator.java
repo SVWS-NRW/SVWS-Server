@@ -225,9 +225,9 @@ final class FilterQueryTranslator {
 
 		private Class<?> resolveEntityType(final FilterAttribute attribute) {
 			final var type = findEntityType(attribute);
-			if (!FilterValueConverter.isSupported(type)) {
-				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, "Das Filterattribut %s verweist auf ein Property der Entity %s mit dem für Filterwerte nicht unterstützten Typ %s."
-						.formatted(attribute.getKey().value(), descriptor.entityClass().getSimpleName(), type.getSimpleName()));
+			if (!FilterValueConverter.isSupported(attribute.getType(), type)) {
+				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, "Das Filterattribut %s verweist auf ein Property der Entity %s mit dem Typ %s, der für den Attributtyp %s nicht unterstützt wird."
+						.formatted(attribute.getKey().value(), descriptor.entityClass().getSimpleName(), type.getSimpleName(), attribute.getType().getKey()));
 			}
 
 			return type;

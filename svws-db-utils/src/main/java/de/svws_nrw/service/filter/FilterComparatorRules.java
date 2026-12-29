@@ -32,6 +32,14 @@ final class FilterComparatorRules {
 			FilterComparator.IS_NOT_NULL
 	);
 
+	private static final List<FilterComparator> COMPARATORS_DECIMAL = List.of(
+			FilterComparator.LESS_THAN,
+			FilterComparator.GREATER_THAN,
+			FilterComparator.BETWEEN,
+			FilterComparator.IS_NULL,
+			FilterComparator.IS_NOT_NULL
+	);
+
 	private static final List<FilterComparator> COMPARATORS_DATE = List.of(
 			FilterComparator.EQUALS,
 			FilterComparator.NOT_EQUALS,
@@ -66,6 +74,7 @@ final class FilterComparatorRules {
 		return switch (type) {
 			case STRING, ENUM, CORETYPE, CATALOG -> COMPARATORS_AUSWAHL;
 			case NUMBER -> COMPARATORS_NUMBER;
+			case DECIMAL -> COMPARATORS_DECIMAL;
 			case DATE -> COMPARATORS_DATE;
 			case BOOLEAN -> COMPARATORS_BOOLEAN;
 		};

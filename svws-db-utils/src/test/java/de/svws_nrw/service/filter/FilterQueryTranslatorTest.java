@@ -13,11 +13,14 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import de.svws_nrw.asd.types.Geschlecht;
 import de.svws_nrw.core.data.filter.FilterCondition;
 import de.svws_nrw.core.data.filter.FilterGroup;
 import de.svws_nrw.core.data.filter.FilterQueryRequest;
+import de.svws_nrw.core.types.filter.FilterAttributeType;
 import de.svws_nrw.core.types.filter.FilterComparator;
 import de.svws_nrw.core.types.filter.FilterDomain;
 import de.svws_nrw.core.types.filter.FilterLogicalOperator;
@@ -298,6 +301,63 @@ class FilterQueryTranslatorTest {
 	}
 
 	@Nested
+	@DisplayName("translate: Kommazahlen")
+	class DecimalValues {
+
+		private static final String ATTRIBUTE = "schueler.buchkonto";
+
+		private final FilterQueryTranslator decimalCut = new FilterQueryTranslator(createDecimalRegistry());
+
+		private static FilterRegistry createDecimalRegistry() {
+			final var key = new FilterAttributeKey(ATTRIBUTE);
+			final var categoryKey = new FilterCategoryKey("schueler.test");
+			final FilterAttribute attribute = new EnumFilterAttribute(key, "Buchkonto", null, categoryKey,
+					AttributeTarget.of(DTOSchueler.class.getName(), "BuchKonto")) {
+				@Override
+				public FilterAttributeType getType() {
+					return FilterAttributeType.DECIMAL;
+				}
+			};
+
+			return new FilterRegistry(
+					Map.of(FilterDomain.SCHUELER, List.of(new FilterCategory(categoryKey, "Test", 1, List.of(key)))),
+					Map.of(categoryKey, List.of(attribute)),
+					Map.of(FilterDomain.SCHUELER, FilterRegistry.defaults().getEntityDescriptor(FilterDomain.SCHUELER).orElseThrow()));
+		}
+
+		@Test
+		@DisplayName("wandelt die Vergleichswerte in den Typ des Entity-Properties um und rundet sie auf die Genauigkeit der Datenbankspalte")
+		void translate_decimalValues_convertsToDouble() {
+			final var request = request(condition(ATTRIBUTE, "between", "2.3", "2.5"));
+
+			final var result = decimalCut.translate(FilterDomain.SCHUELER, descriptor, request);
+
+			assertThat(result)
+					.isEqualTo(new FilterQuery(ID_ABSCHNITT, new FilterGroupNode(FilterLogicalOperator.AND,
+							List.of(new FilterConditionNode("BuchKonto", FilterComparator.BETWEEN, List.of((double) 2.3f, 2.5))), List.of())));
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = { "equals", "not_equals", "in", "not_in" })
+		@DisplayName("lehnt Komparatoren ab, die auf Gleichheit prüfen")
+		void translate_equalityComparator_throwsBadRequest(final String comparator) {
+			final var request = request(condition(ATTRIBUTE, comparator, "2.5"));
+
+			assertBadRequest(() -> decimalCut.translate(FilterDomain.SCHUELER, descriptor, request),
+					"filter.conditions[0]", comparator, "nicht erlaubt");
+		}
+
+		@Test
+		@DisplayName("lehnt einen ungültigen Wert mit Angabe der Position ab")
+		void translate_invalidDecimal_throwsBadRequest() {
+			final var request = request(condition(ATTRIBUTE, "less_than", "2,5"));
+
+			assertBadRequest(() -> decimalCut.translate(FilterDomain.SCHUELER, descriptor, request),
+					"filter.conditions[0].values[0]", "2,5");
+		}
+	}
+
+	@Nested
 	@DisplayName("translate: Konfigurationsfehler")
 	class ConfigurationErrors {
 
@@ -323,7 +383,7 @@ class FilterQueryTranslatorTest {
 		}
 
 		@Test
-		@DisplayName("meldet INTERNAL_SERVER_ERROR, wenn der Typ des Entity-Properties für Filterwerte nicht unterstützt wird")
+		@DisplayName("meldet INTERNAL_SERVER_ERROR, wenn der Typ des Entity-Properties nicht zum Typ des Attributes passt")
 		void unsupportedEntityType() {
 			final var key = new FilterAttributeKey("schueler.buchkonto");
 			final var categoryKey = new FilterCategoryKey("schueler.test");
@@ -339,7 +399,7 @@ class FilterQueryTranslatorTest {
 			assertThatThrownBy(() -> unsupportedCut.translate(FilterDomain.SCHUELER, descriptor, request))
 					.isInstanceOfSatisfying(ApiOperationException.class, e -> {
 						assertThat(e.getStatus()).isEqualTo(Status.INTERNAL_SERVER_ERROR);
-						assertThat(e.getBody()).asString().contains("schueler.buchkonto", "Double");
+						assertThat(e.getBody()).asString().contains("schueler.buchkonto", "Double", "Attributtyp enum");
 					});
 		}
 	}

@@ -1,5 +1,8 @@
 package de.svws_nrw.mapper.filter;
 
+import java.util.List;
+
+import de.svws_nrw.core.types.filter.FilterAttributeType;
 import de.svws_nrw.service.filter.AttributeTarget;
 import de.svws_nrw.service.filter.CatalogFilterAttribute;
 import de.svws_nrw.service.filter.CoreTypeFilterAttribute;
@@ -66,6 +69,23 @@ class FilterAttributeMapperTest {
 		assertThat(result)
 				.extracting(r -> r.type, r -> r.source)
 				.containsExactly("catalog", "Orte");
+	}
+
+	@Test
+	@DisplayName("toApi: Attribut für Kommazahlen übernimmt Typ decimal und die erlaubten Komparatoren")
+	void toApi_decimalAttribute_mapsTypeAndComparators() {
+		final FilterAttribute domain = new EnumFilterAttribute(KEY, "Kommazahl", null, KEY_CATEGORY, TARGET) {
+			@Override
+			public FilterAttributeType getType() {
+				return FilterAttributeType.DECIMAL;
+			}
+		};
+
+		final var result = mapper.toApi(domain);
+
+		assertThat(result)
+				.returns("decimal", r -> r.type)
+				.returns(List.of("less_than", "greater_than", "between", "is_null", "is_not_null"), r -> r.comparators);
 	}
 
 	@Test

@@ -58,7 +58,7 @@ final class FilterRegistry {
 	 *
 	 * @throws NullPointerException wenn eine Map, ein Schlüssel oder ein Wert {@code null} ist
 	 * @throws IllegalStateException wenn ein Filterattribut einer Domäne mit Entity-Zuordnung auf ein nicht vorhandenes Entity-Property
-	 *                               oder auf ein Property mit einem für Filterwerte nicht unterstützten Typ verweist
+	 *                               oder auf ein Property verweist, dessen Typ für den Typ des Filterattributes nicht unterstützt wird
 	 */
 	FilterRegistry(final Map<FilterDomain, ? extends Collection<FilterCategory>> categoriesByDomain,
 			final Map<FilterCategoryKey, ? extends Collection<FilterAttribute>> attributesByCategory,
@@ -104,9 +104,9 @@ final class FilterRegistry {
 		final var entityClass = descriptor.entityClass();
 		final var property = attribute.getTarget().entityProperty();
 		final var type = resolvePropertyType(attribute, entityClass, property);
-		if (!FilterValueConverter.isSupported(type)) {
-			throw new IllegalStateException("Das Filterattribut %s verweist auf das Property '%s' der Entity %s mit dem für Filterwerte nicht unterstützten Typ %s."
-					.formatted(attribute.getKey().value(), property, entityClass.getSimpleName(), type.getSimpleName()));
+		if (!FilterValueConverter.isSupported(attribute.getType(), type)) {
+			throw new IllegalStateException("Das Filterattribut %s verweist auf das Property '%s' der Entity %s mit dem Typ %s, der für den Attributtyp %s nicht unterstützt wird."
+					.formatted(attribute.getKey().value(), property, entityClass.getSimpleName(), type.getSimpleName(), attribute.getType().getKey()));
 		}
 	}
 

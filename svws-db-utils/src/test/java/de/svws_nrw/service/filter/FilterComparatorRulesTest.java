@@ -29,11 +29,11 @@ class FilterComparatorRulesTest {
 	}
 
 	@Test
-	@DisplayName("getAllowedComparators | jeder Typ erlaubt mindestens Gleichheit und die NULL-Prüfungen")
-	void everyTypeSupportsEqualsAndNullChecks() {
+	@DisplayName("getAllowedComparators | jeder Typ erlaubt mindestens die NULL-Prüfungen")
+	void everyTypeSupportsNullChecks() {
 		assertThat(Arrays.stream(FilterAttributeType.values()))
 				.allSatisfy(type -> assertThat(FilterComparatorRules.getAllowedComparators(type))
-						.contains(FilterComparator.EQUALS, FilterComparator.IS_NULL, FilterComparator.IS_NOT_NULL));
+						.contains(FilterComparator.IS_NULL, FilterComparator.IS_NOT_NULL));
 	}
 
 	@Test
@@ -54,6 +54,14 @@ class FilterComparatorRulesTest {
 		assertThat(FilterComparatorRules.getAllowedComparators(FilterAttributeType.NUMBER))
 				.containsExactly(FilterComparator.EQUALS, FilterComparator.NOT_EQUALS, FilterComparator.IN, FilterComparator.NOT_IN,
 						FilterComparator.LESS_THAN, FilterComparator.GREATER_THAN, FilterComparator.BETWEEN,
+						FilterComparator.IS_NULL, FilterComparator.IS_NOT_NULL);
+	}
+
+	@Test
+	@DisplayName("getAllowedComparators | Kommazahl erlaubt Vergleiche und BETWEEN, aber keine Prüfung auf Gleichheit")
+	void getAllowedComparators_decimalType_excludesEqualityComparators() {
+		assertThat(FilterComparatorRules.getAllowedComparators(FilterAttributeType.DECIMAL))
+				.containsExactly(FilterComparator.LESS_THAN, FilterComparator.GREATER_THAN, FilterComparator.BETWEEN,
 						FilterComparator.IS_NULL, FilterComparator.IS_NOT_NULL);
 	}
 
