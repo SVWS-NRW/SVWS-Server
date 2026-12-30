@@ -8,8 +8,9 @@ import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
 import { JavaInteger } from "@core/java/lang/JavaInteger";
 import { ArrayList } from "@core/java/util/ArrayList";
 import { ModelProxy } from "@ui/model/ModelProxy";
+import { useFaecherState } from "@ui/states/kataloge/FaecherState";
 import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
-import type { FloskelnListeManager } from "@ui/ui/manager/kataloge/FloskelnListeManager";
+import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 import { ValidatorInputRequired } from "@ui/validation/common/ValidatorInputRequired";
 import { ValidatorNumberRange } from "@ui/validation/common/ValidatorNumberRange";
 
@@ -17,18 +18,17 @@ import { ValidatorFloskelKuerzel } from "~/components/schule/kataloge/floskeln/m
 
 export class FloskelModelProxy extends ModelProxy<Floskel> {
 
-	private readonly manager: () => FloskelnListeManager;
+	private readonly faecherState = useFaecherState();
 	private readonly floskelgruppenState = useFloskelgruppenState();
+	private readonly jahrgaengeState = useJahrgaengeState();
 
 	constructor(
 		data: () => Floskel,
 		alleFloskeln: () => Iterable<Floskel>,
-		manager: () => FloskelnListeManager,
 		patch?: (data: Partial<Floskel>) => Promise<boolean>
 	) {
 		const listOfAutopatchProps: Iterable<keyof Floskel> = ['idFloskelgruppe', 'idFach', 'niveau', 'idsJahrgaenge'];
 		super({ data, patch, listOfAutopatchProps });
-		this.manager = manager;
 		this.addValidatoren(alleFloskeln);
 		this.validate();
 	}
@@ -60,7 +60,7 @@ export class FloskelModelProxy extends ModelProxy<Floskel> {
 	});
 
 	selectedFach = computed<FachDaten | null>({
-		get: (): FachDaten | null => this.manager().faecherById.get(this.proxy.idFach ?? -1) ?? null,
+		get: (): FachDaten | null => this.faecherState.faecher.byId.get(this.proxy.idFach ?? -1) ?? null,
 		set: (value: FachDaten | null) => this.proxy.idFach = value?.id ?? null,
 	});
 
@@ -70,7 +70,7 @@ export class FloskelModelProxy extends ModelProxy<Floskel> {
 			if (ids === null || ids.isEmpty()) {
 				return null;
 			}
-			return this.manager().jahrgaengeById.get(ids.get(0)) ?? null;
+			return this.jahrgaengeState.jahrgaenge.byId.get(ids.get(0)) ?? null;
 		},
 		set: (value: JahrgangsDaten | null | undefined) => {
 			const list = new ArrayList<number>();

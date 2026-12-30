@@ -59,7 +59,9 @@
 	import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
+	import { useFaecherState } from "@ui/states/kataloge/FaecherState";
 	import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
+	import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
 	import { FloskelModelProxy } from "~/components/schule/kataloge/floskeln/modelproxy/FloskelModelProxy";
@@ -68,13 +70,14 @@
 
 	const props = defineProps<FloskelnDatenProps>();
 	const benutzerState = useBenutzerState();
+	const faecherState = useFaecherState();
 	const floskelgruppenState = useFloskelgruppenState();
+	const jahrgaengeState = useJahrgaengeState();
 
 	const hatKompetenzUpdate = computed<boolean>(() => benutzerState.benutzerHatKompetenz(BenutzerKompetenz.KATALOG_EINTRAEGE_AENDERN));
 	const model = new FloskelModelProxy(
 		() => props.manager().daten(),
 		() => props.manager().liste.list(),
-		props.manager,
 		props.patch
 	);
 
@@ -87,13 +90,13 @@
 	});
 
 	const faecherManager = new SelectManager<FachDaten>({
-		options: computed<FachDaten[]>(() => [...props.manager().faecherById.values()]),
+		options: computed(() => faecherState.faecher.list),
 		optionDisplayText: (f: FachDaten) => f.bezeichnung,
 		selectionDisplayText: (f: FachDaten) => f.bezeichnung,
 	});
 
 	const jahrgaengeManager = new SelectManager<JahrgangsDaten>({
-		options: computed<JahrgangsDaten[]>(() => [...props.manager().jahrgaengeById.values()]),
+		options: computed(() => jahrgaengeState.jahrgaenge.list),
 		optionDisplayText: (jg: JahrgangsDaten) => jg.kuerzel ?? '',
 		selectionDisplayText: (jg: JahrgangsDaten) => jg.kuerzel ?? '',
 	});

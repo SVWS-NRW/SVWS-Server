@@ -15,8 +15,6 @@ export class FloskelnListeManager extends AuswahlManager<number, Floskel, Floske
 
 	private static readonly toId = (f: Floskel) => f.id;
 	private static readonly _NIVEAUS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-	private readonly _jahrgaengeById: Map<number, JahrgangsDaten> = new Map();
-	private readonly _faecherById: Map<number, FachDaten> = new Map<number, FachDaten>();
 	private _searchTerm: string = "";
 	private _filterJahrgaenge: JahrgangsDaten[] = [];
 	private _filterFloskelgruppen: Floskelgruppe[] = [];
@@ -44,19 +42,15 @@ export class FloskelnListeManager extends AuswahlManager<number, Floskel, Floske
 	 * @param idSchuljahresabschnitt         der Schuljahresabschnitt, auf den sich die Floskelauswahl bezieht
 	 * @param idSchuljahresabschnittSchule   der Schuljahresabschnitt, in welchem sich die Schule aktuell befindet.
 	 * @param schuljahresabschnitte          die Liste der Schuljahresabschnitte
-	 * @param jahrgaenge                     die Liste der Jahrgänge
 	 * @param schulform                      die Schulform der Schule
 	 * @param floskeln                       die Liste der Floskeln
-	 * @param faecher                        die Liste der Fächer
 	 */
 	public constructor(
 		idSchuljahresabschnitt: number,
 		idSchuljahresabschnittSchule: number,
 		schuljahresabschnitte: List<Schuljahresabschnitt>,
-		jahrgaenge: List<JahrgangsDaten>,
 		schulform: Schulform | null,
-		floskeln: List<Floskel>,
-		faecher: List<FachDaten>
+		floskeln: List<Floskel>
 	) {
 		super(
 			idSchuljahresabschnitt,
@@ -69,21 +63,7 @@ export class FloskelnListeManager extends AuswahlManager<number, Floskel, Floske
 			FloskelnListeManager.toId,
 			[]
 		);
-		this.mapJahrgaenge(jahrgaenge);
-		this.mapFaecher(faecher);
 		this._filterPermitAuswahl = false;
-	}
-
-	private mapJahrgaenge(jahrgaenge: List<JahrgangsDaten>) {
-		for (const jg of jahrgaenge) {
-			this._jahrgaengeById.set(jg.id, jg);
-		}
-	}
-
-	private mapFaecher(faecher: List<FachDaten>) {
-		for (const f of faecher) {
-			this._faecherById.set(f.id, f);
-		}
 	}
 
 	protected compareAuswahl(a: Floskel, b: Floskel): number {
@@ -185,13 +165,5 @@ export class FloskelnListeManager extends AuswahlManager<number, Floskel, Floske
 
 	get niveaus(): number[] {
 		return FloskelnListeManager._NIVEAUS;
-	}
-
-	get jahrgaengeById(): Map<number, JahrgangsDaten> {
-		return this._jahrgaengeById;
-	}
-
-	get faecherById(): Map<number, FachDaten> {
-		return this._faecherById;
 	}
 }

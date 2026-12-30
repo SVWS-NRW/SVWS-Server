@@ -61,7 +61,9 @@
 	import type { Floskelgruppe } from "@core/core/data/schule/Floskelgruppe";
 	import { BenutzerKompetenz } from "@core/core/types/benutzer/BenutzerKompetenz";
 	import { useBenutzerState } from "@ui/states/BenutzerState";
+	import { useFaecherState } from "@ui/states/kataloge/FaecherState";
 	import { useFloskelgruppenState } from "@ui/states/kataloge/FloskelgruppenState";
+	import { useJahrgaengeState } from "@ui/states/kataloge/JahrgaengeState";
 	import type { DataTableColumn } from "@ui/types";
 	import { useRegionSwitch } from "@ui/ui/composables/useRegionSwitch";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
@@ -71,7 +73,9 @@
 
 	const props = defineProps<FloskelnAuswahlProps>();
 	const benutzerState = useBenutzerState();
+	const faecherState = useFaecherState();
 	const floskelgruppenState = useFloskelgruppenState();
+	const jahrgaengeState = useJahrgaengeState();
 
 	const { focusHelpVisible, focusSwitchingEnabled } = useRegionSwitch();
 	const manager = () => props.manager();
@@ -123,7 +127,7 @@
 		},
 	});
 
-	const jahrgaenge = computed<JahrgangsDaten[]>(() => [...manager().jahrgaengeById.values()]);
+	const jahrgaenge = computed<JahrgangsDaten[]>(() => [...jahrgaengeState.jahrgaenge.list]);
 	const filterJahrgaenge = computed<JahrgangsDaten[]>({
 		get: () => manager().filterJahrgaenge,
 		set: (value: JahrgangsDaten[]) => {
@@ -153,7 +157,7 @@
 		return Floskelgruppenart.data().getWertByIDOrNull(floskelgruppe.idFloskelgruppenart ?? -1)?.name() === 'FACH';
 	}
 
-	const faecher = computed<FachDaten[]>(() => [...manager().faecherById.values()]);
+	const faecher = computed<FachDaten[]>(() => [...faecherState.faecher.list]);
 	const filterFaecher = computed<FachDaten[]>({
 		get: () => manager().filterFaecher,
 		set: (value: FachDaten[]) => {
