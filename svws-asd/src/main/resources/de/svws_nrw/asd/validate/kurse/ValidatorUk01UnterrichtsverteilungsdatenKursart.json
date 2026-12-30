@@ -14,8 +14,8 @@
       "kann" : [ ],
       "hinweis" : [ ],
       "text" : "Kursart der Unterrichtsverteilungsdaten: Das Feld 'Kursart' muss zulässig sein.",
-      "erlaeuterung" : "Vorsicht: Der 01er Validator funktioniert  anders, als normalerweise. In dem Feld kursartAllg wird ein String gespeichert, nicht die id. In dem zugehörigen JSON ist dieser String mit dem Attribut 'kuerzelAllg' verbunden, nicht mit der id",
-      "bedingung" : "KursDaten.kursartAllg ≠ einem String im Attribut 'kursartAllg' von einem beliebigen Eintrag in ZulaessigeKursart.json",
+      "erlaeuterung" : "Vorsicht: Der 01er Validator funktioniert  anders, als normalerweise. In dem Feld kursartAllg wird ein String gespeichert, nicht die id. In dem zugehörigen JSON ist dieser String mit dem Attribut 'kuerzelAllg' verbunden, nicht mit der id. Hat ein Eintrag kein 'kuerzelAllg' (z. B. PUT), steht am Kurs das 'kuerzel'. Dies gilt auch für E und G.",
+      "bedingung" : "KursDaten.kursartAllg ≠ 'kuerzelAllg' eines beliebigen Eintrags in ZulaessigeKursart.json und, bei Einträgen ohne 'kuerzelAllg' sowie bei E und G, ≠ 'kuerzel'",
       "gueltigVon" : null,
       "gueltigBis" : null
     } ]
