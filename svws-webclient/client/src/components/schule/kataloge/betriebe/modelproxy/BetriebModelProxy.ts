@@ -51,7 +51,10 @@ export class BetriebModelProxy extends ModelProxy<Betrieb> {
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.bemerkungen, null, 255), "bemerkungen");
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.bemerkungen, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "bemerkungen");
 
+		// Der Validator wird je Attribut registriert, damit ein Fehler alle Teile der Straße für das Patchen sperrt
 		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "strasse", "hausnummer", "hausnummerZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "hausnummer", "strasse", "hausnummerZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "hausnummerZusatz", "strasse", "hausnummer");
 
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.telefon1, null, 20), "telefon1");
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.telefon1, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "telefon1");

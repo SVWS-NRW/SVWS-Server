@@ -65,8 +65,10 @@ export class SchuleModelProxy extends ModelProxy<SchulEintrag> {
 		this.addBlockingValidator(new ValidatorInputRequired((): number => this.proxy.sortierung), 'sortierung');
 		this.addBlockingValidator(new ValidatorNumberRange((): number => this.proxy.sortierung, 0, JavaInteger.MAX_VALUE), "sortierung");
 
-		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30),
-			"strassenname", "hausnummer", "zusatzHausnummer");
+		// Der Validator wird je Attribut registriert, damit ein Fehler alle Teile der Straße für das Patchen sperrt
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "strassenname", "hausnummer", "zusatzHausnummer");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "hausnummer", "strassenname", "zusatzHausnummer");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "zusatzHausnummer", "strassenname", "hausnummer");
 
 		this.addBlockingValidator(new ValidatorInputRequired(() => this.proxy.schulnummerStatistik), 'schulnummerStatistik');
 	}

@@ -252,7 +252,10 @@ export class SchuelerIndividualdatenModelProxy extends ModelProxy<SchuelerStammd
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.geburtsname, null, 120), "geburtsname");
 
 		// Straße
+		// Der Validator wird je Attribut registriert, damit ein Fehler alle Teile der Straße für das Patchen sperrt
 		this.addBlockingValidator(new ValidatorStrasse(() => this.strasse.value, 55, 10, 30), "strassenname", "hausnummer", "hausnummerZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.strasse.value, 55, 10, 30), "hausnummer", "strassenname", "hausnummerZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.strasse.value, 55, 10, 30), "hausnummerZusatz", "strassenname", "hausnummer");
 
 		// Telefon
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.telefon, null, 20), "telefon");

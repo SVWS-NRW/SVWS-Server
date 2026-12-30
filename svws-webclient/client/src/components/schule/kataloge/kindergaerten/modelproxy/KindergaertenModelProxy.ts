@@ -49,8 +49,10 @@ export class KindergaertenModelProxy extends ModelProxy<Kindergarten> {
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.email, StringPattern.IS_EMAIL), "email");
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.email, null, 40), "email");
 		// Straße
-		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30),
-			"strassenname", "hausNr", "hausNrZusatz");
+		// Der Validator wird je Attribut registriert, damit ein Fehler alle Teile der Straße für das Patchen sperrt
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "strassenname", "hausNr", "hausNrZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "hausNr", "strassenname", "hausNrZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.adresse.value, 55, 10, 30), "hausNrZusatz", "strassenname", "hausNr");
 		// PLZ
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.plz, null, 10), "plz");
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.plz, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "plz");

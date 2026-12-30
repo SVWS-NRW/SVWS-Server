@@ -43,7 +43,10 @@ export class SchuleStammdatenModelProxy extends ModelProxy<SchuleStammdaten> {
 		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.bezeichnung3, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "bezeichnung3");
 
 		// Straße (Straßenname, Hausnummer und Hausnummerzusatz)
+		// Der Validator wird je Attribut registriert, damit ein Fehler alle Teile der Straße für das Patchen sperrt
 		this.addBlockingValidator(new ValidatorStrasse(() => this.strasse.value, 55, 10, 30), "strassenname", "hausnummer", "hausnummerZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.strasse.value, 55, 10, 30), "hausnummer", "strassenname", "hausnummerZusatz");
+		this.addBlockingValidator(new ValidatorStrasse(() => this.strasse.value, 55, 10, 30), "hausnummerZusatz", "strassenname", "hausnummer");
 
 		// PLZ
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.plz, null, 10), "plz");
