@@ -16,7 +16,9 @@ import de.svws_nrw.db.DBException;
 import de.svws_nrw.db.PersistenceUnits;
 import de.svws_nrw.db.dto.current.schema.DTOSchemaStatus;
 import de.svws_nrw.db.schema.Schema;
+import de.svws_nrw.db.schema.SchemaRevisionen;
 import de.svws_nrw.db.schema.SchemaTabelle;
+import jakarta.persistence.PersistenceException;
 
 /**
  * Diese Klasse stellt Methoden für den Export in eine SQLite-Datenbank und
@@ -53,9 +55,11 @@ public class DBBackupManager {
 	 * @param logger               ein Logger, welcher den Export loggt.
 	 *
 	 * @return true, falls der Import erfolgreich durchgeführt wurde
+	 *
+	 * @throws DBSourceException   falls die Quell-Datenbank nicht verwendet werden kann. Das Ziel-Schema wurde dann nicht verändert.
 	 */
 	public boolean importDB(final DBConfig tgtConfig, final String tgtRootUser, final String tgtRootPW, final long maxUpdateRevision, final boolean devMode,
-			final Logger logger) {
+			final Logger logger) throws DBSourceException {
 		final DBEntityManager conn = schemaManager.getConnection();
 		boolean success = true;
 		final long timeStart = System.currentTimeMillis();
@@ -67,6 +71,7 @@ public class DBBackupManager {
 			logger.modifyIndent(-2);
 			return false;
 		}
+		final long revision = readSourceRevision(conn, logger);
 		if (!SVWSKonfiguration.get().lockSchema(tgtSchema)) {
 			logger.logLn("-> Import fehlgeschlagen! (Schema ist aktuell gesperrt und kann daher nicht überschrieben werden)");
 			logger.modifyIndent(-2);
@@ -86,7 +91,7 @@ public class DBBackupManager {
 				throw new DBException("Fehler beim Anlegen des Schemas und des Admin-Benutzers");
 			}
 
-			importDBInternal(conn, tgtConfig, maxUpdateRevision, devMode, logger);
+			importDBInternal(conn, revision, tgtConfig, maxUpdateRevision, devMode, logger);
 
 			logger.logLn("-> Speicherbelegung (frei/verfügbar/gesamt): " + (Math.round(Runtime.getRuntime().freeMemory() / 10000000.0) / 100.0) + "G/"
 					+ (Math.round(Runtime.getRuntime().totalMemory() / 10000000.0) / 100.0) + "G/"
@@ -118,8 +123,11 @@ public class DBBackupManager {
 	 * @param logger               ein Logger, welcher den Export loggt.
 	 *
 	 * @return true, falls der Import erfolgreich durchgeführt wurde
+	 *
+	 * @throws DBSourceException   falls die Quell-Datenbank nicht verwendet werden kann. Das Ziel-Schema wurde dann nicht verändert.
 	 */
-	public boolean importDBInto(final DBConfig tgtConfig, final long maxUpdateRevision, final boolean devMode, final Logger logger) {
+	public boolean importDBInto(final DBConfig tgtConfig, final long maxUpdateRevision, final boolean devMode, final Logger logger)
+			throws DBSourceException {
 		final DBEntityManager conn = schemaManager.getConnection();
 		boolean success = true;
 		final long timeStart = System.currentTimeMillis();
@@ -131,6 +139,7 @@ public class DBBackupManager {
 			logger.modifyIndent(-2);
 			return false;
 		}
+		final long revision = readSourceRevision(conn, logger);
 		if (!SVWSKonfiguration.get().lockSchema(tgtSchema)) {
 			logger.logLn("-> Import fehlgeschlagen! (Schema ist aktuell gesperrt und kann daher nicht überschrieben werden)");
 			logger.modifyIndent(-2);
@@ -143,7 +152,7 @@ public class DBBackupManager {
 				throw new DBException("Fehler beim Leeren des Schemas der Ziel-Datenbank.");
 			}
 
-			importDBInternal(conn, tgtConfig, maxUpdateRevision, devMode, logger);
+			importDBInternal(conn, revision, tgtConfig, maxUpdateRevision, devMode, logger);
 
 			logger.logLn("-> Speicherbelegung (frei/verfügbar/gesamt): " + (Math.round(Runtime.getRuntime().freeMemory() / 10000000.0) / 100.0) + "G/"
 					+ (Math.round(Runtime.getRuntime().totalMemory() / 10000000.0) / 100.0) + "G/"
@@ -165,11 +174,47 @@ public class DBBackupManager {
 
 
 	/**
+	 * Bestimmt die Revision der Quell-Datenbank und prüft dabei, ob es sich um eine SVWS-Datenbank handelt, welche dieser Server verarbeiten kann.
+	 *
+	 * @param conn     die Verbindung zur Quell-Datenbank
+	 * @param logger   ein Logger, welcher den Import loggt.
+	 *
+	 * @return die Revision der Quell-Datenbank
+	 *
+	 * @throws DBSourceException   falls die Quell-Datenbank nicht verwendet werden kann
+	 */
+	private static long readSourceRevision(final DBEntityManager conn, final Logger logger) throws DBSourceException {
+		logger.logLn("-> Bestimme die Revision der QuellDatenbank...");
+		DTOSchemaStatus version;
+		try {
+			version = conn.querySingle(DTOSchemaStatus.class);
+		} catch (@SuppressWarnings("unused") final PersistenceException e) {
+			version = null;
+		}
+		String error = null;
+		if ((version == null) || (version.Revision < 0)) {
+			error = "Die Quell-Datenbank ist keine SVWS-Datenbank.";
+		} else if (version.Revision > SchemaRevisionen.maxDeveloperRevision.revision) {
+			error = "Die Quell-Datenbank hat die Revision %d. Dieser Server unterstützt nur Revisionen bis %d."
+					.formatted(version.Revision, SchemaRevisionen.maxDeveloperRevision.revision);
+		}
+		if (error != null) {
+			logger.logLn("-> Import fehlgeschlagen! (" + error + " Das Ziel-Schema wurde nicht verändert.)");
+			logger.modifyIndent(-2);
+			throw new DBSourceException(error);
+		}
+		logger.logLn("   - Revision " + version.Revision);
+		return version.Revision;
+	}
+
+
+	/**
 	 * Diese Methode führt einen import dieser SQLite-Datenbank in die übergebene SVWS-Datenbank aus.
 	 * Das Schema in der Zieldatenbank wird dabei neu angelegt und muss beim Aufruf dieser Methode leer sein!
 	 * Das Zielschema sollte zudem bereits in der SVWS-Kofniguration gespert sein.
 	 *
 	 * @param conn                 die Verbindung zur Quell-Datenbank
+	 * @param revision             die Revision der Quell-Datenbank
 	 * @param tgtConfig            die Datenbank-Konfiguration für den Zugriff auf die SVWS-Server-Datenbank
 	 * @param maxUpdateRevision    die Revision, bis zu welcher die Zieldatenbank aktualisiert wird
 	 * @param devMode              gibt an, ob auch Schema-Revision erlaubt werden, die nur für Entwickler zur Verfügung stehen
@@ -177,14 +222,8 @@ public class DBBackupManager {
 	 *
 	 * @throws DBException falls ein Fehler beim Import auftritt
 	 */
-	private void importDBInternal(final DBEntityManager conn, final DBConfig tgtConfig, final long maxUpdateRevision, final boolean devMode,
-			final Logger logger) throws DBException {
-		logger.logLn("-> Bestimme die Revision der QuellDatenbank...");
-		logger.modifyIndent(2);
-		final DTOSchemaStatus version = conn.querySingle(DTOSchemaStatus.class);
-		logger.logLn(" - Revision " + version.Revision);
-		logger.modifyIndent(-2);
-
+	private void importDBInternal(final DBEntityManager conn, final long revision, final DBConfig tgtConfig, final long maxUpdateRevision,
+			final boolean devMode, final Logger logger) throws DBException {
 		logger.log("-> Verbinde zum Ziel-Schema...");
 		final Benutzer tgtUser = Benutzer.create(tgtConfig);
 		try (DBEntityManager tgtConn = tgtUser.getEntityManager()) {
@@ -204,21 +243,21 @@ public class DBBackupManager {
 			logger.logLn("  Datenbank-Verbindung erfolgreich aufgebaut (driver='" + tgtConfig.getDBDriver() + "', schema='" + tgtConfig.getDBSchema()
 					+ "', location='" + tgtConfig.getDBLocation() + "', user='" + tgtConfig.getUsername() + "')");
 
-			tgtManager.createSVWSSchema(tgtConn, version.Revision, false, false);
+			tgtManager.createSVWSSchema(tgtConn, revision, false, false);
 
 			boolean result = true;
 			logger.logLn("-> Kopiere die Daten aus der Quell-DB in die Ziel-DB...");
 			logger.modifyIndent(2);
-			expimpCopyFrom(tgtManager, version.Revision);
+			expimpCopyFrom(tgtManager, revision);
 			logger.modifyIndent(-2);
 			logger.logLn("[OK]");
 
-			logger.logLn("-> Erstelle die Trigger in der Ziel-DB bei der Revision " + version.Revision);
+			logger.logLn("-> Erstelle die Trigger in der Ziel-DB bei der Revision " + revision);
 			logger.modifyIndent(2);
 			String error = "";
 			try {
 				tgtConn.transactionBegin();
-				result = DBSchemaManager.createAllTrigger(tgtConn, logger, version.Revision, true);
+				result = DBSchemaManager.createAllTrigger(tgtConn, logger, revision, true);
 				if (result) {
 					tgtConn.transactionCommit();
 				}
@@ -232,7 +271,7 @@ public class DBBackupManager {
 			if (!result) {
 				logger.logLn(" [Fehler]");
 				logger.logLn(error);
-				throw new DBException("Fehler beim Erstellen der Trigger bei der Revision " + version.Revision);
+				throw new DBException("Fehler beim Erstellen der Trigger bei der Revision " + revision);
 			}
 			logger.logLn("[OK]");
 

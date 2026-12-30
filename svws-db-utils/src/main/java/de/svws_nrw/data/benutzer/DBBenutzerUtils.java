@@ -1,5 +1,7 @@
 package de.svws_nrw.data.benutzer;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -9,6 +11,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import de.svws_nrw.config.SVWSKonfiguration;
+import de.svws_nrw.core.logger.LogLevel;
+import de.svws_nrw.core.logger.Logger;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.core.types.benutzer.BenutzerTyp;
@@ -27,6 +31,7 @@ import de.svws_nrw.ext.jbcrypt.BCrypt;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 
@@ -35,6 +40,10 @@ import jakarta.ws.rs.core.Response.Status;
  * Diese Klasse stellt allgemeine Methoden bezüglich eines Datenbank-Benutzers zur Verfügung.
  */
 public final class DBBenutzerUtils {
+
+	/** Die Meldung bei einem internen Fehler, dessen Ursache nur im Server-Log steht */
+	static final String MESSAGE_INTERNAL_ERROR =
+			"Es ist ein interner Serverfehler aufgetreten. Weitere Informationen finden sie im Log des SVWS-Servers.";
 
 	private DBBenutzerUtils() {
 		throw new IllegalStateException("Instantiation of " + DBBenutzerUtils.class.getName() + " not allowed");
@@ -449,6 +458,39 @@ public final class DBBenutzerUtils {
 
 
 	/**
+	 * Erstellt die Response zu einer Exception, welche bei der Ausführung einer Aufgabe aufgetreten ist. Interne Fehler werden mit ihrer Ursache
+	 * im Server-Log protokolliert. Bei unerwarteten Exceptions enthält die Response nur einen allgemeinen Hinweis und keine Details, die ggf.
+	 * sensible Daten beinhalten könnten.
+	 *
+	 * @param e   die Exception
+	 *
+	 * @return die Response
+	 */
+	private static Response getErrorResponse(final Exception e) {
+		if (e instanceof final ApiOperationException aoe) {
+			if ((aoe.getStatus() == Status.INTERNAL_SERVER_ERROR) && (aoe.getCause() != null)) {
+				logInternalError(aoe);
+			}
+			return aoe.getResponse();
+		}
+		logInternalError(e);
+		return new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e, MESSAGE_INTERNAL_ERROR, MediaType.TEXT_PLAIN).getResponse();
+	}
+
+
+	/**
+	 * Protokolliert einen internen Fehler mit Stacktrace im Server-Log.
+	 *
+	 * @param e   die Exception
+	 */
+	private static void logInternalError(final Exception e) {
+		final StringWriter sw = new StringWriter();
+		e.printStackTrace(new PrintWriter(sw, true));
+		Logger.global().logLn(LogLevel.ERROR, "Unerwarteter Serverfehler: " + e.getMessage() + System.lineSeparator() + sw);
+	}
+
+
+	/**
 	 * Führt die übergebene Aufgabe auf der Datenbank aus und gibt bei Erfolg die Response der Aufgabe zurück.
 	 * Hierfür wird der aktuelle SVWS-Benutzer anhand des HTTP-Requests ermittelt und überprüft, ob der
 	 * Benutzer entweder Admin-Rechte oder eine der übergebenen Kompetenzen besitzt.
@@ -466,10 +508,7 @@ public final class DBBenutzerUtils {
 			getSVWSUser(request, mode, kompetenzen);
 			return task.call();
 		} catch (final Exception e) {
-			if (e instanceof final ApiOperationException apiOperationException) {
-				return apiOperationException.getResponse();
-			}
-			return new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e).getResponse();
+			return getErrorResponse(e);
 		}
 	}
 
@@ -494,10 +533,7 @@ public final class DBBenutzerUtils {
 		try (DBEntityManager conn = getDBConnection(request, mode, kompetenzen)) {
 			return task.applyThrows(conn);
 		} catch (final Exception e) {
-			if (e instanceof final ApiOperationException aoe) {
-				return aoe.getResponse();
-			}
-			return new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e).getResponse();
+			return getErrorResponse(e);
 		}
 	}
 
@@ -520,10 +556,7 @@ public final class DBBenutzerUtils {
 			conn.transactionCommitOrThrow();
 			return response;
 		} catch (final Exception e) {
-			if (e instanceof final ApiOperationException apiOperationException) {
-				return apiOperationException.getResponse();
-			}
-			return new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e).getResponse();
+			return getErrorResponse(e);
 		} finally {
 			// Perform a rollback if necessary
 			conn.transactionRollbackOrThrow();

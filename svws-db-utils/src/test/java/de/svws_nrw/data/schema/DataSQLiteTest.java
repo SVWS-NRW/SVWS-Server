@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -59,6 +60,35 @@ class DataSQLiteTest {
 	@DisplayName("Eine ZIP-Datei mit mehreren Dateien wird mit 400 abgelehnt")
 	void zipWithMultipleFiles() {
 		assertThatThrownBy(() -> DataSQLite.getSQLiteData(zip("a.sqlite", "b.sqlite")))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+	}
+
+	@Test
+	@DisplayName("Eine Datei, die keine SQLite-Datenbank enthält, wird mit 400 abgelehnt")
+	void noSQLiteFile() {
+		for (final byte[] data : new byte[][] { {}, "SQLite".getBytes(StandardCharsets.UTF_8), "Dies ist eine Textdatei".getBytes(StandardCharsets.UTF_8) }) {
+			assertThatThrownBy(() -> DataSQLite.getSQLiteData(data))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+		}
+	}
+
+	@Test
+	@DisplayName("Eine SQLite-Datei in einer ZIP-Datei wird nur bis zur maximalen Größe entpackt")
+	void zipExceedsMaxSize() throws Exception {
+		final byte[] zip = zip("Schule.sqlite");
+		assertThat(DataSQLite.extractSQLiteFromZip(zip, SQLITE.length)).isEqualTo(SQLITE);
+		assertThatThrownBy(() -> DataSQLite.extractSQLiteFromZip(zip, SQLITE.length - 1))
+				.isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.REQUEST_ENTITY_TOO_LARGE);
+	}
+
+	@Test
+	@DisplayName("Eine beschädigte ZIP-Datei wird mit 400 abgelehnt")
+	void zipDamaged() throws Exception {
+		final byte[] zip = zip("Schule.sqlite");
+		assertThatThrownBy(() -> DataSQLite.getSQLiteData(Arrays.copyOf(zip, 50)))
 				.isInstanceOf(ApiOperationException.class)
 				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
 	}

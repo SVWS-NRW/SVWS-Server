@@ -2,10 +2,11 @@ package de.svws_nrw.data.schema;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.Random;
 
+import de.svws_nrw.base.FileUtils;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
@@ -86,9 +87,10 @@ public class APITempDBFile implements AutoCloseable {
 		_logger.logLn("Erstelle eine temporäre Datenbank unter dem Namen \"" + _tmpDir + "/" + _tmpFilename + "\"");
 		try {
 			Files.createDirectories(Paths.get(_tmpDir));
+			final Path path = FileUtils.createPrivateFile(Paths.get(_tmpDir + "/" + _tmpFilename));
 			// Schreibe Daten nur, wenn die DB für den Import genutzt wird. Bei einem Export ist die Datei zunächst leer
 			if (data != null) {
-				Files.write(Paths.get(_tmpDir + "/" + _tmpFilename), data, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+				Files.write(path, data);
 			}
 		} catch (@SuppressWarnings("unused") final IOException e) {
 			_logger.logLn(2, "Fehler beim Erstellen der temporären Datenbank unter dem Namen \"" + _tmpDir + "/" + _tmpFilename + "\"");

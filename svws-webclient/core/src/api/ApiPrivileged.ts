@@ -244,6 +244,7 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Export der SQLite-Datenbank
 	 *     - Mime-Type: application/vnd.sqlite3
 	 *     - Rückgabe-Typ: ApiFile
+	 *   Code 400: Das Schema ist kein gültiges SVWS-Schema.
 	 *   Code 403: Das Schema darf nicht exportiert werden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -267,6 +268,7 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Export der ZIP-Datei der SQLite-Datenbank
 	 *     - Mime-Type: application/zip
 	 *     - Rückgabe-Typ: ApiFile
+	 *   Code 400: Das Schema ist kein gültiges SVWS-Schema.
 	 *   Code 403: Das Schema darf nicht exportiert werden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -288,6 +290,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Importieren der SQLite-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: In das Schema darf nicht importiert werden.
@@ -453,6 +458,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -480,6 +488,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -513,6 +524,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -539,6 +553,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -574,6 +591,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -601,6 +621,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -634,6 +657,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -661,6 +687,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -753,9 +782,9 @@ export class ApiPrivileged extends BaseApi {
 	 * Entfernt das Schema mit dem angegebenen Namen, falls es existiert.
 	 *
 	 * Mögliche HTTP-Antworten:
-	 *   Code 204: Der Log vom Löschen des Schemas
+	 *   Code 204: Das Schema wurde gelöscht oder es existiert kein Schema mit dem angegebenen Namen.
 	 *   Code 403: Das Schema darf nicht gelöscht werden.
-	 *   Code 404: Das angegebene Schema wurde nicht gefunden.
+	 *   Code 404: Das Schema konnte nicht gelöscht werden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 */
@@ -798,6 +827,7 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 204: Das Schema wurde erfolgreich hinzugefügt
+	 *   Code 400: Der Name des Schemas oder die Zugangsdaten sind ungültig oder das Schema ist bereits eingetragen.
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um das Schema hinzuzufügen oder der angegebene Benutzer hat nicht ausreichend Rechte, um auf das Schema zuzugreifen.
 	 *   Code 404: Kein Schema mit dem angegebenen Namen gefunden
 	 *   Code 500: Unspezifizierter Fehler (z.B. beim Datenbankzugriff)
@@ -821,6 +851,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Import der SQLite-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht importiert werden.
@@ -851,6 +884,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -878,6 +914,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -911,6 +950,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -937,6 +979,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -972,6 +1017,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MS-SQL-Server-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -999,6 +1047,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MS-SQL-Server-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -1032,6 +1083,9 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -1059,6 +1113,9 @@ export class ApiPrivileged extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -1092,6 +1149,7 @@ export class ApiPrivileged extends BaseApi {
 	 *   Code 204: Das Flag des Schemas wurde erfolgreich angepasst.
 	 *   Code 400: Der Schema-Name darf nicht null oder leer sein.
 	 *   Code 403: Das Flag des Schemas darf nicht angepasst werden.
+	 *   Code 404: Das Schema ist in der Konfiguration nicht vorhanden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
 	 * @param {number} state - der Pfad-Parameter state
@@ -1132,13 +1190,13 @@ export class ApiPrivileged extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode checkDBPassword für den Zugriff auf die URL https://{hostname}/api/schema/root/user/checkpwd
 	 *
-	 * Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung werden root-Rechte auf der Datenbank benötigt
+	 * Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung der Zugangsdaten anderer Benutzer werden die Rechte des privilegierten Datenbankbenutzers benötigt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: true, wenn das Kennwort und der Benutzername korrekt sind und den Zugriff auf das Datenbankschema erlauben.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: Boolean
-	 *   Code 403: Der angegebene Benutzer besitzt nicht die Rechte, um die Schema-Liste der Datenbank auszulesen. Hierfür werden root-Rechte benötigt
+	 *   Code 403: Der angemeldete Benutzer darf nur seine eigenen Zugangsdaten prüfen.
 	 *
 	 * @param {BenutzerKennwort} data - der Request-Body für die HTTP-Methode
 	 *
@@ -1156,13 +1214,13 @@ export class ApiPrivileged extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode checkDBPrivPassword für den Zugriff auf die URL https://{hostname}/api/schema/root/user/checkrootprivs
 	 *
-	 * Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung werden root-Rechte auf der Datenbank benötigt
+	 * Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung der Zugangsdaten anderer Benutzer werden die Rechte des privilegierten Datenbankbenutzers benötigt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: true, wenn das Kennwort und der Benutzername korrekt sind und der privilegierte Zugriff auf die Datenbank erlaubt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: Boolean
-	 *   Code 403: Der angegebene Benutzer besitzt nicht die Rechte, um die Schema-Liste der Datenbank auszulesen. Hierfür werden root-Rechte benötigt
+	 *   Code 403: Der angemeldete Benutzer darf nur seine eigenen Zugangsdaten prüfen.
 	 *
 	 * @param {BenutzerKennwort} data - der Request-Body für die HTTP-Methode
 	 *

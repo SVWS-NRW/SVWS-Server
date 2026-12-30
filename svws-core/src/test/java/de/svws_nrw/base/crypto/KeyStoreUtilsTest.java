@@ -1,5 +1,6 @@
 package de.svws_nrw.base.crypto;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -7,6 +8,7 @@ import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -211,6 +213,62 @@ class KeyStoreUtilsTest {
 				.isInstanceOf(KeyStoreException.class)
 				.hasMessageContaining("Fehler beim Schreiben des Keystores");
 		assertThat(tempDir.resolve("gibt-es-nicht")).doesNotExist();
+	}
+
+	private static byte[] toPem(final String type, final byte[] data) {
+		return ("-----BEGIN " + type + "-----\n" + Base64.getMimeEncoder().encodeToString(data) + "\n-----END " + type + "-----\n")
+				.getBytes(StandardCharsets.UTF_8);
+	}
+
+	@Test
+	@DisplayName("addPrivateKeyCertificateBase64 fügt zusammengehörige Schlüssel und Zertifikate hinzu")
+	void addPrivateKeyCertificateBase64_matchingKeyAndCertificate_addsEntry() throws Exception {
+		final KeyStore keystore = KeyStoreUtils.newKeystore();
+		final KeyPair keypair = RSA.createKeyWithLength(2048);
+		final X509Certificate cert = RSA.createSelfSignedCert(keypair, "CN=Test", Collections.emptyList());
+		final String location = tempDir.resolve("keystore").toString();
+
+		KeyStoreUtils.addPrivateKeyCertificateBase64(keystore, location, "changeit", "Server", toPem("PRIVATE KEY", keypair.getPrivate().getEncoded()),
+				toPem("CERTIFICATE", cert.getEncoded()));
+
+		assertThat(KeyStoreUtils.getCertificate(KeyStoreUtils.getKeystore(location, "changeit"), "server")).isEqualTo(cert);
+		// Der HTTP-Server unterscheidet bei dem Alias zwischen Groß- und Kleinschreibung
+		assertThat(Collections.list(keystore.aliases())).containsExactly(KeyStoreUtils.getStoredAlias(keystore, "Server"));
+	}
+
+	@Test
+	@DisplayName("addPrivateKeyCertificateBase64 lehnt ungültige Angaben ab, ohne den Keystore zu verändern")
+	void addPrivateKeyCertificateBase64_invalidInput_throwsKeyStoreInputException() throws Exception {
+		final KeyStore keystore = KeyStoreUtils.newKeystore();
+		final KeyPair keypair = RSA.createKeyWithLength(2048);
+		final byte[] key = toPem("PRIVATE KEY", keypair.getPrivate().getEncoded());
+		final byte[] cert = toPem("CERTIFICATE", RSA.createSelfSignedCert(keypair, "CN=Test", Collections.emptyList()).getEncoded());
+		final byte[] otherKey = toPem("PRIVATE KEY", RSA.createKeyWithLength(2048).getPrivate().getEncoded());
+		final byte[] garbage = "abc".getBytes(StandardCharsets.UTF_8);
+		final byte[] invalidBase64 = "-----BEGIN PRIVATE KEY-----\nA\n-----END PRIVATE KEY-----\n".getBytes(StandardCharsets.UTF_8);
+		final Path location = tempDir.resolve("keystore");
+
+		for (final byte[][] input : new byte[][][] { { null, cert }, { key, null }, { garbage, cert }, { key, garbage }, { invalidBase64, cert },
+				{ otherKey, cert } }) {
+			assertThatThrownBy(() -> KeyStoreUtils.addPrivateKeyCertificateBase64(keystore, location.toString(), "changeit", "server", input[0], input[1]))
+					.isInstanceOf(KeyStoreInputException.class);
+		}
+		assertThat(keystore.size()).isZero();
+		assertThat(location).doesNotExist();
+	}
+
+	@Test
+	@DisabledOnOs(OS.WINDOWS)
+	@DisplayName("addPrivateKeyCertificate behält die Zugriffsrechte einer vorhandenen Datei bei")
+	void addPrivateKeyCertificate_existingFile_keepsPermissions() throws Exception {
+		final Path location = Files.createFile(tempDir.resolve("keystore"));
+		Files.setPosixFilePermissions(location, PosixFilePermissions.fromString("rw-r-----"));
+		final KeyPair keypair = RSA.createKeyWithLength(2048);
+
+		KeyStoreUtils.addPrivateKeyCertificate(KeyStoreUtils.newKeystore(), location.toString(), "changeit", "server", keypair.getPrivate(),
+				RSA.createSelfSignedCert(keypair, "CN=Test", Collections.emptyList()));
+
+		assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(location))).isEqualTo("rw-r-----");
 	}
 
 }

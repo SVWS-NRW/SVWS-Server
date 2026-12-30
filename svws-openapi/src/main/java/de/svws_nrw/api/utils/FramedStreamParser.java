@@ -12,6 +12,7 @@ import java.util.Random;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import de.svws_nrw.base.FileUtils;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.logger.LogConsumerList;
@@ -113,6 +114,10 @@ public final class FramedStreamParser {
 			logger.logLn(2, "Fehler: Dekodieren der Json-Metadaten fehlgeschlagen.");
 			throw new ApiOperationException(Status.BAD_REQUEST, e, simpleResponse(false, log));
 		}
+		if (metadata == null) {
+			logger.logLn(2, "Fehler: Es wurden keine Metadaten angegeben.");
+			throw new ApiOperationException(Status.BAD_REQUEST, simpleResponse(false, log));
+		}
 
 		// Erstelle eine temporäre Datei für die Binärdaten und schreibe die Daten aus dem Input-Stream in diese Datei hinein
 		final String tempDir = SVWSKonfiguration.get().getTempPath();
@@ -126,7 +131,7 @@ public final class FramedStreamParser {
 		Path tempFile;
 		try {
 			Files.createDirectories(Paths.get(tempDir));
-			tempFile = Files.createFile(Paths.get(tempFilename));
+			tempFile = FileUtils.createPrivateFile(Paths.get(tempFilename));
 		} catch (final IOException e) {
 			logger.logLn(2, "Fehler: Die temporäre Datei konnte nicht erstellt werden.");
 			throw new ApiOperationException(Status.BAD_REQUEST, e, simpleResponse(false, log));

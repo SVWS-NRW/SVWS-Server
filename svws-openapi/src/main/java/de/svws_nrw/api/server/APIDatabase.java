@@ -63,6 +63,7 @@ public class APIDatabase {
 			description = "Exportiert das aktuelle Schema in eine neu erstellte SQLite-Datenbank. Der Aufruf erfordert administrative Rechte.")
 	@ApiResponse(responseCode = "200", description = "Der Export der SQLite-Datenbank",
 			content = @Content(mediaType = "application/vnd.sqlite3", schema = @Schema(type = "string", format = "binary", description = "Die SQLite-Datei")))
+	@ApiResponse(responseCode = "400", description = "Das Schema ist kein gültiges SVWS-Schema.")
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht exportiert werden.")
 	public Response exportSQLite(@PathParam("schema") final String schemaname, @Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> DataSQLite.exportSQLite(conn, schemaname), request,
@@ -89,6 +90,8 @@ public class APIDatabase {
 			description = "Importiert die übergebene Datenbank in dieses Schema. Das Schema wird dabei zunächst geleert und vorhanden Daten gehen dabei"
 					+ " verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Importieren der SQLite-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -120,6 +123,8 @@ public class APIDatabase {
 			description = "Migriert die übergebene Datenbank in dieses Schema. Das Schema wird dabei geleert und vorhanden Daten gehen dabei verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
@@ -148,6 +153,8 @@ public class APIDatabase {
 	@Operation(summary = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen.",
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -182,6 +189,8 @@ public class APIDatabase {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -212,6 +221,8 @@ public class APIDatabase {
 	@Operation(summary = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen.",
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -246,6 +257,8 @@ public class APIDatabase {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -277,6 +290,8 @@ public class APIDatabase {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -310,6 +325,8 @@ public class APIDatabase {
 			description = "Migriert die Daten für die übergebene Schulnummer aus der übergebenen Datenbank in das Schema mit dem angegebenen Namen. "
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",

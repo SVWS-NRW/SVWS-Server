@@ -713,7 +713,9 @@ public final class DBSchemaManager {
 			return false;
 		}
 
-		final boolean success = createAndUpdateSchemaInto(tgtConfig, rev, logger, true);
+		if (!createAndUpdateSchemaInto(tgtConfig, rev, logger, true)) {
+			return false;
+		}
 
 		// Prüfe, ob das Datenbank-Schema bereits in der Konfiguration vorhanden ist oder nicht. Wenn nicht, dann füge es hinzu
 		final DBConfig tmp = SVWSKonfiguration.get().getDBConfig(tgtConfig.getDBSchema());
@@ -721,7 +723,7 @@ public final class DBSchemaManager {
 			SVWSKonfiguration.get().createOrUpdateSchema(tgtConfig.getDBSchema(), tgtConfig.getUsername(), tgtConfig.getPassword(), false);
 		}
 
-		return success;
+		return true;
 	}
 
 }

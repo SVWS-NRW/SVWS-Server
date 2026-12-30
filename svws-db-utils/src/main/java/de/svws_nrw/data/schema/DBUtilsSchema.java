@@ -8,11 +8,13 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.config.LogConsumerLogfile;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.core.data.BenutzerKennwort;
+import de.svws_nrw.core.data.OperationResponse;
 import de.svws_nrw.core.data.benutzer.BenutzerListeEintrag;
 import de.svws_nrw.core.data.db.SchemaListeEintrag;
 import de.svws_nrw.core.data.schule.SchuleInfo;
@@ -29,9 +31,12 @@ import de.svws_nrw.db.dto.current.views.benutzer.DTOViewBenutzerdetails;
 import de.svws_nrw.db.schema.SchemaRevisionen;
 import de.svws_nrw.db.schema.dto.DTOInformationSchema;
 import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.db.utils.schema.DBRootManager;
 import de.svws_nrw.db.utils.schema.DBSchemaManager;
 import de.svws_nrw.db.utils.schema.DBSchemaStatus;
 import de.svws_nrw.db.utils.schema.DBSchemaVersion;
+import jakarta.persistence.PersistenceException;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
 
 /**
@@ -112,6 +117,79 @@ public final class DBUtilsSchema {
 				return false;
 			}
 		} catch (@SuppressWarnings("unused") final Exception e) {
+			return false;
+		}
+	}
+
+
+	/**
+	 * Prüft, ob der angemeldete Datenbank-Benutzer in dem Schema der Verbindung Tabellen löschen, anlegen und beschreiben darf. Dies ist vor
+	 * Operationen notwendig, welche das Schema mit den Zugangsdaten aus der SVWS-Konfiguration und damit unabhängig von den Rechten des
+	 * angemeldeten Benutzers verändern.
+	 * Die Rechte werden anhand einer kurzzeitig angelegten Tabelle geprüft, da sie dem Benutzer auch über Rollen oder Muster für
+	 * Schema-Namen zugewiesen sein können.
+	 *
+	 * @param conn   die Datenbank-Verbindung des angemeldeten Benutzers zu dem Schema
+	 *
+	 * @throws ApiOperationException   mit dem Status 400 bei einem Schema des Datenbanksystems (z. B. mysql) oder mit dem Status 403, wenn der
+	 *                                 Benutzer nicht über die Rechte verfügt
+	 */
+	public static void checkWriteAccess(final DBEntityManager conn) throws ApiOperationException {
+		if (DBRootManager.isReservedSchemaName(conn.getDBSchema())) {
+			throw newWriteAccessException(Status.BAD_REQUEST, "Der Name des Schemas ist ungültig oder reserviert. Es wurden keine Daten verändert.");
+		}
+		final String table = "`SVWS_Rechtepruefung_" + UUID.randomUUID().toString().replace("-", "") + "`";
+		// Das Recht zum Löschen wird zuerst geprüft, damit die Tabelle in jedem Fall wieder entfernt werden kann
+		final String sqlDrop = "DROP TABLE IF EXISTS " + table;
+		final boolean hasAccess = executeCheck(conn, sqlDrop)
+				&& executeCheck(conn, "CREATE TABLE " + table + " (ID int PRIMARY KEY)")
+				&& executeCheckAndCleanup(conn, "INSERT INTO " + table + " (ID) VALUES (1)", sqlDrop);
+		if (!hasAccess) {
+			throw newWriteAccessException(Status.FORBIDDEN,
+					"Der Datenbank-Benutzer verfügt nicht über die Rechte, um das Schema zu verändern. Es wurden keine Daten verändert.");
+		}
+	}
+
+
+	/**
+	 * Prüft, ob der angemeldete Datenbank-Benutzer das Schema der Verbindung ersetzen darf. Ist das Schema noch nicht in der SVWS-Konfiguration
+	 * eingetragen, so werden im Anschluss die Zugangsdaten des angemeldeten Benutzers dort im Klartext gespeichert. Daher ist dies mit einem
+	 * privilegierten Datenbank-Benutzer (z. B. root) nur bei einem bereits eingetragenen Schema zulässig.
+	 *
+	 * @param conn   die Datenbank-Verbindung des angemeldeten Benutzers zu dem Schema
+	 *
+	 * @throws ApiOperationException   mit dem Status 400, wenn die Zugangsdaten eines privilegierten Benutzers gespeichert würden, oder wie bei
+	 *                                 {@link #checkWriteAccess(DBEntityManager)}
+	 */
+	public static void checkReplaceAccess(final DBEntityManager conn) throws ApiOperationException {
+		if (DBRootManager.isReservedUserName(conn.getUser().getUsername()) && (SVWSKonfiguration.get().getDBConfig(conn.getDBSchema()) == null)) {
+			throw newWriteAccessException(Status.BAD_REQUEST, "Das Schema ist nicht in der SVWS-Konfiguration eingetragen. Die Zugangsdaten eines"
+					+ " privilegierten Datenbank-Benutzers dürfen dort nicht gespeichert werden. Verwenden Sie einen eigenen Datenbank-Benutzer für"
+					+ " das Schema. Es wurden keine Daten verändert.");
+		}
+		checkWriteAccess(conn);
+	}
+
+
+	private static ApiOperationException newWriteAccessException(final Status status, final String message) {
+		final OperationResponse response = new OperationResponse();
+		response.success = false;
+		response.log.add(message);
+		return new ApiOperationException(status, null, response, MediaType.APPLICATION_JSON);
+	}
+
+
+	private static boolean executeCheckAndCleanup(final DBEntityManager conn, final String sql, final String sqlCleanup) {
+		final boolean success = executeCheck(conn, sql);
+		return executeCheck(conn, sqlCleanup) && success;
+	}
+
+
+	private static boolean executeCheck(final DBEntityManager conn, final String sql) {
+		try {
+			return conn.executeNativeUpdate(sql) > Integer.MIN_VALUE;
+		} catch (@SuppressWarnings("unused") final PersistenceException e) {
+			conn.transactionRollback();
 			return false;
 		}
 	}

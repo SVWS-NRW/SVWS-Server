@@ -2,6 +2,7 @@ package de.svws_nrw.api.privileged;
 
 import org.jboss.resteasy.annotations.providers.multipart.MultipartForm;
 
+import de.svws_nrw.base.crypto.KeyStoreInputException;
 import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.core.data.TLSCertificateInfo;
 import de.svws_nrw.core.types.ServerMode;
@@ -224,7 +225,11 @@ public class APIPrivilegedConfig {
 				throw new ApiOperationException(Status.FORBIDDEN);
 			}
 
-			SVWSKonfiguration.setPrivateKeyCertificateBase64(alias, multipart.key, multipart.certificate);
+			try {
+				SVWSKonfiguration.setPrivateKeyCertificateBase64(alias, multipart.key, multipart.certificate);
+			} catch (final KeyStoreInputException e) {
+				throw new ApiOperationException(Status.BAD_REQUEST, e, e.getMessage());
+			}
 			return Response.status(Status.NO_CONTENT).build();
 		}, request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
 	}
@@ -258,7 +263,11 @@ public class APIPrivilegedConfig {
 				throw new ApiOperationException(Status.FORBIDDEN);
 			}
 
-			SVWSKonfiguration.createPrivateKeyCertificate(alias, certinfo);
+			try {
+				SVWSKonfiguration.createPrivateKeyCertificate(alias, certinfo);
+			} catch (final KeyStoreInputException e) {
+				throw new ApiOperationException(Status.BAD_REQUEST, e, e.getMessage());
+			}
 			return Response.status(Status.NO_CONTENT).build();
 		}, request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
 	}

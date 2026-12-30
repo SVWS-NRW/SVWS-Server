@@ -85,7 +85,8 @@ public final class DBRootManager {
 			"sa", "##MS_PolicyTsqlExecutionLogin##", "##MS_PolicyEventProcessingLogin##");
 
 	/**
-	 * Prüft, ob der übergebene Name ein reservierter oder ungültiger DB-Benutzer-Name ist.
+	 * Prüft, ob der übergebene Name ein reservierter oder ungültiger DB-Benutzer-Name ist. Reserviert ist auch der in der SVWS-Konfiguration
+	 * angegebene privilegierte Datenbank-Benutzer, da dieser nicht für den Zugriff auf ein einzelnes Schema verwendet werden darf.
 	 *
 	 * @param name    der DB-Benutzer-Name
 	 *
@@ -95,9 +96,34 @@ public final class DBRootManager {
 		if (name == null) {
 			return true;
 		}
-		return _reserverUserNames.contains(name);
+		return _reserverUserNames.contains(name) || name.equals(SVWSKonfiguration.get().getPrivilegedDatabaseUser());
 	}
 
+
+
+	/**
+	 * Maskiert einen Bezeichner für die Verwendung in einem SQL-Befehl bei MariaDB bzw. MySQL.
+	 *
+	 * @param name   der Bezeichner
+	 *
+	 * @return der maskierte Bezeichner
+	 */
+	private static String quote(final String name) {
+		return "`" + name.replace("`", "``") + "`";
+	}
+
+
+	/**
+	 * Maskiert den Namen eines Schemas für die Vergabe von Rechten bei MariaDB bzw. MySQL. Dort sind _ und % in dem Namen Platzhalter, so dass
+	 * die Rechte ohne Maskierung auch für andere Schemata mit einem ähnlichen Namen gelten würden.
+	 *
+	 * @param nameSchema   der Name des Schemas
+	 *
+	 * @return der maskierte Name
+	 */
+	private static String quoteSchemaForGrant(final String nameSchema) {
+		return quote(nameSchema.replace("_", "\\_").replace("%", "\\%"));
+	}
 
 
 	/**
@@ -117,7 +143,7 @@ public final class DBRootManager {
 				if ((collation == null) || "".equals(collation)) {
 					yield false;
 				}
-				yield conn.executeNativeUpdate("CREATE SCHEMA IF NOT EXISTS `" + nameSchema + "` DEFAULT CHARACTER SET 'utf8mb4' DEFAULT COLLATE '" + collation
+				yield conn.executeNativeUpdate("CREATE SCHEMA IF NOT EXISTS " + quote(nameSchema) + " DEFAULT CHARACTER SET 'utf8mb4' DEFAULT COLLATE '" + collation
 						+ "'") > Integer.MIN_VALUE;
 			}
 			case MSSQL -> {
@@ -188,9 +214,8 @@ public final class DBRootManager {
 		if ((conn == null) || (nameUser == null) || "".equals(nameUser) || (pwUser == null)) {
 			return false;
 		}
-		// TODO Nutze jeweils eine verschlüsselte Form des Kennwortes -> dieses sollte beim Logging nicht erscheinen -> also nicht "IDENTIFIED BY 'USERPASSWORD'"
 		return switch (conn.getDBDriver()) {
-			case MARIA_DB, MYSQL -> conn.executeNativeUpdate("CREATE USER IF NOT EXISTS `" + nameUser + "` IDENTIFIED BY '" + pwUser + "'") > Integer.MIN_VALUE;
+			case MARIA_DB, MYSQL -> conn.executeNativeUpdateWithSecret("CREATE USER IF NOT EXISTS " + quote(nameUser) + " IDENTIFIED BY ?", pwUser) > Integer.MIN_VALUE;
 			case MSSQL -> {
 				conn.transactionBegin();
 				final int c1 = conn.transactionNativeUpdate("CREATE LOGIN " + nameUser + " WITH PASSWORD = '" + pwUser + "'");
@@ -220,8 +245,8 @@ public final class DBRootManager {
 		}
 		if ((conn.getDBDriver() == DBDriver.MARIA_DB) || (conn.getDBDriver() == DBDriver.MYSQL)) {
 			conn.transactionBegin();
-			final int c1 = conn.transactionNativeUpdate("GRANT ALL PRIVILEGES ON `" + nameSchema + "`.* TO `" + nameUser + "`");
-			final int c2 = conn.transactionNativeUpdate("GRANT GRANT OPTION ON `" + nameSchema + "`.* TO `" + nameUser + "`");
+			final int c1 = conn.transactionNativeUpdate("GRANT ALL PRIVILEGES ON " + quoteSchemaForGrant(nameSchema) + ".* TO " + quote(nameUser));
+			final int c2 = conn.transactionNativeUpdate("GRANT GRANT OPTION ON " + quoteSchemaForGrant(nameSchema) + ".* TO " + quote(nameUser));
 			return conn.transactionCommit() && (c1 > Integer.MIN_VALUE) && (c2 > Integer.MIN_VALUE);
 		}
 		if (conn.getDBDriver() == DBDriver.MSSQL) {
@@ -253,15 +278,23 @@ public final class DBRootManager {
 			return false;
 		}
 		if ((conn.getDBDriver() == DBDriver.MARIA_DB) || (conn.getDBDriver() == DBDriver.MYSQL)) {
-			conn.transactionBegin();
-			final int c1 = conn.transactionNativeUpdate("REVOKE GRANT OPTION ON `" + nameSchema + "`.* FROM `" + nameUser + "`");
-			final int c2 = conn.transactionNativeUpdate("REVOKE ALL PRIVILEGES ON `" + nameSchema + "`.* FROM `" + nameUser + "`");
-			return conn.transactionCommit() && (c1 > Integer.MIN_VALUE) && (c2 > Integer.MIN_VALUE);
+			// Bei früher vergebenen Rechten wurde der Name nicht maskiert. MariaDB führt diese unabhängig von den Rechten mit maskiertem Namen
+			final boolean successEscaped = revokeAdminRightsOn(conn, nameUser, quoteSchemaForGrant(nameSchema));
+			final boolean successPlain = !quote(nameSchema).equals(quoteSchemaForGrant(nameSchema)) && revokeAdminRightsOn(conn, nameUser, quote(nameSchema));
+			return successEscaped || successPlain;
 		}
 		if (conn.getDBDriver() == DBDriver.MSSQL) {
 			throw new UnsupportedOperationException("MSSQL-Datenbanken werden zur Zeit nicht vollständig unterstützt.");
 		}
 		return false;
+	}
+
+
+	private static boolean revokeAdminRightsOn(final DBEntityManager conn, final String nameUser, final String quotedSchema) {
+		conn.transactionBegin();
+		final int c1 = conn.transactionNativeUpdate("REVOKE GRANT OPTION ON " + quotedSchema + ".* FROM " + quote(nameUser));
+		final int c2 = conn.transactionNativeUpdate("REVOKE ALL PRIVILEGES ON " + quotedSchema + ".* FROM " + quote(nameUser));
+		return conn.transactionCommit() && (c1 > Integer.MIN_VALUE) && (c2 > Integer.MIN_VALUE);
 	}
 
 
@@ -331,7 +364,7 @@ public final class DBRootManager {
 		}
 		// Entferne das Schema aus der Datenbank
 		final boolean success = switch (conn.getDBDriver()) {
-			case MARIA_DB, MYSQL -> conn.executeNativeDelete("DROP SCHEMA IF EXISTS `" + name + "`") > Integer.MIN_VALUE;
+			case MARIA_DB, MYSQL -> conn.executeNativeDelete("DROP SCHEMA IF EXISTS " + quote(name)) > Integer.MIN_VALUE;
 			case MSSQL -> conn.executeNativeDelete("DROP DATABASE IF EXISTS [" + name + "]") > Integer.MIN_VALUE;
 			default -> false;
 		};
@@ -389,7 +422,7 @@ public final class DBRootManager {
 			return true;
 		}
 		return switch (conn.getDBDriver()) {
-			case MARIA_DB, MYSQL -> conn.executeNativeDelete("DROP USER IF EXISTS `" + nameUser + "`") > Integer.MIN_VALUE;
+			case MARIA_DB, MYSQL -> conn.executeNativeDelete("DROP USER IF EXISTS " + quote(nameUser)) > Integer.MIN_VALUE;
 			case MSSQL -> {
 				conn.transactionBegin();
 				final int c1 = conn.transactionNativeDelete("DROP USER IF EXISTS " + nameUser);
@@ -420,7 +453,10 @@ public final class DBRootManager {
 			return true;
 		}
 		try {
-			Files.delete(path);
+			// Eine leere Datei ist eine gültige SQLite-Datenbank. Sie wird weiterverwendet, damit ihre Zugriffsrechte erhalten bleiben
+			if ((driver != DBDriver.SQLITE) || (Files.size(path) > 0)) {
+				Files.delete(path);
+			}
 			return true;
 		} catch (@SuppressWarnings("unused") final Exception e) {
 			// do nothing
@@ -463,7 +499,7 @@ public final class DBRootManager {
 	 *
 	 * @return true, falls der Benutzer nicht existiert oder sein Kennwort gültig ist, und ansonsten false
 	 */
-	private boolean checkUserNotExistsOrCredentialsValid(final DBConfig config) {
+	public boolean checkUserNotExistsOrCredentialsValid(final DBConfig config) {
 		try {
 			final List<String> benutzer = DTOInformationUser.queryNames(conn);
 			if (!benutzer.contains(config.getUsername())) {
@@ -502,6 +538,11 @@ public final class DBRootManager {
 		}
 
 		if (config.getDBDriver().hasMultiSchemaSupport()) {
+			// Prüfe die Zugangsdaten vor dem Löschen, da der Admin-Benutzer sonst danach nicht angelegt werden kann
+			if ((config.getUsername() == null) || config.getUsername().isBlank() || (config.getPassword() == null)) {
+				throw new DBException("Für den Admin-Benutzer des Schemas müssen ein Benutzername und ein Kennwort angegeben werden.");
+			}
+
 			logger.logLn("-> Verbinde mit einem DB-Root-Manager zu der Ziel-DB...");
 			final DBConfig rootConfig = getDBRootConfig(config.getDBDriver(), config.getDBLocation(), user_root, pw_root);
 			final Benutzer rootUser = Benutzer.create(rootConfig);

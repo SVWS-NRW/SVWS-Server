@@ -3973,6 +3973,7 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Der Export der SQLite-Datenbank
 	 *     - Mime-Type: application/vnd.sqlite3
 	 *     - Rückgabe-Typ: ApiFile
+	 *   Code 400: Das Schema ist kein gültiges SVWS-Schema.
 	 *   Code 403: Das Schema darf nicht exportiert werden.
 	 *
 	 * @param {string} schema - der Pfad-Parameter schema
@@ -9392,6 +9393,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Der Log vom Importieren der SQLite-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: In das Schema darf nicht importiert werden.
 	 *   Code 500: Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.
 	 *     - Mime-Type: application/json
@@ -14201,6 +14205,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -14228,6 +14235,9 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MariaDB-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -14261,6 +14271,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der Access-MDB-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -14287,6 +14300,9 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -14316,6 +14332,9 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der SQL-Server-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
@@ -14349,6 +14368,9 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.
 	 *   Code 500: Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.
 	 *     - Mime-Type: application/json
@@ -14376,6 +14398,9 @@ export class ApiServer extends BaseApi {
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Der Log vom Migrieren der MySQL-Datenbank
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: OperationResponse
+	 *   Code 400: Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: OperationResponse
 	 *   Code 403: Das Schema darf nicht migriert werden.

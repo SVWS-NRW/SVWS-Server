@@ -129,4 +129,13 @@ class FramedStreamParserTest {
 		assertThat(countTempFiles()).as("Die temporäre Datei bleibt nicht im Temp-Verzeichnis liegen").isZero();
 	}
 
+	@Test
+	@DisplayName("Metadaten mit dem Wert null werden mit 400 abgelehnt, ohne eine temporäre Datei anzulegen")
+	void parse_nullMetadata_throwsBadRequest() throws IOException {
+		final ByteArrayInputStream is = new ByteArrayInputStream(new byte[] { 0, 0, 0, 4, 'n', 'u', 'l', 'l', 1, 2, 3 });
+		assertThatThrownBy(() -> parse(is, 100))
+				.isInstanceOfSatisfying(ApiOperationException.class, e -> assertThat(e.getStatus()).isEqualTo(Status.BAD_REQUEST));
+		assertThat(countTempFiles()).isZero();
+	}
+
 }

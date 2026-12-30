@@ -15,6 +15,7 @@ import de.svws_nrw.db.DBConfig;
 import de.svws_nrw.db.DBDriver;
 import de.svws_nrw.db.PersistenceUnits;
 import de.svws_nrw.db.utils.schema.DBMigrationManager;
+import de.svws_nrw.db.utils.schema.DBSourceException;
 
 
 
@@ -161,6 +162,8 @@ public class MigrateDB {
 
 			// Führe die Migration mithilfe des Schema-Managers durch.
 			DBMigrationManager.migrate(srcConfig, tgtConfig, tgtRootUser, tgtRootPwd, maxUpdateRevision, devMode, schulNr, logger);
+		} catch (final DBSourceException e) {
+			cmdLine.printOptionsAndExit(5, e.getMessage());
 		} catch (final CommandLineException e) {
 			cmdLine.printOptionsAndExit(1, e.getMessage());
 		}

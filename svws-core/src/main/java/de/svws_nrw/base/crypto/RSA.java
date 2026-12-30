@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -217,7 +218,7 @@ public class RSA {
 	 * @throws RSAException   wenn ein Fehler beim Signieren auftritt
 	 */
 	public static X509Certificate createSelfSignedCert(final KeyPair keypair, final String dn, final List<String> sans) throws RSAException {
-		if ((keypair == null) || (dn == null) || (sans == null)) {
+		if ((keypair == null) || (dn == null) || (sans == null) || sans.stream().anyMatch(Objects::isNull)) {
 			throw new RSAException("Fehler beim Erzeugen des Zertifikats, da einige benötigte Angaben fehlen.");
 		}
 		try {
@@ -247,7 +248,7 @@ public class RSA {
 			// Signiere das Zertifikat mit SHA256
 			final ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSA").build(keypair.getPrivate());
 			return new JcaX509CertificateConverter().getCertificate(certBuilder.build(signer));
-		} catch (CertificateException | OperatorCreationException | CertIOException | IllegalStateException e) {
+		} catch (CertificateException | OperatorCreationException | CertIOException | IllegalArgumentException | IllegalStateException e) {
 			throw new RSAException("Fehler beim Erzeugen des Zertifikats", e);
 		}
 	}

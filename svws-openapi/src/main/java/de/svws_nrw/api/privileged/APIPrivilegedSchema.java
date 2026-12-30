@@ -2,7 +2,6 @@ package de.svws_nrw.api.privileged;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.List;
 
 import org.jboss.resteasy.annotations.providers.multipart.MultipartForm;
 
@@ -46,7 +45,7 @@ import de.svws_nrw.db.utils.ApiUtils;
 import de.svws_nrw.db.utils.schema.DBMigrationManager;
 import de.svws_nrw.db.utils.schema.DBRootManager;
 import de.svws_nrw.db.utils.schema.DBSchemaManager;
-import de.svws_nrw.db.utils.schema.DBSchemaStatus;
+import de.svws_nrw.db.utils.schema.DBSourceException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -117,6 +116,45 @@ public class APIPrivilegedSchema {
 			return null;
 		}
 		logger.logLn("Der Name des Ziel-Schemas ist ungültig oder reserviert. Es wurden keine Daten verändert.");
+		return simpleResponse(Status.BAD_REQUEST, false, log);
+	}
+
+
+	/**
+	 * Prüft, ob der angemeldete Datenbank-Benutzer die übergebenen Zugangsdaten prüfen lassen darf. Dies ist nur für die eigenen Zugangsdaten
+	 * oder als privilegierter Datenbank-Benutzer erlaubt, da sonst jeder Datenbank-Benutzer die Kennwörter anderer Benutzer durchprobieren könnte.
+	 *
+	 * @param conn       die Datenbank-Verbindung des angemeldeten Benutzers
+	 * @param kennwort   die zu prüfenden Zugangsdaten
+	 *
+	 * @throws ApiOperationException   mit dem Status 403, wenn die Prüfung nicht erlaubt ist
+	 */
+	private static void pruefeKennwortAbfrage(final DBEntityManager conn, final BenutzerKennwort kennwort) throws ApiOperationException {
+		if ((kennwort == null) || conn.isPrivilegedDatabaseUser()) {
+			return;
+		}
+		if (!conn.getUser().getUsername().equals(kennwort.user)) {
+			throw new ApiOperationException(Status.FORBIDDEN, "Es dürfen nur die eigenen Zugangsdaten geprüft werden.");
+		}
+	}
+
+
+	/**
+	 * Prüft die Zugangsdaten des Datenbank-Benutzers für ein Ziel-Schema, bevor bei einem Import oder einer Migration etwas angelegt, ersetzt
+	 * oder gelöscht wird.
+	 *
+	 * @param username   der Benutzername
+	 * @param password   das Kennwort
+	 * @param logger     der Logger für die Meldung, falls die Zugangsdaten ungültig sind
+	 * @param log        der Log der Operation
+	 *
+	 * @return null, wenn die Zugangsdaten zulässig sind, und ansonsten die Response mit dem Status 400 und dem Log
+	 */
+	private static Response pruefeZielBenutzer(final String username, final String password, final Logger logger, final LogConsumerList log) {
+		if (!DBRootManager.isReservedUserName(username) && !username.isBlank() && (password != null)) {
+			return null;
+		}
+		logger.logLn("Der Benutzername für das Ziel-Schema fehlt oder ist reserviert oder es wurde kein Kennwort angegeben. Es wurden keine Daten verändert.");
 		return simpleResponse(Status.BAD_REQUEST, false, log);
 	}
 
@@ -296,18 +334,22 @@ public class APIPrivilegedSchema {
 	@POST
 	@Path("/api/schema/root/user/checkpwd")
 	@Operation(summary = "Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist.",
-			description = "Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung werden root-Rechte auf der Datenbank benötigt")
+			description = "Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung der Zugangsdaten anderer Benutzer"
+					+ " werden die Rechte des privilegierten Datenbankbenutzers benötigt.")
 	@ApiResponse(responseCode = "200",
 			description = "true, wenn das Kennwort und der Benutzername korrekt sind und den Zugriff auf das Datenbankschema erlauben.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Boolean.class)))
 	@ApiResponse(responseCode = "403",
-			description = "Der angegebene Benutzer besitzt nicht die Rechte, um die Schema-Liste der Datenbank auszulesen. Hierfür werden root-Rechte benötigt")
-	public boolean checkDBPassword(
+			description = "Der angemeldete Benutzer darf nur seine eigenen Zugangsdaten prüfen.")
+	public Response checkDBPassword(
 			@RequestBody(description = "Der Benutzername und das Kennwort für den Datenbankbenutzer", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = BenutzerKennwort.class))) final BenutzerKennwort kennwort,
 			@Context final HttpServletRequest request) {
-		return DBUtilsSchema.checkDBPassword(kennwort);
+		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			pruefeKennwortAbfrage(conn, kennwort);
+			return ApiUtils.getResponse(DBUtilsSchema.checkDBPassword(kennwort));
+		}, request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
 	}
 
 
@@ -323,18 +365,22 @@ public class APIPrivilegedSchema {
 	@POST
 	@Path("/api/schema/root/user/checkrootprivs")
 	@Operation(summary = "Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist.",
-			description = "Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung werden root-Rechte auf der Datenbank benötigt")
+			description = "Prüft, ob das übergebene Kennwort für den Datenbankbenutzer gültig ist. Zur Prüfung der Zugangsdaten anderer Benutzer"
+					+ " werden die Rechte des privilegierten Datenbankbenutzers benötigt.")
 	@ApiResponse(responseCode = "200",
 			description = "true, wenn das Kennwort und der Benutzername korrekt sind und der privilegierte Zugriff auf die Datenbank erlaubt.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Boolean.class)))
 	@ApiResponse(responseCode = "403",
-			description = "Der angegebene Benutzer besitzt nicht die Rechte, um die Schema-Liste der Datenbank auszulesen. Hierfür werden root-Rechte benötigt")
-	public boolean checkDBPrivPassword(
+			description = "Der angemeldete Benutzer darf nur seine eigenen Zugangsdaten prüfen.")
+	public Response checkDBPrivPassword(
 			@RequestBody(description = "Der Benutzername und das Kennwort für den Datenbankbenutzer", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
 							schema = @Schema(implementation = BenutzerKennwort.class))) final BenutzerKennwort kennwort,
 			@Context final HttpServletRequest request) {
-		return DBUtilsSchema.checkDBRootUser(kennwort);
+		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			pruefeKennwortAbfrage(conn, kennwort);
+			return ApiUtils.getResponse(DBUtilsSchema.checkDBRootUser(kennwort));
+		}, request, ServerMode.STABLE, BenutzerKompetenz.KEINE);
 	}
 
 
@@ -392,7 +438,8 @@ public class APIPrivilegedSchema {
 				return simpleResponse(Status.FORBIDDEN, false, log);
 			}
 
-			if (DBRootManager.isReservedSchemaName(schemaname) || !DBDriver.isValidNewSchemaName(schemaname) || DBRootManager.isReservedUserName(kennwort.user)) {
+			if (DBRootManager.isReservedSchemaName(schemaname) || !DBDriver.isValidNewSchemaName(schemaname) || (kennwort == null)
+					|| DBRootManager.isReservedUserName(kennwort.user) || (kennwort.password == null)) {
 				return simpleResponse(Status.BAD_REQUEST, false, log);
 			}
 
@@ -458,9 +505,9 @@ public class APIPrivilegedSchema {
 	@Path("/api/schema/root/destroy/{schema}")
 	@Operation(summary = "Entfernt das bestehende Schema mit dem angegebenen Namen.",
 			description = "Entfernt das Schema mit dem angegebenen Namen, falls es existiert.")
-	@ApiResponse(responseCode = "204", description = "Der Log vom Löschen des Schemas")
+	@ApiResponse(responseCode = "204", description = "Das Schema wurde gelöscht oder es existiert kein Schema mit dem angegebenen Namen.")
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht gelöscht werden.")
-	@ApiResponse(responseCode = "404", description = "Das angegebene Schema wurde nicht gefunden.")
+	@ApiResponse(responseCode = "404", description = "Das Schema konnte nicht gelöscht werden.")
 	public Response destroySchema(@PathParam("schema") final String schemaname, @Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
 			// Erzeuge einen Root-Manager zum Löschen des Schemas
@@ -500,6 +547,7 @@ public class APIPrivilegedSchema {
 	@ApiResponse(responseCode = "204", description = "Das Flag des Schemas wurde erfolgreich angepasst.")
 	@ApiResponse(responseCode = "400", description = "Der Schema-Name darf nicht null oder leer sein.")
 	@ApiResponse(responseCode = "403", description = "Das Flag des Schemas darf nicht angepasst werden.")
+	@ApiResponse(responseCode = "404", description = "Das Schema ist in der Konfiguration nicht vorhanden.")
 	public Response deactivateSchema(@PathParam("schema") final String schemaname, @PathParam("state") final int state,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
@@ -515,9 +563,14 @@ public class APIPrivilegedSchema {
 
 			// Prüfe, ob das Schema in der Konfiguration vorhanden ist oder nicht
 			final SVWSKonfiguration config = SVWSKonfiguration.get();
+			final String schemanameConfig = config.getSchemanameCaseConfig(schemaname);
+			if (schemanameConfig == null) {
+				throw new ApiOperationException(Status.NOT_FOUND,
+						"Das Schema mit dem Namen %s konnte in der Konfiguration nicht gefunden werden.".formatted(schemaname));
+			}
 			final boolean success = (state == 1)
-					? config.deactivateSchema(schemaname)
-					: config.activateSchema(schemaname);
+					? config.deactivateSchema(schemanameConfig)
+					: config.activateSchema(schemanameConfig);
 			if (!success) {
 				throw new ApiOperationException(Status.BAD_REQUEST, "Der Status konnte nicht angepasst werden.");
 			}
@@ -545,6 +598,8 @@ public class APIPrivilegedSchema {
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
@@ -570,6 +625,14 @@ public class APIPrivilegedSchema {
 			if (fehlerZielSchema != null) {
 				return fehlerZielSchema;
 			}
+			final Response fehlerZielBenutzer = pruefeZielBenutzer(multipart.schemaUsername, multipart.schemaUserPassword, logger, log);
+			if (fehlerZielBenutzer != null) {
+				return fehlerZielBenutzer;
+			}
+			if (multipart.database == null) {
+				logger.logLn("Es wurde keine Datenbank übergeben. Es wurden keine Daten verändert.");
+				return simpleResponse(Status.BAD_REQUEST, false, log);
+			}
 
 			try (APITempDBFile mdb = new APITempDBFile(DBDriver.MDB, conn.getDBSchema(), logger, log, multipart.database, true)) {
 				logger.logLn("Migriere in die " + conn.getDBDriver() + "-Datenbank unter " + conn.getDBLocation() + ":");
@@ -580,10 +643,14 @@ public class APIPrivilegedSchema {
 				final DBConfig srcConfig = mdb.getConfig();
 				final DBConfig tgtConfig = new DBConfig(PersistenceUnits.SVWS_DB, conn.getDBDriver(), conn.getDBLocation(), schemaname, false,
 						multipart.schemaUsername, multipart.schemaUserPassword, true, true);
-				if (!DBMigrationManager.migrate(srcConfig, tgtConfig, conn.getUser().getUsername(), conn.getUser().getPassword(), -1, false, null, logger)) {
-					logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
-							+ "', user='" + tgtConfig.getUsername() + "')");
-					return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+				try {
+					if (!DBMigrationManager.migrate(srcConfig, tgtConfig, conn.getUser().getUsername(), conn.getUser().getPassword(), -1, false, null, logger)) {
+						logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
+								+ "', user='" + tgtConfig.getUsername() + "')");
+						return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+					}
+				} catch (@SuppressWarnings("unused") final DBSourceException e) {
+					return simpleResponse(Status.BAD_REQUEST, false, log);
 				}
 			}
 
@@ -611,6 +678,8 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt. Es wird ein Framed Octet-Stream mit Metadaten bestehend aus einem 4 Byte Längenpräfix (BigEndian) und eine JSON-String dieser Länge verwendet.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -647,6 +716,10 @@ public class APIPrivilegedSchema {
 			logger.logLn(2, "- verwende den root-benutzer: " + conn.getUser().getUsername());
 			try (FramedPayload<BenutzerKennwort> payload =
 					FramedStreamParser.parse(logger, log, is, BenutzerKennwort.class, maxSize, conn.getDBSchema(), DBDriver.MDB.getFileSuffix())) {
+				final Response fehlerZielBenutzer = pruefeZielBenutzer(payload.metadata().user, payload.metadata().password, logger, log);
+				if (fehlerZielBenutzer != null) {
+					return fehlerZielBenutzer;
+				}
 				logger.logLn(2, "- erstelle das DB-Schema: " + schemaname);
 				logger.logLn(2, "- erstelle den Benutzer \"" + payload.metadata().user + "\" für den administrativen Zugriff auf das DB-Schema.");
 
@@ -655,10 +728,14 @@ public class APIPrivilegedSchema {
 						new DBConfig(PersistenceUnits.SVWS_DB, DBDriver.MDB, payload.path().toString(), "PUBLIC", false, "admin", null, true, false);
 				final DBConfig tgtConfig = new DBConfig(PersistenceUnits.SVWS_DB, conn.getDBDriver(), conn.getDBLocation(), schemaname, false,
 						payload.metadata().user, payload.metadata().password, true, true);
-				if (!DBMigrationManager.migrate(srcConfig, tgtConfig, conn.getUser().getUsername(), conn.getUser().getPassword(), -1, false, null, logger)) {
-					logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
-							+ "', user='" + tgtConfig.getUsername() + "')");
-					return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+				try {
+					if (!DBMigrationManager.migrate(srcConfig, tgtConfig, conn.getUser().getUsername(), conn.getUser().getPassword(), -1, false, null, logger)) {
+						logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
+								+ "', user='" + tgtConfig.getUsername() + "')");
+						return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+					}
+				} catch (@SuppressWarnings("unused") final DBSourceException e) {
+					return simpleResponse(Status.BAD_REQUEST, false, log);
 				}
 			}
 			logger.logLn("Migration abgeschlossen.");
@@ -686,6 +763,8 @@ public class APIPrivilegedSchema {
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Import der SQLite-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht importiert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei dem Import der SQLite-Datenbank mit dem Log des fehlgeschlagenen Imports.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -710,6 +789,10 @@ public class APIPrivilegedSchema {
 			final Response fehlerZielSchema = pruefeZielSchema(schemaname, logger, log);
 			if (fehlerZielSchema != null) {
 				return fehlerZielSchema;
+			}
+			final Response fehlerZielBenutzer = pruefeZielBenutzer(multipart.schemaUsername, multipart.schemaUserPassword, logger, log);
+			if (fehlerZielBenutzer != null) {
+				return fehlerZielBenutzer;
 			}
 
 			// Entpacke ggf. die SQLite-Datei aus einer ZIP-Datei und erstelle daraus temporär eine SQLite-Datei
@@ -744,7 +827,8 @@ public class APIPrivilegedSchema {
 						logger.modifyIndent(-2);
 					}
 				} catch (@SuppressWarnings("unused") final DBException e) {
-					return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+					// Die Quell-Datenbank kann nicht verwendet werden, das Ziel-Schema wurde nicht verändert
+					return simpleResponse(Status.BAD_REQUEST, false, log);
 				}
 			}
 
@@ -771,6 +855,8 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -803,6 +889,8 @@ public class APIPrivilegedSchema {
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -830,6 +918,8 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -862,6 +952,8 @@ public class APIPrivilegedSchema {
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -889,6 +981,8 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MS-SQL-Server-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -921,6 +1015,8 @@ public class APIPrivilegedSchema {
 			description = "Migriert die übergebene Datenbank in das Schema mit dem angegebenen Namen. Sollte "
 					+ "ein Schema mit dem Namen bereits bestehen, so wird es ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MS-SQL-Server-Datenbank",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
@@ -974,6 +1070,10 @@ public class APIPrivilegedSchema {
 			}
 
 			// Prüfe die Verbindungsdaten der Quell-Datenbank und den Namen des Ziel-Schemas
+			if (dbMigrationInfos == null) {
+				logger.logLn("Es sind keine Verbindungsdaten angegeben.");
+				return simpleResponse(Status.BAD_REQUEST, false, log);
+			}
 			if (!srcDbDriver.isValidConnection(dbMigrationInfos.srcLocation, dbMigrationInfos.srcSchema)) {
 				logger.logLn("Der Ort oder der Schema-Name der Quell-Datenbank ist ungültig.");
 				return simpleResponse(Status.BAD_REQUEST, false, log);
@@ -981,6 +1081,10 @@ public class APIPrivilegedSchema {
 			final Response fehlerZielSchema = pruefeZielSchema(schemaname, logger, log);
 			if (fehlerZielSchema != null) {
 				return fehlerZielSchema;
+			}
+			final Response fehlerZielBenutzer = pruefeZielBenutzer(dbMigrationInfos.schemaUsername, dbMigrationInfos.schemaUserPassword, logger, log);
+			if (fehlerZielBenutzer != null) {
+				return fehlerZielBenutzer;
 			}
 
 			logger.logLn("Migriere in die " + conn.getDBDriver() + "-Datenbank unter " + conn.getDBLocation() + ":");
@@ -992,10 +1096,14 @@ public class APIPrivilegedSchema {
 					dbMigrationInfos.srcUsername, dbMigrationInfos.srcPassword, true, false);
 			final DBConfig tgtConfig = new DBConfig(PersistenceUnits.SVWS_DB, conn.getDBDriver(), conn.getDBLocation(), schemaname, false,
 					dbMigrationInfos.schemaUsername, dbMigrationInfos.schemaUserPassword, true, true);
-			if (!DBMigrationManager.migrate(srcConfig, tgtConfig, conn.getUser().getUsername(), conn.getUser().getPassword(), -1, false, schulnummer, logger)) {
-				logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
-						+ "', user='" + tgtConfig.getUsername() + "')");
-				return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+			try {
+				if (!DBMigrationManager.migrate(srcConfig, tgtConfig, conn.getUser().getUsername(), conn.getUser().getPassword(), -1, false, schulnummer, logger)) {
+					logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
+							+ "', user='" + tgtConfig.getUsername() + "')");
+					return simpleResponse(Status.INTERNAL_SERVER_ERROR, false, log);
+				}
+			} catch (@SuppressWarnings("unused") final DBSourceException e) {
+				return simpleResponse(Status.BAD_REQUEST, false, log);
 			}
 
 			logger.logLn("Migration abgeschlossen.");
@@ -1024,6 +1132,7 @@ public class APIPrivilegedSchema {
 					+ "einen Datenbank-Benutzer mit den entsprechenden Rechten.")
 	@ApiResponse(responseCode = "200", description = "Der Export der SQLite-Datenbank",
 			content = @Content(mediaType = "application/vnd.sqlite3", schema = @Schema(type = "string", format = "binary", description = "Die SQLite-Datei")))
+	@ApiResponse(responseCode = "400", description = "Das Schema ist kein gültiges SVWS-Schema.")
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht exportiert werden.")
 	public Response exportSQLiteFrom(@PathParam("schema") final String schemaname, @Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> DataSQLite.exportSQLite(conn, schemaname), request,
@@ -1050,6 +1159,7 @@ public class APIPrivilegedSchema {
 					+ "einen Datenbank-Benutzer mit den entsprechenden Rechten.")
 	@ApiResponse(responseCode = "200", description = "Der Export der ZIP-Datei der SQLite-Datenbank",
 			content = @Content(mediaType = "application/zip", schema = @Schema(type = "string", format = "binary", description = "Die ZIP-Datei")))
+	@ApiResponse(responseCode = "400", description = "Das Schema ist kein gültiges SVWS-Schema.")
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht exportiert werden.")
 	public Response exportZipFrom(@PathParam("schema") final String schemaname, @Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> DataSQLite.exportZip(conn, schemaname), request,
@@ -1077,6 +1187,8 @@ public class APIPrivilegedSchema {
 					+ "Schema wird dabei zunächst geleert und vorhandene Daten gehen dabei verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Importieren der SQLite-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler beim Importieren mit dem Log des fehlgeschlagenen Imports.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "In das Schema darf nicht importiert werden.")
@@ -1085,6 +1197,7 @@ public class APIPrivilegedSchema {
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final DBMultipartBodyDataOnly multipart,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataSQLite.importSQLite(conn, multipart.database);
 		},
 				request, ServerMode.STABLE,
@@ -1110,6 +1223,8 @@ public class APIPrivilegedSchema {
 					+ "Schema wird dabei geleert und vorhandene Daten gehen dabei verloren.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
@@ -1118,6 +1233,7 @@ public class APIPrivilegedSchema {
 					content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA)) @MultipartForm final DBMultipartBodyDataOnly multipart,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateMDB(conn, multipart.database);
 		},
 				request, ServerMode.STABLE,
@@ -1143,6 +1259,8 @@ public class APIPrivilegedSchema {
 					+ "Schema wird dabei geleert und vorhandene Daten gehen dabei verloren. Es wird ein Octet-Stream verwendet.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der Access-MDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.",
@@ -1154,6 +1272,7 @@ public class APIPrivilegedSchema {
 			schema = @Schema(type = "string", format = "binary"))) final byte[] data,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateMDB(conn, data);
 		},
 				request, ServerMode.STABLE,
@@ -1179,6 +1298,8 @@ public class APIPrivilegedSchema {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -1188,6 +1309,7 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = DatenbankVerbindungsdaten.class))) final DatenbankVerbindungsdaten verbindungsdaten,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateDBMS(conn, DBDriver.MARIA_DB, verbindungsdaten, null);
 		},
 				request, ServerMode.STABLE,
@@ -1215,6 +1337,8 @@ public class APIPrivilegedSchema {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MariaDB-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -1225,6 +1349,7 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = DatenbankVerbindungsdaten.class))) final DatenbankVerbindungsdaten verbindungsdaten,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateDBMS(conn, DBDriver.MARIA_DB, verbindungsdaten, schulnummer);
 		},
 				request, ServerMode.STABLE,
@@ -1250,6 +1375,8 @@ public class APIPrivilegedSchema {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -1259,6 +1386,7 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = DatenbankVerbindungsdaten.class))) final DatenbankVerbindungsdaten verbindungsdaten,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateDBMS(conn, DBDriver.MYSQL, verbindungsdaten, null);
 		},
 				request, ServerMode.STABLE,
@@ -1286,6 +1414,8 @@ public class APIPrivilegedSchema {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der MySQL-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -1296,6 +1426,7 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = DatenbankVerbindungsdaten.class))) final DatenbankVerbindungsdaten verbindungsdaten,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateDBMS(conn, DBDriver.MYSQL, verbindungsdaten, schulnummer);
 		},
 				request, ServerMode.STABLE,
@@ -1321,6 +1452,8 @@ public class APIPrivilegedSchema {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -1330,6 +1463,7 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = DatenbankVerbindungsdaten.class))) final DatenbankVerbindungsdaten verbindungsdaten,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateDBMS(conn, DBDriver.MSSQL, verbindungsdaten, null);
 		},
 				request, ServerMode.STABLE,
@@ -1357,6 +1491,8 @@ public class APIPrivilegedSchema {
 					+ "Die Daten in diesem Schema werden ersetzt.")
 	@ApiResponse(responseCode = "200", description = "Der Log vom Migrieren der SQL-Server-Datenbank",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Die Quell-Datenbank ist ungültig oder nicht erreichbar oder eine Angabe ist fehlerhaft. Das Ziel-Schema wurde nicht verändert.",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
 	@ApiResponse(responseCode = "403", description = "Das Schema darf nicht migriert werden.")
 	@ApiResponse(responseCode = "500", description = "Fehler bei der Migration mit dem Log der fehlgeschlagenen Migration.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OperationResponse.class)))
@@ -1367,6 +1503,7 @@ public class APIPrivilegedSchema {
 							schema = @Schema(implementation = DatenbankVerbindungsdaten.class))) final DatenbankVerbindungsdaten verbindungsdaten,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			return DataMigration.migrateDBMS(conn, DBDriver.MSSQL, verbindungsdaten, schulnummer);
 		},
 				request, ServerMode.STABLE,
@@ -1400,6 +1537,7 @@ public class APIPrivilegedSchema {
 			@PathParam("revision") final long revision,
 			@Context final HttpServletRequest request) {
 		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkReplaceAccess(conn);
 			final Logger logger = new Logger();
 			logger.copyConsumer(Logger.global());
 			final LogConsumerList log = new LogConsumerList();
@@ -1551,7 +1689,8 @@ public class APIPrivilegedSchema {
 	@ApiResponse(responseCode = "500", description = "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)")
 	public Response initSchemaMitSchule(@PathParam("schema") final String schema, @PathParam("schulnummer") final int schulnummer,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> {
+		return DBBenutzerUtils.runWithoutTransaction(conn -> {
+			DBUtilsSchema.checkWriteAccess(conn);
 			final Benutzer schemaUser = DBUtilsSchema.getBenutzerFuerSVWSSchema(conn, schema, PersistenceUnits.SVWS_DB);
 			try (DBEntityManager conn2 = schemaUser.getEntityManager()) {
 				return DBBenutzerUtils.runWithTransaction(c2 -> new DataSchuleStammdaten(c2).init(schulnummer), conn2);
@@ -1577,6 +1716,7 @@ public class APIPrivilegedSchema {
 			description = "Fügt ein bestehendes SVWS-Schema zu der SVWS-Konfiguration hinzu."
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Hinzufügen besitzt.")
 	@ApiResponse(responseCode = "204", description = "Das Schema wurde erfolgreich hinzugefügt")
+	@ApiResponse(responseCode = "400", description = "Der Name des Schemas oder die Zugangsdaten sind ungültig oder das Schema ist bereits eingetragen.")
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um das Schema hinzuzufügen oder der "
 			+ "angegebene Benutzer hat nicht ausreichend Rechte, um auf das Schema zuzugreifen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schema mit dem angegebenen Namen gefunden")
@@ -1591,46 +1731,51 @@ public class APIPrivilegedSchema {
 			if (DBRootManager.isReservedSchemaName(schema)) {
 				throw new ApiOperationException(Status.BAD_REQUEST, "Der Name des Schemas ist ungültig oder reserviert.");
 			}
+			if ((kennwort == null) || (kennwort.user == null) || kennwort.user.isBlank() || (kennwort.password == null)) {
+				throw new ApiOperationException(Status.BAD_REQUEST, "Es müssen ein Benutzername und ein Kennwort angegeben werden.");
+			}
+			// Die Zugangsdaten werden in der SVWS-Konfiguration im Klartext gespeichert
+			if (DBRootManager.isReservedUserName(kennwort.user)) {
+				throw new ApiOperationException(Status.BAD_REQUEST,
+						"Für das Schema muss ein eigener Datenbank-Benutzer angegeben werden, ein privilegierter Benutzer wie root ist nicht zulässig.");
+			}
 			try {
-				// Prüfe zunächst den Status des Schemas
-				final DBSchemaStatus status = DBSchemaStatus.read(conn, schema);
-				if (status == null) {
+				// Prüfe zunächst, ob das Schema existiert, und verwende im Folgenden die Schreibweise des Namens in der Datenbank
+				final String nameSchema = DTOInformationSchema.getSchemanameCaseDB(conn, schema);
+				if (nameSchema == null) {
 					throw new ApiOperationException(Status.NOT_FOUND,
 							"Ein Schema mit dem Namen %s konnte in der Datenbank nicht gefunden werden.".formatted(schema));
 				}
 				// Prüfe, ob das Schema bereits in der Konfiguration vorhanden ist
 				final SVWSKonfiguration config = SVWSKonfiguration.get();
-				if (config.hasSchema(schema)) {
+				if (config.getSchemanameCaseConfig(nameSchema) != null) {
 					throw new ApiOperationException(Status.BAD_REQUEST,
-							"Ein Schema mit dem Namen %s existiert bereits in der Konfiguration!".formatted(schema));
+							"Ein Schema mit dem Namen %s existiert bereits in der Konfiguration!".formatted(nameSchema));
 				}
-				// Prüfe, ob der Datenbank-Benutzer bereits existiert
-				final List<String> usernames = DTOInformationUser.queryNames(conn);
-				if (!usernames.contains(kennwort.user)) {
-					// Existiert er nicht, so muss er angelegt werden und mit administrativen Rechten ausgestattet werden...
-					DBRootManager.createDBAdminUser(conn, kennwort.user, kennwort.password, schema);
-				} else {
-					// TODO Prüfe, ob Rechte vorhanden sind, bevor diese gesetzt werden - z.B. durch eine Verbindung zur DB
-					// Vergebe die Admin-Rechte an den Benutzer, dies kann notwendig sein, wenn dieser noch keine Rechte auf dem Schema hat
-					DBRootManager.grantAdminRights(conn, kennwort.user, schema);
-				}
-				// Erstelle eine Datenbank-Konfiguration mit dem übergebenen Benutzernamen und dem übergebenen Kennwort. Ist dies möglich, so kann das Schema zu der Konfiguration hinzugefügt werden.
-				final DBConfig dbconfig = new DBConfig(PersistenceUnits.SVWS_ROOT, conn.getDBDriver(), conn.getDBLocation(), schema, conn.useDBLogin(),
+				// Prüfe das Kennwort eines bereits vorhandenen Datenbank-Benutzers, bevor diesem Rechte zugewiesen werden
+				final DBConfig dbconfig = new DBConfig(PersistenceUnits.SVWS_ROOT, conn.getDBDriver(), conn.getDBLocation(), nameSchema, conn.useDBLogin(),
 						kennwort.user, kennwort.password, true, true);
+				if (!DBRootManager.create(conn).checkUserNotExistsOrCredentialsValid(dbconfig)) {
+					throw new ApiOperationException(Status.BAD_REQUEST,
+							"Der Datenbank-Benutzer existiert bereits und das angegebene Kennwort passt nicht dazu.");
+				}
+				// Lege den Datenbank-Benutzer an, falls er noch nicht existiert, und weise ihm die administrativen Rechte auf dem Schema zu. Ein Fehler
+				// wird nicht geprüft, da ein vorhandener Benutzer die Rechte bereits auf andere Weise besitzen kann. Entscheidend ist, ob im Anschluss
+				// eine Verbindung mit den Zugangsdaten möglich ist. Dann kann das Schema zu der Konfiguration hinzugefügt werden.
+				DBRootManager.createDBAdminUser(conn, kennwort.user, kennwort.password, nameSchema);
 				final Benutzer user2 = Benutzer.create(dbconfig);
 				try (DBEntityManager conn2 = user2.getEntityManager()) {
 					try {
-						config.createOrUpdateSchema(schema, kennwort.user, kennwort.password, false);
+						config.createOrUpdateSchema(nameSchema, kennwort.user, kennwort.password, false);
 					} catch (final SVWSKonfigurationException ske) {
 						throw new ApiOperationException(Status.BAD_REQUEST,
 								"Benutzername oder Kennwort konnten für das Schema nicht gesetzt werden: " + ske.getMessage());
 					}
 					return Response.status(Status.NO_CONTENT).build();
 				}
-			} catch (final ApiOperationException e) {
-				throw e;
-			} catch (final Exception e) {
-				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e);
+			} catch (final DBException e) {
+				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e,
+						"Mit den angegebenen Zugangsdaten konnte keine Verbindung zu dem Schema aufgebaut werden.");
 			}
 		},
 				request, ServerMode.STABLE,

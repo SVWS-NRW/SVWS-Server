@@ -24,6 +24,13 @@ Folgende Konfigurationen können vorgenommen werden:
 - Installationspfade
 - Erstellung eines Keystores für TLS
 
+## Zugriff auf die Verwaltung der Datenbank-Schemata einschränken
+
+Der Admin-Client und die zugehörigen API-Endpunkte sind in der Voreinstellung über denselben Port erreichbar wie der SVWS-Client.
+Es wird empfohlen, hierfür in der `svwsconfig.json` einen eigenen Port festzulegen, z. B. `"PortHTTPPrivilegedAccess" : 8444`, und diesen
+per Firewall auf die Rechner der Administration zu beschränken. Nach einem Neustart des Servers sind der Admin-Client und diese Endpunkte
+nur noch über diesen Port erreichbar.
+
 ## Hinweis zu Testdaten
 
 Der Installer legt bewusst keine Testdaten an. Für den produktiven Betrieb

@@ -2,7 +2,6 @@ package de.svws_nrw.base.crypto;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -26,9 +25,12 @@ import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.security.interfaces.RSAKey;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -195,67 +197,88 @@ public final class KeyStoreUtils {
 	 * @param key        der private Schlüssel
 	 * @param cert       das Zertifikat
 	 *
+	 * @throws KeyStoreInputException   wenn der Alias, der Schlüssel oder das Zertifikat ungültig sind oder nicht zusammengehören
 	 * @throws KeyStoreException   die Exception tritt auf, wenn der Schlüssel und das Zertifikat nicht zum Keystore hinzugefügt werden können
 	 */
 	public static void addPrivateKeyCertificateBase64(final KeyStore keystore, final String location, final String password,
 			final String alias, final byte[] key, final byte[] cert) throws KeyStoreException {
 		if ((alias == null) || alias.isBlank()) {
-			throw new KeyStoreException("Für das Hinzufügen muss ein Alias angegeben werden.");
+			throw new KeyStoreInputException("Für das Hinzufügen muss ein Alias angegeben werden.");
 		}
 		// Überprüfe den privaten Schlüssel und wandle ihn um
 		if ((key == null) || (key.length == 0)) {
-			throw new KeyStoreException("Für das Hinzufpgen muss ein privater Schlüssel angegeben werden.");
+			throw new KeyStoreInputException("Für das Hinzufügen muss ein privater Schlüssel angegeben werden.");
 		}
 		String[] tmp = new String(key, StandardCharsets.UTF_8).split("-----BEGIN PRIVATE KEY-----\r*\n*");
 		if (tmp.length != 2) {
-			throw new KeyStoreException("Der private Schlüssel kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
+			throw new KeyStoreInputException("Der private Schlüssel kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
 		}
 		tmp = tmp[1].split("\r*\n*-----END PRIVATE KEY-----");
 		if (tmp.length != 2) {
-			throw new KeyStoreException("Der private Schlüssel kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
+			throw new KeyStoreInputException("Der private Schlüssel kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
 		}
 		final String keyBase64 = tmp[0];
-		final byte[] keyRaw = Base64.getMimeDecoder().decode(keyBase64);
+		final byte[] keyRaw = decodeBase64(keyBase64);
 		final PrivateKey keyDecoded;
 		try {
 			final KeyFactory kf = KeyFactory.getInstance("RSA");
 			keyDecoded = kf.generatePrivate(new PKCS8EncodedKeySpec(keyRaw));
 		} catch (final NoSuchAlgorithmException | InvalidKeySpecException e) {
-			throw new KeyStoreException("Fehler beim Dekodieren des RSA-Schlüssels.", e);
+			throw new KeyStoreInputException("Fehler beim Dekodieren des RSA-Schlüssels.", e);
 		}
 		// Überprüfe das Zertifikat und wandle es um
 		if ((cert == null) || (cert.length == 0)) {
-			throw new KeyStoreException("Ein Zertifikat muss angegeben werden.");
+			throw new KeyStoreInputException("Ein Zertifikat muss angegeben werden.");
 		}
 		tmp = new String(cert, StandardCharsets.UTF_8).split("-----BEGIN CERTIFICATE-----\r*\n*");
 		if (tmp.length != 2) {
-			throw new KeyStoreException("Das Zertifikat kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
+			throw new KeyStoreInputException("Das Zertifikat kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
 		}
 		tmp = tmp[1].split("\r*\n*-----END CERTIFICATE-----");
 		if (tmp.length != 2) {
-			throw new KeyStoreException("Das Zertifikat kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
+			throw new KeyStoreInputException("Das Zertifikat kann nicht eingelesen werden. Überprüfen sie das Dateiformat.");
 		}
 		final String certBase64 = tmp[0];
-		final byte[] certRaw = Base64.getMimeDecoder().decode(certBase64);
-		final Certificate certDecoded;
+		final byte[] certRaw = decodeBase64(certBase64);
+		final X509Certificate certDecoded;
 		try {
 			final CertificateFactory cf = CertificateFactory.getInstance("X.509");
-			certDecoded = cf.generateCertificate(new ByteArrayInputStream(certRaw));
+			certDecoded = (X509Certificate) cf.generateCertificate(new ByteArrayInputStream(certRaw));
 		} catch (final CertificateException e) {
-			throw new KeyStoreException("Fehler beim Dekodieren des Zertifikats.", e);
+			throw new KeyStoreInputException("Fehler beim Dekodieren des Zertifikats.", e);
 		}
-		// Schreibe den privaten Schlüssel und das Zertifikat in den keystore
-		final Certificate[] certChain = new Certificate[1];
-		certChain[0] = certDecoded;
+		checkKeyMatchesCertificate(keyDecoded, certDecoded);
+		addPrivateKeyCertificate(keystore, location, password, alias, keyDecoded, certDecoded);
+	}
+
+
+	private static byte[] decodeBase64(final String base64) throws KeyStoreInputException {
 		try {
-			keystore.setKeyEntry(alias, keyDecoded, password.toCharArray(), certChain);
-		} catch (final KeyStoreException e) {
-			throw new KeyStoreException("Fehler beim Setzen des Keystore-Eintrags", e);
+			return Base64.getMimeDecoder().decode(base64);
+		} catch (final IllegalArgumentException e) {
+			throw new KeyStoreInputException("Der private Schlüssel oder das Zertifikat ist nicht korrekt in Base64 kodiert.", e);
 		}
-		try (FileOutputStream os = new FileOutputStream(location, false)) {
-			keystore.store(os, password.toCharArray());
-		} catch (KeyStoreException | NoSuchAlgorithmException | CertificateException | IOException e) {
-			throw new KeyStoreException("Fehler beim Schreiben des Keystores", e);
+	}
+
+
+	/**
+	 * Prüft, ob der private Schlüssel und das Zertifikat zusammengehören und ob das Zertifikat aktuell gültig ist. Ansonsten würde
+	 * nach einem Neustart des Servers jeder Aufbau einer TLS-Verbindung fehlschlagen.
+	 *
+	 * @param key    der private Schlüssel
+	 * @param cert   das Zertifikat
+	 *
+	 * @throws KeyStoreInputException   wenn Schlüssel und Zertifikat nicht zusammengehören oder das Zertifikat nicht gültig ist
+	 */
+	private static void checkKeyMatchesCertificate(final PrivateKey key, final X509Certificate cert) throws KeyStoreInputException {
+		if (!(key instanceof final RSAKey rsaKey) || !(cert.getPublicKey() instanceof final RSAKey rsaCert)
+				|| !rsaKey.getModulus().equals(rsaCert.getModulus())) {
+			throw new KeyStoreInputException("Der private Schlüssel und das Zertifikat gehören nicht zusammen.");
+		}
+		try {
+			cert.checkValidity();
+		} catch (final CertificateException e) {
+			throw new KeyStoreInputException("Das Zertifikat ist abgelaufen oder noch nicht gültig.", e);
 		}
 	}
 
@@ -293,13 +316,31 @@ public final class KeyStoreUtils {
 			// Setze den Key-Eintrag im Keystore geschützt mit dem Keystore-Passwort
 			keystore.setKeyEntry(alias, privateKey, password.toCharArray(), chain);
 
-			// Schreibe den aktualisierten Keystore zurück in das Dateisystem
-			try (FileOutputStream fos = new FileOutputStream(location)) {
-				keystore.store(fos, password.toCharArray());
-			}
-		} catch (NoSuchAlgorithmException | CertificateException | IOException | KeyStoreException e) {
+			// Schreibe den aktualisierten Keystore zurück in das Dateisystem. Die Zugriffsrechte einer vorhandenen Datei bleiben erhalten
+			storeKeystore(keystore, location, password, true);
+		} catch (final KeyStoreException e) {
 			throw new KeyStoreException("Fehler beim Hinzufügen des privaten Schlüssels und Zertifikats zum Keystore.", e);
 		}
+	}
+
+
+	/**
+	 * Bestimmt die Schreibweise, in welcher der Keystore den Alias verwaltet. Ein Keystore vom Typ PKCS12 wandelt den Alias in
+	 * Kleinbuchstaben um. Beim Zugriff auf den Keystore ist dies unerheblich, nicht aber bei der Auswahl des Zertifikats im HTTP-Server.
+	 *
+	 * @param keystore   der Keystore
+	 * @param alias      der Alias
+	 *
+	 * @return der Alias in der Schreibweise des Keystores oder der übergebene Alias, wenn dieser im Keystore nicht vorhanden ist
+	 *
+	 * @throws KeyStoreException   die Exception tritt auf, wenn der Zugriff auf den Keystore nicht möglich ist
+	 */
+	public static String getStoredAlias(final KeyStore keystore, final String alias) throws KeyStoreException {
+		final List<String> aliases = Collections.list(keystore.aliases());
+		if (aliases.contains(alias)) {
+			return alias;
+		}
+		return aliases.stream().filter(a -> a.equalsIgnoreCase(alias)).findFirst().orElse(alias);
 	}
 
 
@@ -426,6 +467,12 @@ public final class KeyStoreUtils {
 	 *                                erfolgt vor dem Anlegen der temporären Datei, so dass keine Reste im Zielverzeichnis verbleiben.
 	 */
 	public static void storeKeystore(final KeyStore keystore, final String location, final String password) throws KeyStoreException {
+		storeKeystore(keystore, location, password, false);
+	}
+
+
+	private static void storeKeystore(final KeyStore keystore, final String location, final String password, final boolean keepPermissions)
+			throws KeyStoreException {
 		Objects.requireNonNull(keystore, "Der Keystore darf nicht null sein.");
 		Objects.requireNonNull(location, "Der Pfad der Keystore-Datei darf nicht null sein.");
 		Objects.requireNonNull(password, "Das Kennwort darf nicht null sein.");
@@ -436,6 +483,9 @@ public final class KeyStoreUtils {
 			tmp = Files.createTempFile(target.getParent(), "keystore", ".tmp", getOwnerOnlyAttributes(target));
 			try (OutputStream os = Files.newOutputStream(tmp)) {
 				keystore.store(os, password.toCharArray());
+			}
+			if (keepPermissions && Files.exists(target) && target.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+				Files.setPosixFilePermissions(tmp, Files.getPosixFilePermissions(target));
 			}
 			moveAtomic(tmp, target);
 		} catch (KeyStoreException | NoSuchAlgorithmException | CertificateException | IOException e) {

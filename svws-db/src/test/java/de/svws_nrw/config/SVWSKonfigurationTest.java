@@ -1,7 +1,9 @@
 package de.svws_nrw.config;
 
+import de.svws_nrw.base.crypto.KeyStoreInputException;
 import de.svws_nrw.base.crypto.KeyStoreUtils;
 import de.svws_nrw.base.crypto.RSA;
+import de.svws_nrw.base.crypto.RSAException;
 import de.svws_nrw.core.data.TLSCertificateInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 
 
 /**
@@ -70,6 +73,8 @@ class SVWSKonfigurationTest {
 		mockedRsa.when(RSA::createKey).thenReturn(mockKeyPair);
 		mockedRsa.when(() -> RSA.createSelfSignedCert(any(), anyString(), any())).thenReturn(mockCert);
 
+		mockedKeyStoreUtils.when(() -> KeyStoreUtils.getStoredAlias(mockKeyStore, alias)).thenReturn(alias);
+
 		// Instanz-Verhalten des Konfigurationsobjekts festlegen
 		Mockito.when(mockConfigInstance.getTLSKeystoreFile()).thenReturn("path/to/keystore");
 		Mockito.when(mockConfigInstance.getTLSKeystorePassword()).thenReturn("secretPassword");
@@ -100,6 +105,18 @@ class SVWSKonfigurationTest {
 		assertThatThrownBy(() -> SVWSKonfiguration.createPrivateKeyCertificate("fail-alias", info))
 				.isInstanceOf(SVWSKonfigurationException.class)
 				.hasMessageContaining("Der private Schlüssel und das Zertifikat konnten nicht");
+	}
+
+	@Test
+	@DisplayName("createPrivateKeyCertificate prüft die Angaben, bevor der eigentliche Schlüssel erzeugt wird")
+	void createPrivateKeyCertificate_invalidInput_throwsBeforeKeyIsCreated() {
+		final TLSCertificateInfo info = new TLSCertificateInfo();
+		mockedRsa.when(() -> RSA.createSelfSignedCert(any(), any(), any())).thenThrow(new RSAException("ungültig"));
+
+		assertThatThrownBy(() -> SVWSKonfiguration.createPrivateKeyCertificate("alias", info)).isInstanceOf(KeyStoreInputException.class);
+		assertThatThrownBy(() -> SVWSKonfiguration.createPrivateKeyCertificate("alias", null)).isInstanceOf(KeyStoreInputException.class);
+		assertThatThrownBy(() -> SVWSKonfiguration.createPrivateKeyCertificate(" ", info)).isInstanceOf(KeyStoreInputException.class);
+		mockedRsa.verify(RSA::createKey, never());
 	}
 
 }

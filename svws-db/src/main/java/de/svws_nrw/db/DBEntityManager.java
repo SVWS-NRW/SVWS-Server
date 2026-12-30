@@ -766,6 +766,34 @@ public final class DBEntityManager implements AutoCloseable {
 
 
 	/**
+	 * Führt eine SQL-Aktualisierungs-Anfrage mit einem Parameter durch, der nicht im Klartext im Log erscheinen darf, z.B. einem Kennwort.
+	 * In der Anfrage steht für den Parameter ein Fragezeichen. Die zugehörige Transaktion wird durch diese Methode gehandhabt.
+	 *
+	 * @param query    die SQL-Anfrage
+	 * @param secret   der Wert des Parameters
+	 *
+	 * @return die Anzahl der aktualisierten Entities oder Integer.MIN_VALUE im Fehlerfall
+	 */
+	public int executeNativeUpdateWithSecret(final String query, final String secret) {
+		try {
+			this.lock();
+			this.transactionBegin();
+			final int count = em.createNativeQuery(query).setParameter(1, secret).executeUpdate();
+			if (this.transactionCommit()) {
+				return count;
+			}
+			this.transactionRollback();
+			return Integer.MIN_VALUE;
+		} catch (@SuppressWarnings("unused") PersistenceException | IllegalStateException e) {
+			this.transactionRollback();
+			return Integer.MIN_VALUE;
+		} finally {
+			this.unlock();
+		}
+	}
+
+
+	/**
 	 * Führt den SQL-Befehl direkt auf der JDBC-Connection (siehe {@link Connection}) aus.
 	 * Die zugehörige Transaktion wird durch diese Methode gehandhabt.
 	 *

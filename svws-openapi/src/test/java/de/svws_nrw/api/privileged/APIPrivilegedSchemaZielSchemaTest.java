@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -18,8 +19,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -29,6 +32,7 @@ import de.svws_nrw.core.data.db.MigrateBody;
 import de.svws_nrw.core.types.ServerMode;
 import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
 import de.svws_nrw.data.benutzer.DBBenutzerUtils;
+import de.svws_nrw.data.schema.DBUtilsSchema;
 import de.svws_nrw.db.DBEntityManager;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.core.Response;
@@ -46,6 +50,7 @@ class APIPrivilegedSchemaZielSchemaTest {
 
 	private MockedStatic<DBBenutzerUtils> dbUtilsMock;
 	private MockedStatic<SVWSKonfiguration> konfigurationMock;
+	private MockedStatic<DBUtilsSchema> dbUtilsSchemaMock;
 
 	@BeforeEach
 	void setUp() {
@@ -55,10 +60,14 @@ class APIPrivilegedSchemaZielSchemaTest {
 		when(konfiguration.isLoggingEnabled()).thenReturn(false);
 		konfigurationMock = mockStatic(SVWSKonfiguration.class);
 		konfigurationMock.when(SVWSKonfiguration::get).thenReturn(konfiguration);
+		// Die Prüfung der Rechte auf dem Ziel-Schema wird in einem eigenen Test geprüft
+		dbUtilsSchemaMock = mockStatic(DBUtilsSchema.class, CALLS_REAL_METHODS);
+		dbUtilsSchemaMock.when(() -> DBUtilsSchema.checkReplaceAccess(any())).thenAnswer(invocation -> null);
 	}
 
 	@AfterEach
 	void tearDown() {
+		dbUtilsSchemaMock.close();
 		konfigurationMock.close();
 		dbUtilsMock.close();
 	}
@@ -93,6 +102,58 @@ class APIPrivilegedSchemaZielSchemaTest {
 		// Die Verbindung wird nur wieder geschlossen, aber für nichts anderes genutzt
 		verify(conn).close();
 		verifyNoMoreInteractions(conn);
+	}
+
+	private static DBMultipartBody multipart(final String username, final String password, final byte[] database) {
+		final DBMultipartBody body = new DBMultipartBody();
+		body.database = database;
+		body.schemaUsername = username;
+		body.schemaUserPassword = password;
+		return body;
+	}
+
+	private static MigrateBody migrateBody(final String username, final String password) {
+		final MigrateBody body = new MigrateBody();
+		body.srcLocation = "localhost";
+		body.srcSchema = "schild";
+		body.schemaUsername = username;
+		body.schemaUserPassword = password;
+		return body;
+	}
+
+	private void assertRejectedWithoutChanges(final Response result) {
+		try (Response response = result) {
+			assertThat(response.getStatus()).isEqualTo(Status.BAD_REQUEST.getStatusCode());
+		}
+		// Die Verbindung wird nur wieder geschlossen, aber für nichts anderes genutzt
+		verify(conn).close();
+		verifyNoMoreInteractions(conn);
+	}
+
+	@ParameterizedTest(name = "Benutzer \"{0}\", Kennwort \"{1}\"")
+	@CsvSource(value = { "null, geheim", "'', geheim", "' ', geheim", "root, geheim", "svwsadmin, null" }, nullValues = "null")
+	@DisplayName("Fehlende oder reservierte Zugangsdaten für das Ziel-Schema werden mit 400 abgelehnt, ohne die Datenbank zu verändern")
+	void missingTargetCredentials_returnsBadRequest(final String username, final String password) {
+		final byte[] database = new byte[] { 1 };
+		final APIPrivilegedSchema api = new APIPrivilegedSchema();
+		assertRejectedWithoutChanges(api.importSQLite2Schema("schule", multipart(username, password, database), request));
+		clearInvocations(conn);
+		assertRejectedWithoutChanges(api.migrateMDB2Schema("schule", multipart(username, password, database), request));
+		clearInvocations(conn);
+		assertRejectedWithoutChanges(api.migrateMariaDB2Schema("schule", migrateBody(username, password), request));
+	}
+
+	@Test
+	@DisplayName("Eine fehlende Quell-Datenbank wird mit 400 abgelehnt, ohne die Datenbank zu verändern")
+	void missingDatabase_returnsBadRequest() {
+		final APIPrivilegedSchema api = new APIPrivilegedSchema();
+		assertRejectedWithoutChanges(api.importSQLite2Schema("schule", multipart("svwsadmin", "geheim", null), request));
+		clearInvocations(conn);
+		assertRejectedWithoutChanges(api.migrateMDB2Schema("schule", multipart("svwsadmin", "geheim", null), request));
+		clearInvocations(conn);
+		assertRejectedWithoutChanges(api.importSQLiteInto("schule", new DBMultipartBodyDataOnly(), request));
+		clearInvocations(conn);
+		assertRejectedWithoutChanges(api.migrateMDBInto("schule", new DBMultipartBodyDataOnly(), request));
 	}
 
 }

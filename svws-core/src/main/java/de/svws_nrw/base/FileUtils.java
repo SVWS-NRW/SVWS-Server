@@ -9,11 +9,21 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFileAttributes;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 
 /**
  * Diese Klasse beinhaltet allgemeine Hilfsmethoden für den Zugriff auf Dateien
  */
 public final class FileUtils {
+
+	private static final Set<PosixFilePermission> OWNER_ONLY = Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
 
 	private FileUtils() {
 		throw new IllegalStateException("Instantiation not allowed");
@@ -180,5 +190,84 @@ public final class FileUtils {
 		copy(file, ostream);
 	}
 
+
+	/**
+	 * Erstellt eine neue, leere Datei. Auf POSIX-Dateisystemen hat nur der Besitzer Zugriff auf die Datei. Auf anderen Dateisystemen (z. B. NTFS)
+	 * gelten die Rechte des Verzeichnisses.
+	 *
+	 * @param path   der Pfad der Datei
+	 *
+	 * @return der Pfad der Datei
+	 *
+	 * @throws IOException   wenn die Datei bereits existiert oder nicht erstellt werden kann
+	 */
+	public static Path createPrivateFile(final Path path) throws IOException {
+		if (isPosix(path)) {
+			return Files.createFile(path, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+		}
+		return Files.createFile(path);
+	}
+
+
+	/**
+	 * Schreibt den Text in die angegebene Datei. Existiert die Datei noch nicht, so hat auf POSIX-Dateisystemen nur der Besitzer Zugriff auf diese.
+	 * Eine vorhandene Datei behält ihre Rechte und wird auf POSIX-Dateisystemen nach Möglichkeit atomar ersetzt, sodass nie eine unvollständige
+	 * Datei entsteht. Ist dies nicht möglich, z. B. weil das Verzeichnis schreibgeschützt oder die Datei einzeln in einen Docker-Container
+	 * eingebunden ist, so wird die Datei direkt überschrieben.
+	 *
+	 * @param path   der Pfad der Datei
+	 * @param text   der Text
+	 *
+	 * @throws IOException   wenn die Datei nicht geschrieben werden kann
+	 */
+	public static void writePrivateFile(final Path path, final String text) throws IOException {
+		if (!Files.exists(path)) {
+			Files.writeString(createPrivateFile(path), text);
+			return;
+		}
+		// Bei einem symbolischen Link wird die Datei ersetzt, auf die er verweist
+		final Path target = path.toRealPath();
+		if (!isPosix(target) || !replaceAtomic(target, text)) {
+			Files.writeString(target, text, StandardOpenOption.TRUNCATE_EXISTING);
+		}
+	}
+
+
+	private static boolean replaceAtomic(final Path target, final String text) {
+		Path tmp = null;
+		try {
+			tmp = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".tmp");
+			Files.writeString(tmp, text);
+			final PosixFileAttributes attributes = Files.readAttributes(target, PosixFileAttributes.class);
+			final PosixFileAttributeView view = Files.getFileAttributeView(tmp, PosixFileAttributeView.class);
+			if (!attributes.owner().equals(view.getOwner())) {
+				return false;
+			}
+			view.setGroup(attributes.group());
+			view.setPermissions(attributes.permissions());
+			Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			return true;
+		} catch (@SuppressWarnings("unused") final IOException e) {
+			return false;
+		} finally {
+			deleteQuietly(tmp);
+		}
+	}
+
+
+	private static void deleteQuietly(final Path path) {
+		try {
+			if (path != null) {
+				Files.deleteIfExists(path);
+			}
+		} catch (@SuppressWarnings("unused") final IOException e) {
+			// Die temporäre Datei kann nicht gelöscht werden, dies ist für das Ergebnis unerheblich
+		}
+	}
+
+
+	private static boolean isPosix(final Path path) {
+		return path.getFileSystem().supportedFileAttributeViews().contains("posix");
+	}
 
 }

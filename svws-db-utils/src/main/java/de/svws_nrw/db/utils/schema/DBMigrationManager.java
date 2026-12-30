@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import de.svws_nrw.asd.adt.Pair;
@@ -250,19 +251,44 @@ public final class DBMigrationManager {
 	 * @return true, falls das Erstellen erfolgreich durchgeführt wurde.
 	 */
 	protected static boolean createNewTargetSchema(final DBConfig tgtConfig, final String tgtRootUser, final String tgtRootPW, final Logger logger) {
+		return runWithLockedTargetSchema(tgtConfig, logger, () -> recreateTargetSchema(tgtConfig, tgtRootUser, tgtRootPW, logger));
+	}
+
+
+	/**
+	 * Führt eine Aufgabe aus, während das Ziel-Schema gesperrt ist. Ist das Schema bereits durch eine andere Operation gesperrt, so wird die
+	 * Aufgabe nicht ausgeführt und die Sperre der anderen Operation bleibt bestehen.
+	 *
+	 * @param tgtConfig   die Datenbank-Konfiguration für den Zugriff auf die SVWS-Server-Datenbank
+	 * @param logger      der Logger
+	 * @param task        die Aufgabe, welche zurückgibt, ob sie erfolgreich war
+	 *
+	 * @return true, falls die Aufgabe erfolgreich ausgeführt wurde
+	 */
+	private static boolean runWithLockedTargetSchema(final DBConfig tgtConfig, final Logger logger, final BooleanSupplier task) {
+		final String tgtSchema = tgtConfig.getDBSchema();
+		if ((tgtSchema == null) || "".equals(tgtSchema.trim())) {
+			logger.logLn("-> Fehlgeschlagen! (Der Name des Ziel-Schemas darf nicht null oder leer sein)");
+			return false;
+		}
+		if (!SVWSKonfiguration.get().lockSchema(tgtSchema)) {
+			logger.logLn("-> Fehlgeschlagen! (Ziel-Schema ist aktuell gesperrt und kann daher nicht überschrieben werden)");
+			return false;
+		}
+		try {
+			return task.getAsBoolean();
+		} finally {
+			SVWSKonfiguration.get().unlockSchema(tgtSchema);
+		}
+	}
+
+
+	private static boolean recreateTargetSchema(final DBConfig tgtConfig, final String tgtRootUser, final String tgtRootPW, final Logger logger) {
 		boolean success = true;
 		final String tgtSchema = tgtConfig.getDBSchema();
 		logger.logLn("Erstelle Ziel-Schema für " + tgtConfig.getDBDriver() + " (" + tgtConfig.getDBLocation() + "/" + tgtSchema + ")");
 		logger.modifyIndent(2);
 		try {
-			if ((tgtSchema == null) || "".equals(tgtSchema.trim())) {
-				throw new DBException("Ziel-Schemaname darf nicht null oder leer sein");
-			}
-
-			if (!SVWSKonfiguration.get().lockSchema(tgtSchema)) {
-				throw new DBException("Ziel-Schema ist aktuell gesperrt und kann daher nicht überschrieben werden");
-			}
-
 			if (((tgtConfig.getDBDriver() == DBDriver.MARIA_DB) || (tgtConfig.getDBDriver() == DBDriver.MYSQL)) && ("root".equals(tgtConfig.getUsername()))) {
 				throw new DBException("Der Benutzer \"root\" ist kein zulässiger SVWS-Admin-Benutzer für MYSQL / MARIA_DB");
 			}
@@ -278,11 +304,6 @@ public final class DBMigrationManager {
 		} catch (final DBException e) {
 			logger.logLn("-> Erstellen fehlgeschlagen! (%s)".formatted(e.getMessage()));
 			success = false;
-		} finally {
-			if (!SVWSKonfiguration.get().unlockSchema(tgtSchema)) {
-				logger.logLn("-> Schema ist nicht gesperrt und konnte daher nicht freigegeben werden.");
-				success = false;
-			}
 		}
 		logger.modifyIndent(-2);
 		return success;
@@ -297,19 +318,39 @@ public final class DBMigrationManager {
 	 *
 	 * @return die Manager für den Zugriff auf die Quell-Datenbank
 	 *
-	 * @throws DBException   falls ein Fehler beim Verbindungsaufbau auftritt
+	 * @throws DBSourceException   falls ein Fehler beim Verbindungsaufbau auftritt
 	 */
-	protected static DBSchemaManager getSourceManager(final DBConfig srcConfig, final Logger logger) throws DBException {
+	protected static DBSchemaManager getSourceManager(final DBConfig srcConfig, final Logger logger) throws DBSourceException {
 		logger.log("-> Verbinde zur Quell-Datenbank... ");
 		try {
 			return getSchemaManager(srcConfig, Benutzer.create(srcConfig), true, logger);
 		} catch (final Exception e) {
-			final DBException result = (e instanceof final DBException de) ? de
-					: new DBException("Unbekannter Fehler beim Aufbau der Verbindung zur Quelldatenbank.");
+			final String message = (e instanceof final DBException de) ? de.getMessage()
+					: "Unbekannter Fehler beim Aufbau der Verbindung zur Quelldatenbank.";
 			logger.logLn(0, " " + strFehler);
-			logger.logLn(result.getMessage());
-			throw result;
+			logger.logLn(message);
+			throw new DBSourceException(message, e);
 		}
+	}
+
+
+	/**
+	 * Prüft vor einer Veränderung der Ziel-Datenbank, ob es sich bei der Quell-Datenbank um eine Schild2-Datenbank mit einer Schule handelt.
+	 *
+	 * @throws DBSourceException   falls die Quell-Datenbank nicht migriert werden kann
+	 */
+	private void checkSource() throws DBSourceException {
+		final String message = "Die Quell-Datenbank kann nicht migriert werden, da keine Schule eingelesen werden konnte. Das Ziel-Schema wurde nicht verändert.";
+		try {
+			if (readSchulnummer()) {
+				return;
+			}
+		} catch (final DBException | RuntimeException e) {
+			logger.logLn(LogLevel.ERROR, message);
+			throw new DBSourceException(message, e);
+		}
+		logger.logLn(LogLevel.ERROR, message);
+		throw new DBSourceException(message);
 	}
 
 
@@ -325,33 +366,42 @@ public final class DBMigrationManager {
 	 * @param logger               ein Logger, welcher die Migration loggt.
 	 *
 	 * @return true, falls die Migration erfolgreich durchgeführt wurde.
+	 *
+	 * @throws DBSourceException   falls die Quell-Datenbank nicht verwendet werden kann. Das Ziel-Schema wurde dann nicht verändert.
 	 */
 	public static boolean migrateInto(final DBConfig srcConfig, final DBConfig tgtConfig, final int maxUpdateRevision, final boolean devMode,
-			final Integer schulNr, final Logger logger) {
+			final Integer schulNr, final Logger logger) throws DBSourceException {
 		logger.logLn("Migriere von " + srcConfig.getDBDriver() + " (" + srcConfig.getDBLocation() + "/" + srcConfig.getDBSchema() + ") nach "
 				+ tgtConfig.getDBDriver() + " (" + tgtConfig.getDBLocation() + "/" + tgtConfig.getDBSchema() + ")");
-		logger.modifyIndent(2);
 		// Baue die Verbindung zur Quell-Datenbank auf
-		final DBSchemaManager srcManager;
-		try {
-			srcManager = getSourceManager(srcConfig, logger);
-		} catch (@SuppressWarnings("unused") final DBException e) {
-			return false;
+		final DBSchemaManager srcManager = getSourceManager(srcConfig, logger);
+		logger.modifyIndent(2);
+		// Das Ziel-Schema wird vor dem Leeren gesperrt, damit nicht in eine andere laufende Operation eingegriffen wird
+		try (DBEntityManager srcConn = srcManager.getConnection()) {
+			final DBMigrationManager migrationManager = new DBMigrationManager(srcManager, tgtConfig, maxUpdateRevision, devMode, schulNr, logger);
+			migrationManager.checkSource();
+			return runWithLockedTargetSchema(tgtConfig, logger, () -> clearTargetSchema(tgtConfig, logger) && migrationManager.doMigrate());
+		} finally {
+			logger.modifyIndent(-2);
 		}
-		// Leere das bestehende Schema der Zieldatenbank
+	}
+
+
+	/**
+	 * Leert das bestehende Schema der Zieldatenbank.
+	 *
+	 * @param tgtConfig   die Datenbank-Konfiguration für den Zugriff auf die SVWS-Server-Datenbank
+	 * @param logger      der Logger
+	 *
+	 * @return true, falls das Schema geleert wurde
+	 */
+	private static boolean clearTargetSchema(final DBConfig tgtConfig, final Logger logger) {
 		logger.log("-> Verbinde zur Ziel-Datenbank... ");
 		final Benutzer tgtUser = Benutzer.create(tgtConfig);
 		try (DBEntityManager tgtConn = tgtUser.getEntityManager()) {
 			logger.logLn("[OK]");
 			final DBSchemaManager tgtManager = DBSchemaManager.create(tgtConn, true, logger);
-			if (!tgtManager.dropSVWSSchema()) {
-				srcManager.getConnection().close();
-				return false;
-			}
-			final DBMigrationManager migrationManager = new DBMigrationManager(srcManager, tgtConfig, maxUpdateRevision, devMode, schulNr, logger);
-			final boolean success = migrationManager.doMigrate();
-			logger.modifyIndent(-2);
-			return success;
+			return tgtManager.dropSVWSSchema();
 		} catch (final DBException e) {
 			logger.logLn("[Fehler]");
 			logger.logLn(2, e.getMessage());
@@ -374,28 +424,25 @@ public final class DBMigrationManager {
 	 * @param logger               ein Logger, welcher die Migration loggt.
 	 *
 	 * @return true, falls die Migration erfolgreich durchgeführt wurde.
+	 *
+	 * @throws DBSourceException   falls die Quell-Datenbank nicht verwendet werden kann. Das Ziel-Schema wurde dann nicht verändert.
 	 */
 	public static boolean migrate(final DBConfig srcConfig, final DBConfig tgtConfig, final String tgtRootUser, final String tgtRootPW,
-			final int maxUpdateRevision, final boolean devMode, final Integer schulNr, final Logger logger) {
+			final int maxUpdateRevision, final boolean devMode, final Integer schulNr, final Logger logger) throws DBSourceException {
 		logger.logLn("Migriere von " + srcConfig.getDBDriver() + " (" + srcConfig.getDBLocation() + "/" + srcConfig.getDBSchema() + ") nach "
 				+ tgtConfig.getDBDriver() + " (" + tgtConfig.getDBLocation() + "/" + tgtConfig.getDBSchema() + ")");
-		logger.modifyIndent(2);
 		// Baue die Verbindung zur Quell-Datenbank auf
-		final DBSchemaManager srcManager;
-		try {
-			srcManager = getSourceManager(srcConfig, logger);
-		} catch (@SuppressWarnings("unused") final DBException e) {
-			return false;
+		final DBSchemaManager srcManager = getSourceManager(srcConfig, logger);
+		logger.modifyIndent(2);
+		// Erstelle das Ziel-Schema und führe die Migration durch
+		try (DBEntityManager srcConn = srcManager.getConnection()) {
+			final DBMigrationManager migrationManager = new DBMigrationManager(srcManager, tgtConfig, maxUpdateRevision, devMode, schulNr, logger);
+			migrationManager.checkSource();
+			return runWithLockedTargetSchema(tgtConfig, logger,
+					() -> recreateTargetSchema(tgtConfig, tgtRootUser, tgtRootPW, logger) && migrationManager.doMigrate());
+		} finally {
+			logger.modifyIndent(-2);
 		}
-		// Erstelle das Ziel-Schema
-		if (!createNewTargetSchema(tgtConfig, tgtRootUser, tgtRootPW, logger)) {
-			srcManager.getConnection().close();
-			return false;
-		}
-		final DBMigrationManager migrationManager = new DBMigrationManager(srcManager, tgtConfig, maxUpdateRevision, devMode, schulNr, logger);
-		final boolean success = migrationManager.doMigrate();
-		logger.modifyIndent(-2);
-		return success;
 	}
 
 
@@ -427,7 +474,7 @@ public final class DBMigrationManager {
 
 
 	/**
-	 * Führt die Migration, für welche dieser Migration-Manager konfiguriert wurde durch.
+	 * Führt die Migration, für welche dieser Migration-Manager konfiguriert wurde durch. Das Ziel-Schema muss dabei bereits gesperrt sein.
 	 *
 	 * @return true, falls die Migration erfolgreich durchgeführt wurde.
 	 */
@@ -435,15 +482,6 @@ public final class DBMigrationManager {
 		boolean success = true;
 		final long timeStart = System.currentTimeMillis();
 		final String tgtSchema = tgtConfig.getDBSchema();
-		if ((tgtSchema == null) || "".equals(tgtSchema.trim())) {
-			logger.logLn("-> Migration fehlgeschlagen! (Ziel-Schemaname darf nicht null oder leer sein)");
-			return false;
-		}
-		if (!SVWSKonfiguration.get().lockSchema(tgtSchema)) {
-			logger.logLn("-> Migration fehlgeschlagen! (Ziel-Schema ist aktuell gesperrt und daher kann nicht migriert werden)");
-			return false;
-		}
-
 		try {
 			logger.log("-> Verbinde zum Ziel-Schema...");
 			try {
@@ -544,14 +582,8 @@ public final class DBMigrationManager {
 				tgtManager.getConnection().close();
 				tgtManager = null;
 			}
-			srcManager.getConnection().close();
 			srcManager = null;
 			System.gc();
-			if (!SVWSKonfiguration.get().unlockSchema(tgtSchema)) {
-				logger.logLn("-> Migration evtl. fehlgeschlagen! (Fehler beim Freigeben des Datenbank-Schemas. Schema ist nicht gesperrt"
-						+ " - dies wird an dieser Stelle nicht erwartet!)");
-				success = false;
-			}
 		}
 		return success;
 	}
@@ -2560,11 +2592,6 @@ public final class DBMigrationManager {
 	 * @throws DBException   wenn ein Verbindungsfehler auftritt
 	 */
 	private boolean copy() throws DBException {
-		// Lese die Schulnummer aus
-		if (!readSchulnummer()) {
-			return false;
-		}
-
 		// Durchwandere alle Tabellen in der geeigneten Reihenfolge, so dass Foreign-Key-Constraints erfüllt werden
 		for (final SchemaTabelle tab : Schema.getTabellen(0)) {
 			// Prüfe, ob die Tabelle bei der Migration beachtet werden soll, wenn nicht dann überspringe sie

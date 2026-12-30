@@ -1,6 +1,7 @@
 package de.svws_nrw.server.jetty;
 
 import java.nio.ByteBuffer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -46,43 +47,15 @@ public final class SVWSAuthenticator extends LoginAuthenticator {
 	@Override
 	public AuthenticationState validateRequest(final Request req, final Response res, final Callback callback) throws ServerAuthException {
 		// Prüfe, ob der Port zu dem Zugriffsbereich passt, falls in der SVWS-Konfiguration mehrere Ports verwendet werden
-		final SVWSKonfiguration config = SVWSKonfiguration.get();
-		if (config.hatPortHTTPPrivilegedAccess()) {
-			final String pathInfo = Request.getPathInContext(req);
-			final boolean isCommonAccess = RestAppDebug.checkIsInPathSpecification(pathInfo)
-					|| RestAppServer.checkIsInPathSpecificationCommon(pathInfo);
-			final boolean needsPriviledgedAccess = RestAppSchemaRoot.checkIsInPathSpecification(pathInfo)
-					|| RestAppAdminClient.checkIsInPathSpecification(pathInfo);
-			if (!isCommonAccess && needsPriviledgedAccess && (Request.getServerPort(req) != config.getPortHTTPPrivilegedAccess())) {
-				throw new ServerAuthException("Zugriff auf diese API wurde in der Serverkonfiguration unterbunden.");
-			}
-			if (!isCommonAccess && !needsPriviledgedAccess && (Request.getServerPort(req) == config.getPortHTTPPrivilegedAccess())) {
-				throw new ServerAuthException("Zugriff auf diese API wurde in der Serverkonfiguration unterbunden.");
-			}
+		if (!isPortAllowed(SVWSKonfiguration.get(), Request.getPathInContext(req), Request.getLocalPort(req))) {
+			addCORSHeader(req, res);
+			Response.writeError(req, res, callback, Status.FORBIDDEN.getStatusCode(), "Zugriff auf diese API wurde in der Serverkonfiguration unterbunden.");
+			return AuthenticationState.SEND_FAILURE;
 		}
 		// Prüfe die Anmeldenamen...
 		final String auth = req.getHeaders().get(HttpHeader.AUTHORIZATION);
-		String username = "";
-		String password = "";
-		String usernameISO_8859_1 = "";
-		String passwordISO_8859_1 = "";
-		if (auth != null) {
-			final int space = auth.indexOf(' ');
-			if ((space > 0) && ("basic".equalsIgnoreCase(auth.substring(0, space)))) {
-				final String authUTF_8 = new String(Base64.getDecoder().decode(auth.substring(space + 1)), StandardCharsets.UTF_8);
-				final int colonUTF8 = authUTF_8.indexOf(':');
-				if (colonUTF8 > 0) {
-					username = authUTF_8.substring(0, colonUTF8);
-					password = authUTF_8.substring(colonUTF8 + 1);
-				}
-				final String authISO_8859_1 = new String(Base64.getDecoder().decode(auth.substring(space + 1)), StandardCharsets.ISO_8859_1);
-				final int colonISO_8859_1 = authISO_8859_1.indexOf(':');
-				if (colonISO_8859_1 > 0) {
-					usernameISO_8859_1 = authISO_8859_1.substring(0, colonISO_8859_1);
-					passwordISO_8859_1 = authISO_8859_1.substring(colonISO_8859_1 + 1);
-				}
-			}
-		}
+		final Credentials credentialsUTF_8 = decodeCredentials(auth, StandardCharsets.UTF_8);
+		final Credentials credentialsISO_8859_1 = decodeCredentials(auth, StandardCharsets.ISO_8859_1);
 		/* FIXME: Workaround. DAV-API muss im OPTIONS-Request den DAV-Header ausgeben. Zudem unterstützt DAV weitere HTTP-Methods.
 		Die Option-Requests werden in der HttpServer-Klasse als Ausnahme behandelt und nicht weiter an das API durchgeleitet.
 		Options-Requests und Header werde hier in dieser Klasse gesetzt. In Hinblick auf eine lose Kopplung ist die folgende Implementierung
@@ -94,15 +67,15 @@ public final class SVWSAuthenticator extends LoginAuthenticator {
 		}
 		//Workaround Ende
 
-		if (((username == null) || (username.isBlank())) && (RestAppSchemaRoot.checkIsInPathSpecification(Request.getPathInContext(req)))) {
+		if (credentialsUTF_8.username().isBlank() && (RestAppSchemaRoot.checkIsInPathSpecification(Request.getPathInContext(req)))) {
 			// Anmeldung ist nicht möglich, da hier ein anonymer Zugriff prinzipiell nicht möglich ist
 		} else {
 			try {
-				UserIdentity user = login(username, password, req, res);
+				UserIdentity user = login(credentialsUTF_8.username(), credentialsUTF_8.password(), req, res);
 				if (user != null) {
 					return new UserAuthenticationSucceeded(getAuthenticationType(), user);
 				}
-				user = login(usernameISO_8859_1, passwordISO_8859_1, req, res);
+				user = login(credentialsISO_8859_1.username(), credentialsISO_8859_1.password(), req, res);
 				if (user != null) {
 					return new UserAuthenticationSucceeded(getAuthenticationType(), user);
 				}
@@ -122,6 +95,73 @@ public final class SVWSAuthenticator extends LoginAuthenticator {
 		// An OPTIONS-Http-Request must be OK for CORS-Preflight-Requests
 		Response.writeError(req, res, callback, "OPTIONS".equals(req.getMethod()) ? Status.OK.getStatusCode() : Status.UNAUTHORIZED.getStatusCode());
 		return AuthenticationState.SEND_SUCCESS;
+	}
+
+
+	/**
+	 * Prüft, ob der Zugriff auf den Pfad über den angegebenen Port erlaubt ist. Ist in der SVWS-Konfiguration ein eigener Port für den privilegierten
+	 * Zugriff definiert, so sind die privilegierten Pfade nur über diesen und die übrigen Pfade nur über den normalen Port erreichbar.
+	 *
+	 * @param config   die SVWS-Konfiguration
+	 * @param path     der Pfad der Anfrage
+	 * @param port     der Port, an dem die Verbindung angenommen wurde. Der Port aus dem Host-Header ist hier nicht geeignet, da ihn der Aufrufer
+	 *                 frei wählen kann.
+	 *
+	 * @return true, wenn der Zugriff erlaubt ist, und ansonsten false
+	 */
+	static boolean isPortAllowed(final SVWSKonfiguration config, final String path, final int port) {
+		if (!config.hatPortHTTPPrivilegedAccess()) {
+			return true;
+		}
+		if (RestAppDebug.checkIsInPathSpecification(path) || RestAppServer.checkIsInPathSpecificationCommon(path)) {
+			return true;
+		}
+		final boolean needsPrivilegedAccess = RestAppSchemaRoot.checkIsInPathSpecification(path) || RestAppAdminClient.checkIsInPathSpecification(path);
+		return needsPrivilegedAccess == (port == config.getPortHTTPPrivilegedAccess());
+	}
+
+
+	/**
+	 * Liest die Zugangsdaten aus dem Authorization-Header für die Basic-Authentication.
+	 *
+	 * @param authorization   der Wert des Authorization-Headers oder null
+	 * @param charset         die Zeichenkodierung der Zugangsdaten
+	 *
+	 * @return die Zugangsdaten. Diese sind leer, wenn der Header fehlt oder keine gültigen Zugangsdaten enthält.
+	 */
+	static Credentials decodeCredentials(final String authorization, final Charset charset) {
+		final int space = (authorization == null) ? -1 : authorization.indexOf(' ');
+		if ((space <= 0) || !"basic".equalsIgnoreCase(authorization.substring(0, space))) {
+			return Credentials.NONE;
+		}
+		final String decoded;
+		try {
+			decoded = new String(Base64.getDecoder().decode(authorization.substring(space + 1)), charset);
+		} catch (@SuppressWarnings("unused") final IllegalArgumentException e) {
+			return Credentials.NONE;
+		}
+		final int colon = decoded.indexOf(':');
+		return (colon > 0) ? new Credentials(decoded.substring(0, colon), decoded.substring(colon + 1)) : Credentials.NONE;
+	}
+
+
+	/**
+	 * Die Zugangsdaten aus dem Authorization-Header.
+	 *
+	 * @param username   der Benutzername
+	 * @param password   das Kennwort
+	 */
+	record Credentials(String username, String password) {
+
+		/** Leere Zugangsdaten, wenn der Header keine gültigen Angaben enthält */
+		static final Credentials NONE = new Credentials("", "");
+
+		@Override
+		public String toString() {
+			// Das Kennwort darf nicht in Protokollen erscheinen
+			return "Credentials[username=" + username + "]";
+		}
+
 	}
 
 

@@ -22,12 +22,13 @@ import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.core.StreamingOutput;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.function.BiFunction;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -37,6 +38,12 @@ import java.util.zip.ZipInputStream;
  * zur Verfügung.
  */
 public final class DataSQLite {
+
+	/** Der Beginn einer jeden SQLite-Datei */
+	private static final byte[] SQLITE_HEADER = "SQLite format 3\0".getBytes(StandardCharsets.US_ASCII);
+
+	/** Die maximale Größe einer SQLite-Datei, die in einer ZIP-Datei übergeben wird, in Bytes (1 GB wie bei der Migration aus einer MDB) */
+	private static final int MAX_SQLITE_SIZE = 1024 * 1024 * 1024;
 
 	private DataSQLite() {
 		throw new IllegalStateException("Instantiation of " + DataSQLite.class.getName() + " not allowed");
@@ -131,13 +138,18 @@ public final class DataSQLite {
 				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e);
 			} finally {
 				// Die temporäre Datei wird auch bei einem abgebrochenen Download gelöscht, da APITempDBFile sie beim Export nicht entfernt.
-				try {
-					Files.deleteIfExists(Path.of(sqlite.getFilename()));
-				} catch (@SuppressWarnings("unused") final IOException e) {
-					logger.logLn(2, "Fehler beim Löschen der temporären Datenbank unter dem Namen \"" + sqlite.getFilename() + "\".");
-				}
+				deleteTempFile(sqlite.getFilename(), logger);
 			}
 		}).header("Content-Disposition", "attachment; filename=\"" + filename + ".zip\"").build();
+	}
+
+
+	private static void deleteTempFile(final String filename, final Logger logger) {
+		try {
+			Files.deleteIfExists(Path.of(filename));
+		} catch (@SuppressWarnings("unused") final IOException e) {
+			logger.logLn(2, "Fehler beim Löschen der temporären Datenbank unter dem Namen \"" + filename + "\".");
+		}
 	}
 
 
@@ -178,16 +190,26 @@ public final class DataSQLite {
 		}
 
 		// Bestimme den Dateinamen für eine temporäre SQLite-Datei
+		String tmpFilename = null;
+		boolean success = false;
 		try (APITempDBFile sqlite = new APITempDBFile(DBDriver.SQLITE, conn.getDBSchema(), logger, log, null, false)) {
+			tmpFilename = sqlite.getFilename();
 			// Erzeuge einen Schema-Manager, der den Export des DB-Schema durchführt
 			final DBSchemaManager srcManager = DBSchemaManager.create(conn, true, logger);
 			if (srcManager == null) {
 				throw new ApiOperationException(Status.FORBIDDEN);
 			}
 
+			if (srcManager.getSchemaStatus().getVersion() == null) {
+				throw new ApiOperationException(Status.BAD_REQUEST, "Das Schema %s ist kein gültiges SVWS-Schema".formatted(schemaname));
+			}
+
 			// Führe den Export mithilfe des Schema-Managers durch.
 			logger.modifyIndent(2);
-			srcManager.backup.exportDB(sqlite.getFilename(), logger);
+			if (!srcManager.backup.exportDB(sqlite.getFilename(), logger)) {
+				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR,
+						"Der Export des Schemas %s ist fehlgeschlagen. Weitere Informationen finden Sie im Log des SVWS-Servers.".formatted(schemaname));
+			}
 			logger.modifyIndent(-2);
 
 			final Response response = exportTask.apply(logger, sqlite);
@@ -195,9 +217,15 @@ public final class DataSQLite {
 				logger.logLn(2, "[FEHLER]");
 			}
 			logger.logLn(successMessage);
+			success = true;
 			return response;
 		} catch (final DBException e) {
 			throw new ApiOperationException(Status.FORBIDDEN, e, "Fehler bei der Datenbank-Verbindung.");
+		} finally {
+			// Im Erfolgsfall wird die temporäre Datei erst nach dem Senden gelöscht
+			if (!success && (tmpFilename != null)) {
+				deleteTempFile(tmpFilename, logger);
+			}
 		}
 	}
 
@@ -229,13 +257,49 @@ public final class DataSQLite {
 	 *
 	 * @return die SQLite-Datenbank als Byte-Array
 	 *
-	 * @throws ApiOperationException wenn die ZIP-Datei nicht gelesen werden kann, keine Datei enthält
-	 *                               oder keine SQLite-Datei gefunden wurde
+	 * @throws ApiOperationException wenn keine Datei übergeben wurde, die ZIP-Datei nicht gelesen werden kann, keine Datei enthält
+	 *                               oder es sich nicht um eine SQLite-Datei handelt
 	 */
 	public static byte[] getSQLiteData(final byte[] srcDB) throws ApiOperationException {
+		if (srcDB == null) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Es wurde keine Datenbank übergeben.");
+		}
 		// Prüfe, ob es eine ZIP-Datei ist (Magic Bytes: 50 4B 03 04 = "PK..")
 		final boolean isZip = (srcDB.length >= 4) && (srcDB[0] == 0x50) && (srcDB[1] == 0x4B) && (srcDB[2] == 0x03) && (srcDB[3] == 0x04);
-		return isZip ? extractSQLiteFromZip(srcDB) : srcDB;
+		final byte[] result = isZip ? extractSQLiteFromZip(srcDB, MAX_SQLITE_SIZE) : srcDB;
+		if ((result.length < SQLITE_HEADER.length) || (Arrays.mismatch(result, SQLITE_HEADER) < SQLITE_HEADER.length)) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Die übergebene Datei ist keine SQLite-Datenbank.");
+		}
+		return result;
+	}
+
+
+	/**
+	 * Bestimmt die Größe der ersten Datei in einer ZIP-Datei im entpackten Zustand. Die Daten werden dabei nicht im Speicher gehalten, da eine
+	 * kleine ZIP-Datei sehr große Daten enthalten kann. Auf die Größenangabe in der ZIP-Datei ist kein Verlass.
+	 *
+	 * @param zipData      die ZIP-Datei als Byte-Array
+	 * @param maxSize      die maximale Größe der entpackten Datei in Bytes
+	 *
+	 * @return die Größe der entpackten Datei in Bytes
+	 *
+	 * @throws ApiOperationException wenn die maximale Größe überschritten wird
+	 * @throws IOException           wenn die ZIP-Datei nicht gelesen werden kann
+	 */
+	private static int getFirstEntrySize(final byte[] zipData, final int maxSize) throws ApiOperationException, IOException {
+		try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipData))) {
+			zis.getNextEntry();
+			final byte[] buffer = new byte[8192];
+			int size = 0;
+			int length;
+			while ((length = zis.read(buffer)) > 0) {
+				if (length > maxSize - size) {
+					throw new ApiOperationException(Status.REQUEST_ENTITY_TOO_LARGE, "Die SQLite-Datei in der ZIP-Datei ist zu groß.");
+				}
+				size += length;
+			}
+			return size;
+		}
 	}
 
 
@@ -243,13 +307,14 @@ public final class DataSQLite {
 	 * Extrahiert die SQLite-Datei aus einer ZIP-Datei.
 	 *
 	 * @param zipData      die ZIP-Datei als Byte-Array
+	 * @param maxSize      die maximale Größe der entpackten Datei in Bytes
 	 *
 	 * @return die extrahierte SQLite-Datei als Byte-Array
 	 *
 	 * @throws ApiOperationException wenn die ZIP-Datei nicht gelesen werden kann, keine Datei enthält
-	 *                               oder keine SQLite-Datei gefunden wurde
+	 *                               oder keine SQLite-Datei gefunden wurde oder wenn diese zu groß ist
 	 */
-	private static byte[] extractSQLiteFromZip(final byte[] zipData) throws ApiOperationException {
+	static byte[] extractSQLiteFromZip(final byte[] zipData, final int maxSize) throws ApiOperationException {
 		try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipData))) {
 
 			final ZipEntry firstEntry = zis.getNextEntry();
@@ -265,12 +330,8 @@ public final class DataSQLite {
 			}
 
 			// Extrahiere die SQLite-Datei
-			final ByteArrayOutputStream baos = new ByteArrayOutputStream();
-			final byte[] buffer = new byte[8192];
-			int length;
-			while ((length = zis.read(buffer)) > 0) {
-				baos.write(buffer, 0, length);
-			}
+			final byte[] result = new byte[getFirstEntrySize(zipData, maxSize)];
+			zis.readNBytes(result, 0, result.length);
 
 			// Prüfe, ob weitere Dateien im ZIP vorhanden sind.
 			final ZipEntry nextEntry = zis.getNextEntry();
@@ -279,9 +340,9 @@ public final class DataSQLite {
 					"ZIP-Datei enthält mehr als eine Datei. Es wird genau eine SQLite-Datei erwartet.");
 			}
 
-			return baos.toByteArray();
+			return result;
 		} catch (final IOException e) {
-			throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, e,
+			throw new ApiOperationException(Status.BAD_REQUEST, e,
 					"Fehler beim Entpacken der ZIP-Datei");
 		}
 	}
@@ -344,8 +405,9 @@ public final class DataSQLite {
 					}
 					logger.modifyIndent(-2);
 				}
-			} catch (@SuppressWarnings("unused") final DBException e) {
-				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, simpleResponse(false, log));
+			} catch (final DBException e) {
+				// Die Quell-Datenbank kann nicht verwendet werden, das Ziel-Schema wurde nicht verändert
+				throw new ApiOperationException(Status.BAD_REQUEST, e, simpleResponse(false, log), MediaType.APPLICATION_JSON);
 			}
 
 			// Schreibe die Verbindungsinformation für das neu angelegte SVWS-Schema in die SVWS-Konfiguration

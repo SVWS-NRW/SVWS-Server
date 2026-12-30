@@ -6,7 +6,6 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -19,14 +18,18 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 
+import de.svws_nrw.base.crypto.KeyStoreInputException;
+import de.svws_nrw.base.FileUtils;
 import de.svws_nrw.base.crypto.KeyStoreUtils;
 import de.svws_nrw.base.crypto.RSA;
+import de.svws_nrw.base.crypto.RSAException;
 import de.svws_nrw.core.data.TLSCertificateInfo;
 import de.svws_nrw.core.data.db.DBSchemaListeEintrag;
 import de.svws_nrw.core.logger.LogLevel;
@@ -227,7 +230,7 @@ public final class SVWSKonfiguration {
 		final Path path = ((filepath == null) || ("".equals(filepath.toString()))) ? Paths.get(DEFAULT_CONFIG_FILENAME) : filepath;
 		final ObjectMapper mapper = new ObjectMapper();
 		final String json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(instanceConfig.dto);
-		Files.writeString(path, json, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+		FileUtils.writePrivateFile(path, json);
 	}
 
 
@@ -245,7 +248,7 @@ public final class SVWSKonfiguration {
 		final Path path = ((filepath == null) || ("".equals(filepath.toString()))) ? Paths.get(DEFAULT_CONFIG_FILENAME_XML) : filepath;
 		final XmlMapper mapper = new XmlMapper();
 		final String xml = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(instanceConfig.dto);
-		Files.writeString(path, xml, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+		FileUtils.writePrivateFile(path, xml);
 	}
 
 
@@ -260,17 +263,20 @@ public final class SVWSKonfiguration {
 	 * @throws SVWSKonfigurationException   falls ein Fehler beim Schreiben auftritt
 	 */
 	public static void write() throws SVWSKonfigurationException {
-		try {
-			if (instanceConfig.dto == null) {
-				throw new SVWSKonfigurationException("Es existiert noch keine Konfiguration.");
+		// Gleichzeitige Änderungen an den Schemata sind während des Schreibens nicht zulässig
+		synchronized (instanceConfig) {
+			try {
+				if (instanceConfig.dto == null) {
+					throw new SVWSKonfigurationException("Es existiert noch keine Konfiguration.");
+				}
+				if (instanceConfig.dto.isXMLConfig) {
+					writeXML(instanceConfig.dto.filepath);
+				} else {
+					writeJSON(instanceConfig.dto.filepath);
+				}
+			} catch (final IOException e) {
+				throw new SVWSKonfigurationException("Die Konfigurationsdatei '" + instanceConfig.getFilename() + "' konnte nicht geschrieben werden.", e);
 			}
-			if (instanceConfig.dto.isXMLConfig) {
-				writeXML(instanceConfig.dto.filepath);
-			} else {
-				writeJSON(instanceConfig.dto.filepath);
-			}
-		} catch (final IOException e) {
-			throw new SVWSKonfigurationException("Die Konfigurationsdatei '" + instanceConfig.getFilename() + "' konnte nicht geschrieben werden.", e);
 		}
 	}
 
@@ -547,7 +553,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return die Anzahl der Datenbank-Konfigurationen
 	 */
-	public int getDBAnzahl() {
+	public synchronized int getDBAnzahl() {
 		if (dto == null) {
 			return 0;
 		}
@@ -561,7 +567,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return die Datenbank-Konfiguration
 	 */
-	private DBConfig getDBConfig(final int i) {
+	private synchronized DBConfig getDBConfig(final int i) {
 		if ((dto == null) || (i < 0) || (i >= getDBAnzahl())) {
 			return null;
 		}
@@ -590,7 +596,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return die Datenbank-Konfiguration
 	 */
-	public DBConfig getDBConfig(final String schema) {
+	public synchronized DBConfig getDBConfig(final String schema) {
 		if (dto == null) {
 			return null;
 		}
@@ -620,7 +626,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return der Name des konfigurierten Default-Schemas oder null
 	 */
-	public String getDefaultSchema() {
+	public synchronized String getDefaultSchema() {
 		if ((dto == null) || (dto.dbKonfiguration.schemata.isEmpty())) {
 			return null;
 		}
@@ -642,7 +648,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return true, wenn das Default-Schema erfolgreich gesetzt wurde
 	 */
-	public boolean setDefaultschema(final String schemaname) {
+	public synchronized boolean setDefaultschema(final String schemaname) {
 		if (dto == null) {
 			return false;
 		}
@@ -666,7 +672,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return true, falls eine Konfiguratio für das Schema vorliegt, ansonsten false
 	 */
-	public boolean hasSchema(final String schemaName) {
+	public synchronized boolean hasSchema(final String schemaName) {
 		if ((dto == null) || (schemaName == null) || "".equals(schemaName)) {
 			return false;
 		}
@@ -691,7 +697,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return der Name des Schemas in der SVWS-Konfiguration oder null, wenn es nicht existiert
 	 */
-	public String getSchemanameCaseConfig(final String schemaName) {
+	public synchronized String getSchemanameCaseConfig(final String schemaName) {
 		if ((dto == null) || (schemaName == null) || "".equals(schemaName)) {
 			return null;
 		}
@@ -708,6 +714,19 @@ public final class SVWSKonfiguration {
 
 
 	/**
+	 * Gibt den Schlüssel für das Sperren und Deaktivieren eines Schemas zurück. Dieser ist unabhängig von der Groß- und Kleinschreibung,
+	 * da auch die Konfiguration Schemata nicht anhand der Schreibweise unterscheidet.
+	 *
+	 * @param schemaName   der Name des Schemas
+	 *
+	 * @return der Schlüssel
+	 */
+	private static String getSchemaKey(final String schemaName) {
+		return (schemaName == null) ? null : schemaName.toLowerCase(Locale.ROOT);
+	}
+
+
+	/**
 	 * Sperrt das angegebene Schema
 	 *
 	 * @param schemaName   der Name des zu sperrenden Schemas
@@ -715,10 +734,10 @@ public final class SVWSKonfiguration {
 	 * @return true, fall das Schema gesperrt werden konnte
 	 */
 	public synchronized boolean lockSchema(final String schemaName) {
-		if (schemataLocked.contains(schemaName)) {
+		if (schemataLocked.contains(getSchemaKey(schemaName))) {
 			return false;
 		}
-		schemataLocked.add(schemaName);
+		schemataLocked.add(getSchemaKey(schemaName));
 		return true;
 	}
 
@@ -731,8 +750,8 @@ public final class SVWSKonfiguration {
 	 * @return true, fall das Schema entsperrt werden konnte
 	 */
 	public synchronized boolean unlockSchema(final String schemaName) {
-		if (schemataLocked.contains(schemaName)) {
-			schemataLocked.remove(schemaName);
+		if (schemataLocked.contains(getSchemaKey(schemaName))) {
+			schemataLocked.remove(getSchemaKey(schemaName));
 			return true;
 		}
 		return false;
@@ -747,7 +766,7 @@ public final class SVWSKonfiguration {
 	 * @return true, falls das Schema gesperrt ist
 	 */
 	public synchronized boolean isLockedSchema(final String schemaName) {
-		return (schemataLocked.contains(schemaName));
+		return (schemataLocked.contains(getSchemaKey(schemaName)));
 	}
 
 
@@ -760,10 +779,10 @@ public final class SVWSKonfiguration {
 	 * @return true, fall das Schema entgesperrt werden konnte
 	 */
 	public synchronized boolean activateSchema(final String schemaName) {
-		if (!schemataDeactivated.contains(schemaName)) {
+		if (!schemataDeactivated.contains(getSchemaKey(schemaName))) {
 			return false;
 		}
-		schemataDeactivated.remove(schemaName);
+		schemataDeactivated.remove(getSchemaKey(schemaName));
 		return true;
 	}
 
@@ -777,10 +796,10 @@ public final class SVWSKonfiguration {
 	 * @return true, fall das Schema gesperrt werden konnte
 	 */
 	public synchronized boolean deactivateSchema(final String schemaName) {
-		if (schemataDeactivated.contains(schemaName)) {
+		if (schemataDeactivated.contains(getSchemaKey(schemaName))) {
 			return false;
 		}
-		schemataDeactivated.add(schemaName);
+		schemataDeactivated.add(getSchemaKey(schemaName));
 		return true;
 	}
 
@@ -793,7 +812,7 @@ public final class SVWSKonfiguration {
 	 * @return true, falls das Schema deaktiviert ist
 	 */
 	public synchronized boolean isDeactivatedSchema(final String schemaName) {
-		return (schemataDeactivated.contains(schemaName));
+		return (schemataDeactivated.contains(getSchemaKey(schemaName)));
 	}
 
 
@@ -802,7 +821,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @return eine Liste mit allen konfigurierten Schemanamen
 	 */
-	public List<DBSchemaListeEintrag> getSchemaList() {
+	public synchronized List<DBSchemaListeEintrag> getSchemaList() {
 		if (dto == null) {
 			return Collections.emptyList();
 		}
@@ -851,7 +870,7 @@ public final class SVWSKonfiguration {
 	 *
 	 * @throws SVWSKonfigurationException   falls ein Fehler beim Erstellen oder Aktualisieren der Schema-Konfiguration auftritt
 	 */
-	public void createOrUpdateSchema(final String schemaName, final String userName, final String userPassword, final boolean userSVWSLogin)
+	public synchronized void createOrUpdateSchema(final String schemaName, final String userName, final String userPassword, final boolean userSVWSLogin)
 			throws SVWSKonfigurationException {
 		if (dto == null) {
 			throw new SVWSKonfigurationException(
@@ -869,7 +888,8 @@ public final class SVWSKonfiguration {
 		if (password == null) {
 			password = "";
 		}
-		SVWSKonfigurationSchemaDTO config = getSchemaKonfiguration(schemaName);
+		final String existingName = getSchemanameCaseConfig(schemaName);
+		SVWSKonfigurationSchemaDTO config = getSchemaKonfiguration(existingName);
 		if (config == null) {
 			// Neue Config erstellen
 			config = new SVWSKonfigurationSchemaDTO();
@@ -889,6 +909,11 @@ public final class SVWSKonfiguration {
 			config.username = userName;
 			config.password = password;
 			config.svwslogin = userSVWSLogin;
+			dto.dbconfigs.remove(existingName);
+			dto.dbconfigs.put(schemaName, this.getDBConfig(dto.dbKonfiguration.schemata.indexOf(config)));
+			if (existingName.equals(dto.dbKonfiguration.defaultschema)) {
+				dto.dbKonfiguration.defaultschema = schemaName;
+			}
 		}
 		write();
 	}
@@ -903,26 +928,27 @@ public final class SVWSKonfiguration {
 	 *
 	 * @throws SVWSKonfigurationException   falls ein Fehler beim Entfernen der Schema-Konfiguration auftritt.
 	 */
-	public void removeSchema(final String schemaName) throws SVWSKonfigurationException {
+	public synchronized void removeSchema(final String schemaName) throws SVWSKonfigurationException {
 		if (dto == null) {
 			throw new SVWSKonfigurationException("Es ist keine Konfiguration geladen. Das Entfernen der Schema-Konfiguration ist daher nicht möglich.");
 		}
 		if ((schemaName == null) || ("".equals(schemaName))) {
 			throw new SVWSKonfigurationException("Es ist kein Schemaname angegeben. Das Entfernen der Schema-Konfiguration ist daher nicht möglich.");
 		}
-		if (!dto.dbconfigs.containsKey(schemaName)) {
+		final String configName = getSchemanameCaseConfig(schemaName);
+		if (configName == null) {
 			return;
 		}
 		// Entferne das schema aus der Konfiguration
-		dto.dbconfigs.remove(schemaName);
+		dto.dbconfigs.remove(configName);
 		for (final SVWSKonfigurationSchemaDTO config : dto.dbKonfiguration.schemata) {
-			if (schemaName.equals(config.name)) {
+			if (configName.equals(config.name)) {
 				dto.dbKonfiguration.schemata.remove(config);
 				break;
 			}
 		}
 		// Entferne Flags, dass das Scheme deaktiviert ist
-		schemataDeactivated.remove(schemaName);
+		schemataDeactivated.remove(getSchemaKey(schemaName));
 		// Persistiere die Änderungen in der Konfigurationsdatei
 		write();
 	}
@@ -1115,14 +1141,18 @@ public final class SVWSKonfiguration {
 	 * @param cert    das Zertifikat
 	 *
 	 * @throws SVWSKonfigurationException im Fehlerfall
+	 * @throws KeyStoreInputException      wenn der Alias, der Schlüssel oder das Zertifikat ungültig sind
 	 */
-	public static void setPrivateKeyCertificateBase64(final String alias, final byte[] key, final byte[] cert) throws SVWSKonfigurationException {
+	public static void setPrivateKeyCertificateBase64(final String alias, final byte[] key, final byte[] cert)
+			throws SVWSKonfigurationException, KeyStoreInputException {
 		try {
 			final SVWSKonfiguration config = SVWSKonfiguration.get();
 			final KeyStore ks = getKeystore();
 			KeyStoreUtils.addPrivateKeyCertificateBase64(ks, config.getTLSKeystoreFile(), config.getTLSKeystorePassword(), alias, key, cert);
-			config.setTLSKeyAlias(alias);
+			config.setTLSKeyAlias(KeyStoreUtils.getStoredAlias(ks, alias));
 			SVWSKonfiguration.write();
+		} catch (final KeyStoreInputException e) {
+			throw e;
 		} catch (final KeyStoreException kse) {
 			throw new SVWSKonfigurationException(
 					"Der private Schlüssel und das Zertifikat konnten nicht zum Java-Key-Store des SVWS-Servers hinzugefügt werden.", kse);
@@ -1137,19 +1167,46 @@ public final class SVWSKonfiguration {
 	 * @param certinfo   das Informationen zum Erstellen des Zertifikats
 	 *
 	 * @throws SVWSKonfigurationException im Fehlerfall
+	 * @throws KeyStoreInputException      wenn der Alias oder die Informationen zum Erstellen des Zertifikats ungültig sind
 	 */
-	public static void createPrivateKeyCertificate(final String alias, final TLSCertificateInfo certinfo) throws SVWSKonfigurationException {
+	public static void createPrivateKeyCertificate(final String alias, final TLSCertificateInfo certinfo)
+			throws SVWSKonfigurationException, KeyStoreInputException {
+		checkCertificateInfo(alias, certinfo);
 		try {
 			final KeyPair keypair = RSA.createKey();
 			final X509Certificate cert = RSA.createSelfSignedCert(keypair, certinfo.dn, certinfo.sans);
 			final SVWSKonfiguration config = SVWSKonfiguration.get();
 			final KeyStore ks = getKeystore();
 			KeyStoreUtils.addPrivateKeyCertificate(ks, config.getTLSKeystoreFile(), config.getTLSKeystorePassword(), alias, keypair.getPrivate(), cert);
-			config.setTLSKeyAlias(alias);
+			config.setTLSKeyAlias(KeyStoreUtils.getStoredAlias(ks, alias));
 			SVWSKonfiguration.write();
 		} catch (final Exception e) {
 			throw new SVWSKonfigurationException(
 					"Der private Schlüssel und das Zertifikat konnten nicht erstellt und zum Java-Key-Store des SVWS-Servers hinzugefügt werden.", e);
+		}
+	}
+
+
+	/**
+	 * Prüft die Angaben für ein selbst-signiertes Zertifikat, indem es mit einem kurzen Schlüssel testweise erstellt wird. So wird die
+	 * rechenintensive Erzeugung des eigentlichen Schlüssels nur mit gültigen Angaben ausgeführt.
+	 *
+	 * @param alias      der Alias
+	 * @param certinfo   das Informationen zum Erstellen des Zertifikats
+	 *
+	 * @throws KeyStoreInputException   wenn der Alias oder die Informationen ungültig sind
+	 */
+	private static void checkCertificateInfo(final String alias, final TLSCertificateInfo certinfo) throws KeyStoreInputException {
+		if ((alias == null) || alias.isBlank()) {
+			throw new KeyStoreInputException("Für das Erstellen eines Zertifikats muss ein Alias angegeben werden.");
+		}
+		if (certinfo == null) {
+			throw new KeyStoreInputException("Für das Erstellen eines Zertifikats müssen Informationen angegeben werden.");
+		}
+		try {
+			RSA.createSelfSignedCert(RSA.createKeyWithLength(2048), certinfo.dn, certinfo.sans);
+		} catch (final RSAException e) {
+			throw new KeyStoreInputException("Der Distinguished Name (DN) oder die SAN-Einträge für das Zertifikat sind ungültig.", e);
 		}
 	}
 

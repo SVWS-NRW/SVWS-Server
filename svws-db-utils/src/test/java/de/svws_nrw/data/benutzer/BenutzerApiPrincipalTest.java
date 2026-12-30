@@ -1,6 +1,7 @@
 package de.svws_nrw.data.benutzer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -17,16 +18,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 import de.svws_nrw.base.crypto.AESCBC;
+import de.svws_nrw.config.SVWSKonfiguration;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBConfig;
+import de.svws_nrw.db.DBDriver;
 import de.svws_nrw.db.DBException;
+import de.svws_nrw.db.PersistenceUnits;
 import de.svws_nrw.db.login.LoginCache;
 import de.svws_nrw.db.login.LoginCacheEntry;
 import de.svws_nrw.db.login.LoginCacheHit;
 import de.svws_nrw.db.login.UserPermissions;
+import de.svws_nrw.db.utils.ApiOperationException;
+import jakarta.ws.rs.core.Response.Status;
 
 /**
  * Tests für die Anbindung des Anmelde-Caches an die Anmeldung in
@@ -169,6 +177,29 @@ class BenutzerApiPrincipalTest {
 
 		stubInvalidPassword();
 		assertThat(BenutzerApiPrincipal.authenticate(user, PASSWORD, config, CREDENTIALS, null)).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "a=b", "a?b", "a;b" })
+	@DisplayName("Ein ungültiger Schema-Name im Pfad der privilegierten API führt zu einer abgelehnten Anmeldung")
+	void login_privilegedWithInvalidSchemaName_returnsNull(final String schema) throws ApiOperationException {
+		final SVWSKonfiguration svwsConfig = mock(SVWSKonfiguration.class);
+		when(svwsConfig.getRootDBConfig(any(), any()))
+				.thenReturn(new DBConfig(PersistenceUnits.SVWS_ROOT, DBDriver.MARIA_DB, "localhost", "mysql", true, "root", PASSWORD, false, false));
+		try (MockedStatic<SVWSKonfiguration> config = mockStatic(SVWSKonfiguration.class)) {
+			config.when(SVWSKonfiguration::get).thenReturn(svwsConfig);
+			assertThat(BenutzerApiPrincipal.login("root", PASSWORD, "/api/schema/export/" + schema + "/sqlite", null, null)).isNull();
+		}
+	}
+
+	@Test
+	@DisplayName("Der Pfad /api/external ohne Schema wird als unbekanntes Schema abgelehnt")
+	void login_externalWithoutSchema_throwsForbidden() {
+		try (MockedStatic<SVWSKonfiguration> config = mockStatic(SVWSKonfiguration.class)) {
+			config.when(SVWSKonfiguration::get).thenReturn(mock(SVWSKonfiguration.class));
+			assertThatThrownBy(() -> BenutzerApiPrincipal.login("Admin", PASSWORD, "/api/external", null, null))
+					.isInstanceOfSatisfying(ApiOperationException.class, e -> assertThat(e.getStatus()).isEqualTo(Status.FORBIDDEN));
+		}
 	}
 
 }

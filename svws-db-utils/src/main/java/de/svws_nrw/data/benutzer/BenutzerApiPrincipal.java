@@ -11,6 +11,7 @@ import de.svws_nrw.data.schule.DataSchuleStammdaten;
 import de.svws_nrw.db.Benutzer;
 import de.svws_nrw.db.DBConfig;
 import de.svws_nrw.db.DBConnectionException;
+import de.svws_nrw.db.DBDriver;
 import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.DBException;
 import de.svws_nrw.db.PersistenceUnits;
@@ -138,6 +139,10 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 		if ((username == null) || (username.isBlank())) {
 			return null;
 		}
+		// Bei einem ungültigen Schema-Namen kann keine Verbindung aufgebaut werden, dies wird wie ein unbekanntes Schema behandelt
+		if (!DBDriver.isValidSchemaName(schema)) {
+			return null;
+		}
 		if (!schema.isBlank()) {
 			rootConfig = rootConfig.switchSchema(PersistenceUnits.SVWS_ROOT, schema);
 		}
@@ -218,7 +223,7 @@ public final class BenutzerApiPrincipal implements Principal, Serializable {
 			final var pathelements = path.split("/");
 			if ((pathelements.length > 2) && ("".equals(pathelements[0])) && (("db".equals(pathelements[1])) || ("dav".equals(pathelements[1])))) {
 				schema = pathelements[2].replace("%20", " ");
-			} else if ((pathelements.length > 2) && ("".equals(pathelements[0])) && ("api".equals(pathelements[1])) && ("external".equals(pathelements[2]))) {
+			} else if ((pathelements.length > 3) && ("".equals(pathelements[0])) && ("api".equals(pathelements[1])) && ("external".equals(pathelements[2]))) {
 				schema = pathelements[3].replace("%20", " ");
 			}
 		}

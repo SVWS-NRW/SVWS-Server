@@ -16,6 +16,7 @@ import de.svws_nrw.db.DBEntityManager;
 import de.svws_nrw.db.PersistenceUnits;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.db.utils.schema.DBMigrationManager;
+import de.svws_nrw.db.utils.schema.DBSourceException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -59,6 +60,9 @@ public final class DataMigration {
 	 * @throws ApiOperationException im Fehlerfall
 	 */
 	public static Response migrateMDB(final DBEntityManager conn, final byte[] srcDB) throws ApiOperationException {
+		if (srcDB == null) {
+			throw new ApiOperationException(Status.BAD_REQUEST, "Es wurde keine Datenbank übergeben.");
+		}
 		final Logger logger = new Logger();
 		logger.copyConsumer(Logger.global());
 		final LogConsumerList log = new LogConsumerList();
@@ -90,10 +94,14 @@ public final class DataMigration {
 			}
 
 			// Führe die Migration durch
-			if (!DBMigrationManager.migrateInto(srcConfig, tgtConfig, -1, false, null, logger)) {
-				logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
-						+ "', user='" + tgtConfig.getUsername() + "')");
-				throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, simpleResponse(false, log));
+			try {
+				if (!DBMigrationManager.migrateInto(srcConfig, tgtConfig, -1, false, null, logger)) {
+					logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
+							+ "', user='" + tgtConfig.getUsername() + "')");
+					throw new ApiOperationException(Status.INTERNAL_SERVER_ERROR, simpleResponse(false, log));
+				}
+			} catch (final DBSourceException e) {
+				throw new ApiOperationException(Status.BAD_REQUEST, e, simpleResponse(false, log), MediaType.APPLICATION_JSON);
 			}
 
 			// Schreibe die Verbindungsinformation für das neu angelegte SVWS-Schema in die SVWS-Konfiguration
@@ -197,11 +205,16 @@ public final class DataMigration {
 		}
 
 		// Führe die Migration durch
-		if (!DBMigrationManager.migrateInto(srcConfig, tgtConfig, -1, false, schulnummer, logger)) {
-			logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
-					+ "', user='" + tgtConfig.getUsername() + "')");
-			final OperationResponse daten = simpleResponse(false, log);
-			return Response.status(Status.INTERNAL_SERVER_ERROR).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		try {
+			if (!DBMigrationManager.migrateInto(srcConfig, tgtConfig, -1, false, schulnummer, logger)) {
+				logger.logLn(LogLevel.ERROR, 2, "Fehler bei der Migration (driver='" + tgtConfig.getDBDriver() + "', location='" + tgtConfig.getDBLocation()
+						+ "', user='" + tgtConfig.getUsername() + "')");
+				final OperationResponse daten = simpleResponse(false, log);
+				return Response.status(Status.INTERNAL_SERVER_ERROR).type(MediaType.APPLICATION_JSON).entity(daten).build();
+			}
+		} catch (@SuppressWarnings("unused") final DBSourceException e) {
+			// Die Meldung steht bereits im Log der Antwort
+			return Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON).entity(simpleResponse(false, log)).build();
 		}
 
 		// Schreibe die Verbindungsinformation für das neu angelegte SVWS-Schema in die SVWS-Konfiguration
