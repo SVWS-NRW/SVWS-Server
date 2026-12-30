@@ -183,8 +183,6 @@ describe("UiSelect Utils", () => {
 			mockBounding.right.value = 200;
 			mockBounding.bottom.value = 940;
 
-			scrollHeightSpy = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(800);
-
 			const wrapper = mount(UiSelect<cars>, { props: { manager: manager } });
 
 			// Dropdown öffnen
@@ -193,10 +191,32 @@ describe("UiSelect Utils", () => {
 
 			const positionStyles = vm.dropdownPositionStyles;
 
-			expect(positionStyles.top).toBe("663px");
+			expect(positionStyles.top).toBe("898px");
+			expect(positionStyles.transform).toBe("translateY(-100%)");
 			expect(positionStyles.left).toBe("150px");
 			expect(positionStyles.width).toBe("200px");
 			expect(positionStyles.maxHeight).toBe("235px");
+		});
+
+		test("Das Dropdown über dem Select bleibt am Select, wenn die Suche die Liste verkürzt", async () => {
+			mockBounding.width.value = 200;
+			mockBounding.height.value = 40;
+			mockBounding.top.value = 900;
+			mockBounding.left.value = 150;
+
+			const wrapper = mount(UiSelect<cars>, { props: { manager: manager } });
+
+			// Dropdown öffnen
+			const { combobox, dropdown, input, vm } = getElements(wrapper);
+			await combobox.trigger('click');
+			const optionCount = dropdown.findAll('[role="option"]').length;
+
+			await input.setValue("suba");
+
+			expect(dropdown.findAll('[role="option"]').length).toBeLessThan(optionCount);
+			expect(vm.dropdownPositionStyles).toEqual({
+				top: '898px', transform: 'translateY(-100%)', left: '150px', width: '200px', maxHeight: '235px',
+			});
 		});
 
 		test("Das Dropdown ist maximal 235px hoch", async () => {

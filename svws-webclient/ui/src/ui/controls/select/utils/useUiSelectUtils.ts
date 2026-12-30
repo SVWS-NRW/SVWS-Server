@@ -18,7 +18,7 @@ export function useUiSelectUtils<T>(
 	selectionMethods: UiSelectSelectionMethods<T>
 ): {
 	// Dropdown
-	dropdownPositionStyles: ComputedRef<{ top: string; left: string; width: string; maxHeight: string; }>,
+	dropdownPositionStyles: ComputedRef<{ top: string; transform?: string; left: string; width: string; maxHeight: string; }>,
 	toggleSelection: (option: T) => void,
 	closeDropdown: () => void,
 	// Styles und Attribute
@@ -111,23 +111,22 @@ export function useUiSelectUtils<T>(
 
 	const dropdownDimensionStyles = computed(() => (
 		{
-			top: `${dropdownTopPosition.value}px`,
+			...dropdownVerticalPosition.value,
 			left: `${comboboxDimensions.left.value}px`,
 			width: `${comboboxDimensions.width.value}px`,
 			maxHeight: `${dropdownMaxHeight.value}px`,
 		}
 	));
 
-	const dropdownTopPosition = computed(() => {
-		if (elements.uiSelectDropdown.value === null) {
-			return 0;
-		}
+	/**
+	 * Berechnet die vertikale Position des Dropdowns. Oberhalb der Combobox wird es um seine eigene Höhe nach oben verschoben, damit es auch dann an der
+	 * Combobox bleibt, wenn sich seine Höhe ändert, zum Beispiel durch die Suche.
+	 */
+	const dropdownVerticalPosition = computed((): { top: string; transform?: string; } => {
 		if (dropdownShouldBeDisplayedAboveComboBox.value) {
-			const dropdownHeight = Math.min(dropdownMaxHeight.value, elements.uiSelectDropdown.value.scrollHeight);
-			return `${comboboxDimensions.top.value - dropdownHeight - 2}`;
-		} else {
-			return `${comboboxDimensions.top.value + comboboxDimensions.height.value + 3}`;
+			return { top: `${comboboxDimensions.top.value - 2}px`, transform: 'translateY(-100%)' };
 		}
+		return { top: `${comboboxDimensions.top.value + comboboxDimensions.height.value + 3}px` };
 	});
 
 	const dropdownShouldBeDisplayedAboveComboBox = computed(() => {
