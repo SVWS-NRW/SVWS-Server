@@ -12,6 +12,7 @@ public class EnumFilterAttribute implements FilterAttribute {
 	private final String enumName;
 
 	private final FilterCategoryKey keyCategory;
+	private final FilterSection section;
 
 	private final AttributeTarget target;
 
@@ -22,14 +23,21 @@ public class EnumFilterAttribute implements FilterAttribute {
 	 * @param label Anzeigename des Attributes
 	 * @param enumName Name des Enums
 	 * @param keyCategory Schlüssel der Kategorie
+	 * @param section Abschnitt innerhalb der Kategorie oder {@code null}, wenn das Attribut zu keinem Abschnitt gehört
 	 * @param target Zuordnung zum Entity-Feld, aus dem der zu filternde Wert ermittelt wird
 	 */
-	public EnumFilterAttribute(final FilterAttributeKey key, final String label, final String enumName, final FilterCategoryKey keyCategory,
+	public EnumFilterAttribute(
+			final FilterAttributeKey key,
+			final String label,
+			final String enumName,
+			final FilterCategoryKey keyCategory,
+			final FilterSection section,
 			final AttributeTarget target) {
 		this.key = key;
 		this.label = label;
 		this.enumName = enumName;
 		this.keyCategory = keyCategory;
+		this.section = section;
 		this.target = target;
 	}
 
@@ -61,6 +69,16 @@ public class EnumFilterAttribute implements FilterAttribute {
 	@Override
 	public FilterCategoryKey getKeyCategory() {
 		return this.keyCategory;
+	}
+
+	/**
+	 * Liefert den Abschnitt zurück, unter dem das Filterattribut innerhalb seiner Kategorie steht.
+	 *
+	 * @return Abschnitt oder {@code null}, wenn das Filterattribut zu keinem Abschnitt gehört
+	 */
+	@Override
+	public FilterSection getSection() {
+		return this.section;
 	}
 
 	/**

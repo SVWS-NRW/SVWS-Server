@@ -12,6 +12,7 @@ public class CoreTypeFilterAttribute implements FilterAttribute {
 	private final String coreTypeName;
 
 	private final FilterCategoryKey keyCategory;
+	private final FilterSection section;
 
 	private final AttributeTarget target;
 
@@ -22,14 +23,21 @@ public class CoreTypeFilterAttribute implements FilterAttribute {
 	 * @param label Anzeigename des Attributes
 	 * @param coreTypeName Name des CoreTypes
 	 * @param keyCategory Schlüssel der Kategorie
+	 * @param section Abschnitt innerhalb der Kategorie oder {@code null}, wenn das Attribut zu keinem Abschnitt gehört
 	 * @param target Zuordnung zum Entity-Feld, aus dem der zu filternde Wert ermittelt wird
 	 */
-	public CoreTypeFilterAttribute(final FilterAttributeKey key, final String label, final String coreTypeName, final FilterCategoryKey keyCategory,
+	public CoreTypeFilterAttribute(
+			final FilterAttributeKey key,
+			final String label,
+			final String coreTypeName,
+			final FilterCategoryKey keyCategory,
+			final FilterSection section,
 			final AttributeTarget target) {
 		this.key = key;
 		this.label = label;
 		this.coreTypeName = coreTypeName;
 		this.keyCategory = keyCategory;
+		this.section = section;
 		this.target = target;
 	}
 
@@ -61,6 +69,16 @@ public class CoreTypeFilterAttribute implements FilterAttribute {
 	@Override
 	public FilterCategoryKey getKeyCategory() {
 		return this.keyCategory;
+	}
+
+	/**
+	 * Liefert den Abschnitt zurück, unter dem das Filterattribut innerhalb seiner Kategorie steht.
+	 *
+	 * @return Abschnitt oder {@code null}, wenn das Filterattribut zu keinem Abschnitt gehört
+	 */
+	@Override
+	public FilterSection getSection() {
+		return this.section;
 	}
 
 	/**

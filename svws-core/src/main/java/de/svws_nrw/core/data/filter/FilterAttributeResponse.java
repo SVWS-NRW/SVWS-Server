@@ -28,6 +28,11 @@ public class FilterAttributeResponse {
 	@Schema(description = "Der Schlüssel der Kategorie", example = "schueler.individualdaten", accessMode = Schema.AccessMode.READ_ONLY)
 	public String keyCategory;
 
+	/** Der Anzeigename des Abschnitts innerhalb der Kategorie oder null, wenn das Attribut zu keinem Abschnitt gehört */
+	@Schema(description = "Der Anzeigename des Abschnitts innerhalb der Kategorie. Gehört das Attribut zu keinem Abschnitt, ist der Wert null.",
+			example = "Statusdaten", accessMode = Schema.AccessMode.READ_ONLY, nullable = true)
+	public String section;
+
 	/** Der Typ des Attributes */
 	@Schema(description = "Der Typ des Attributes: string, number, decimal, date, boolean, enum, coretype oder catalog", example = "coretype",
 			accessMode = Schema.AccessMode.READ_ONLY)

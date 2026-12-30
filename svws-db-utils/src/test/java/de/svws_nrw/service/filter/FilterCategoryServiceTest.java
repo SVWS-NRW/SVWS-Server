@@ -105,7 +105,7 @@ class FilterCategoryServiceTest {
 			assertThat(result)
 					.extracting(response -> response.key, response -> response.label, response -> response.order, response -> response.attributes)
 					.containsExactly(
-							tuple("schueler.individualdaten", "Individualdaten", 1, List.of("schueler.status", "schueler.geschlecht", "schueler.wohnort")));
+							tuple("schueler.individualdaten", "Individualdaten", 1, List.of("schueler.geschlecht", "schueler.status", "schueler.wohnort")));
 		}
 	}
 }

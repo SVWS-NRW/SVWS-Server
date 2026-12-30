@@ -25,6 +25,7 @@ public interface FilterAttributeMapper {
 	 */
 	@Mapping(target = "key", source = "key.value")
 	@Mapping(target = "keyCategory", source = "keyCategory.value")
+	@Mapping(target = "section", source = "section.label")
 	@Mapping(target = "type", source = "type.key")
 	FilterAttributeResponse toApi(FilterAttribute domain);
 

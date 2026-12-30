@@ -212,25 +212,28 @@ final class FilterRegistry {
 				FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN,
 				"Individualdaten",
 				1,
-				new CoreTypeFilterAttribute(
-						FilterAttributeKeys.SCHUELER_STATUS,
-						"Status",
-						"SchuelerStatus",
-						FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN,
-						AttributeTarget.of(DTOSchueler.class.getName(), "idStatus")
-				),
 				new EnumFilterAttribute(
 						FilterAttributeKeys.SCHUELER_GESCHLECHT,
 						"Geschlecht",
 						"Geschlecht",
 						FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN,
+						FilterSection.SCHUELER_ALLGEMEIN,
 						AttributeTarget.of(DTOSchueler.class.getName(), "Geschlecht")
+				),
+				new CoreTypeFilterAttribute(
+						FilterAttributeKeys.SCHUELER_STATUS,
+						"Status",
+						"SchuelerStatus",
+						FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN,
+						FilterSection.SCHUELER_STATUSDATEN,
+						AttributeTarget.of(DTOSchueler.class.getName(), "idStatus")
 				),
 				new CatalogFilterAttribute(
 						FilterAttributeKeys.SCHUELER_WOHNORT,
 						"Ort",
 						FilterCatalog.ORTE,
 						FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN,
+						FilterSection.SCHUELER_WOHNORT_UND_KONTAKTDATEN,
 						AttributeTarget.of(DTOSchueler.class.getName(), "Ort_ID")
 				)
 		);

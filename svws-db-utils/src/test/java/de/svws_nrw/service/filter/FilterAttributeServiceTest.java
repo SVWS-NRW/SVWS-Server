@@ -65,19 +65,19 @@ class FilterAttributeServiceTest {
 		void mapsAllAttributesInOrder() {
 			final var category = new FilterCategoryKey("schueler.test");
 			final FilterAttribute first = new EnumFilterAttribute(new FilterAttributeKey("schueler.erstes"), "Erstes", "ErsterEnum", category,
-					AttributeTarget.of("Entity", "erstes"));
+					FilterSection.SCHUELER_ALLGEMEIN, AttributeTarget.of("Entity", "erstes"));
 			final FilterAttribute second = new CatalogFilterAttribute(new FilterAttributeKey("schueler.zweites"), "Zweites", FilterCatalog.ORTE, category,
-					AttributeTarget.of("Entity", "zweites"));
+					null, AttributeTarget.of("Entity", "zweites"));
 			when(filterRegistry.getAttributesByDomain(FilterDomain.SCHUELER)).thenReturn(List.of(first, second));
 
 			final var result = cut.getByDomain(FilterDomain.SCHUELER);
 
 			assertThat(result)
-					.extracting(response -> response.key, response -> response.label, response -> response.keyCategory, response -> response.type,
-							response -> response.source)
+					.extracting(response -> response.key, response -> response.label, response -> response.keyCategory, response -> response.section,
+							response -> response.type, response -> response.source)
 					.containsExactly(
-							tuple("schueler.erstes", "Erstes", "schueler.test", "enum", "ErsterEnum"),
-							tuple("schueler.zweites", "Zweites", "schueler.test", "catalog", "Orte"));
+							tuple("schueler.erstes", "Erstes", "schueler.test", "Allgemein", "enum", "ErsterEnum"),
+							tuple("schueler.zweites", "Zweites", "schueler.test", null, "catalog", "Orte"));
 		}
 
 		@Test
@@ -106,12 +106,12 @@ class FilterAttributeServiceTest {
 			final List<FilterAttributeResponse> result = service.getByDomain(FilterDomain.SCHUELER);
 
 			assertThat(result)
-					.extracting(response -> response.key, response -> response.label, response -> response.keyCategory, response -> response.type,
-							response -> response.source)
+					.extracting(response -> response.key, response -> response.label, response -> response.keyCategory, response -> response.section,
+							response -> response.type, response -> response.source)
 					.containsExactly(
-							tuple("schueler.status", "Status", "schueler.individualdaten", "coretype", "SchuelerStatus"),
-							tuple("schueler.geschlecht", "Geschlecht", "schueler.individualdaten", "enum", "Geschlecht"),
-							tuple("schueler.wohnort", "Ort", "schueler.individualdaten", "catalog", "Orte"));
+							tuple("schueler.geschlecht", "Geschlecht", "schueler.individualdaten", "Allgemein", "enum", "Geschlecht"),
+							tuple("schueler.status", "Status", "schueler.individualdaten", "Statusdaten", "coretype", "SchuelerStatus"),
+							tuple("schueler.wohnort", "Ort", "schueler.individualdaten", "Wohnort und Kontaktdaten", "catalog", "Orte"));
 		}
 	}
 }

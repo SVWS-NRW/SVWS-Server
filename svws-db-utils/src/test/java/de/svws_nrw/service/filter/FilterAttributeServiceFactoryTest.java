@@ -39,8 +39,8 @@ class FilterAttributeServiceFactoryTest {
 		assertThat(service.getByDomain(FilterDomain.SCHUELER))
 				.extracting(attribute -> attribute.key)
 				.containsExactly(
-						FilterAttributeKeys.SCHUELER_STATUS.value(),
 						FilterAttributeKeys.SCHUELER_GESCHLECHT.value(),
+						FilterAttributeKeys.SCHUELER_STATUS.value(),
 						FilterAttributeKeys.SCHUELER_WOHNORT.value());
 	}
 }

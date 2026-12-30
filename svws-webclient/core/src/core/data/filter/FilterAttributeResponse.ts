@@ -21,6 +21,11 @@ export class FilterAttributeResponse extends JavaObject {
 	public keyCategory: string | null = null;
 
 	/**
+	 * Der Anzeigename des Abschnitts innerhalb der Kategorie oder null, wenn das Attribut zu keinem Abschnitt gehört
+	 */
+	public section: string | null = null;
+
+	/**
 	 * Der Typ des Attributes
 	 */
 	public type: string | null = null;
@@ -56,6 +61,7 @@ export class FilterAttributeResponse extends JavaObject {
 		result.key = (obj.key === undefined) ? null : obj.key === null ? null : obj.key;
 		result.label = (obj.label === undefined) ? null : obj.label === null ? null : obj.label;
 		result.keyCategory = (obj.keyCategory === undefined) ? null : obj.keyCategory === null ? null : obj.keyCategory;
+		result.section = (obj.section === undefined) ? null : obj.section === null ? null : obj.section;
 		result.type = (obj.type === undefined) ? null : obj.type === null ? null : obj.type;
 		result.source = (obj.source === undefined) ? null : obj.source === null ? null : obj.source;
 		if (obj.comparators !== undefined) {
@@ -71,6 +77,7 @@ export class FilterAttributeResponse extends JavaObject {
 		result += '"key" : ' + ((obj.key === null) ? 'null' : JSON.stringify(obj.key)) + ',';
 		result += '"label" : ' + ((obj.label === null) ? 'null' : JSON.stringify(obj.label)) + ',';
 		result += '"keyCategory" : ' + ((obj.keyCategory === null) ? 'null' : JSON.stringify(obj.keyCategory)) + ',';
+		result += '"section" : ' + ((obj.section === null) ? 'null' : JSON.stringify(obj.section)) + ',';
 		result += '"type" : ' + ((obj.type === null) ? 'null' : JSON.stringify(obj.type)) + ',';
 		result += '"source" : ' + ((obj.source === null) ? 'null' : JSON.stringify(obj.source)) + ',';
 		result += '"comparators" : [ ';
@@ -96,6 +103,9 @@ export class FilterAttributeResponse extends JavaObject {
 		}
 		if (obj.keyCategory !== undefined) {
 			result += '"keyCategory" : ' + ((obj.keyCategory === null) ? 'null' : JSON.stringify(obj.keyCategory)) + ',';
+		}
+		if (obj.section !== undefined) {
+			result += '"section" : ' + ((obj.section === null) ? 'null' : JSON.stringify(obj.section)) + ',';
 		}
 		if (obj.type !== undefined) {
 			result += '"type" : ' + ((obj.type === null) ? 'null' : JSON.stringify(obj.type)) + ',';

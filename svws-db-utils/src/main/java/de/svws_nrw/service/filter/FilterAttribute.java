@@ -32,6 +32,13 @@ public interface FilterAttribute {
 	FilterCategoryKey getKeyCategory();
 
 	/**
+	 * Liefert den Abschnitt zurück, unter dem das Filterattribut innerhalb seiner Kategorie steht.
+	 *
+	 * @return Abschnitt oder {@code null}, wenn das Filterattribut zu keinem Abschnitt gehört
+	 */
+	FilterSection getSection();
+
+	/**
 	 * Liefert den Typ des Filterattributes zurück. Der Typ bestimmt, woher die auswählbaren Werte stammen.
 	 *
 	 * @return Typ

@@ -35,7 +35,8 @@ class FilterRegistryTest {
 	}
 
 	private static FilterAttribute attribute() {
-		return new EnumFilterAttribute(KEY_ATTRIBUTE, "Testattribut", "TestEnum", KEY_CATEGORY, AttributeTarget.of("Entity", "property"));
+		return new EnumFilterAttribute(KEY_ATTRIBUTE, "Testattribut", "TestEnum", KEY_CATEGORY, FilterSection.SCHUELER_ALLGEMEIN,
+				AttributeTarget.of("Entity", "property"));
 	}
 
 	@Nested
@@ -161,7 +162,7 @@ class FilterRegistryTest {
 			final var keyAttributeOther = new FilterAttributeKey("schueler.anderesattribut");
 			final var attributeFirst = attribute();
 			final var attributeOther = new EnumFilterAttribute(keyAttributeOther, "Anderes", "AndererEnum", keyCategoryOther,
-					AttributeTarget.of("Entity", "other"));
+					FilterSection.SCHUELER_ALLGEMEIN, AttributeTarget.of("Entity", "other"));
 			final var cut = new FilterRegistry(
 					Map.of(FilterDomain.SCHUELER, List.of(category(KEY_CATEGORY), new FilterCategory(keyCategoryOther, "Andere", 2, List.of(keyAttributeOther)))),
 					Map.of(KEY_CATEGORY, List.of(attributeFirst), keyCategoryOther, List.of(attributeOther)));
@@ -209,15 +210,15 @@ class FilterRegistryTest {
 	class Defaults {
 
 		@Test
-		@DisplayName("enthält für SCHUELER die Attribute Status (CoreType), Geschlecht (Enum) und Wohnort (Katalog) in dieser Reihenfolge")
+		@DisplayName("enthält für SCHUELER die Attribute Geschlecht (Enum), Status (CoreType) und Wohnort (Katalog) in dieser Reihenfolge")
 		void containsSchuelerAttributes() {
 			final var result = FilterRegistry.defaults().getAttributesByDomain(FilterDomain.SCHUELER);
 
 			assertThat(result)
 					.extracting(FilterAttribute::getKey, FilterAttribute::getType, FilterAttribute::getSource, FilterAttribute::getKeyCategory)
 					.containsExactly(
-							tuple(FilterAttributeKeys.SCHUELER_STATUS, FilterAttributeType.CORETYPE, "SchuelerStatus", FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN),
 							tuple(FilterAttributeKeys.SCHUELER_GESCHLECHT, FilterAttributeType.ENUM, "Geschlecht", FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN),
+							tuple(FilterAttributeKeys.SCHUELER_STATUS, FilterAttributeType.CORETYPE, "SchuelerStatus", FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN),
 							tuple(FilterAttributeKeys.SCHUELER_WOHNORT, FilterAttributeType.CATALOG, "Orte", FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN));
 		}
 
@@ -244,7 +245,7 @@ class FilterRegistryTest {
 		}
 
 		@Test
-		@DisplayName("enthält für SCHUELER die Kategorie Individualdaten mit Status, Geschlecht und Wohnort")
+		@DisplayName("enthält für SCHUELER die Kategorie Individualdaten mit Geschlecht, Status und Wohnort")
 		void containsSchuelerIndividualdaten() {
 			final List<FilterCategory> result = FilterRegistry.defaults().getCategoriesByDomain(FilterDomain.SCHUELER);
 
@@ -252,7 +253,7 @@ class FilterRegistryTest {
 					.returns(FilterCategoryKeys.SCHUELER_INDIVIDUALDATEN, FilterCategory::key)
 					.returns("Individualdaten", FilterCategory::label)
 					.returns(1, FilterCategory::order)
-					.returns(List.of(FilterAttributeKeys.SCHUELER_STATUS, FilterAttributeKeys.SCHUELER_GESCHLECHT, FilterAttributeKeys.SCHUELER_WOHNORT),
+					.returns(List.of(FilterAttributeKeys.SCHUELER_GESCHLECHT, FilterAttributeKeys.SCHUELER_STATUS, FilterAttributeKeys.SCHUELER_WOHNORT),
 							FilterCategory::attributes);
 		}
 	}
@@ -304,7 +305,7 @@ class FilterRegistryTest {
 
 		private FilterRegistry createRegistry(final String property) {
 			final var attribute = new EnumFilterAttribute(KEY_ATTRIBUTE, "Testattribut", "TestEnum", KEY_CATEGORY,
-					AttributeTarget.of(DTOSchueler.class.getName(), property));
+					FilterSection.SCHUELER_ALLGEMEIN, AttributeTarget.of(DTOSchueler.class.getName(), property));
 
 			return new FilterRegistry(
 					Map.of(FilterDomain.SCHUELER, List.of(category(KEY_CATEGORY))),

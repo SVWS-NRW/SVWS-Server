@@ -312,7 +312,7 @@ class FilterQueryTranslatorTest {
 			final var key = new FilterAttributeKey(ATTRIBUTE);
 			final var categoryKey = new FilterCategoryKey("schueler.test");
 			final FilterAttribute attribute = new EnumFilterAttribute(key, "Buchkonto", null, categoryKey,
-					AttributeTarget.of(DTOSchueler.class.getName(), "BuchKonto")) {
+					FilterSection.SCHUELER_ALLGEMEIN, AttributeTarget.of(DTOSchueler.class.getName(), "BuchKonto")) {
 				@Override
 				public FilterAttributeType getType() {
 					return FilterAttributeType.DECIMAL;
@@ -367,7 +367,7 @@ class FilterQueryTranslatorTest {
 			final var key = new FilterAttributeKey("schueler.kaputt");
 			final var categoryKey = new FilterCategoryKey("schueler.test");
 			final FilterAttribute attribute = new EnumFilterAttribute(key, "Kaputt", "Kaputt", categoryKey,
-					AttributeTarget.of(DTOSchueler.class.getName(), "gibtEsNicht"));
+					FilterSection.SCHUELER_ALLGEMEIN, AttributeTarget.of(DTOSchueler.class.getName(), "gibtEsNicht"));
 			// Ohne Entity-Zuordnung, da die Registry das unbekannte Property sonst schon beim Aufbau ablehnt.
 			final var brokenRegistry = new FilterRegistry(
 					Map.of(FilterDomain.SCHUELER, List.of(new FilterCategory(categoryKey, "Test", 1, List.of(key)))),
@@ -388,7 +388,7 @@ class FilterQueryTranslatorTest {
 			final var key = new FilterAttributeKey("schueler.buchkonto");
 			final var categoryKey = new FilterCategoryKey("schueler.test");
 			final FilterAttribute attribute = new EnumFilterAttribute(key, "Buchkonto", "Buchkonto", categoryKey,
-					AttributeTarget.of(DTOSchueler.class.getName(), "BuchKonto"));
+					FilterSection.SCHUELER_ALLGEMEIN, AttributeTarget.of(DTOSchueler.class.getName(), "BuchKonto"));
 			// Ohne Entity-Zuordnung, da die Registry den Typ sonst schon beim Aufbau ablehnt.
 			final var unsupportedRegistry = new FilterRegistry(
 					Map.of(FilterDomain.SCHUELER, List.of(new FilterCategory(categoryKey, "Test", 1, List.of(key)))),

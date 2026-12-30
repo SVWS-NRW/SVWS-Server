@@ -14,6 +14,7 @@ public class CatalogFilterAttribute implements FilterAttribute {
 	private final FilterCatalog catalog;
 
 	private final FilterCategoryKey keyCategory;
+	private final FilterSection section;
 
 	private final AttributeTarget target;
 
@@ -24,6 +25,7 @@ public class CatalogFilterAttribute implements FilterAttribute {
 	 * @param label Anzeigename des Attributes
 	 * @param catalog der Katalog, aus dem die Werte stammen
 	 * @param keyCategory Schlüssel der Kategorie
+	 * @param section Abschnitt innerhalb der Kategorie oder {@code null}, wenn das Attribut zu keinem Abschnitt gehört
 	 * @param target Zuordnung zum Entity-Feld, aus dem der zu filternde Wert ermittelt wird
 	 *
 	 * @throws NullPointerException wenn der Katalog {@code null} ist
@@ -33,11 +35,13 @@ public class CatalogFilterAttribute implements FilterAttribute {
 			final String label,
 			final FilterCatalog catalog,
 			final FilterCategoryKey keyCategory,
+			final FilterSection section,
 			final AttributeTarget target) {
 		this.key = key;
 		this.label = label;
 		this.catalog = Objects.requireNonNull(catalog, "Der Katalog darf nicht null sein.");
 		this.keyCategory = keyCategory;
+		this.section = section;
 		this.target = target;
 	}
 
@@ -69,6 +73,16 @@ public class CatalogFilterAttribute implements FilterAttribute {
 	@Override
 	public FilterCategoryKey getKeyCategory() {
 		return this.keyCategory;
+	}
+
+	/**
+	 * Liefert den Abschnitt zurück, unter dem das Filterattribut innerhalb seiner Kategorie steht.
+	 *
+	 * @return Abschnitt oder {@code null}, wenn das Filterattribut zu keinem Abschnitt gehört
+	 */
+	@Override
+	public FilterSection getSection() {
+		return this.section;
 	}
 
 	/**
