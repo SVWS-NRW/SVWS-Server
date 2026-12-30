@@ -34,9 +34,13 @@ export class SchuelerTelefonState extends GenericDetailListStateImpl<SchuelerTel
 	 *
 	 * @param data        die Daten des Telefoneintrags
 	 * @param idSchueler  die ID des Schülers
+	 *
+	 * @returns der neue Telefoneintrag
 	 */
-	public async add(data: Partial<SchuelerTelefon>, idSchueler: number): Promise<void> {
-		this.applyAdd(await api.server.addSchuelerTelefon(data, api.schema, idSchueler));
+	public async add(data: Partial<SchuelerTelefon>, idSchueler: number): Promise<SchuelerTelefon> {
+		const neu = await api.server.addSchuelerTelefon(data, api.schema, idSchueler);
+		this.applyAdd(neu);
+		return neu;
 	}
 
 	/**

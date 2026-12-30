@@ -22,7 +22,7 @@
 				<svws-ui-checkbox :model-value="selectedTelefonnummern.includes(row)"
 					@update:model-value="toggleBulkSelection(row, $event)" />
 			</td>
-			<td :ref="row.id === scrollTargetId ? setScrollTargetElement : undefined" class="flex items-start justify-center" @click="emit('openPatchModal', row)">
+			<td :ref="rowRef(row.id)" class="flex items-start justify-center" @click="emit('openPatchModal', row)">
 				{{ getBezeichnungTelefonart(row.idTelefonArt) }}
 			</td>
 			<td class="flex items-start justify-center" @click="emit('openPatchModal', row)">{{ row.telefonnummer }}</td>
@@ -43,12 +43,12 @@
 </template>
 <script lang="ts" setup>
 
-	import type { ComponentPublicInstance } from "vue";
-	import { computed, nextTick, ref, shallowRef, watch } from "vue";
+	import { computed, shallowRef, watch } from "vue";
 
 	import type { SchuelerTelefon } from "@core/core/data/schueler/SchuelerTelefon";
 	import type { List } from "@core/java/util/List";
 	import { useTelefonartenState } from "@ui/states/kataloge/TelefonartenState";
+	import { useScrollToRow } from "@ui/ui/composables/useScrollToRow";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
 
@@ -66,16 +66,11 @@
 
 	const schuelerAuswahlState = useSchuelerAuswahlState();
 
-	watch(() => schuelerAuswahlState.stammdaten.telefon.entries.size(), async (neueAnzahl, alteAnzahl) => {
-		if (neueAnzahl > alteAnzahl) {
-			await scrollToLastElement();
-		}
-	});
-
 	const telefonartenState = useTelefonartenState();
 	const selectedTelefonnummern = shallowRef<SchuelerTelefon[]>([]);
-	const scrollTargetId = ref<number | null>(null);
-	const scrollTargetElement = ref<HTMLElement | null>(null);
+	const { rowRef, scrollToRow } = useScrollToRow<number>();
+
+	defineExpose({ scrollToRow });
 
 	const gridManager = computed(() => new GridManager<number, SchuelerTelefon, List<SchuelerTelefon>>({
 		daten: computed(() => schuelerAuswahlState.stammdaten.telefon.entries),
@@ -138,13 +133,6 @@
 		return telefonartenState.telefonarten.byId.get(idTelefonArt)?.bezeichnung ?? "";
 	}
 
-	function setScrollTargetElement(element: Element | ComponentPublicInstance | null): void {
-		if (element instanceof HTMLElement) {
-			scrollTargetElement.value = element;
-		} else {
-			scrollTargetElement.value = null;
-		}
-	}
 	function toggleBulkAll(value: boolean): void {
 		selectedTelefonnummern.value = value ? [...gridManager.value.daten] : [];
 	}
@@ -153,14 +141,6 @@
 		selectedTelefonnummern.value = value
 			? [...selectedTelefonnummern.value, telefonnummer]
 			: selectedTelefonnummern.value.filter(t => t.id !== telefonnummer.id);
-	}
-
-	async function scrollToLastElement(): Promise<void> {
-		const letzteTelefonnummer = schuelerAuswahlState.stammdaten.telefon.entries.getLast();
-		scrollTargetId.value = letzteTelefonnummer.id;
-		await nextTick();
-		scrollTargetElement.value?.scrollIntoView({ block: "nearest" });
-		scrollTargetId.value = null;
 	}
 
 </script>

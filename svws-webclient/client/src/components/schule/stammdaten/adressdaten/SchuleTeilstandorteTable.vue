@@ -22,7 +22,7 @@
 				<svws-ui-checkbox :model-value="selectedTeilstandorte.includes(row)"
 					@update:model-value="toggleBulkSelection(row, $event)" />
 			</td>
-			<td :ref="row.adrMerkmal === scrollTargetId ? setScrollTargetElement : undefined" class="flex items-start justify-center" @click="openPatchModal(row)">
+			<td :ref="rowRef(row.adrMerkmal)" class="flex items-start justify-center" @click="openPatchModal(row)">
 				<span class="inline-flex items-center justify-center gap-1">
 					<svws-ui-tooltip v-if="selectedTeilstandorte.includes(row) && row.referenziertInAnderenTabellen">
 						<span class="icon icon-ui-danger i-ri-alert-line" />
@@ -54,11 +54,11 @@
 
 <script lang="ts" setup>
 
-	import type { ComponentPublicInstance } from "vue";
-	import { computed, nextTick, ref, shallowRef, watch } from "vue";
+	import { computed, shallowRef, watch } from "vue";
 
 	import type { Teilstandort } from "@core/core/data/schule/Teilstandort";
 	import type { List } from "@core/java/util/List";
+	import { useScrollToRow } from "@ui/ui/composables/useScrollToRow";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
 
@@ -78,13 +78,12 @@
 
 	watch(() => props.getListTeilstandorte().size(), async (newSize, oldSize) => {
 		if (newSize > oldSize) {
-			await scrollToLastElement();
+			await scrollToRow(props.getListTeilstandorte().getLast().adrMerkmal);
 		}
 	});
 
 	const selectedTeilstandorte = shallowRef<Teilstandort[]>([]);
-	const scrollTargetId = ref<string | null>(null);
-	const scrollTargetElement = ref<HTMLElement | null>(null);
+	const { rowRef, scrollToRow } = useScrollToRow<string>();
 
 	const gridManager = computed(() => new GridManager<string, Teilstandort, List<Teilstandort>>({
 		daten: computed(() => props.getListTeilstandorte()),
@@ -162,14 +161,6 @@
 		}
 	}
 
-	function setScrollTargetElement(element: Element | ComponentPublicInstance | null): void {
-		if (element instanceof HTMLElement) {
-			scrollTargetElement.value = element;
-		} else {
-			scrollTargetElement.value = null;
-		}
-	}
-
 	function toggleBulkAll(value: boolean): void {
 		selectedTeilstandorte.value = value ? [...gridManager.value.daten] : [];
 	}
@@ -178,14 +169,6 @@
 		selectedTeilstandorte.value = value
 			? [...selectedTeilstandorte.value, teilstandort]
 			: selectedTeilstandorte.value.filter(t => t.adrMerkmal !== teilstandort.adrMerkmal);
-	}
-
-	async function scrollToLastElement(): Promise<void> {
-		const lastTeilstandort = props.getListTeilstandorte().getLast();
-		scrollTargetId.value = lastTeilstandort.adrMerkmal;
-		await nextTick();
-		scrollTargetElement.value?.scrollIntoView({ block: "nearest" });
-		scrollTargetId.value = null;
 	}
 
 </script>

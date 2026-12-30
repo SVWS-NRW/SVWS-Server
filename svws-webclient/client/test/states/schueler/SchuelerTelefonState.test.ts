@@ -60,7 +60,8 @@ describe("Tests für SchuelerTelefonState", () => {
 	test("Hinzufügen | Übernimmt den vom Server angelegten Telefoneintrag", async () => {
 		const state = await geladenerState();
 		mocks.addSchuelerTelefon.mockResolvedValueOnce(telefon(4, "0211-4"));
-		await state.add({ telefonnummer: "0211-4" }, 42);
+		const neu = await state.add({ telefonnummer: "0211-4" }, 42);
+		expect(neu.id).toBe(4);
 		expect(mocks.addSchuelerTelefon).toHaveBeenCalledWith({ telefonnummer: "0211-4" }, "test", 42);
 		expect(ids(state)).toEqual([1, 2, 3, 4]);
 	});

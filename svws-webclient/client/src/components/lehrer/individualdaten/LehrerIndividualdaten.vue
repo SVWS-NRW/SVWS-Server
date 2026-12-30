@@ -146,8 +146,8 @@
 				:clickable="!readonly"
 				:selectable="!deleteDisabled"
 				scroll scroll-into-view count>
-				<template #cell(idLeitungsfunktion)="{ value }">
-					{{ getBezeichnungLeitungsfunktion(value) }}
+				<template #cell(idLeitungsfunktion)="{ value, rowData }">
+					<span :ref="rowRef(rowData.id)" class="scroll-my-16">{{ getBezeichnungLeitungsfunktion(value) }}</span>
 				</template>
 				<template #cell(datumBeginnLeitungsfunktion)="{ value }">
 					{{ formatDatum(value) }}
@@ -218,6 +218,7 @@
 	import { useBenutzerState } from "@ui/states/BenutzerState";
 	import { useOrteState } from "@ui/states/kataloge/OrteState";
 	import type { DataTableColumn } from "@ui/types";
+	import { useScrollToRow } from "@ui/ui/composables/useScrollToRow";
 	import { CoreTypeSelectManager } from "@ui/ui/controls/select/manager/CoreTypeSelectManager";
 	import { SelectManager } from "@ui/ui/controls/select/manager/SelectManager";
 
@@ -242,6 +243,7 @@
 	const deleteDisabled = computed<boolean>(() => !benutzerState.benutzerHatKompetenz(BenutzerKompetenz.LEHRERDATEN_LOESCHEN));
 	const selectedLeitungsfunktionen = ref<Schulleitung[]>([]);
 	const clickedLeitungsfunktion = ref<Schulleitung | null>(null);
+	const { rowRef, scrollToRow } = useScrollToRow<number>();
 	const leitungsfunktionEntry = ref<Schulleitung>(new Schulleitung());
 
 	enum LeitungsfunktionMode { ADD, PATCH, DEFAULT }
@@ -328,17 +330,12 @@
 		const { id, ...partialDataWithoutId } = leitungsfunktionEntry.value;
 
 		if (currentLeitungsfunktionMode.value === LeitungsfunktionMode.ADD) {
-			if (!lehrerAuswahlState.stammdaten.leitungsfunktionen.entries.isEmpty()) {
-				clickedLeitungsfunktion.value = lehrerAuswahlState.stammdaten.leitungsfunktionen.entries.getFirst();
-			}
-
 			await lehrerAuswahlState.stammdaten.leitungsfunktionen.add(partialDataWithoutId, dataNotPatched().id);
-
-			if (!lehrerAuswahlState.stammdaten.leitungsfunktionen.entries.isEmpty()) {
-				clickedLeitungsfunktion.value = lehrerAuswahlState.stammdaten.leitungsfunktionen.entries.getLast();
-			}
+			const neueLeitungsfunktion = lehrerAuswahlState.stammdaten.leitungsfunktionen.entries.getLast();
+			clickedLeitungsfunktion.value = neueLeitungsfunktion;
 
 			closeModalLeitungsfunktion();
+			await scrollToRow(neueLeitungsfunktion.id);
 			return;
 		}
 

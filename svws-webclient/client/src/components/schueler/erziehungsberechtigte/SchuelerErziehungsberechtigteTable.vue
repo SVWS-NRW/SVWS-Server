@@ -34,7 +34,7 @@
 				<svws-ui-checkbox :model-value="isSelected(row)"
 					@update:model-value="toggleBulkSelection(row, $event)" />
 			</td>
-			<td class="flex items-start justify-center">{{ (row.idErzieherArt === null) ? '' : (erzieherartenState.erzieherarten.byId.get(row.idErzieherArt)?.bezeichnung ?? '') }}</td>
+			<td :ref="rowRef(row.id)" class="flex items-start justify-center">{{ (row.idErzieherArt === null) ? '' : (erzieherartenState.erzieherarten.byId.get(row.idErzieherArt)?.bezeichnung ?? '') }}</td>
 			<td class="flex items-start justify-center">{{ row.vorname }} {{ row.nachname }}</td>
 			<td class="flex items-start justify-center">{{ row.eMail ? row.eMail : '—' }}</td>
 			<td class="flex items-start justify-center">{{ adresse(row) }}</td>
@@ -65,6 +65,7 @@
 	import type { List } from "@core/java/util/List";
 	import { useErzieherartenState } from "@ui/states/kataloge/ErzieherartenState";
 	import { useOrteState } from "@ui/states/kataloge/OrteState";
+	import { useScrollToRow } from "@ui/ui/composables/useScrollToRow";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
 
@@ -84,6 +85,9 @@
 	const orteState = useOrteState();
 	const erzieherartenState = useErzieherartenState();
 	const selectedErz = shallowRef<ErzieherStammdaten[]>([]);
+	const { rowRef, scrollToRow } = useScrollToRow<number>();
+
+	defineExpose({ scrollToRow });
 
 	const suffix2Ids = computed(() => new Set(sortedData.value.map(e => e.id)));
 	const sortedData = computed<ErzieherStammdaten[]>(() => [...props.data()].sort((a, b) => {

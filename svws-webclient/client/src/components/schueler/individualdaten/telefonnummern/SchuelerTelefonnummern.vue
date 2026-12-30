@@ -1,6 +1,7 @@
 <template>
 	<svws-ui-content-card title="Weitere Telefonnummern">
-		<schueler-telefonnummern-table @delete-telefonnummern="deleteTelefonnummern"
+		<schueler-telefonnummern-table ref="telefonnummernTable"
+			@delete-telefonnummern="deleteTelefonnummern"
 			@open-patch-modal="editTelefonnummer"
 			@add-modal="addTelefonnummer()"
 			:readonly />
@@ -14,7 +15,7 @@
 
 <script setup lang="ts">
 
-	import { ref, shallowRef } from "vue";
+	import { ref, shallowRef, useTemplateRef } from "vue";
 
 	import { SchuelerTelefon } from "@core/core/data/schueler/SchuelerTelefon";
 	import { ArrayList } from "@core/java/util/ArrayList";
@@ -35,6 +36,7 @@
 	const showModalTelefonnummer = ref<boolean>(false);
 
 	const model = shallowRef<SchuelerTelefonnummerModelProxy | null>(null);
+	const telefonnummernTable = useTemplateRef<{ scrollToRow: (id: number) => Promise<void> }>("telefonnummernTable");
 
 	function setDefaultCreateModel(): void {
 		const defaultTelefon = new SchuelerTelefon();
@@ -88,7 +90,10 @@
 		}
 		if (currentTelefonnummernMode.value === Mode.ADD) {
 			const { id, idSchueler, ...data } = model.value.proxy;
-			await schuelerAuswahlState.stammdaten.telefon.add(data, props.idSchueler);
+			const neu = await schuelerAuswahlState.stammdaten.telefon.add(data, props.idSchueler);
+			enterDefaultMode();
+			await telefonnummernTable.value?.scrollToRow(neu.id);
+			return;
 		}
 
 		if (currentTelefonnummernMode.value === Mode.PATCH) {
