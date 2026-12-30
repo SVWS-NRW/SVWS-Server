@@ -2,9 +2,9 @@
 	<div class="input-number-component"
 		:class="{
 			'input-number--filled': (visualData !== null) && (visualData !== undefined),
-			'input-number--muss': ((validationResult.fehlerart === ValidatorFehlerart.MUSS) || !valid(data)),
-			'input-number--kann': (validationResult.fehlerart === ValidatorFehlerart.KANN),
-			'input-number--hinweis': (validationResult.fehlerart === ValidatorFehlerart.HINWEIS),
+			'input-number--muss': validationResult.hasBlockierendeFehler || (validationResult.fehlerart === ValidatorFehlerart.MUSS) || !valid(data),
+			'input-number--kann': !validationResult.hasBlockierendeFehler && (validationResult.fehlerart === ValidatorFehlerart.KANN),
+			'input-number--hinweis': !validationResult.hasBlockierendeFehler && (validationResult.fehlerart === ValidatorFehlerart.HINWEIS),
 			'input-number--disabled': disabled,
 			'input-number--readonly': readonly,
 			'input-number--statistics': statistics,

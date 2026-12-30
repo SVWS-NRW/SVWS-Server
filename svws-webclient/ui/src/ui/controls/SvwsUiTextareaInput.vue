@@ -2,9 +2,9 @@
 	<label :id="idComponent" class="textarea-input"
 		:class="{
 			'textarea-input--filled': !isEmpty,
-			'textarea-input--muss': ((validationResult.fehlerart === ValidatorFehlerart.MUSS) || !valid(data)),
-			'textarea-input--kann': (validationResult.fehlerart === ValidatorFehlerart.KANN),
-			'textarea-input--hinweis': (validationResult.fehlerart === ValidatorFehlerart.HINWEIS),
+			'textarea-input--muss': validationResult.hasBlockierendeFehler || (validationResult.fehlerart === ValidatorFehlerart.MUSS) || !valid(data),
+			'textarea-input--kann': !validationResult.hasBlockierendeFehler && (validationResult.fehlerart === ValidatorFehlerart.KANN),
+			'textarea-input--hinweis': !validationResult.hasBlockierendeFehler && (validationResult.fehlerart === ValidatorFehlerart.HINWEIS),
 			'textarea-input--disabled': disabled,
 			'textarea-input--statistics': statistics,
 			'textarea-input--resize-none': resizeable === 'none',

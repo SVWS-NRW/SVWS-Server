@@ -12,6 +12,7 @@ import { ValidatorLsgLehrerStammdatenGeschlecht } from "@core/asd/validate/lehre
 import { ValidatorLskLehrerStammdatenKuerzel } from "@core/asd/validate/lehrer/ValidatorLskLehrerStammdatenKuerzel";
 import { ValidatorLsn00LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn00LehrerStammdatenNachname";
 import { ValidatorLsn10LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn10LehrerStammdatenNachname";
+import { ValidatorLsn12LehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsn12LehrerStammdatenNachname";
 import { ValidatorLsnLehrerStammdatenNachname } from "@core/asd/validate/lehrer/ValidatorLsnLehrerStammdatenNachname";
 import { ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLss00LehrerStammdatenStaatsangehoerigkeitID";
 import { ValidatorLssLehrerStammdatenStaatsangehoerigkeitID } from "@core/asd/validate/lehrer/ValidatorLssLehrerStammdatenStaatsangehoerigkeitID";
@@ -96,7 +97,8 @@ export class LehrerIndividualdatenModelProxy extends ModelProxy<LehrerStammdaten
 		this.addValidator(new ValidatorLsnLehrerStammdatenNachname({ get: () => this.proxy.nachname }, kontext), "nachname");
 		this.addBlockingValidatorAsd(new ValidatorInputRequired(() => this.proxy.nachname),
 			[ValidatorLsn00LehrerStammdatenNachname, ValidatorLsn10LehrerStammdatenNachname], "nachname");
-		this.addBlockingValidator(new ValidatorStringMatchesPattern(() => this.proxy.nachname, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES), "nachname");
+		this.addBlockingValidatorAsd(new ValidatorStringMatchesPattern(() => this.proxy.nachname, StringPattern.NO_LEADING_OR_TRAILING_WHITESPACES),
+			[ValidatorLsn12LehrerStammdatenNachname], "nachname");
 		this.addBlockingValidator(new ValidatorStringLength(() => this.proxy.nachname, null, LehrerIndividualdatenModelProxy.MAX_LENGTH_NACHNAME), "nachname");
 
 		// Vorname

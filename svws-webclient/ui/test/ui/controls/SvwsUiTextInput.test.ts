@@ -251,6 +251,21 @@ describe.concurrent("Validierung", () => {
 		}
 	);
 
+	test.each([
+		ValidatorFehlerart.MUSS,
+		ValidatorFehlerart.KANN,
+		ValidatorFehlerart.HINWEIS,
+	])("render_blockingFehlerOfFehlerart%s_showsOnlyMussClass", (fehlerart) => {
+		const fehler = getValidatorFehler(fehlerart);
+		fehler.getFirst().setBlocking();
+		const wrapper = mount(SvwsUiTextInput, {
+			props: { modelValue: "Test", validation: () => fehler },
+		});
+		expect(wrapper.find(".text-input--muss").exists()).toBe(true);
+		expect(wrapper.find(".text-input--kann").exists()).toBe(false);
+		expect(wrapper.find(".text-input--hinweis").exists()).toBe(false);
+	});
+
 	test("Bei Validierungsfehlern wird ein Validation-Icon angezeigt", () => {
 		const wrapper = mount(SvwsUiTextInput, {
 			props: { modelValue: "Test", placeholder: "Enter Number", validation: () => getValidatorFehler() },

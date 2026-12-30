@@ -77,6 +77,9 @@ export function useUiSelectStyles<T>(
 			if (state.value.disabled) {
 				return `${prefix}-ui-disabled`;
 			}
+			if (state.value.validationResult.hasBlockierendeFehler) {
+				return `${prefix}-ui-danger`;
+			}
 			switch (state.value.validationResult.fehlerart) {
 				case ValidatorFehlerart.HINWEIS:
 					return `${prefix}-ui-warning`;

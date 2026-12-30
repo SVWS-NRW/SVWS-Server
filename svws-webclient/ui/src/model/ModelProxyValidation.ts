@@ -1,7 +1,7 @@
 import { shallowRef } from "vue";
 
 import type { BasicValidator } from "@core/asd/validate/BasicValidator";
-import type { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
+import { ValidatorFehler } from "@core/asd/validate/ValidatorFehler";
 import { ArrayList } from "@core/java/util/ArrayList";
 import type { List } from "@core/java/util/List";
 
@@ -115,7 +115,7 @@ export class ModelProxyValidation<T extends object> {
 	 * Fügt einen neuen blockierenden Validator hinzu, dessen Meldungen in der Anzeige durch die Fehler der angegebenen
 	 * ASD-Subvalidatoren ersetzt werden. Ob blockiert wird, entscheidet weiterhin ausschließlich dieser Validator.
 	 * Melden die ASD-Subvalidatoren bei derselben Prop einen regulären Fehler, so wird anstelle der eigenen Meldung
-	 * dieser ASD-Fehler angezeigt. Melden sie keinen Fehler, so wird die eigene Meldung angezeigt.
+	 * dieser ASD-Fehler als blockierender Fehler angezeigt. Melden sie keinen Fehler, so wird die eigene Meldung angezeigt.
 	 *
 	 * Die ASD-Subvalidatoren sollten zusammen genau das abdecken, was der Validator prüft. Sonst gilt:
 	 * - ASD prüft weniger: Solange ASD einen Fehler meldet, ist die Meldung des Validators nicht sichtbar. Was nur der
@@ -256,8 +256,8 @@ export class ModelProxyValidation<T extends object> {
 
 	/**
 	 * Stellt die Fehlerlisten aus den Ergebnissen der Validatoren zusammen. Die blockierenden Fehlerlisten enthalten
-	 * ausschließlich die Fehler der blockierenden Validatoren. In den angezeigten Fehlerlisten entfallen die Meldungen eines
-	 * blockierenden Validators, wenn sie durch ASD-Fehler ersetzt werden.
+	 * ausschließlich die Fehler der blockierenden Validatoren. In den angezeigten Fehlerlisten werden die Meldungen eines
+	 * blockierenden Validators ggf. durch blockierende Kopien der zugehörigen ASD-Fehler ersetzt.
 	 *
 	 * @param validatorResults   die Ergebnisse der Validatoren
 	 *
@@ -265,13 +265,21 @@ export class ModelProxyValidation<T extends object> {
 	 */
 	private createResult(validatorResults: Array<ValidatorResult<T>>): ModelProxyValidationResult<T> {
 		const result = new ModelProxyValidationResult<T>();
-		for (const validatorResult of validatorResults) {
-			if (this.setOfBlockingValidators.has(validatorResult.validator)) {
-				this.addBlockingFehler(result, validatorResult);
-			}
+		const blockingCopyByAsdFehler = new Map<ValidatorFehler, ValidatorFehler>();
+		const hiddenResults = new Set<ValidatorResult<T>>();
+
+		for (const validatorResult of validatorResults.filter(e => this.setOfBlockingValidators.has(e.validator))) {
+			this.addBlockingFehler(result, validatorResult);
 			const fehlerAsdSubvalidator = this.getFehlerFromAsdSubvalidators(validatorResult, validatorResults);
-			if (fehlerAsdSubvalidator.length === 0) {
-				this.addDisplayedFehler(result, validatorResult);
+			if (fehlerAsdSubvalidator.length > 0) {
+				hiddenResults.add(validatorResult);
+				fehlerAsdSubvalidator.forEach(fehler => blockingCopyByAsdFehler.set(fehler, ModelProxyValidation.createBlockingFehlerCopy(fehler)));
+			}
+		}
+
+		for (const validatorResult of validatorResults.filter(e => !hiddenResults.has(e))) {
+			for (const fehler of validatorResult.fehler) {
+				this.addDisplayedFehler(result, validatorResult.prop, blockingCopyByAsdFehler.get(fehler) ?? fehler);
 			}
 		}
 		return result;
@@ -293,14 +301,15 @@ export class ModelProxyValidation<T extends object> {
 	}
 
 	/**
-	 * Trägt die Fehler eines Validators in die angezeigten Fehlerlisten ein.
+	 * Trägt einen Fehler in die angezeigten Fehlerlisten ein.
 	 *
-	 * @param result            das Ergebnis der Validierung
-	 * @param validatorResult   das Ergebnis des Validators
+	 * @param result   das Ergebnis der Validierung
+	 * @param prop     die Prop, welcher der Fehler zugeordnet ist
+	 * @param fehler   der Fehler
 	 */
-	private addDisplayedFehler(result: ModelProxyValidationResult<T>, validatorResult: ValidatorResult<T>): void {
-		ModelProxyValidation.getOrCreateFehlerList(result.props, validatorResult.prop).addAll(validatorResult.fehler);
-		result.all.addAll(validatorResult.fehler);
+	private addDisplayedFehler(result: ModelProxyValidationResult<T>, prop: keyof T, fehler: ValidatorFehler): void {
+		ModelProxyValidation.getOrCreateFehlerList(result.props, prop).add(fehler);
+		result.all.add(fehler);
 	}
 
 	/**
@@ -339,6 +348,24 @@ export class ModelProxyValidation<T extends object> {
 		}
 		const validator = fehler.getValidator();
 		return asdSubvalidators.some(asdSubvalidatorClass => validator instanceof asdSubvalidatorClass);
+	}
+
+	/**
+	 * Erzeugt eine blockierende Kopie des ASD-Fehlers für die Anzeige. Der ursprüngliche ASD-Fehler wird nicht
+	 * verändert, damit die ASD-Validierung selbst nie als blockierend gekennzeichnet wird.
+	 *
+	 * @param fehler   der ASD-Fehler
+	 *
+	 * @returns die blockierende Kopie des Fehlers
+	 */
+	private static createBlockingFehlerCopy(fehler: ValidatorFehler): ValidatorFehler {
+		const validator = fehler.getValidator();
+		if (validator === null) {
+			throw new Error("Ein ASD-Fehler ohne zugehörigen Validator kann nicht als blockierender Fehler angezeigt werden.");
+		}
+		const copy = new ValidatorFehler(validator, fehler.getPruefschritt(), fehler.getFehlermeldung() ?? "");
+		copy.setBlocking();
+		return copy;
 	}
 
 	/**

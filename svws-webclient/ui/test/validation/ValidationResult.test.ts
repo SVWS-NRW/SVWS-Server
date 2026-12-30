@@ -56,6 +56,32 @@ describe("initialize ValidationResult", () => {
 	});
 });
 
+describe("ValidationResult mit blockierenden Fehlern", () => {
+	test("constructor_blockingHinweis_fehlerartIsHinweis", () => {
+		const fehlerliste = new ArrayList<ValidatorFehler>();
+		const blockierend = new ValidatorFehler(new MockValidator(ValidatorFehlerart.HINWEIS), 0, "Blockierender Hinweis");
+		blockierend.setBlocking();
+		fehlerliste.add(blockierend);
+
+		const result = new ValidationResult(fehlerliste);
+
+		expect(result.fehlerart).equals(ValidatorFehlerart.HINWEIS);
+		expect(result.hasBlockierendeFehler).toBe(true);
+		expect([...result.blockierendeFehler]).toEqual([blockierend]);
+	});
+
+	test("constructor_withoutBlockingFehler_hasNoBlockierendeFehler", () => {
+		const fehlerliste = new ArrayList<ValidatorFehler>();
+		fehlerliste.add(new ValidatorFehler(new MockValidator(ValidatorFehlerart.KANN), 0, "Testfehler"));
+
+		const result = new ValidationResult(fehlerliste);
+
+		expect(result.fehlerart).equals(ValidatorFehlerart.KANN);
+		expect(result.hasBlockierendeFehler).toBe(false);
+		expect(result.blockierendeFehler.isEmpty()).toBe(true);
+	});
+});
+
 
 class MockValidator extends BasicValidator {
 

@@ -2,9 +2,9 @@
 	<label class="text-input-component"
 		:class="{
 			'text-input--filled': (`${data}`.length > 0 && data !== null) || (type === 'date') || (type === 'datetime-local'),
-			'text-input--muss': ((validationResult.fehlerart === ValidatorFehlerart.MUSS) || !valid(data)),
-			'text-input--kann': (validationResult.fehlerart === ValidatorFehlerart.KANN),
-			'text-input--hinweis': (validationResult.fehlerart === ValidatorFehlerart.HINWEIS),
+			'text-input--muss': validationResult.hasBlockierendeFehler || (validationResult.fehlerart === ValidatorFehlerart.MUSS) || !valid(data),
+			'text-input--kann': !validationResult.hasBlockierendeFehler && (validationResult.fehlerart === ValidatorFehlerart.KANN),
+			'text-input--hinweis': !validationResult.hasBlockierendeFehler && (validationResult.fehlerart === ValidatorFehlerart.HINWEIS),
 			'text-input--disabled': disabled,
 			'text-input--readonly': readonly,
 			'text-input--select': isSelectInput,

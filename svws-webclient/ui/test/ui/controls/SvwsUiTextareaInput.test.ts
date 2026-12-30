@@ -325,6 +325,21 @@ describe.concurrent("Validierung", () => {
 		expect(w.find(`.${expectedClass}`).exists()).toBe(true);
 	});
 
+	test.each([
+		ValidatorFehlerart.MUSS,
+		ValidatorFehlerart.KANN,
+		ValidatorFehlerart.HINWEIS,
+	])("render_blockingFehlerOfFehlerart%s_showsOnlyMussClass", (fehlerart) => {
+		const fehler = getValidatorFehler(fehlerart);
+		fehler.getFirst().setBlocking();
+		const w = mount(SvwsUiTextareaInput, {
+			props: { modelValue: "Test", validation: () => fehler },
+		});
+		expect(w.find(".textarea-input--muss").exists()).toBe(true);
+		expect(w.find(".textarea-input--kann").exists()).toBe(false);
+		expect(w.find(".textarea-input--hinweis").exists()).toBe(false);
+	});
+
 	test("Bei Validierungsfehlern wird ein Validation-Icon angezeigt", () => {
 		const w = mount(SvwsUiTextareaInput, { props: { placeholder: "Titel", validation: () => getValidatorFehler() } });
 		expect(w.find(".validation-tooltip-icon").exists()).toBeTruthy();

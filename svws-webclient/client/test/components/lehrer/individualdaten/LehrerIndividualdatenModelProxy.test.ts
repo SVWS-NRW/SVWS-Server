@@ -82,12 +82,6 @@ describe("LehrerIndividualdatenModelProxy", () => {
 
 	describe("Blockierende Validatoren", () => {
 
-		test.each([" Mustermann", "Mustermann "])("beim Nachnamen '%s' blockieren Leerzeichen am Rand mit der eigenen Meldung", (nachname) => {
-			const model = createModel({ nachname });
-			expect(getErrorMessages(model, "nachname")).toContain(MESSAGE_WHITESPACE);
-			expect(model.getBlockierendeFehler("nachname").isEmpty()).toBe(false);
-		});
-
 		test.each<{ prop: "nachname" | "vorname", maxLength: number }>([
 			{ prop: "nachname", maxLength: 120 },
 			{ prop: "vorname", maxLength: 60 },
@@ -124,17 +118,31 @@ describe("LehrerIndividualdatenModelProxy", () => {
 			expect(model.getBlockierendeFehler(prop).isEmpty()).toBe(false);
 		});
 
-		test("beim Vornamen mit Leerzeichen am Anfang erscheint die ASD-Meldung statt der eigenen, das Speichern bleibt blockiert", () => {
-			const model = createModel({ vorname: " Max" });
-			expect(getErrorMessages(model, "vorname")).toContain("Vorname der Lehrkraft: Die Eintragung des Vornamens muss linksbündig erfolgen (ohne vorangestellte Leerzeichen oder Tabs).");
-			expect(getErrorMessages(model, "vorname")).not.toContain(MESSAGE_WHITESPACE);
-			expect(model.getBlockierendeFehler("vorname").isEmpty()).toBe(false);
+		test.each<{ prop: "nachname" | "vorname", value: string, message: string }>([
+			{
+				prop: "nachname",
+				value: " Mustermann",
+				message: "Nachname der Lehrkraft: Die Eintragung des Nachnamens muss linksbündig erfolgen (ohne vorangestellte Leerzeichen oder Tabs).",
+			},
+			{
+				prop: "vorname",
+				value: " Max",
+				message: "Vorname der Lehrkraft: Die Eintragung des Vornamens muss linksbündig erfolgen (ohne vorangestellte Leerzeichen oder Tabs).",
+			},
+		])("$prop: bei Leerzeichen am Anfang erscheint die ASD-Meldung statt der eigenen, das Speichern bleibt blockiert", ({ prop, value, message }) => {
+			const model = createModel({ [prop]: value });
+			expect(getErrorMessages(model, prop)).toContain(message);
+			expect(getErrorMessages(model, prop)).not.toContain(MESSAGE_WHITESPACE);
+			expect(model.getBlockierendeFehler(prop).isEmpty()).toBe(false);
 		});
 
-		test("beim Vornamen mit Leerzeichen am Ende bleibt die eigene Meldung stehen, das Speichern ist blockiert", () => {
-			const model = createModel({ vorname: "Max " });
-			expect(getErrorMessages(model, "vorname")).toEqual([MESSAGE_WHITESPACE]);
-			expect(model.getBlockierendeFehler("vorname").isEmpty()).toBe(false);
+		test.each<{ prop: "nachname" | "vorname", value: string }>([
+			{ prop: "nachname", value: "Mustermann " },
+			{ prop: "vorname", value: "Max " },
+		])("$prop: bei Leerzeichen am Ende bleibt die eigene Meldung stehen, das Speichern ist blockiert", ({ prop, value }) => {
+			const model = createModel({ [prop]: value });
+			expect(getErrorMessages(model, prop)).toEqual([MESSAGE_WHITESPACE]);
+			expect(model.getBlockierendeFehler(prop).isEmpty()).toBe(false);
 		});
 
 	});

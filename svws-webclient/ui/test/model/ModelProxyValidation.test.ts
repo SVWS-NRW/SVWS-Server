@@ -193,7 +193,7 @@ describe("ModelProxyValidation Testsuite", () => {
 				.toThrow("Ein Validator sollte nur einmalig zu der Konfiguration hinzugefügt werden. Bitte fassen sie die Aufrufe zusammen.");
 		});
 
-		test("validate_techViolatedAndAsdReportsSameRule_blocksAndShowsOnlyAsdFehler", () => {
+		test("validate_techViolatedAndAsdReportsSameRule_blocksAndShowsOnlyBlockingAsdCopy", () => {
 			const setup = createSetup("");
 
 			setup.validation.validate();
@@ -201,8 +201,10 @@ describe("ModelProxyValidation Testsuite", () => {
 			const displayedFehler = [...setup.validation.getFehler("firstName")];
 			expect([...setup.validation.getBlockierendeFehler("firstName")]).toEqual([...setup.tech.getFehler()]);
 			expect(displayedFehler.map(f => f.getFehlermeldung())).toEqual([AsdLeerMock.MELDUNG, AsdAndereRegelMock.MELDUNG]);
+			expect(displayedFehler.map(f => f.isBlocking())).toEqual([true, false]);
 			expect(displayedFehler[0].getFehlercode()).toBe(AsdLeerMock.FEHLERCODE);
 			expect([...setup.asd.getFehler()].some(f => f.isBlocking())).toBe(false);
+			expectBlockingFehlerIsShown(setup.validation);
 		});
 
 		test("validate_techViolatedAndAsdInactive_blocksAndShowsOwnMeldung", () => {
@@ -213,6 +215,7 @@ describe("ModelProxyValidation Testsuite", () => {
 			const displayedFehler = [...setup.validation.getFehler("firstName")];
 			expect(displayedFehler).toHaveLength(1);
 			expect(displayedFehler[0]).toMatchObject({ _fehlermeldung: TechRequiredMock.MELDUNG, _isBlocking: true });
+			expectBlockingFehlerIsShown(setup.validation);
 		});
 
 		test("validate_techSatisfiedAndAsdReportsSameRule_doesNotBlock", () => {
@@ -234,6 +237,7 @@ describe("ModelProxyValidation Testsuite", () => {
 			const displayedFehler = [...setup.validation.getFehler("firstName")];
 			expect(displayedFehler.map(f => f.getFehlermeldung())).toEqual([AsdAndereRegelMock.MELDUNG, TechRequiredMock.MELDUNG]);
 			expect(displayedFehler.map(f => f.isBlocking())).toEqual([false, true]);
+			expectBlockingFehlerIsShown(setup.validation);
 		});
 
 		test("validate_asdSubvalidatorOfSameRuleThrows_showsOwnMeldung", () => {
@@ -244,6 +248,7 @@ describe("ModelProxyValidation Testsuite", () => {
 			const displayedFehler = [...setup.validation.getFehler("firstName")];
 			expect(displayedFehler.map(f => f.getFehlermeldung())).toContain(TechRequiredMock.MELDUNG);
 			expect(displayedFehler.filter(f => f.isBlocking()).map(f => f.getFehlermeldung())).toEqual([TechRequiredMock.MELDUNG]);
+			expectBlockingFehlerIsShown(setup.validation);
 		});
 
 		test("validate_techSatisfiedAndAsdSilent_hasNoFehler", () => {
@@ -265,6 +270,7 @@ describe("ModelProxyValidation Testsuite", () => {
 
 			const displayedFehler = [...validation.getFehler("firstName")];
 			expect(displayedFehler.map(f => f.getFehlermeldung())).toEqual([AsdLeerMock.MELDUNG, AsdAndereRegelMock.MELDUNG]);
+			expect(displayedFehler.map(f => f.isBlocking())).toEqual([true, false]);
 			expect(validation.getBlockierendeFehler("firstName").size()).toBe(1);
 		});
 
@@ -341,6 +347,17 @@ function getModelProxyValidation(data: () => TestModel, autoRevalidate: boolean,
 	modelValidation.addValidator(new FirstNameValidatorMock(() => data().firstName), false, 'firstName');
 	modelValidation.addValidator(new LastNameValidatorMock(() => data().lastName, () => data().firstName), false, 'lastName', 'firstName');
 	return modelValidation;
+}
+
+/**
+ * Prüft die Invariante, dass für jede Prop mit blockierenden Fehlern auch ein blockierender Fehler angezeigt wird.
+ *
+ * @param validation   die Validierung
+ */
+function expectBlockingFehlerIsShown(validation: ModelProxyValidation<TestModel>): void {
+	const hasBlockingFehler = !validation.getBlockierendeFehler("firstName").isEmpty();
+	const isDisplayed = [...validation.getFehler("firstName")].some(f => f.isBlocking());
+	expect(isDisplayed).toBe(hasBlockingFehler);
 }
 
 function createSetup(name: string, asdActive = true, asdLeerActive = true, asdLeerThrows = false): {

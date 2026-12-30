@@ -2,37 +2,36 @@
 	<div class="validation-tooltip">
 		<svws-ui-tooltip position="right" :disabled>
 			<span class="validation-tooltip-icon" :class="{'disabled': disabled}">
+				<span v-if="hasBlockierendeFehler" class="icon i-ri-prohibited-line"
+					:class="{ 'icon-ui-disabled': disabled, 'icon-ui-danger': !disabled }" />
 				<span class="icon" :class="tooltipIconClasses" />
 			</span>
 			<template #content>
 				<div class="validation-tooltip-content">
+					<!-- Blockierende Fehler: unabhängig von der Fehlerart, da die Eingabe nicht gespeichert wird -->
+					<div v-if="hasBlockierendeFehler" class="fehlergruppen-container fehlergruppen-container-blockierend">
+						<div class="fehlergruppe-headline-blockierend">
+							<span class="icon i-ri-prohibited-line icon-ui-danger" />
+							<span>Speichern nicht möglich</span>
+						</div>
+						<div class="fehlergruppe">
+							<div v-for="f in validationResult.blockierendeFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
+								<div v-if="isStatisticFehler(f)" class="fehler-badge">{{ f.getFehlercode() }}</div>
+								<span v-else class="fehler-icon" />
+								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
+							</div>
+						</div>
+					</div>
+
 					<!-- Nicht-Statistik Fehlergruppen -->
-					<div v-if="hasNonStatisticFehler" class="fehlergruppen-container">
-						<div v-if="!mussNonStatisticFehler.isEmpty()" class="fehlergruppe">
-							<div class="fehlergruppe-headline-muss">
-								<span>{{ ValidatorFehlerart.MUSS }}</span>
+					<div v-if="hasNonStatisticFehler" class="fehlergruppen-container fehlergruppen-container-allgemein">
+						<div v-for="gruppe in nonStatisticGruppen" :key="gruppe.fehlerart.toString()" class="fehlergruppe fehlergruppe-fehlerart">
+							<div class="fehlergruppe-headline-fehlerart">
+								<span class="icon" :class="gruppe.iconClasses" />
+								<span>{{ formatFehlerart(gruppe.fehlerart) }}</span>
+								<span class="fehlergruppe-headline-linie" />
 							</div>
-							<div v-for="f in mussNonStatisticFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
-								<span class="fehler-icon" />
-								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
-							</div>
-						</div>
-
-						<div v-if="!kannNonStatisticFehler.isEmpty()" class="fehlergruppe">
-							<div class="fehlergruppe-headline-kann">
-								<span>{{ ValidatorFehlerart.KANN }}</span>
-							</div>
-							<div v-for="f in kannNonStatisticFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
-								<span class="fehler-icon" />
-								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
-							</div>
-						</div>
-
-						<div v-if="!hinweisNonStatisticFehler.isEmpty()" class="fehlergruppe">
-							<div class="fehlergruppe-headline-hinweis">
-								<span>{{ ValidatorFehlerart.HINWEIS }}</span>
-							</div>
-							<div v-for="f in hinweisNonStatisticFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
+							<div v-for="f in gruppe.fehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
 								<span class="fehler-icon" />
 								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
 							</div>
@@ -40,43 +39,25 @@
 					</div>
 
 					<!-- Statistik Fehlergruppen -->
-					<div v-if="hasStatisticFehler" class="fehlergruppen-container">
-						<!-- Statistik Headline -->
-						<div class="statistic-headline">
+					<fieldset v-if="hasStatisticFehler" class="fehlergruppen-container fehlergruppen-container-statistik">
+						<!-- Statistik Headline auf der Rahmenlinie -->
+						<legend class="statistic-headline">
 							<span class="icon i-ri-bar-chart-2-line icon-ui-statistic pointer-events-auto" />
-							<span class="text-headline-md font-medium">Statistik</span>
-						</div>
+							<span>Statistik</span>
+						</legend>
 
-						<div v-if="!mussStatisticFehler.isEmpty()" class="fehlergruppe">
-							<div class="fehlergruppe-headline-muss">
-								<span>{{ ValidatorFehlerart.MUSS }}</span>
+						<div v-for="gruppe in statisticGruppen" :key="gruppe.fehlerart.toString()" class="fehlergruppe fehlergruppe-fehlerart">
+							<div class="fehlergruppe-headline-fehlerart">
+								<span class="icon" :class="gruppe.iconClasses" />
+								<span>{{ formatFehlerart(gruppe.fehlerart) }}</span>
+								<span class="fehlergruppe-headline-linie" />
 							</div>
-							<div v-for="f in mussStatisticFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
+							<div v-for="f in gruppe.fehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
 								<div class="fehler-badge">{{ f.getFehlercode() }}</div>
 								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
 							</div>
 						</div>
-
-						<div v-if="!kannStatisticFehler.isEmpty()" class="fehlergruppe">
-							<div class="fehlergruppe-headline-kann">
-								<span>{{ ValidatorFehlerart.KANN }}</span>
-							</div>
-							<div v-for="f in kannStatisticFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
-								<div class="fehler-badge">{{ f.getFehlercode() }}</div>
-								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
-							</div>
-						</div>
-
-						<div v-if="!hinweisStatisticFehler.isEmpty()" class="fehlergruppe">
-							<div class="fehlergruppe-headline-hinweis">
-								<span>{{ ValidatorFehlerart.HINWEIS }}</span>
-							</div>
-							<div v-for="f in hinweisStatisticFehler" :key="f.getFehlermeldung() + f.getFehlercode()" class="fehlergruppe-item">
-								<div class="fehler-badge">{{ f.getFehlercode() }}</div>
-								<span class="fehler-text">{{ f.getFehlermeldung() }}</span>
-							</div>
-						</div>
-					</div>
+					</fieldset>
 				</div>
 			</template>
 		</svws-ui-tooltip>
@@ -98,21 +79,35 @@
 		disabled?: boolean;
 	}>();
 
+	const hasBlockierendeFehler = computed(() => props.validationResult.hasBlockierendeFehler);
 	const hasStatisticFehler = computed(() => !statisticFehler.value.isEmpty());
 	const hasNonStatisticFehler = computed(() => !nonStatisticFehler.value.isEmpty());
 
-	const mussStatisticFehler = computed(() => getFehlerByFehlerart(statisticFehler.value, ValidatorFehlerart.MUSS));
-	const kannStatisticFehler = computed(() => getFehlerByFehlerart(statisticFehler.value, ValidatorFehlerart.KANN));
-	const hinweisStatisticFehler = computed(() => getFehlerByFehlerart(statisticFehler.value, ValidatorFehlerart.HINWEIS));
+	/** Die Darstellung einer Fehlerart in der Überschrift ihrer Gruppe */
+	interface FehlerartDarstellung {
+		fehlerart: ValidatorFehlerart;
+		iconClasses: string;
+	}
 
-	const mussNonStatisticFehler = computed(() => getFehlerByFehlerart(nonStatisticFehler.value, ValidatorFehlerart.MUSS));
-	const kannNonStatisticFehler = computed(() => getFehlerByFehlerart(nonStatisticFehler.value, ValidatorFehlerart.KANN));
-	const hinweisNonStatisticFehler = computed(() => getFehlerByFehlerart(nonStatisticFehler.value, ValidatorFehlerart.HINWEIS));
+	/** Eine Gruppe von Fehlern derselben Fehlerart mit der Darstellung für die Überschrift */
+	interface FehlerartGruppe extends FehlerartDarstellung {
+		fehler: List<ValidatorFehler>;
+	}
+
+	/** Die Fehlerarten in der Reihenfolge der Anzeige mit dem Icon für die Überschriften */
+	const fehlerartDarstellungen: Array<FehlerartDarstellung> = [
+		{ fehlerart: ValidatorFehlerart.MUSS, iconClasses: "i-ri-alert-fill icon-ui-danger" },
+		{ fehlerart: ValidatorFehlerart.KANN, iconClasses: "i-ri-error-warning-fill icon-ui-caution" },
+		{ fehlerart: ValidatorFehlerart.HINWEIS, iconClasses: "i-ri-question-fill icon-ui-warning" },
+	];
+
+	const statisticGruppen = computed(() => getFehlerartGruppen(statisticFehler.value));
+	const nonStatisticGruppen = computed(() => getFehlerartGruppen(nonStatisticFehler.value));
 
 	const statisticFehler = computed<List<ValidatorFehler>>(() => {
 		const statisticFehler = new ArrayList<ValidatorFehler>();
 		for (const fehler of props.validationResult.fehler) {
-			if (isStatisticFehler(fehler)) {
+			if (isStatisticFehler(fehler) && !fehler.isBlocking()) {
 				statisticFehler.add(fehler);
 			}
 		}
@@ -122,7 +117,7 @@
 	const nonStatisticFehler = computed<List<ValidatorFehler>>(() => {
 		const nonStatisticFehler = new ArrayList<ValidatorFehler>();
 		for (const fehler of props.validationResult.fehler) {
-			if (!isStatisticFehler(fehler)) {
+			if (!isStatisticFehler(fehler) && !fehler.isBlocking()) {
 				nonStatisticFehler.add(fehler);
 			}
 		}
@@ -151,6 +146,17 @@
 			}
 		}
 		return fehlerByFehlerart;
+	}
+
+	function getFehlerartGruppen(fehler: List<ValidatorFehler>): Array<FehlerartGruppe> {
+		return fehlerartDarstellungen
+			.map(darstellung => ({ ...darstellung, fehler: getFehlerByFehlerart(fehler, darstellung.fehlerart) }))
+			.filter(gruppe => !gruppe.fehler.isEmpty());
+	}
+
+	function formatFehlerart(fehlerart: ValidatorFehlerart): string {
+		const bezeichnung = fehlerart.toString();
+		return bezeichnung.charAt(0) + bezeichnung.slice(1).toLowerCase();
 	}
 
 	function isStatisticFehler(fehler: ValidatorFehler) {
