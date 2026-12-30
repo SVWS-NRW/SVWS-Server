@@ -439,7 +439,12 @@ export class ZulaessigeKursart extends JavaEnum<ZulaessigeKursart> implements Co
 		ZulaessigeKursart._setAlleVorhandenenKuerzelAllg.clear();
 		for (const ct of ZulaessigeKursart.data().getWerte()) {
 			for (const e of ct.historie()) {
-				ZulaessigeKursart._setAlleVorhandenenKuerzelAllg.add(e.kuerzelAllg);
+				if ((e.kuerzelAllg === null) || JavaObject.equalsTranspiler("DK", (e.kuerzelAllg))) {
+					ZulaessigeKursart._setAlleVorhandenenKuerzelAllg.add(e.kuerzel);
+				}
+				if (e.kuerzelAllg !== null) {
+					ZulaessigeKursart._setAlleVorhandenenKuerzelAllg.add(e.kuerzelAllg);
+				}
 				const tmpSet: JavaSet<Schulform> | null = new HashSet<Schulform>();
 				for (const s of e.zulaessig) {
 					tmpSet.add(Schulform.data().getWertByBezeichner(s.schulform));
@@ -450,7 +455,8 @@ export class ZulaessigeKursart extends JavaEnum<ZulaessigeKursart> implements Co
 	}
 
 	/**
-	 * Gibt zurück, ob eine Kursart IRGENDWO in den Einträgen vorkommt.
+	 * Gibt zurück, ob eine Kursart IRGENDWO in den Einträgen vorkommt. Bei Einträgen ohne allgemeines Kürzel
+	 * sowie bei E- und G-Kursen zählt das Kürzel der Kursart selbst.
 	 * Benötigt für ValidatorUK01
 	 *
 	 * @param kuerzelAllg   das zu suchende Kürzel

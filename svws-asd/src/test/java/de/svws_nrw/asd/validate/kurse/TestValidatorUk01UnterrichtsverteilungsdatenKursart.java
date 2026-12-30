@@ -31,6 +31,14 @@ class TestValidatorUk01UnterrichtsverteilungsdatenKursart {
 
 	private static final String TESTDATEN = """
 			'GK'  , true
+			'LK'  , true
+			'DK'  , true
+			'PUT' , true
+			'WPII', true
+			'FS3' , true
+			'E'   , true
+			'G'   , true
+			'GKS' , false
 			'YY'  , false
 		""";
 

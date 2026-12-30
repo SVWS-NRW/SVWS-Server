@@ -278,7 +278,13 @@ public enum ZulaessigeKursart implements CoreType<ZulaessigeKursartKatalogEintra
 		_setAlleVorhandenenKuerzelAllg.clear();
 		for (final var ct : data().getWerte()) {
 			for (final var e : ct.historie()) {
-				_setAlleVorhandenenKuerzelAllg.add(e.kuerzelAllg);
+				// Ohne allgemeines Kürzel (z. B. PUT) wird die Kursart selbst angegeben, bei E- und G-Kursen auch trotz des allgemeinen Kürzels DK
+				if ((e.kuerzelAllg == null) || "DK".equals(e.kuerzelAllg)) {
+					_setAlleVorhandenenKuerzelAllg.add(e.kuerzel);
+				}
+				if (e.kuerzelAllg != null) {
+					_setAlleVorhandenenKuerzelAllg.add(e.kuerzelAllg);
+				}
 				final Set<Schulform> tmpSet = new HashSet<>();
 				for (final var s : e.zulaessig) {
 					tmpSet.add(Schulform.data().getWertByBezeichner(s.schulform));
@@ -290,7 +296,8 @@ public enum ZulaessigeKursart implements CoreType<ZulaessigeKursartKatalogEintra
 
 
 	/**
-	 * Gibt zurück, ob eine Kursart IRGENDWO in den Einträgen vorkommt.
+	 * Gibt zurück, ob eine Kursart IRGENDWO in den Einträgen vorkommt. Bei Einträgen ohne allgemeines Kürzel
+	 * sowie bei E- und G-Kursen zählt das Kürzel der Kursart selbst.
 	 * Benötigt für ValidatorUK01
 	 *
 	 * @param kuerzelAllg   das zu suchende Kürzel
