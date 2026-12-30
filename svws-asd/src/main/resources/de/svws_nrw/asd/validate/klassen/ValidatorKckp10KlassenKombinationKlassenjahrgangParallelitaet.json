@@ -10,7 +10,7 @@
       "svws" : true,
       "zebras" : true,
       "vorbedingung" : [ ],
-      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "BK", "SR", "SG", "SB"],
+      "muss" : ["G", "H", "V", "S", "KS", "R", "PS", "SK", "GE", "FW", "HI", "WF", "GY", "WB", "SR", "SG"],
       "kann" : [ ],
       "hinweis" : [ ],
       "text" : "Die Kombination von Klassenjahrgang und Parallelitaet existiert bereits",

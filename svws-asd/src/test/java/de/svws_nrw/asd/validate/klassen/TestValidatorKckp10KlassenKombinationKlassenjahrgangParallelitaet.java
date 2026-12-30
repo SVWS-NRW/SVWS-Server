@@ -135,6 +135,26 @@ class TestValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet {
 		assertEquals(fehlermeldung, validator.getFehler().get(0).getFehlermeldung());
 	}
 
+	@DisplayName("run: an BK und SB wird die Kombination nicht geprüft, da dort keine Parallelität angegeben wird")
+	@ParameterizedTest
+	@CsvSource(useHeadersInDisplayName = true, textBlock = """
+			SCHULFORM,  EXPECTED
+			BK       ,  true
+			SB       ,  true
+			GY       ,  false
+			WB       ,  false
+		""")
+	void run_withoutParallelitaet_dependsOnSchulform(final Schulform schulform, final boolean expected) {
+		final List<KlassenStatistikGesamt> klassen = List.of(
+				createKlasse(1, 5L, null),
+				createKlasse(2, 5L, null));
+		final ValidatorKontext kontext = new ValidatorKontext(testdaten_001.schule.schulNr, schulform, testdaten_001.schule.abschnitte,
+				testdaten_001.schule.idSchuljahresabschnitt, true);
+
+		assertEquals(expected, new ValidatorKckpKlassenKombinationKlassenjahrgangParallelitaet(() -> klassen, () -> null, kontext).run());
+		assertEquals(expected, new ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet(() -> klassen, () -> null, kontext).run());
+	}
+
 	private static ValidatorKckp10KlassenKombinationKlassenjahrgangParallelitaet createValidator(final List<KlassenStatistikGesamt> klassen,
 			final Long idKlasse) {
 		final ValidatorKontext kontext =
