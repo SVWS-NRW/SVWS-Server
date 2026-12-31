@@ -10,6 +10,7 @@ import { ValidatorAzSchuleZusatzerhebungen } from '../../asd/validate/schule/Val
 import type { List } from '../../java/util/List';
 import { ValidatorIooIntKatalogOrteOrtsname } from '../../asd/validate/intKataloge/ValidatorIooIntKatalogOrteOrtsname';
 import { ValidatorKlKlassenKlassenleitung } from '../../asd/validate/klassen/ValidatorKlKlassenKlassenleitung';
+import { Fach } from '../../asd/types/fach/Fach';
 import { ValidatorIkaIntKatalogKonfessionenAsdKatalog } from '../../asd/validate/intKataloge/ValidatorIkaIntKatalogKonfessionenAsdKatalog';
 import { ValidatorKrKlassenReformpaedagogik } from '../../asd/validate/klassen/ValidatorKrKlassenReformpaedagogik';
 import { ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden } from '../../asd/validate/kurse/ValidatorUzwUnterrichtsverteilungsdatenZusaetzlicheLehrkraefteWochenstunden';
@@ -46,6 +47,7 @@ import { ValidatorKaKlassenAbkuerzung } from '../../asd/validate/klassen/Validat
 import { ValidatorKontext } from '../../asd/validate/ValidatorKontext';
 import { Schuljahresabschnitt } from '../../asd/data/schule/Schuljahresabschnitt';
 import { Validator, cast_de_svws_nrw_asd_validate_Validator } from '../../asd/validate/Validator';
+import { FachKatalogEintrag } from '../../asd/data/fach/FachKatalogEintrag';
 
 export class ValidatorGesamt extends Validator {
 
@@ -93,6 +95,11 @@ export class ValidatorGesamt extends Validator {
 	 * Eine Map zur Umwandlung der Jahrgang-ID des schulinternen Kataloges auf die zugehörige ID des Core-Types
 	 */
 	private readonly mapJahrgaenge: JavaMap<number, number> = new HashMap<number, number>();
+
+	/**
+	 * Eine Map zur Umwandlung der Fach-ID des schulinternen Kataloges auf die zugehörige ID des Core-Types
+	 */
+	private readonly mapFaecher: JavaMap<number, number> = new HashMap<number, number>();
 
 
 	/**
@@ -254,7 +261,7 @@ export class ValidatorGesamt extends Validator {
 		}
 		for (const kurs of gesamt.kurse) {
 			const list: List<Validator> = new ArrayList<Validator>();
-			list.add(new ValidatorUfUnterrichtsverteilungsdatenFach({ get: () => kurs.idFach }, this.kontext()));
+			list.add(new ValidatorUfUnterrichtsverteilungsdatenFach({ get: () => this.mapFaecher.get(kurs.idFach) }, this.kontext()));
 			list.add(new ValidatorUkUnterrichtsverteilungsdatenKursart({ get: () => gesamt.schule.idSchuljahresabschnitt }, { get: () => kurs.kursartAllg }, this.kontext()));
 			list.add(new ValidatorUllUnterrichtsverteilungsdatenLehrkraefteLehrkraft({ get: () => kurs.idLehrer }, { get: () => gesamt.lehrer }, this.kontext()));
 			list.add(new ValidatorUlwUnterrichtsverteilungsdatenLehrkraefteWochenstunden({ get: () => kurs.wochenstundenLehrer }, this.kontext()));
@@ -508,12 +515,24 @@ export class ValidatorGesamt extends Validator {
 		}
 	}
 
+	private buildMapFaecher(gesamt: StatistikGesamt): void {
+		this.mapFaecher.clear();
+		for (const fach of gesamt.faecher) {
+			let eintrag: FachKatalogEintrag | null = Fach.data().getEintragBySchuljahrUndSchluessel(this.kontext().getSchuljahr(), fach.kuerzelStatistik);
+			if (eintrag === null) {
+				eintrag = Fach.data().getLastEintragBySchluesselOrNull(fach.kuerzelStatistik);
+			}
+			this.mapFaecher.put(fach.id, (eintrag === null) ? -1 : eintrag.id);
+		}
+	}
+
 	protected pruefe(): boolean {
 		this._validatoren.clear();
 		this._validatoren.addAll(this.validatoren);
 		const gesamt: StatistikGesamt = this._gesamt.get();
 		this.buildMapFoerderschwerpunkte(gesamt);
 		this.buildMapJahrgaenge(gesamt);
+		this.buildMapFaecher(gesamt);
 		this.addSubvalidatorenSchule(gesamt);
 		this.addSubvalidatorenLehrer(gesamt);
 		this.addSubvalidatorenSchueler(gesamt);

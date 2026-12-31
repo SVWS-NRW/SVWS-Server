@@ -19,7 +19,7 @@
 						{{ eintrag.kuerzel }}
 					</td>
 					<td class="flex flex-row justify-between text-left bg-ui-50">
-						<div>{{ Fach.data().getEintragByID(eintrag.idFach)?.text ?? 'Fach fehlt' }}</div>
+						<div>{{ getFachText(eintrag.idFach) }}</div>
 						<div>{{ anzahl }} Fehler</div>
 					</td>
 				</template>
@@ -53,7 +53,6 @@
 	import { computed } from 'vue';
 
 	import type { KursStatistikGesamt } from '@core/asd/data/statistik/KursStatistikGesamt';
-	import { Fach } from '@core/asd/types/fach/Fach';
 	import type { ValidatorFehler } from '@core/asd/validate/ValidatorFehler';
 	import { ValidatorFehlerart } from '@core/asd/validate/ValidatorFehlerart';
 	import { ArrayList } from '@core/java/util/ArrayList';
@@ -80,6 +79,11 @@
 			'i-ri-question-fill': (fehler.ordinal() === ValidatorFehlerart.HINWEIS.ordinal()),
 			'icon-ui-warning': (fehler.ordinal() === ValidatorFehlerart.HINWEIS.ordinal()),
 		};
+	}
+
+	function getFachText(idFach: number): string {
+		const fach = kurseAuswahlState.faecher.get(idFach);
+		return (fach === null) ? 'Fach fehlt' : `${fach.kuerzel} (${fach.bezeichnung})`;
 	}
 
 	const gridManager = new GridManager<string, readonly [KursStatistikGesamt | null, ValidatorFehler | null, number], List<readonly [KursStatistikGesamt | null, ValidatorFehler | null, number]>>({

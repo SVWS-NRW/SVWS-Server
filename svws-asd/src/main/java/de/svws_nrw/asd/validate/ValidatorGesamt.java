@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import de.svws_nrw.asd.data.fach.FachKatalogEintrag;
 import de.svws_nrw.asd.data.kurse.KursLehrer;
 import de.svws_nrw.asd.data.lehrer.LehrerLehramtEintrag;
 import de.svws_nrw.asd.data.lehrer.LehrerLehrbefaehigungEintrag;
@@ -23,6 +24,7 @@ import de.svws_nrw.asd.data.statistik.SchuelerLernabschnittStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.SchuelerStatistikGesamt;
 import de.svws_nrw.asd.data.statistik.StatistikGesamt;
 import de.svws_nrw.asd.data.statistik.ZusatzerhebungenStatistikGesamt;
+import de.svws_nrw.asd.types.fach.Fach;
 import de.svws_nrw.asd.types.lehrer.LehrerLehramt;
 import de.svws_nrw.asd.types.schueler.SchuelerStatus;
 import de.svws_nrw.asd.validate.gesamt.ValidatorGlGesamtLehrerdaten;
@@ -91,6 +93,9 @@ public final class ValidatorGesamt extends Validator {
 
 	/** Eine Map zur Umwandlung der Jahrgang-ID des schulinternen Kataloges auf die zugehörige ID des Core-Types */
 	private final @NotNull Map<Long, Long> mapJahrgaenge = new HashMap<>();
+
+	/** Eine Map zur Umwandlung der Fach-ID des schulinternen Kataloges auf die zugehörige ID des Core-Types */
+	private final @NotNull Map<Long, Long> mapFaecher = new HashMap<>();
 
 
 	/**
@@ -396,7 +401,7 @@ public final class ValidatorGesamt extends Validator {
 			// Erzeuge die Liste der Subvalidatoren für die Kurse
 			final @NotNull List<Validator> list = new ArrayList<>();
 			list.add(new ValidatorUfUnterrichtsverteilungsdatenFach(
-					() -> kurs.idFach,
+					() -> this.mapFaecher.get(kurs.idFach),
 					this.kontext()));
 			list.add(new ValidatorUkUnterrichtsverteilungsdatenKursart(
 					() -> gesamt.schule.idSchuljahresabschnitt,
@@ -719,6 +724,18 @@ public final class ValidatorGesamt extends Validator {
 		}
 	}
 
+	private void buildMapFaecher(final @NotNull StatistikGesamt gesamt) {
+		this.mapFaecher.clear();
+		for (final @NotNull FachStatistikGesamt fach : gesamt.faecher) {
+			// Verwende den letzten Eintrag, wenn das Fach im Schuljahr nicht gültig ist, damit UF02 dies erkennt
+			FachKatalogEintrag eintrag = Fach.data().getEintragBySchuljahrUndSchluessel(this.kontext().getSchuljahr(), fach.kuerzelStatistik);
+			if (eintrag == null) {
+				eintrag = Fach.data().getLastEintragBySchluesselOrNull(fach.kuerzelStatistik);
+			}
+			this.mapFaecher.put(fach.id, (eintrag == null) ? -1L : eintrag.id);
+		}
+	}
+
 	@Override
 	protected boolean pruefe() {
 		_validatoren.clear();
@@ -728,6 +745,7 @@ public final class ValidatorGesamt extends Validator {
 
 		buildMapFoerderschwerpunkte(gesamt);
 		buildMapJahrgaenge(gesamt);
+		buildMapFaecher(gesamt);
 
 		// Erzeuge dynamisch Subvalidatoren anhand der übergebenen Daten zur späteren Ausführung in diesem Validator
 		this.addSubvalidatorenSchule(gesamt);
