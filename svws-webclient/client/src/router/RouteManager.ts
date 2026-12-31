@@ -136,6 +136,47 @@ export class RouteManager {
 	}
 
 	/**
+	 * Fragt vorab bei den angemeldeten {@link NavigationGuard}s nach, ob die aktuelle Ansicht verlassen werden darf. Dies ist
+	 * nötig, wenn die Ansicht bereits vor dem Routing gewechselt wird, da ein Guard mit seiner Ansicht wieder abgemeldet wird.
+	 * Während der Rückfrage ist wie beim Routing keine andere Navigation möglich.
+	 *
+	 * @param to   der Zielknoten der geplanten Navigation
+	 *
+	 * @returns true, wenn die Navigation durchgeführt werden darf
+	 */
+	public static async confirmLeave(to: RouteNode<any, any>): Promise<boolean> {
+		const manager = this.getInstanceOrException();
+		const from = RouteNode.getNodeByName(manager.router.currentRoute.value.name?.toString());
+		// Bei einem laufenden Routing wurde bereits nachgefragt
+		if (manager.active || (from === undefined)) {
+			return true;
+		}
+		manager.active = true;
+		try {
+			return await manager.queryGuards(to, from);
+		} finally {
+			manager.active = false;
+		}
+	}
+
+	/**
+	 * Fragt die angemeldeten Guards, ob die Navigation durchgeführt werden darf.
+	 *
+	 * @param to     der Zielknoten der Navigation
+	 * @param from   der aktuelle Knoten
+	 *
+	 * @returns true, wenn kein Guard die Navigation unterbricht oder alle Rückfragen bestätigt wurden
+	 */
+	private async queryGuards(to: RouteNode<any, any>, from: RouteNode<any, any>): Promise<boolean> {
+		for (const guard of this._guards) {
+			if (guard.isBlocked(to, from) && !(await guard.queryConfirmation(to))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Registriert einen Guard, der vor jeder Navigation gefragt wird, ob diese bestätigt werden muss.
 	 *
 	 * @param guard   der Guard
@@ -256,12 +297,8 @@ export class RouteManager {
 			return false;
 		}
 		// Prüfe, ob ein Guard die Navigation unterbricht, z.B. bei ungespeicherten Änderungen. Bei einem Redirect wurde bereits bestätigt.
-		if ((from_node !== undefined) && (nodeRedirected === undefined)) {
-			for (const guard of this._guards) {
-				if (guard.isBlocked(to_node, from_node) && !(await guard.queryConfirmation(to_node))) {
-					return false;
-				}
-			}
+		if ((from_node !== undefined) && (nodeRedirected === undefined) && !(await this.queryGuards(to_node, from_node))) {
+			return false;
 		}
 		if (benutzerStateImpl.authenticated && benutzerStateImpl.istAdmin && (to.name?.toString().startsWith("init") ?? false)) {
 			return await to_node.doUpdate(to_node, to.params, from_node, from.params, true, nodeRedirected);

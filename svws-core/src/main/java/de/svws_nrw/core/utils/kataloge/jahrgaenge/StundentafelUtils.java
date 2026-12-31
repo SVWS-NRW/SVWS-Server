@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import de.svws_nrw.asd.types.schule.Schulgliederung;
 import de.svws_nrw.core.data.jahrgang.Stundentafel;
 import de.svws_nrw.core.data.jahrgang.StundentafelFach;
 import jakarta.validation.constraints.NotNull;
@@ -68,7 +69,7 @@ public final class StundentafelUtils {
 				continue;
 			}
 			if (stundentafel.idJahrgang == null) {
-				if (isEmptyOrEqual(stundentafel.idSchulgliederung, idSchulgliederung)) {
+				if (isMatchingSchulgliederung(stundentafel.idSchulgliederung, idSchulgliederung)) {
 					allgemein.add(stundentafel);
 				}
 			} else if ((idJahrgang != null) && stundentafel.idJahrgang.equals(idJahrgang)) {
@@ -79,6 +80,27 @@ public final class StundentafelUtils {
 		allgemein.sort(comparator);
 		ofJahrgang.addAll(allgemein);
 		return ofJahrgang;
+	}
+
+
+	/**
+	 * Prüft, ob die Schulgliederung einer allgemeinen Stundentafel leer ist oder mit der Schulgliederung übereinstimmt. Eine
+	 * Schulgliederung kann je nach Schuljahr verschiedene IDs haben, daher wird bei verschiedenen IDs der Core-Type verglichen.
+	 *
+	 * @param idStundentafel      die ID der Schulgliederung der Stundentafel oder null
+	 * @param idSchulgliederung   die ID der Schulgliederung, mit der verglichen wird, oder null
+	 *
+	 * @return true, wenn die Schulgliederung der Stundentafel leer ist oder übereinstimmt
+	 */
+	public static boolean isMatchingSchulgliederung(final Long idStundentafel, final Long idSchulgliederung) {
+		if (isEmptyOrEqual(idStundentafel, idSchulgliederung)) {
+			return true;
+		}
+		if ((idStundentafel == null) || (idSchulgliederung == null)) {
+			return false;
+		}
+		final Schulgliederung schulgliederung = Schulgliederung.data().getWertByIDOrNull(idStundentafel);
+		return (schulgliederung != null) && (schulgliederung == Schulgliederung.data().getWertByIDOrNull(idSchulgliederung));
 	}
 
 

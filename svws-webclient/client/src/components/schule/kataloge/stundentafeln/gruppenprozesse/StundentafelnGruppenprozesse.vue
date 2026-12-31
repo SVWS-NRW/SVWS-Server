@@ -1,0 +1,71 @@
+<template>
+	<div class="page page-grid-cards">
+		<div v-if="hatkeineErforderlicheKompetenz">
+			Für die Nutzung der Gruppenprozesse fehlen Benutzerkompetenzen.
+		</div>
+		<div class="flex flex-col gap-4">
+			<ui-card v-if="hatKompetenzLoeschen" title="Löschen" subtitle="Ausgewählte Stundentafeln werden mit allen ihren Fächern gelöscht" icon="i-ri-delete-bin-line">
+				<div v-if="isPreConditionSectionVisible">
+					<span v-if="selectedAllowedToDelete">Alle ausgewählten Stundentafeln sind bereit zum Löschen.</span>
+					<template v-else v-for="message in deleteCheckErrors" :key="message">
+						<span class="text-ui-danger whitespace-pre-line"> {{ message }} <br> </span>
+					</template>
+				</div>
+				<template #buttonFooterLeft>
+					<svws-ui-button title="Löschen" class="mt-4"
+						@click="deleteSelectedStundentafeln"
+						:disabled="!selectedAllowedToDelete || !state.liste.auswahlExists() || isLoading" :is-loading>
+						<svws-ui-spinner v-if="isLoading" spinning />
+						<span v-else class="icon i-ri-play-line" />
+						Löschen
+					</svws-ui-button>
+				</template>
+			</ui-card>
+			<log-box :logs :status>
+				<template #button>
+					<svws-ui-button v-if="status !== undefined" type="transparent"
+						@click="clearLog">
+						Log verwerfen
+					</svws-ui-button>
+				</template>
+			</log-box>
+		</div>
+	</div>
+</template>
+
+<script setup lang="ts">
+
+	import { computed, ref } from "vue";
+
+	import type { List } from "@core/java/util/List";
+
+	import { useStundentafelnAuswahlState } from "~/states/stundentafeln/StundentafelnAuswahlState";
+
+	const state = useStundentafelnAuswahlState();
+
+	const isLoading = ref<boolean>(false);
+	const logs = ref<List<string | null> | undefined>();
+	const status = ref<boolean | undefined>();
+	const hatKompetenzLoeschen = computed<boolean>(() => state.hasDeleteKompetenz);
+	const hatkeineErforderlicheKompetenz = computed<boolean>(() => !hatKompetenzLoeschen.value);
+	const selectedAllowedToDelete = computed<boolean>(() => state.deleteCheck().success);
+	const deleteCheckErrors = computed<Iterable<string>>(() => state.deleteCheck().logs);
+	const isPreConditionSectionVisible = computed<boolean>(() => (state.liste.auswahlExists() || (status.value === undefined)));
+
+	async function deleteSelectedStundentafeln() {
+		isLoading.value = true;
+		try {
+			const [delStatus, logMessages] = await state.delete();
+			logs.value = logMessages;
+			status.value = delStatus;
+		} finally {
+			isLoading.value = false;
+		}
+	}
+
+	function clearLog() {
+		logs.value = undefined;
+		status.value = undefined;
+	}
+
+</script>

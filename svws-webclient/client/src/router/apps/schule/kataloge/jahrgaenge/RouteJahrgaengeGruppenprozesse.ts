@@ -22,11 +22,9 @@ export class RouteJahrgaengeGruppenprozesse extends RouteNode<any, RouteJahrgaen
 		super.text = "Gruppenprozesse";
 	}
 
-	protected async update(to: RouteNode<any, any>, to_params: RouteParams, from: RouteNode<any, any> | undefined, from_params: RouteParams, isEntering: boolean): Promise<void | Error | RouteLocationRaw> {
-		if (!isEntering) {
-			return;
-		}
+	protected async update(to: RouteNode<any, any>, to_params: RouteParams, from: RouteNode<any, any> | undefined, from_params: RouteParams): Promise<void | Error | RouteLocationRaw> {
 		try {
+			// Dies erfolgt unabhängig von isEntering, da der Wechsel in die Gruppenprozesse umgeleitet wird und die Route danach nicht mehr als neu betreten gilt
 			await useJahrgaengeAuswahlState().loadGruppenprozesse();
 		} catch (e) {
 			return await routeError.getErrorRoute(e as DeveloperNotificationException);

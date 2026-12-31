@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import de.svws_nrw.asd.types.schule.Schulgliederung;
+import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.core.data.jahrgang.Stundentafel;
 import de.svws_nrw.core.data.jahrgang.StundentafelFach;
 
@@ -16,6 +19,11 @@ import de.svws_nrw.core.data.jahrgang.StundentafelFach;
  */
 @DisplayName("StundentafelUtils")
 class StundentafelUtilsTest {
+
+	@BeforeAll
+	static void setUp() {
+		ASDCoreTypeUtils.initAll();
+	}
 
 	private static Stundentafel createStundentafel(final long id, final Long idJahrgang, final Long idSchulgliederung, final Long idFachklasse) {
 		final Stundentafel stundentafel = new Stundentafel();
@@ -75,6 +83,20 @@ class StundentafelUtilsTest {
 
 		assertThat(getIds(StundentafelUtils.getMatchingStundentafeln(stundentafeln, 5L, null, null))).containsExactly(2L, 4L, 1L);
 		assertThat(StundentafelUtils.getMatchingStundentafeln(stundentafeln, 9L, null, null)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("getMatchingStundentafeln | eine allgemeine Stundentafel passt auch, wenn die Schulgliederung in einem anderen Schuljahr eine andere ID hat")
+	void getMatchingStundentafelnSchulgliederungAnderesSchuljahr() {
+		final long idA12In2024 = Schulgliederung.data().getWertByKuerzel("A12").daten(2024).id;
+		final long idA12In2026 = Schulgliederung.data().getWertByKuerzel("A12").daten(2026).id;
+		final long idA13In2024 = Schulgliederung.data().getWertByKuerzel("A13").daten(2024).id;
+		final List<Stundentafel> stundentafeln = List.of(createStundentafel(1, null, idA12In2026, null), createStundentafel(2, null, -1L, null));
+
+		assertThat(idA12In2024).isNotEqualTo(idA12In2026);
+		assertThat(getIds(StundentafelUtils.getMatchingStundentafeln(stundentafeln, null, idA12In2024, null))).containsExactly(1L);
+		assertThat(StundentafelUtils.getMatchingStundentafeln(stundentafeln, null, idA13In2024, null)).isEmpty();
+		assertThat(StundentafelUtils.getMatchingStundentafeln(stundentafeln, null, null, null)).isEmpty();
 	}
 
 	@Test

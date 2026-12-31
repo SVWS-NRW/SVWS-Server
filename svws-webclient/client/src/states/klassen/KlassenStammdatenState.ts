@@ -63,7 +63,7 @@ export class KlassenStammdatenState extends GenericDatenStateImpl<KlassenListeEi
 	 *
 	 * @param data   die Änderungen
 	 *
-	 * @returns true, wenn gepatcht wurde, und false, wenn der Benutzer abgelehnt hat
+	 * @returns true, wenn gepatcht wurde, und false, wenn der Benutzer abgelehnt hat oder die Auswahl inzwischen gewechselt wurde
 	 */
 	public override async patch(data: Partial<KlassenDaten>): Promise<boolean> {
 		return (await this.query.confirm([this.datenOrException()], data)) && (await super.patch(data));

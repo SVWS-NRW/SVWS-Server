@@ -25338,7 +25338,7 @@ export class ApiServer extends BaseApi {
 	 *   Code 200: Die Lösch-Operationen wurden ausgeführt.
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: List<LongIdOperationResponse>
-	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu entfernen.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.
 	 *
 	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
 	 * @param {string} schema - der Pfad-Parameter schema

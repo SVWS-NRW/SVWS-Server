@@ -22,6 +22,7 @@ const KATALOGE = [
 	{ name: 'Betriebsarten', path: '/schule/betriebsarten' },
 	{ name: 'Einwilligungsarten', path: '/schule/einwilligungsarten' },
 	{ name: 'Jahrgänge', path: '/schule/jahrgaenge' },
+	{ name: 'Stundentafeln', path: '/schule/stundentafeln' },
 	{ name: 'Konfessionen', path: '/schule/konfessionen' },
 	{ name: 'Ankreuzkompetenzen', path: '/schule/ankreuzkompetenzen' },
 	{ name: 'Abteilungen', path: '/schule/abteilungen' },

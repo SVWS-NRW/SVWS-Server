@@ -15,8 +15,6 @@ import { JahrgaengeAuswahlFilter } from "./JahrgaengeAuswahlFilter";
 import type { JahrgaengeAuswahlState } from "./JahrgaengeAuswahlState";
 import { jahrgaengeAuswahlStateRoutingAdapter } from "./JahrgaengeAuswahlStateRoutingAdapter";
 import { JahrgaengeStammdatenState } from "./JahrgaengeStammdatenState";
-import type { JahrgaengeStundentafelState } from "./JahrgaengeStundentafelState";
-import { JahrgaengeStundentafelStateImpl } from "./JahrgaengeStundentafelStateImpl";
 
 interface JahrgaengeAuswahlReactiveState extends GenericAuswahlReactiveState<JahrgangsDaten> {
 	/** Die Anzahl der Stundentafeln je Jahrgang für den Hinweis beim Löschen, null, wenn sie nicht geladen ist */
@@ -30,9 +28,6 @@ export class JahrgaengeAuswahlStateImpl extends GenericAuswahlStateImpl<Jahrgang
 
 	/** Der State für die Daten des gewählten Jahrgangs */
 	private readonly _stammdaten = new JahrgaengeStammdatenState(this);
-
-	/** Der State für die Stundentafeln des gewählten Jahrgangs, er wird erst durch den Reiter Stundentafel aktiviert */
-	private readonly _stundentafel = new JahrgaengeStundentafelStateImpl(this);
 
 	/** Der Filter der Auswahlliste */
 	private readonly _filter = new JahrgaengeAuswahlFilter(
@@ -58,22 +53,6 @@ export class JahrgaengeAuswahlStateImpl extends GenericAuswahlStateImpl<Jahrgang
 		return this._stammdaten;
 	}
 
-	public get stundentafel(): JahrgaengeStundentafelState {
-		return this._stundentafel;
-	}
-
-	public async loadStundentafel(): Promise<void> {
-		if (!this.stammdaten.hasDaten) {
-			return;
-		}
-		await this._stundentafel.activate(this.selected.id);
-	}
-
-	public unloadStundentafel(): void {
-		this._stundentafel.deactivate();
-		this.commit();
-	}
-
 	public commit(): void {
 		super.commit();
 		this._filter.refresh();
@@ -89,7 +68,6 @@ export class JahrgaengeAuswahlStateImpl extends GenericAuswahlStateImpl<Jahrgang
 	public reset(): void {
 		super.reset();
 		this._stammdaten.reset();
-		this._stundentafel.reset();
 		this._filter.reset();
 	}
 

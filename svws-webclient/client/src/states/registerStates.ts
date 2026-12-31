@@ -89,6 +89,8 @@ import { schulwechselErfolgreicheBewerbungenStateImpl } from "./schulwechsel/Sch
 import { serverStateImpl } from "./ServerStateImpl";
 import { serververbindungenStateImpl } from "./serververbindungen/SerververbindungenStateImpl";
 import { statistikStateImpl } from "./statistik/StatistikStateImpl";
+import { StundentafelnAuswahlStateKey } from "./stundentafeln/StundentafelnAuswahlState";
+import { stundentafelnAuswahlStateImpl } from "./stundentafeln/StundentafelnAuswahlStateImpl";
 import { uvStateImpl } from "./UvStateImpl";
 import { wiedervorlageStateImpl } from "./wiedervorlage/WiedervorlageStateImpl";
 
@@ -108,6 +110,7 @@ export function registerStates(): void {
 	registry.addSessionState(KlassenAuswahlStateKey, klassenAuswahlStateImpl);
 	registry.addSessionState(KurseAuswahlStateKey, kurseAuswahlStateImpl);
 	registry.addSessionState(JahrgaengeAuswahlStateKey, jahrgaengeAuswahlStateImpl);
+	registry.addSessionState(StundentafelnAuswahlStateKey, stundentafelnAuswahlStateImpl);
 	registry.addSessionState(GostLaufbahnplanungStateKey, gostLaufbahnplanungStateImpl);
 	registry.addSessionState(GostKlausurplanungStateKey, gostKlausurplanungStateImpl);
 	registry.addSessionState(UvStateKey, uvStateImpl);

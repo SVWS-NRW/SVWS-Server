@@ -4,6 +4,7 @@ import { IllegalStateException } from '../../../../java/lang/IllegalStateExcepti
 import { StundentafelFach } from '../../../../core/data/jahrgang/StundentafelFach';
 import { JavaLong } from '../../../../java/lang/JavaLong';
 import { ArrayList } from '../../../../java/util/ArrayList';
+import { Schulgliederung } from '../../../../asd/types/schule/Schulgliederung';
 import type { List } from '../../../../java/util/List';
 import { Class } from '../../../../java/lang/Class';
 import type { Comparator } from '../../../../java/util/Comparator';
@@ -65,7 +66,7 @@ export class StundentafelUtils extends JavaObject {
 				continue;
 			}
 			if (stundentafel.idJahrgang === null) {
-				if (StundentafelUtils.isEmptyOrEqual(stundentafel.idSchulgliederung, idSchulgliederung)) {
+				if (StundentafelUtils.isMatchingSchulgliederung(stundentafel.idSchulgliederung, idSchulgliederung)) {
 					allgemein.add(stundentafel);
 				}
 			} else
@@ -77,6 +78,26 @@ export class StundentafelUtils extends JavaObject {
 		allgemein.sort(StundentafelUtils.comparator);
 		ofJahrgang.addAll(allgemein);
 		return ofJahrgang;
+	}
+
+	/**
+	 * Prüft, ob die Schulgliederung einer allgemeinen Stundentafel leer ist oder mit der Schulgliederung übereinstimmt. Eine
+	 * Schulgliederung kann je nach Schuljahr verschiedene IDs haben, daher wird bei verschiedenen IDs der Core-Type verglichen.
+	 *
+	 * @param idStundentafel      die ID der Schulgliederung der Stundentafel oder null
+	 * @param idSchulgliederung   die ID der Schulgliederung, mit der verglichen wird, oder null
+	 *
+	 * @return true, wenn die Schulgliederung der Stundentafel leer ist oder übereinstimmt
+	 */
+	public static isMatchingSchulgliederung(idStundentafel: number | null, idSchulgliederung: number | null): boolean {
+		if (StundentafelUtils.isEmptyOrEqual(idStundentafel, idSchulgliederung)) {
+			return true;
+		}
+		if ((idStundentafel === null) || (idSchulgliederung === null)) {
+			return false;
+		}
+		const schulgliederung: Schulgliederung | null = Schulgliederung.data().getWertByIDOrNull(idStundentafel);
+		return (schulgliederung !== null) && (schulgliederung as unknown === Schulgliederung.data().getWertByIDOrNull(idSchulgliederung) as unknown);
 	}
 
 	/**

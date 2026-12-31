@@ -45,7 +45,7 @@
 	import { Stundentafel } from "@core/core/data/jahrgang/Stundentafel";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 
-	import { StundentafelModelProxy } from "~/components/schule/kataloge/jahrgaenge/modelproxy/StundentafelModelProxy";
+	import { StundentafelModelProxy } from "~/components/schule/kataloge/stundentafeln/modelproxy/StundentafelModelProxy";
 	import { useKlassenAuswahlState } from "~/states/klassen/KlassenAuswahlState";
 	import type { KlassenStundentafelEintrag } from "~/states/klassen/KlassenStundentafelBuilder";
 

@@ -1,17 +1,19 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import type { Mock } from "vitest";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { reactive } from "vue";
 
 import { FachDaten } from "@core/core/data/fach/FachDaten";
-import { Stundentafel } from "@core/core/data/jahrgang/Stundentafel";
 import { StundentafelFach } from "@core/core/data/jahrgang/StundentafelFach";
 import { LehrerListeEintrag } from "@core/core/data/lehrer/LehrerListeEintrag";
 
-import JahrgaengeStundentafelFaecher from "~/components/schule/kataloge/jahrgaenge/stundentafel/JahrgaengeStundentafelFaecher.vue";
+import StundentafelnFaecher from "~/components/schule/kataloge/stundentafeln/daten/StundentafelnFaecher.vue";
 
 const context = vi.hoisted(() => ({ state: null as unknown, faecher: new Map<number, unknown>() }));
 
-vi.mock("~/states/jahrgaenge/JahrgaengeAuswahlState", () => ({ useJahrgaengeAuswahlState: () => ({ stundentafel: context.state }) }));
+vi.mock("~/states/stundentafeln/StundentafelnAuswahlState", () => ({
+	useStundentafelnAuswahlState: () => ({ stammdaten: context.state, hasUpdateKompetenz: true, hasGewichtungAndFachklasse: true }),
+}));
 vi.mock("@ui/states/kataloge/FaecherState", () => ({ useFaecherState: () => ({ faecher: { byId: context.faecher } }) }));
 
 const TableGridStub = {
@@ -40,6 +42,13 @@ const InputNumberStub = {
 	template: "<input class='input' />",
 };
 
+const CheckboxStub = {
+	name: "CheckboxStub",
+	props: { modelValue: { type: null, default: null } },
+	emits: ["update:modelValue"],
+	template: "<span><slot /></span>",
+};
+
 const ButtonStub = {
 	name: "ButtonStub",
 	props: { disabled: { type: Boolean, default: false } },
@@ -48,11 +57,12 @@ const ButtonStub = {
 };
 
 type State = {
-	stundentafel: Stundentafel;
+	id: number;
 	faecher: StundentafelFach[];
 	selectableFaecher: FachDaten[];
 	addFach: ReturnType<typeof vi.fn>;
 	patchFach: ReturnType<typeof vi.fn>;
+	removeFaecher: Mock<(ids: number[]) => Promise<void>>;
 };
 
 // Lehrkraft A ist nicht mehr sichtbar, aber einem Fach zugeordnet
@@ -66,15 +76,13 @@ function createState(): State {
 	const fach = Object.assign(new StundentafelFach(), { id: 11, idStundentafel: 1, idFach: 1, kursartAllg: "GK", wochenstunden: 4, idLehrer: null,
 		istEpochal: false, gewichtungAllgemeinbildend: 1, istSichtbar: true, sortierung: 32000 });
 	return reactive({
-		stundentafel: Object.assign(new Stundentafel(), { id: 1, bezeichnung: "Tafel" }),
+		id: 1,
 		faecher: [fach],
 		selectableFaecher: [fachD, fachM],
 		lehrer: [lehrerB],
 		getLehrer: (id: number | null) => [lehrerA, lehrerB].find(l => l.id === id) ?? null,
 		kursarten: new Map([["GK", "Grundkurs"], ["LK", "Leistungskurs"]]),
 		defaultKursart: null,
-		hasUpdateKompetenz: true,
-		hasGewichtungAndFachklasse: true,
 		addFach: vi.fn(() => Promise.resolve()),
 		patchFach: vi.fn(() => Promise.resolve()),
 		removeFaecher: vi.fn(() => Promise.resolve()),
@@ -84,7 +92,7 @@ function createState(): State {
 function mountComponent(state: State) {
 	context.state = state;
 	context.faecher = new Map([[1, fachD], [2, fachM]]);
-	return mount(JahrgaengeStundentafelFaecher, {
+	return mount(StundentafelnFaecher, {
 		global: {
 			stubs: {
 				teleport: true,
@@ -92,7 +100,7 @@ function mountComponent(state: State) {
 				UiTableActions: TableActionsStub,
 				UiSelect: UiSelectStub,
 				SvwsUiInputNumber: InputNumberStub,
-				SvwsUiCheckbox: true,
+				SvwsUiCheckbox: CheckboxStub,
 				SvwsUiButton: ButtonStub,
 				SvwsUiModal: { props: ["show"], template: "<div v-if='show' class='modal'><slot name='modalContent' /></div>" },
 			},
@@ -127,7 +135,7 @@ async function set(component: { vm: { $emit: (event: string, value: unknown) => 
 /**
  * Prüft das Modal zum Hinzufügen und Bearbeiten der Fächer einer Stundentafel.
  */
-describe("JahrgaengeStundentafelFaecher", () => {
+describe("StundentafelnFaecher", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -242,6 +250,44 @@ describe("JahrgaengeStundentafelFaecher", () => {
 		expect(select.props("modelValue")).toBe(lehrerA);
 		const manager = (select.vm.$attrs as { manager: { filteredOptions: Iterable<LehrerListeEintrag> } }).manager;
 		expect([...manager.filteredOptions].map(l => l.kuerzel)).toEqual(["B", "A"]);
+	});
+
+	test("Beim Wechsel der Stundentafel wird das Modal geschlossen, die Eingaben werden nicht bei der neuen Stundentafel gespeichert", async () => {
+		const state = createState();
+		const wrapper = mountComponent(state);
+		await clickAction(wrapper, "Fach hinzufügen");
+		await set(findSelect(wrapper, "Fach"), fachM);
+
+		state.id = 2;
+		await flushPromises();
+
+		expect(wrapper.find(".modal").exists()).toBe(false);
+		expect(state.addFach).not.toHaveBeenCalled();
+	});
+
+	test("Entfernen: schlägt es bei einem Teil der Fächer fehl, so bleiben nur die noch vorhandenen Fächer ausgewählt", async () => {
+		const state = createState();
+		state.faecher.push(Object.assign(new StundentafelFach(), { id: 12, idStundentafel: 1, idFach: 2, istSichtbar: true, sortierung: 32000 }));
+		state.removeFaecher.mockImplementationOnce(() => {
+			state.faecher = state.faecher.filter(f => f.id !== 11);
+			return Promise.reject(new Error("Nicht alle Fächer konnten entfernt werden."));
+		});
+		const wrapper = mountComponent(state);
+		await set(wrapper.findAllComponents(CheckboxStub)[0], true);
+		// Der Fehler wird in der Anwendung global angezeigt, hier wird er nur abgefangen
+		const listeners = process.listeners("unhandledRejection");
+		const onRejection = vi.fn();
+		process.removeAllListeners("unhandledRejection").on("unhandledRejection", onRejection);
+		try {
+			await clickAction(wrapper, "Ausgewählte Fächer entfernen");
+			await vi.waitFor(() => expect(onRejection).toHaveBeenCalledOnce());
+		} finally {
+			process.removeAllListeners("unhandledRejection");
+			listeners.forEach(l => process.on("unhandledRejection", l));
+		}
+		await clickAction(wrapper, "Ausgewählte Fächer entfernen");
+
+		expect(state.removeFaecher.mock.calls).toEqual([[[11, 12]], [[12]]]);
 	});
 
 });

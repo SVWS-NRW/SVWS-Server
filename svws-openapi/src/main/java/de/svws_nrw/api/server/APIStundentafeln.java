@@ -210,12 +210,12 @@ public class APIStundentafeln {
 	@Operation(summary = "Entfernt mehrere Fächer aus Stundentafeln.", description = "Entfernt mehrere Fächer aus Stundentafeln.")
 	@ApiResponse(responseCode = "200", description = "Die Lösch-Operationen wurden ausgeführt.",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = LongIdOperationResponse.class))))
-	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu entfernen.")
+	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um Katalogeinträge zu ändern.")
 	public Response deleteStundentafelFaecher(@PathParam("schema") final String schema,
 			@RequestBody(description = "Die IDs der zu entfernenden Fächer", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON,
 					array = @ArraySchema(schema = @Schema(implementation = Long.class)))) final List<Long> ids,
 			@Context final HttpServletRequest request) {
-		return StundentafelControllerFactory.withDeleteAccessStable(request).getStundentafelController().deleteFaecher(ids);
+		return StundentafelControllerFactory.withWriteAccessStable(request).getStundentafelController().deleteFaecher(ids);
 	}
 
 	/**

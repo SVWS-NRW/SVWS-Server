@@ -27,11 +27,8 @@ describe("RouteJahrgaengeGruppenprozesse", () => {
 		return (route as unknown as { update: Update }).update.call(route, route, {}, undefined, {}, isEntering);
 	}
 
-	test("Beim Betreten werden die Daten für die Gruppenprozesse geladen, beim Aktualisieren nicht erneut", async () => {
-		expect(await update(true)).toBeUndefined();
-		expect(state.loadGruppenprozesse).toHaveBeenCalledOnce();
-
-		await update(false);
+	test.each([true, false])("Die Daten für die Gruppenprozesse werden bei jedem Routing geladen, nach der Umleitung des Routers gilt die Route nicht mehr als neu betreten (isEntering: %s)", async (isEntering) => {
+		expect(await update(isEntering)).toBeUndefined();
 		expect(state.loadGruppenprozesse).toHaveBeenCalledOnce();
 	});
 

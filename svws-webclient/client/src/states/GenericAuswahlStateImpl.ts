@@ -150,7 +150,7 @@ export abstract class GenericAuswahlStateImpl<TAuswahl extends { id: number }, T
 	}
 
 	public getEntry(id: number): TAuswahl | null {
-		return this.liste.get(id);
+		return this.isAvailable ? this.liste.get(id) : null;
 	}
 
 	public updateEntry(id: number, update: (entry: TAuswahl) => void): void {

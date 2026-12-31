@@ -13,7 +13,6 @@ import { RouteDataJahrgaenge } from "~/router/apps/schule/kataloge/jahrgaenge/Ro
 import { routeJahrgaengeDaten } from "~/router/apps/schule/kataloge/jahrgaenge/RouteJahrgaengeDaten";
 import { routeJahrgaengeGruppenprozesse } from "~/router/apps/schule/kataloge/jahrgaenge/RouteJahrgaengeGruppenprozesse";
 import { routeJahrgaengeNeu } from "~/router/apps/schule/kataloge/jahrgaenge/RouteJahrgaengeNeu";
-import { routeJahrgaengeStundentafel } from "~/router/apps/schule/kataloge/jahrgaenge/RouteJahrgaengeStundentafel";
 import { routeError } from "~/router/error/RouteError";
 import { updateAuswahlRoute } from "~/router/RouteHelper";
 import { RouteNode } from "~/router/RouteNode";
@@ -34,7 +33,6 @@ export class RouteJahrgaenge extends RouteTabNode<RouteDataJahrgaenge, RouteApp>
 		super.menugroup = RouteSchuleMenuGroup.KATALOGE;
 		super.children = [
 			routeJahrgaengeDaten,
-			routeJahrgaengeStundentafel,
 			routeJahrgaengeNeu,
 			routeJahrgaengeGruppenprozesse,
 		];

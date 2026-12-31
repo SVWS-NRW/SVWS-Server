@@ -8,7 +8,6 @@ import type { GenericAuswahlState } from "../GenericAuswahlState";
 
 import type { JahrgaengeAuswahlFilter } from "./JahrgaengeAuswahlFilter";
 import type { JahrgaengeStammdatenState } from "./JahrgaengeStammdatenState";
-import type { JahrgaengeStundentafelState } from "./JahrgaengeStundentafelState";
 
 /**
  * Das Interface für den State der Auswahlliste der Jahrgänge
@@ -58,25 +57,6 @@ export interface JahrgaengeAuswahlState extends GenericAuswahlState<JahrgangsDat
 	 * @returns der Hinweis oder null, wenn keine Stundentafeln mitgelöscht werden
 	 */
 	get deleteHint(): string | null;
-
-	/**
-	 * Gibt den State für die Stundentafeln des gewählten Jahrgangs zurück.
-	 *
-	 * @returns der State für die Stundentafeln
-	 */
-	get stundentafel(): JahrgaengeStundentafelState;
-
-	/**
-	 * Aktiviert den State für die Stundentafeln und lädt sie für den gewählten Jahrgang.
-	 *
-	 * @returns eine leere Promise
-	 */
-	loadStundentafel(): Promise<void>;
-
-	/**
-	 * Deaktiviert den State für die Stundentafeln und verwirft dessen Daten.
-	 */
-	unloadStundentafel(): void;
 
 }
 

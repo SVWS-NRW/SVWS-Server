@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { StundentafelFach } from "@core/core/data/jahrgang/StundentafelFach";
 
-import { StundentafelFachModelProxy } from "~/components/schule/kataloge/jahrgaenge/modelproxy/StundentafelFachModelProxy";
+import { StundentafelFachModelProxy } from "~/components/schule/kataloge/stundentafeln/modelproxy/StundentafelFachModelProxy";
 
 function createFach(idFach: number): StundentafelFach {
 	return Object.assign(new StundentafelFach(), { id: 11, idFach, kursartAllg: "GK", wochenstunden: 4 });

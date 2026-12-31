@@ -6,7 +6,7 @@ import { ViewType } from "@ui/ui/nav/ViewType";
 import type { RouteData } from "~/router/RouteData";
 import { RouteManager } from "~/router/RouteManager";
 import type { RouteNode } from "~/router/RouteNode";
-import type { RoutingStatus } from "~/router/RoutingStatus";
+import { RoutingStatus } from "~/router/RoutingStatus";
 
 /**
  * Die Konfiguration für einen Routing-Adapter
@@ -81,6 +81,25 @@ export class GenericAuswahlStateRoutingAdapter {
 
 
 	/**
+	 * Fragt vor dem Wechsel zu der Ansicht nach, ob die aktuelle Ansicht verlassen werden darf, z.B. bei ungespeicherten Eingaben.
+	 *
+	 * @param type   die Art der Ansicht, zu der gewechselt werden soll
+	 *
+	 * @returns true, wenn gewechselt werden darf
+	 */
+	public async confirmLeave(type: ViewType): Promise<boolean> {
+		let route: RouteNode<any, any> | undefined = undefined;
+		if (type === ViewType.GRUPPENPROZESSE) {
+			route = this._config.gruppenprozesse;
+		} else if (type === ViewType.HINZUFUEGEN) {
+			route = this._config.hinzufuegen;
+		} else if (type === ViewType.NEU) {
+			route = this._config.schnelleingabe;
+		}
+		return (route === undefined) || await RouteManager.confirmLeave(route);
+	}
+
+	/**
 	 * Führt ein Routing zu der übergebenen ID der Auswahl in der normalen Ansicht aus.
 	 *
 	 * @param id               die ID
@@ -97,6 +116,28 @@ export class GenericAuswahlStateRoutingAdapter {
 		if (useDefaultView) {
 			this._config.route.setView(view, [view]);
 		}
+		return result;
+	}
+
+
+	/**
+	 * Führt ein Routing zu der normalen Ansicht aus, ohne dass ein Eintrag gewählt ist, z.B. bei einer leeren Auswahlliste.
+	 *
+	 * @returns das Ergebnis des Routing-Aufrufs
+	 */
+	public async gotoWithoutSelection(): Promise<RoutingStatus> {
+		const view = this._config.route.defaultView;
+		const route = view.parent ?? view;
+
+		// Die Route darf nicht zu der zuletzt gewählten Ansicht umleiten, da dies z.B. noch die Ansicht für das Hinzufügen ist
+		const childRecord = route.selectedChildRecord;
+		route.selectedChildRecord = undefined;
+		const result = await RouteManager.doRoute(route.getRoute({ id: "" }));
+		if (result === RoutingStatus.ERROR) {
+			route.selectedChildRecord = childRecord;
+			return result;
+		}
+		this._config.route.setView(view, [view]);
 		return result;
 	}
 

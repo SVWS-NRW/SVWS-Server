@@ -67,11 +67,13 @@ export interface GenericDatenState<TDaten> {
 	clear(): void;
 
 	/**
-	 * Führt einen Patch auf den Stammdaten der Einzelauswahl mit den übergebenen Daten aus.
+	 * Führt einen Patch auf den Stammdaten der Einzelauswahl mit den übergebenen Daten aus. Wird die Auswahl gewechselt, bevor der
+	 * Server geantwortet hat, so bleibt die neue Auswahl erhalten und nur der Eintrag der Auswahlliste wird angepasst.
 	 *
 	 * @param data   die Daten für den Patch
 	 *
-	 * @returns eine Promise, die bei Erfolg true zurückgibt
+	 * @returns eine Promise, die true zurückgibt, wenn die Änderungen in die Daten der Einzelauswahl übernommen wurden, und false,
+	 *          wenn die Auswahl inzwischen gewechselt wurde oder der Patch nicht ausgeführt wurde, z.B. nach einer Rückfrage beim Benutzer
 	 */
 	patch(data: Partial<TDaten>): Promise<boolean>;
 

@@ -37,11 +37,16 @@ describe("Klassen-Routen: Laden der Stundentafeln", () => {
 		vi.clearAllMocks();
 	});
 
-	test.each([["Unterrichte", () => routeUnterrichte], ["Gruppenprozesse", () => routeGruppenprozesse]])("%s: Lädt die Stundentafeln nur beim Betreten der Ansicht", async (_, route) => {
-		await route().update(undefined, {}, undefined, {}, true);
+	test("Unterrichte: Lädt die Stundentafeln nur beim Betreten der Ansicht", async () => {
+		await routeUnterrichte.update(undefined, {}, undefined, {}, true);
 		expect(klassenState.stundentafeln.update).toHaveBeenCalledTimes(1);
 
-		await route().update(undefined, {}, undefined, {}, false);
+		await routeUnterrichte.update(undefined, {}, undefined, {}, false);
+		expect(klassenState.stundentafeln.update).toHaveBeenCalledTimes(1);
+	});
+
+	test.each([true, false])("Gruppenprozesse: Lädt die Stundentafeln bei jedem Routing, nach der Umleitung des Routers gilt die Route nicht mehr als neu betreten (isEntering: %s)", async (isEntering) => {
+		await routeGruppenprozesse.update(undefined, {}, undefined, {}, isEntering);
 		expect(klassenState.stundentafeln.update).toHaveBeenCalledTimes(1);
 	});
 

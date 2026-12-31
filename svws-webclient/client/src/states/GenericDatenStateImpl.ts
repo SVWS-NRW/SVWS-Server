@@ -268,9 +268,22 @@ export abstract class GenericDatenStateImpl<TEintrag extends { id: number }, TDa
 		if (daten === null) {
 			throw new DeveloperNotificationException("Beim Aufruf der Patch-Methode sind keine gültigen Daten geladen.");
 		}
-		await this.doPatch(data, this._getIdDaten(daten));
-		Object.assign(daten, data);
-		this.setDaten(daten);
+		const id = this._getIdDaten(daten);
+		const istEintrag = (this._auswahl.getEntry(id) as unknown) === daten;
+		await this.doPatch(data, id);
+
+		// Die Auswahl kann bis zur Antwort des Servers gewechselt oder die Ansicht verlassen worden sein. Dann wird nur die Auswahlliste angepasst.
+		// Sind die Daten zugleich der Eintrag der Liste, so kann diese inzwischen auch neu geladen sein und ein neues Objekt enthalten.
+		const aktuell = this._state.value.daten;
+		if ((aktuell === null) || (this._getIdDaten(aktuell) !== id)) {
+			Object.assign(daten, data);
+			if (this._auswahl.getEntry(id) !== null) {
+				this._auswahl.updateEntry(id, eintrag => istEintrag ? Object.assign(eintrag, data) : this.uebernehmeInEintrag(eintrag, daten));
+			}
+			return false;
+		}
+		Object.assign(aktuell, data);
+		this.setDaten(aktuell);
 		return true;
 	}
 

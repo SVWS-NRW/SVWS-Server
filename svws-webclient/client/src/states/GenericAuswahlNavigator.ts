@@ -96,7 +96,8 @@ export class GenericAuswahlNavigator {
 
 	/**
 	 * Wählt den Eintrag mit der ID in der Default-Ansicht - also nicht in der Ansicht für das Hinzufügen oder die Gruppenprozesse.
-	 * Ist keine ID angegeben oder in der Liste nicht vorhanden, so wird der erste Eintrag der gefilterten Liste gewählt.
+	 * Ist keine ID angegeben oder in der Liste nicht vorhanden, so wird der erste Eintrag der gefilterten Liste gewählt. Ist diese leer,
+	 * so wird aus einer anderen Ansicht zur Default-Ansicht ohne Auswahl gewechselt.
 	 *
 	 * @param id   die ID des Eintrags oder null
 	 */
@@ -124,6 +125,9 @@ export class GenericAuswahlNavigator {
 		// Wenn keine ID übergeben wurde, so wird ein Default-Eintrag ausgewählt, sofern der aktuelle Filter ein nicht leeres Ergebnis liefert
 		const idDefault = this._host.getFirstFilteredId();
 		if (idDefault === null) {
+			if (this.activeViewType !== ViewType.DEFAULT) {
+				await this.showWithoutSelection();
+			}
 			return;
 		}
 		const result = await this._routingAdapter.goto(idDefault, true);
@@ -136,6 +140,19 @@ export class GenericAuswahlNavigator {
 	}
 
 	/**
+	 * Wechselt in die Default-Ansicht, ohne dass ein Eintrag gewählt ist.
+	 */
+	private async showWithoutSelection(): Promise<void> {
+		const result = await this._routingAdapter.gotoWithoutSelection();
+		if (result === RoutingStatus.ERROR) {
+			return;
+		}
+		this._host.clearSelection();
+		this._viewType.value = ViewType.DEFAULT;
+		this._host.commit();
+	}
+
+	/**
 	 * Wechselt in die Ansicht für die Gruppenprozesse.
 	 *
 	 * @param navigate   gibt an, ob ein Routing durchgeführt werden soll oder nur die Ansicht gesetzt werden soll
@@ -143,6 +160,13 @@ export class GenericAuswahlNavigator {
 	public async gotoGruppenprozesse(navigate: boolean = true): Promise<void> {
 		if (!this._routingAdapter.hatGruppenprozesse) {
 			throw new DeveloperNotificationException("Es wird keine Ansicht für Gruppenprozesse unterstützt. Daher darf diese Methode nicht aufgerufen werden.");
+		}
+
+		// Die Rückfrage muss vor dem Setzen der Ansicht erfolgen, da ein Formular mit ungespeicherten Eingaben sonst schon entfernt ist
+		if (navigate && (this.activeViewType !== ViewType.GRUPPENPROZESSE) && !(await this._routingAdapter.confirmLeave(ViewType.GRUPPENPROZESSE))) {
+			this._host.clearSelection();
+			this._host.commit();
+			return;
 		}
 
 		// Lade die Daten der Mehrfachauswahl nach
@@ -167,6 +191,9 @@ export class GenericAuswahlNavigator {
 			throw new DeveloperNotificationException("Es wird keine Ansicht für das Hinzufügen von Daten unterstützt. Daher darf diese Methode nicht aufgerufen werden.");
 		}
 		if (this.activeViewType !== ViewType.HINZUFUEGEN) {
+			if (navigate && !(await this._routingAdapter.confirmLeave(ViewType.HINZUFUEGEN))) {
+				return;
+			}
 			this._viewType.value = ViewType.HINZUFUEGEN;
 			if (navigate) {
 				const result = await this._routingAdapter.gotoHinzufuegen();
@@ -191,8 +218,12 @@ export class GenericAuswahlNavigator {
 			throw new DeveloperNotificationException("Es wird keine Ansicht für eine Schnelleingabe von Daten unterstützt. Daher darf diese Methode nicht aufgerufen werden.");
 		}
 		if (this.activeViewType !== ViewType.NEU) {
+			const isRoutingNeeded = navigate && (id !== undefined) && (id !== null) && this._host.hasEntry(id);
+			if (isRoutingNeeded && !(await this._routingAdapter.confirmLeave(ViewType.NEU))) {
+				return;
+			}
 			this._viewType.value = ViewType.NEU;
-			if (navigate && (id !== undefined) && (id !== null) && this._host.hasEntry(id)) {
+			if (isRoutingNeeded) {
 				await this._routingAdapter.gotoSchnelleingabe(id);
 			}
 			this._host.commit();

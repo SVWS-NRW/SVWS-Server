@@ -50,6 +50,7 @@ import { routeOrtsteile } from "~/router/apps/schule/kataloge/ortsteile/RouteOrt
 import { routeSchulen } from "~/router/apps/schule/kataloge/schulen/RouteSchulen";
 import { routeSchulinterneFunktionen } from "~/router/apps/schule/kataloge/schulinternefunktionen/RouteSchulinterneFunktionen";
 import { routeSchwerpunkte } from "~/router/apps/schule/kataloge/schwerpunkte/RouteSchwerpunkte";
+import { routeStundentafeln } from "~/router/apps/schule/kataloge/stundentafeln/RouteStundentafeln";
 import { routeTeilleistungsarten } from "~/router/apps/schule/kataloge/teilleistungsarten/RouteTeilleistungsarten";
 import { routeTelefonarten } from "~/router/apps/schule/kataloge/telefonarten/RouteTelefonarten";
 import { routeVermerkarten } from "~/router/apps/schule/kataloge/vermerkarten/RouteVermerkarten";
@@ -230,6 +231,7 @@ export class RouteApp extends RouteNode<RouteDataApp, any> {
 			routeSchulen,
 			routeSchulinterneFunktionen,
 			routeSchwerpunkte,
+			routeStundentafeln,
 			routeTeilleistungsarten,
 			routeTelefonarten,
 			routeVermerkarten,

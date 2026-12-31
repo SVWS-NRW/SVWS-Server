@@ -101,12 +101,12 @@
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
 	import type { TableAction } from "@ui/ui/controls/tablegrid/UiTableActions.vue";
 
-	import { StundentafelFachModelProxy } from "~/components/schule/kataloge/jahrgaenge/modelproxy/StundentafelFachModelProxy";
-	import { useJahrgaengeAuswahlState } from "~/states/jahrgaenge/JahrgaengeAuswahlState";
+	import { StundentafelFachModelProxy } from "~/components/schule/kataloge/stundentafeln/modelproxy/StundentafelFachModelProxy";
+	import { useStundentafelnAuswahlState } from "~/states/stundentafeln/StundentafelnAuswahlState";
 
-	const state = useJahrgaengeAuswahlState().stundentafel;
+	const state = useStundentafelnAuswahlState();
 
-	const faecher = computed<StundentafelFach[]>(() => state.faecher);
+	const faecher = computed<StundentafelFach[]>(() => state.stammdaten.faecher);
 
 	const gridManager = computed(() => new GridManager<string, StundentafelFach, StundentafelFach[]>({
 		daten: faecher,
@@ -131,16 +131,17 @@
 	}
 
 	function getLehrer(row: StundentafelFach): LehrerListeEintrag | null {
-		return state.getLehrer(row.idLehrer);
+		return state.stammdaten.getLehrer(row.idLehrer);
 	}
 
 	// --- Mehrfachauswahl ---
 
 	const selection = ref<Set<number>>(new Set());
 
-	// Beim Wechsel der Stundentafel wird die Auswahl zurückgesetzt
-	watch(() => state.stundentafel?.id, () => {
+	// Beim Wechsel der Stundentafel wird die Auswahl zurückgesetzt und das Modal geschlossen, da es sich auf die vorherige bezieht
+	watch(() => state.stammdaten.id, () => {
 		selection.value = new Set();
+		closeModal();
 	});
 
 	const allSelected = computed<boolean>(() => (faecher.value.length > 0) && faecher.value.every(f => selection.value.has(f.id)));
@@ -176,12 +177,12 @@
 	]);
 
 	async function removeFaecher(ids: number[]): Promise<void> {
-		await state.removeFaecher(ids);
-		const newSelection = new Set(selection.value);
-		for (const id of ids) {
-			newSelection.delete(id);
+		try {
+			await state.stammdaten.removeFaecher(ids);
+		} finally {
+			// Auch bei einem Fehler können einzelne Fächer entfernt worden sein
+			selection.value = new Set(faecher.value.map(f => f.id).filter(id => selection.value.has(id)));
 		}
-		selection.value = newSelection;
 	}
 
 	// --- Modal zum Hinzufügen und Bearbeiten ---
@@ -192,14 +193,14 @@
 
 	function openAdd(): void {
 		const data = new StundentafelFach();
-		data.kursartAllg = state.defaultKursart;
+		data.kursartAllg = state.stammdaten.defaultKursart;
 		model.value = new StundentafelFachModelProxy(() => data);
 		isNew.value = true;
 	}
 
 	function openEdit(row: StundentafelFach): void {
 		model.value = new StundentafelFachModelProxy(() => row, async (data) => {
-			await state.patchFach(row.id, data);
+			await state.stammdaten.patchFach(row.id, data);
 			return true;
 		});
 		isNew.value = false;
@@ -221,7 +222,7 @@
 		closeModal();
 		if (isNew.value) {
 			const { idFach, kursartAllg, wochenstunden, idLehrer, istEpochal, gewichtungAllgemeinbildend, istSichtbar, sortierung } = current.proxy;
-			await state.addFach({ idFach, kursartAllg, wochenstunden, idLehrer, istEpochal, gewichtungAllgemeinbildend, istSichtbar, sortierung });
+			await state.stammdaten.addFach({ idFach, kursartAllg, wochenstunden, idLehrer, istEpochal, gewichtungAllgemeinbildend, istSichtbar, sortierung });
 		} else {
 			await current.patch();
 		}
@@ -244,7 +245,7 @@
 
 	// Beim Hinzufügen werden nur Fächer angeboten, die der Stundentafel noch nicht zugeordnet sind
 	const fachSelectManager = new SelectManager<FachDaten>({
-		options: computed(() => state.selectableFaecher.filter(f => (model.value?.proxy.idFach === f.id) || !faecher.value.some(sf => sf.idFach === f.id))),
+		options: computed(() => state.stammdaten.selectableFaecher.filter(f => (model.value?.proxy.idFach === f.id) || !faecher.value.some(sf => sf.idFach === f.id))),
 		optionDisplayText: f => `${f.kuerzel} - ${f.bezeichnung}`,
 		selectionDisplayText: f => `${f.kuerzel} - ${f.bezeichnung}`,
 	});
@@ -261,7 +262,7 @@
 	// Eine bereits gespeicherte, nicht mehr zulässige Kursart wird weiterhin angezeigt, damit sie beim Bearbeiten erhalten bleibt
 	const kursartSelectManager = new SelectManager<string>({
 		options: computed(() => {
-			const kuerzel = [...state.kursarten.keys()];
+			const kuerzel = [...state.stammdaten.kursarten.keys()];
 			const aktuell = model.value?.proxy.kursartAllg ?? null;
 			return ((aktuell === null) || kuerzel.includes(aktuell)) ? kuerzel : [...kuerzel, aktuell];
 		}),
@@ -270,12 +271,12 @@
 	});
 
 	function getKursartText(kuerzel: string): string {
-		const bezeichnung = state.kursarten.get(kuerzel);
+		const bezeichnung = state.stammdaten.kursarten.get(kuerzel);
 		return (bezeichnung === undefined) ? kuerzel : `${kuerzel} - ${bezeichnung}`;
 	}
 
 	const lehrer = computed<LehrerListeEintrag | null>({
-		get: () => state.getLehrer(model.value?.proxy.idLehrer ?? null),
+		get: () => state.stammdaten.getLehrer(model.value?.proxy.idLehrer ?? null),
 		set: (value) => {
 			if (model.value !== null) {
 				model.value.proxy.idLehrer = value?.id ?? null;
@@ -286,8 +287,8 @@
 	const lehrerSelectManager = new SelectManager<LehrerListeEintrag>({
 		// Eine zugeordnete, nicht mehr sichtbare Lehrkraft bleibt wählbar, damit die Auswahl sie anzeigen kann
 		options: computed(() => {
-			const current = state.getLehrer(model.value?.proxy.idLehrer ?? null);
-			return ((current === null) || current.istSichtbar) ? state.lehrer : [...state.lehrer, current];
+			const current = state.stammdaten.getLehrer(model.value?.proxy.idLehrer ?? null);
+			return ((current === null) || current.istSichtbar) ? state.stammdaten.lehrer : [...state.stammdaten.lehrer, current];
 		}),
 		optionDisplayText: l => `${l.kuerzel} - ${l.nachname}, ${l.vorname}`,
 		selectionDisplayText: l => l.kuerzel,
