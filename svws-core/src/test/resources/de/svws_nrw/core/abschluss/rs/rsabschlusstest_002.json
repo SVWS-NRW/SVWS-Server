@@ -1,0 +1,59 @@
+{
+    "_beschreibung": "Kl. 9 – Note 6 in Deutsch → kein ESA",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "09",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 6
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 3,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "RE",
+                "bezeichnung": "Religion",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            }
+        ]
+    },
+    "ESA": {
+        "erworben": false,
+        "abschluss": "HA9",
+        "npFaecher": null
+    }
+}

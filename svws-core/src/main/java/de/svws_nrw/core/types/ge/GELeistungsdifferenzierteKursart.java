@@ -42,6 +42,9 @@ public enum GELeistungsdifferenzierteKursart {
 	 * @return das resultierende Objekt dieser Aufzählung
 	 */
 	public static @NotNull GELeistungsdifferenzierteKursart from(final String kuerzel) {
+		if (kuerzel == null) {
+			return GELeistungsdifferenzierteKursart.Sonstige;
+		}
 		switch (kuerzel) {
 			case "E":
 				return GELeistungsdifferenzierteKursart.E;

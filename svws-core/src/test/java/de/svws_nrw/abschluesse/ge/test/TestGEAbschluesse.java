@@ -1,28 +1,34 @@
 package de.svws_nrw.abschluesse.ge.test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import de.svws_nrw.asd.utils.ASDCoreTypeUtils;
 import de.svws_nrw.base.ResourceUtils;
 import de.svws_nrw.core.abschluss.AbschlussManager;
-import de.svws_nrw.core.abschluss.ge.ServiceAbschlussHA10;
-import de.svws_nrw.core.abschluss.ge.ServiceAbschlussHA9;
-import de.svws_nrw.core.abschluss.ge.ServiceAbschlussMSA;
-import de.svws_nrw.core.abschluss.ge.ServiceBerechtigungMSAQ;
-import de.svws_nrw.core.abschluss.ge.ServicePrognose;
+import de.svws_nrw.core.abschluss.ge.AbschlussFaecherGruppe;
+import de.svws_nrw.core.abschluss.ge.ServiceGEAbschlussHA10;
+import de.svws_nrw.core.abschluss.ge.ServiceGEAbschlussHA9;
+import de.svws_nrw.core.abschluss.ge.ServiceGEAbschlussMSA;
+import de.svws_nrw.core.abschluss.ge.ServiceGEBerechtigungMSAQ;
+import de.svws_nrw.core.abschluss.ge.ServiceGEPrognose;
 import de.svws_nrw.core.data.abschluss.AbschlussErgebnis;
+import de.svws_nrw.core.data.abschluss.AbschlussFach;
 import de.svws_nrw.core.logger.LogLevel;
+import de.svws_nrw.core.types.ge.GELeistungsdifferenzierteKursart;
 
 /**
  * Diese Klasse enthält die Testroutinen für die Abschlussberechnung an der
@@ -69,7 +75,7 @@ class TestGEAbschluesse {
 					() -> {
 						System.out.println();
 						System.out.println("    - Prüfe Notenbild mit der ID " + name + ":");
-						final ServicePrognose abschlussBerechnung = new ServicePrognose();
+						final ServiceGEPrognose abschlussBerechnung = new ServiceGEPrognose();
 						final AbschlussErgebnis output = abschlussBerechnung.berechne(data.input);
 						System.out.println(abschlussBerechnung.getLog().getText(LogLevel.DEBUG, "        "));
 
@@ -104,7 +110,7 @@ class TestGEAbschluesse {
 						() -> {
 							System.out.println();
 							System.out.println("    - Prüfe Notenbild mit der ID " + name + ":");
-							final ServiceAbschlussHA9 ha9 = new ServiceAbschlussHA9();
+							final ServiceGEAbschlussHA9 ha9 = new ServiceGEAbschlussHA9();
 							final AbschlussErgebnis output = ha9.berechne(data.input);
 							System.out.println(ha9.getLog().getText(LogLevel.DEBUG, "        "));
 
@@ -142,7 +148,7 @@ class TestGEAbschluesse {
 						() -> {
 							System.out.println();
 							System.out.println("    - Prüfe Notenbild mit der ID " + name + ":");
-							final ServiceAbschlussHA10 ha10 = new ServiceAbschlussHA10();
+							final ServiceGEAbschlussHA10 ha10 = new ServiceGEAbschlussHA10();
 							final AbschlussErgebnis output = ha10.berechne(data.input);
 							System.out.println(ha10.getLog().getText(LogLevel.DEBUG, "        "));
 							// Ausgabe überprüfen
@@ -179,7 +185,7 @@ class TestGEAbschluesse {
 						() -> {
 							System.out.println();
 							System.out.println("    - Prüfe Notenbild mit der ID " + name + ":");
-							final ServiceAbschlussMSA msa = new ServiceAbschlussMSA();
+							final ServiceGEAbschlussMSA msa = new ServiceGEAbschlussMSA();
 							final AbschlussErgebnis output = msa.berechne(data.input);
 							System.out.println(msa.getLog().getText(LogLevel.DEBUG, "        "));
 							// Ausgabe überprüfen
@@ -216,7 +222,7 @@ class TestGEAbschluesse {
 						() -> {
 							System.out.println();
 							System.out.println("    - Prüfe Notenbild mit der ID " + name + ":");
-							final ServiceBerechtigungMSAQ msaq = new ServiceBerechtigungMSAQ();
+							final ServiceGEBerechtigungMSAQ msaq = new ServiceGEBerechtigungMSAQ();
 							final AbschlussErgebnis output = msaq.berechne(data.input);
 							System.out.println(msaq.getLog().getText(LogLevel.DEBUG, "        "));
 							// Ausgabe überprüfen
@@ -233,6 +239,22 @@ class TestGEAbschluesse {
 			}
 		});
 		return tests.stream();
+	}
+
+
+	/**
+	 * Die Angaben zu dem Fach an der Schule dürfen bei der Zuordnung zu einer Fächergruppe nicht verloren gehen.
+	 */
+	@Test
+	@DisplayName("Fächergruppe | Kürzel der Schule und Statistikkürzel bleiben erhalten")
+	void testFaechergruppeKuerzel() {
+		final AbschlussFach fach = AbschlussManager.erstelleAbschlussFach("WP", "Informatik", 3, GELeistungsdifferenzierteKursart.Sonstige, false);
+		fach.kuerzelSchule = "INFO";
+		fach.kuerzelStatistik = "IF";
+		final AbschlussFach result = new AbschlussFaecherGruppe(List.of(fach), List.of("WP"), null).getFach(f -> true);
+		assertEquals("WP", result.kuerzel);
+		assertEquals("INFO", result.kuerzelSchule);
+		assertEquals("IF", result.kuerzelStatistik);
 	}
 
 }

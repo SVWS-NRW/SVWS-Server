@@ -1,12 +1,12 @@
 import { JavaObject } from '../../java/lang/JavaObject';
 import { IllegalStateException } from '../../java/lang/IllegalStateException';
-import { GEAbschlussFach } from '../../core/data/abschluss/GEAbschlussFach';
+import { AbschlussFach } from '../../core/data/abschluss/AbschlussFach';
 import { StringBuilder } from '../../java/lang/StringBuilder';
 import { ArrayList } from '../../java/util/ArrayList';
 import { GELeistungsdifferenzierteKursart } from '../../core/types/ge/GELeistungsdifferenzierteKursart';
 import { AbschlussErgebnis } from '../../core/data/abschluss/AbschlussErgebnis';
-import { GEAbschlussFaecher } from '../../core/data/abschluss/GEAbschlussFaecher';
 import { SchulabschlussAllgemeinbildend } from '../../asd/types/schule/SchulabschlussAllgemeinbildend';
+import { AbschlussFaecher } from '../../core/data/abschluss/AbschlussFaecher';
 import type { List } from '../../java/util/List';
 import { Class } from '../../java/lang/Class';
 import { HashSet } from '../../java/util/HashSet';
@@ -138,8 +138,8 @@ export class AbschlussManager extends JavaObject {
 	 *
 	 * @return das Abschlussfach
 	 */
-	public static erstelleAbschlussFach(kuerzel: string, bezeichnung: string | null, note: number, kursart: GELeistungsdifferenzierteKursart, istFremdsprache: boolean | null): GEAbschlussFach {
-		const fach: GEAbschlussFach = new GEAbschlussFach();
+	public static erstelleAbschlussFach(kuerzel: string, bezeichnung: string | null, note: number, kursart: GELeistungsdifferenzierteKursart, istFremdsprache: boolean | null): AbschlussFach {
+		const fach: AbschlussFach = new AbschlussFach();
 		fach.kuerzel = kuerzel;
 		fach.bezeichnung = ((bezeichnung === null) || JavaObject.equalsTranspiler("", (bezeichnung))) ? "---" : bezeichnung;
 		fach.note = note;
@@ -155,7 +155,7 @@ export class AbschlussManager extends JavaObject {
 	 *
 	 * @return die Liste mit den Fachkürzeln
 	 */
-	public static getKuerzel(faecher: List<GEAbschlussFach>): List<string> {
+	public static getKuerzel(faecher: List<AbschlussFach>): List<string> {
 		const result: ArrayList<string> = new ArrayList<string>();
 		for (const fach of faecher) {
 			if ((fach.kuerzel === null) || result.contains(fach.kuerzel)) {
@@ -174,12 +174,12 @@ export class AbschlussManager extends JavaObject {
 	 *
 	 * @return true, falls vier leistungsdifferenzierte Fächer belegt wurden, sonst false
 	 */
-	public static pruefeHat4LeistungsdifferenzierteFaecher(abschlussFaecher: GEAbschlussFaecher): boolean {
+	public static pruefeHat4LeistungsdifferenzierteFaecher(abschlussFaecher: AbschlussFaecher): boolean {
 		if (abschlussFaecher.faecher === null) {
 			return false;
 		}
 		let count: number = 0;
-		const faecher: List<GEAbschlussFach> = abschlussFaecher.faecher;
+		const faecher: List<AbschlussFach> = abschlussFaecher.faecher;
 		for (const fach of faecher) {
 			if (fach === null) {
 				continue;
@@ -200,12 +200,12 @@ export class AbschlussManager extends JavaObject {
 	 *
 	 * @return true, falls keine Duplikate vorkommen, sonst false
 	 */
-	public static pruefeKuerzelDuplikate(abschlussFaecher: GEAbschlussFaecher): boolean {
+	public static pruefeKuerzelDuplikate(abschlussFaecher: AbschlussFaecher): boolean {
 		if (abschlussFaecher.faecher === null) {
 			return true;
 		}
 		const kuerzel: HashSet<string> = new HashSet<string>();
-		const faecher: List<GEAbschlussFach> = abschlussFaecher.faecher;
+		const faecher: List<AbschlussFach> = abschlussFaecher.faecher;
 		for (const fach of faecher) {
 			if ((fach === null) || (fach.kuerzel === null)) {
 				continue;

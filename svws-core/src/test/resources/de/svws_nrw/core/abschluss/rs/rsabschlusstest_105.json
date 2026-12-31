@@ -1,0 +1,77 @@
+{
+    "_beschreibung": "Kl. 10 MSAQ – 2× Note 5 in Nebenfächern (BI, GE), auch mit Ausgleich → kein MSAQ. Nachprüfung (§ 44 Abs. 2 Nr. 2) in BI oder GE: danach eine 5 und eine 4, ausgeglichen durch D und M",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 2
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 2
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 2,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 3,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 5
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 5
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "RE",
+                "bezeichnung": "Religion",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 3
+            }
+        ]
+    },
+    "MSA_Q": {
+        "erworben": false,
+        "abschluss": "MSA_Q",
+        "npFaecher": [
+            "BI",
+            "GE"
+        ]
+    }
+}

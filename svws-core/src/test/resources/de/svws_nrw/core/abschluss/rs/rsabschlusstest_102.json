@@ -1,0 +1,104 @@
+{
+    "_beschreibung": "Kl. 10 – Lernbereichsnote NW = 5 zählt nur beim EESA (eine 5 in C1, kein weiteres Defizit → EESA erworben); MSA und MSA_Q bleiben unberührt",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 3,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "RE",
+                "bezeichnung": "Religion",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 5
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 3
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": true,
+        "abschluss": "HA10",
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": true,
+        "abschluss": "MSA",
+        "npFaecher": null
+    },
+    "MSA_Q": {
+        "erworben": true,
+        "abschluss": "MSA_Q",
+        "npFaecher": null
+    }
+}

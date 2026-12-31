@@ -1,8 +1,8 @@
 | Java Klassenname                               | Relevant für ASD         |
 | ---------------------------------------------- | ------------------------ |
 | AbschlussErgebnis                              | Nein                     |
-| GEAbschlussFach                                | Nein                     |
-| GEAbschlussFaecher                             | Nein                     |
+| AbschlussFach                                  | Nein                     |
+| AbschlussFaecher                               | Nein                     |
 | GostBelegpruefungErgebnis                      | ?                        |
 | GostBelegpruefungErgebnisFehler                | ?                        |
 | AbiturFachbelegung                             | Nein                     |

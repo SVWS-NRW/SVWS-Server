@@ -10,6 +10,7 @@ import java.util.Set;
 import de.svws_nrw.db.dto.current.schild.klassen.DTOKlassen;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schule.DTOJahrgang;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.repo.klassen.KlassenRepository;
 import de.svws_nrw.repo.lehrer.LehrerRepository;
 import de.svws_nrw.repo.schule.kataloge.fachklasse.FachklasseRepository;
@@ -30,6 +31,7 @@ import org.openapitools.jackson.nullable.JsonNullable;
  * @param existingSchuelerschwerpunktIds   die Menge der in der DB vorhandenen Schülerschwerpunkt-IDs
  * @param existingFachklasseIds            die Menge der in der DB vorhandenen Fachklassen-IDs
  * @param jahrgangById                     die in der DB vorhandenen Jahrgänge zu ihrer ID, auch die Jahrgänge der Klassen
+ * @param abschnittById                    die Schuljahresabschnitte der Lernabschnitte zu ihrer ID
  */
 record SchuelerLernabschnittBulkValidationContext(
 		Set<Long> existingLehrerIds,
@@ -37,13 +39,15 @@ record SchuelerLernabschnittBulkValidationContext(
 		Set<Long> existingFoerderschwerpunktIds,
 		Set<Long> existingSchuelerschwerpunktIds,
 		Set<Long> existingFachklasseIds,
-		Map<Long, DTOJahrgang> jahrgangById
+		Map<Long, DTOJahrgang> jahrgangById,
+		Map<Long, DTOSchuljahresabschnitte> abschnittById
 ) {
 
 	/**
 	 * Erstellt einen {@link SchuelerLernabschnittBulkValidationContext} für das Anlegen eines Lernabschnitts.
 	 *
 	 * @param dto                             der Request zum Anlegen
+	 * @param abschnittById                   der bereits geladene Schuljahresabschnitt des Lernabschnitts zu seiner ID
 	 * @param lehrerRepository                {@link LehrerRepository}
 	 * @param klassenRepository               {@link KlassenRepository}
 	 * @param foerderschwerpunktRepository    {@link FoerderschwerpunktRepository}
@@ -55,6 +59,7 @@ record SchuelerLernabschnittBulkValidationContext(
 	 */
 	static SchuelerLernabschnittBulkValidationContext load(
 			final SchuelerLernabschnittCreateRequest dto,
+			final Map<Long, DTOSchuljahresabschnitte> abschnittById,
 			final LehrerRepository lehrerRepository,
 			final KlassenRepository klassenRepository,
 			final FoerderschwerpunktRepository foerderschwerpunktRepository,
@@ -71,7 +76,7 @@ record SchuelerLernabschnittBulkValidationContext(
 		ids.add(ids.schuelerschwerpunkte, dto.schwerpunktID);
 		ids.add(ids.fachklassen, dto.fachklasseID);
 		ids.add(ids.jahrgaenge, dto.jahrgangID);
-		return load(ids, lehrerRepository, klassenRepository, foerderschwerpunktRepository, schuelerschwerpunktRepository, fachklasseRepository,
+		return load(ids, abschnittById, lehrerRepository, klassenRepository, foerderschwerpunktRepository, schuelerschwerpunktRepository, fachklasseRepository,
 				jahrgangRepository);
 	}
 
@@ -82,6 +87,7 @@ record SchuelerLernabschnittBulkValidationContext(
 	 *
 	 * @param dtos                            die Patch-Requests
 	 * @param entities                        die zu ändernden Lernabschnitte
+	 * @param abschnittById                   die bereits geladenen Schuljahresabschnitte der Lernabschnitte zu ihrer ID
 	 * @param lehrerRepository                {@link LehrerRepository}
 	 * @param klassenRepository               {@link KlassenRepository}
 	 * @param foerderschwerpunktRepository    {@link FoerderschwerpunktRepository}
@@ -94,6 +100,7 @@ record SchuelerLernabschnittBulkValidationContext(
 	static SchuelerLernabschnittBulkValidationContext load(
 			final List<? extends SchuelerLernabschnittsdatenPatchRequest> dtos,
 			final Collection<DTOSchuelerLernabschnittsdaten> entities,
+			final Map<Long, DTOSchuljahresabschnitte> abschnittById,
 			final LehrerRepository lehrerRepository,
 			final KlassenRepository klassenRepository,
 			final FoerderschwerpunktRepository foerderschwerpunktRepository,
@@ -116,12 +123,13 @@ record SchuelerLernabschnittBulkValidationContext(
 			ids.add(ids.klassen, entity.Klassen_ID);
 			ids.add(ids.jahrgaenge, entity.Jahrgang_ID);
 		}
-		return load(ids, lehrerRepository, klassenRepository, foerderschwerpunktRepository, schuelerschwerpunktRepository, fachklasseRepository,
+		return load(ids, abschnittById, lehrerRepository, klassenRepository, foerderschwerpunktRepository, schuelerschwerpunktRepository, fachklasseRepository,
 				jahrgangRepository);
 	}
 
 	private static SchuelerLernabschnittBulkValidationContext load(
 			final ReferenceIds ids,
+			final Map<Long, DTOSchuljahresabschnitte> abschnittById,
 			final LehrerRepository lehrerRepository,
 			final KlassenRepository klassenRepository,
 			final FoerderschwerpunktRepository foerderschwerpunktRepository,
@@ -137,7 +145,8 @@ record SchuelerLernabschnittBulkValidationContext(
 				foerderschwerpunktRepository.findMapByIds(ids.foerderschwerpunkte).keySet(),
 				schuelerschwerpunktRepository.findMapByIds(ids.schuelerschwerpunkte).keySet(),
 				fachklasseRepository.findMapByIds(ids.fachklassen).keySet(),
-				jahrgangRepository.findMapByIds(ids.jahrgaenge)
+				jahrgangRepository.findMapByIds(ids.jahrgaenge),
+				abschnittById
 		);
 	}
 

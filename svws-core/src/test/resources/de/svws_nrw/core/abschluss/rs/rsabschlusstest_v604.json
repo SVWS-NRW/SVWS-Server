@@ -1,0 +1,82 @@
+{
+    "_beschreibung": "Kl. 6 – Mahnung: Fremdsprache F = 5 (übriges Fach, § 26) und D = 5, beide nicht gemahnt. Unberücksichtigt bleibt D (günstigste Wahl); F ist dann das einzige Defizit in den übrigen Fächern → versetzt",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": true,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "06",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 4,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "F",
+                "bezeichnung": "Französisch",
+                "note": 5,
+                "istFremdsprache": true,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": true,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

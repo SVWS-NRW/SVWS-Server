@@ -1,0 +1,88 @@
+{
+    "_beschreibung": "Kl. 9 – Mahnung: D = 5 nicht gemahnt zählt, da mit der Versetzung der ESA verbunden ist (§ 7 Abs. 4 Satz 3, § 40 Abs. 4 APO-S I). Kein Ausgleichsfach → nicht versetzt, Nachprüfung in D",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": true,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "09",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 4,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 4,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": [
+            "D"
+        ]
+    }
+}

@@ -3,7 +3,7 @@ package de.svws_nrw.core.abschluss.ge;
 import java.util.List;
 import java.util.function.Predicate;
 
-import de.svws_nrw.core.data.abschluss.GEAbschlussFach;
+import de.svws_nrw.core.data.abschluss.AbschlussFach;
 import jakarta.validation.constraints.NotNull;
 
 
@@ -63,8 +63,8 @@ public class AbschlussFaecherGruppen {
 	 *
 	 * @return eine Liste der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public @NotNull List<GEAbschlussFach> getFaecher(final @NotNull Predicate<GEAbschlussFach> filter) {
-		final @NotNull List<GEAbschlussFach> faecher = fg1.getFaecher(filter);
+	public @NotNull List<AbschlussFach> getFaecher(final @NotNull Predicate<AbschlussFach> filter) {
+		final @NotNull List<AbschlussFach> faecher = fg1.getFaecher(filter);
 		faecher.addAll(fg2.getFaecher(filter));
 		return faecher;
 	}
@@ -78,7 +78,7 @@ public class AbschlussFaecherGruppen {
 	 *
 	 * @return die Anzahl der Fächer
 	 */
-	public long getFaecherAnzahl(final @NotNull Predicate<GEAbschlussFach> filter) {
+	public long getFaecherAnzahl(final @NotNull Predicate<AbschlussFach> filter) {
 		return fg1.getFaecherAnzahl(filter) + fg2.getFaecherAnzahl(filter);
 	}
 
@@ -91,7 +91,7 @@ public class AbschlussFaecherGruppen {
 	 *
 	 * @return eine Liste der Kürzel der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public @NotNull List<String> getKuerzel(final @NotNull Predicate<GEAbschlussFach> filter) {
+	public @NotNull List<String> getKuerzel(final @NotNull Predicate<AbschlussFach> filter) {
 		final @NotNull List<String> faecher = fg1.getKuerzel(filter);
 		faecher.addAll(fg2.getKuerzel(filter));
 		return faecher;
@@ -106,7 +106,7 @@ public class AbschlussFaecherGruppen {
 	 *
 	 * @return die Zeichenkette mit einer Komma-separierten Liste der Fächerkürzel
 	 */
-	public @NotNull String getKuerzelListe(final @NotNull Predicate<GEAbschlussFach> filter) {
+	public @NotNull String getKuerzelListe(final @NotNull Predicate<AbschlussFach> filter) {
 		final @NotNull StringBuilder sb = new StringBuilder();
 		final @NotNull List<String> faecher = getKuerzel(filter);
 		for (final String fach : faecher) {
@@ -129,7 +129,7 @@ public class AbschlussFaecherGruppen {
 	 *
 	 * @return die Zeichenkette mit einer Komma-separierten Liste der Fächerkürzel
 	 */
-	public @NotNull String getKuerzelListe(final @NotNull Predicate<GEAbschlussFach> filterFG1, final @NotNull Predicate<GEAbschlussFach> filterFG2) {
+	public @NotNull String getKuerzelListe(final @NotNull Predicate<AbschlussFach> filterFG1, final @NotNull Predicate<AbschlussFach> filterFG2) {
 		final @NotNull StringBuilder sb = new StringBuilder();
 		final @NotNull List<String> faecherFG1 = fg1.getKuerzel(filterFG1);
 		final @NotNull List<String> faecherFG2 = fg2.getKuerzel(filterFG2);

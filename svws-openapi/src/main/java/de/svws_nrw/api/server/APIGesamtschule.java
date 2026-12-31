@@ -1,10 +1,7 @@
 package de.svws_nrw.api.server;
 
-import de.svws_nrw.core.data.abschluss.GEAbschlussFaecher;
-import de.svws_nrw.core.types.ServerMode;
-import de.svws_nrw.core.types.benutzer.BenutzerKompetenz;
-import de.svws_nrw.data.benutzer.DBBenutzerUtils;
-import de.svws_nrw.data.ge.DataGEAbschlussFaecher;
+import de.svws_nrw.controller.abschluesse.AbschlussControllerFactory;
+import de.svws_nrw.core.data.abschluss.AbschlussFaecher;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -54,13 +51,15 @@ public class APIGesamtschule {
 					+ "der Gesamtschule des Schülers mit der angegebene ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Leistungsdaten des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = GEAbschlussFaecher.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AbschlussFaecher.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden")
 	public Response getGesamtschuleSchuelerPrognoseLeistungsdaten(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataGEAbschlussFaecher(conn).get(id),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return AbschlussControllerFactory
+				.withReadAccess(request)
+				.getGesamtschuleAbschlussFaecherController()
+				.getAktuell(id, false);
 	}
 
 
@@ -83,14 +82,16 @@ public class APIGesamtschule {
 					+ "der Gesamtschule des Schülers mit der angegebene ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Leistungsdaten des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = GEAbschlussFaecher.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AbschlussFaecher.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden")
 	public Response getGesamtschuleSchuelerPrognosLeistungsdatenFuerAbschnitt(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("abschnittID") final long abschnittID,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataGEAbschlussFaecher(conn).getByAbschnitt(id, abschnittID, false),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return AbschlussControllerFactory
+				.withReadAccess(request)
+				.getGesamtschuleAbschlussFaecherController()
+				.getBySchuljahresabschnitt(id, abschnittID, false);
 	}
 
 
@@ -111,13 +112,15 @@ public class APIGesamtschule {
 					+ "der Gesamtschule des Schülers mit der angegebene ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Leistungsdaten des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = GEAbschlussFaecher.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AbschlussFaecher.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden")
 	public Response getGesamtschuleSchuelerPrognoseLeistungsdatenQuartal(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataGEAbschlussFaecher(conn).getForQuartal(id),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return AbschlussControllerFactory
+				.withReadAccess(request)
+				.getGesamtschuleAbschlussFaecherController()
+				.getAktuell(id, true);
 	}
 
 
@@ -140,14 +143,16 @@ public class APIGesamtschule {
 					+ "der Gesamtschule des Schülers mit der angegebene ID aus der Datenbank und liefert diese zurück. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen der Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Leistungsdaten des Schülers",
-			content = @Content(mediaType = "application/json", schema = @Schema(implementation = GEAbschlussFaecher.class)))
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AbschlussFaecher.class)))
 	@ApiResponse(responseCode = "403", description = "Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.")
 	@ApiResponse(responseCode = "404", description = "Kein Schüler-Eintrag mit der angegebenen ID gefunden")
 	public Response getGesamtschuleSchuelerPrognosLeistungsdatenQuartalFuerAbschnitt(@PathParam("schema") final String schema, @PathParam("id") final long id,
 			@PathParam("abschnittID") final long abschnittID,
 			@Context final HttpServletRequest request) {
-		return DBBenutzerUtils.runWithTransaction(conn -> new DataGEAbschlussFaecher(conn).getByAbschnitt(id, abschnittID, true),
-				request, ServerMode.STABLE, BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ANSEHEN);
+		return AbschlussControllerFactory
+				.withReadAccess(request)
+				.getGesamtschuleAbschlussFaecherController()
+				.getBySchuljahresabschnitt(id, abschnittID, true);
 	}
 
 }

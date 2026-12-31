@@ -1,10 +1,13 @@
 package de.svws_nrw.service.abschluesse;
 
+import java.util.List;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.openapitools.jackson.nullable.JsonNullable;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -35,6 +38,14 @@ public class AbschlussPatchRequest {
 	@Min(value = 0, message = "Die Abschlussart muss größer oder gleich 0 sein.")
 	@Max(value = 3, message = "Die Abschlussart darf maximal 3 sein.")
 	public JsonNullable<Long> idAbschlussart = JsonNullable.undefined();
+
+	/** Die ID des Versetzungsvermerks */
+	@Schema(description = "die ID des Versetzungsvermerks", example = "null")
+	public JsonNullable<Long> idVersetzungsvermerk = JsonNullable.undefined();
+
+	/** Die Kürzel der Fächer, in denen eine Nachprüfung möglich ist */
+	@ArraySchema(schema = @Schema(implementation = String.class, description = "die Kürzel der Fächer, in denen eine Nachprüfung möglich ist"))
+	public JsonNullable<List<String>> npFaecher = JsonNullable.undefined();
 
 	/** Die textuelle Ausgabe des Prüfungsalgorithmus für die Versetzungs-/Abschlussberechnung */
 	@Schema(description = "die textuelle Ausgabe des Prüfungsalgorithmus für die Versetzungs-/Abschlussberechnung", example = "null")

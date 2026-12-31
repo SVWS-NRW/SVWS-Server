@@ -1,0 +1,97 @@
+{
+    "_beschreibung": "Kl. 10 – keine Lernbereichsnoten: Der EESA kann nicht festgestellt werden (VV 41.1.3). Der MSA hängt nicht davon ab, hier genügt ein Defizit in einem übrigen Fach (GE = 5).",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 3,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 5
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "WP",
+                "kuerzelSchule": "PoWi",
+                "kuerzelStatistik": "WP",
+                "bezeichnung": "Politik/Wirtschaft",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": true,
+        "abschluss": "MSA",
+        "npFaecher": null
+    }
+}

@@ -1,0 +1,80 @@
+{
+    "_beschreibung": "Frage F12 (Realschule, Kl. 6): E = 5, Französisch = 2 (beginnt in Kl. 6), D und M = 4, übrige ausreichend. Französisch ist übriges Fach und gleicht E nicht aus → nicht versetzt (keine Nachprüfung in Kl. 6). Alternative Auslegung (Sonderregel APO-S I 2005): Ausgleich durch die 2. Fremdsprache → versetzt.",
+    "_quelle": "Auslegung noch mit der Fachabteilung zu klären",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "06",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 4
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 5,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 4
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 4
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 4
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 4
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 4
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 4
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 4
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 4
+            },
+            {
+                "kuerzel": "F",
+                "bezeichnung": "Französisch",
+                "note": 2,
+                "istFremdsprache": true
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

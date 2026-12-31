@@ -1,5 +1,5 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
-import { GEAbschlussFach } from '../../../core/data/abschluss/GEAbschlussFach';
+import { AbschlussFach } from '../../../core/data/abschluss/AbschlussFach';
 import { StringBuilder } from '../../../java/lang/StringBuilder';
 import { ArrayList } from '../../../java/util/ArrayList';
 import type { List } from '../../../java/util/List';
@@ -14,7 +14,7 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	/**
 	 * Eine Liste mit allen Fächern dieser Fachgruppe
 	 */
-	private readonly faecher: ArrayList<GEAbschlussFach> = new ArrayList<GEAbschlussFach>();
+	private readonly faecher: ArrayList<AbschlussFach> = new ArrayList<AbschlussFach>();
 
 
 	/**
@@ -24,10 +24,10 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 * @param faecherNutzen     nur die gelisteten Fächer nutzen, null bedeutet grundsätzlich alle benoteten Fächer nutzen (außer den gefilterten)
 	 * @param faecherFiltern    null bedeutet keinen Filter verwenden, ansonsten werden die gelisteten Fächer gefiltert
 	 */
-	public constructor(faecherAlle: List<GEAbschlussFach>, faecherNutzen: List<string> | null, faecherFiltern: List<string> | null) {
+	public constructor(faecherAlle: List<AbschlussFach>, faecherNutzen: List<string> | null, faecherFiltern: List<string> | null) {
 		super();
 		for (let i: number = 0; i < faecherAlle.size(); i++) {
-			const fach: GEAbschlussFach = faecherAlle.get(i);
+			const fach: AbschlussFach = faecherAlle.get(i);
 			if (fach.kuerzel === null) {
 				continue;
 			}
@@ -37,7 +37,10 @@ export class AbschlussFaecherGruppe extends JavaObject {
 			if ((faecherNutzen !== null) && !faecherNutzen.contains(fach.kuerzel)) {
 				continue;
 			}
-			this.faecher.add(AbschlussManager.erstelleAbschlussFach(fach.kuerzel, fach.bezeichnung, fach.note, GELeistungsdifferenzierteKursart.from(fach.kursart), fach.istFremdsprache));
+			const kopie: AbschlussFach = AbschlussManager.erstelleAbschlussFach(fach.kuerzel, fach.bezeichnung, fach.note, GELeistungsdifferenzierteKursart.from(fach.kursart), fach.istFremdsprache);
+			kopie.kuerzelSchule = fach.kuerzelSchule;
+			kopie.kuerzelStatistik = fach.kuerzelStatistik;
+			this.faecher.add(kopie);
 		}
 	}
 
@@ -104,10 +107,10 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 *
 	 * @return die Liste der tatsächlich entfernten Fächer
 	 */
-	public entferneFaecher(filter: Predicate<GEAbschlussFach>): List<GEAbschlussFach> {
-		const selected: ArrayList<GEAbschlussFach> = new ArrayList<GEAbschlussFach>();
+	public entferneFaecher(filter: Predicate<AbschlussFach>): List<AbschlussFach> {
+		const selected: ArrayList<AbschlussFach> = new ArrayList<AbschlussFach>();
 		for (let i: number = 0; i < this.faecher.size(); i++) {
-			const fach: GEAbschlussFach = this.faecher.get(i);
+			const fach: AbschlussFach = this.faecher.get(i);
 			if (filter.test(fach)) {
 				selected.add(fach);
 			}
@@ -125,7 +128,7 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 *
 	 * @return das Fach, sofern eines gefunden wurde, ansonsten false
 	 */
-	public getFach(filter: Predicate<GEAbschlussFach>): GEAbschlussFach | null {
+	public getFach(filter: Predicate<AbschlussFach>): AbschlussFach | null {
 		for (const fach of this.faecher) {
 			if (filter.test(fach)) {
 				return fach;
@@ -141,10 +144,10 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 *
 	 * @return eine Liste der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public getFaecher(filter: Predicate<GEAbschlussFach>): List<GEAbschlussFach> {
-		const result: ArrayList<GEAbschlussFach> = new ArrayList<GEAbschlussFach>();
+	public getFaecher(filter: Predicate<AbschlussFach>): List<AbschlussFach> {
+		const result: ArrayList<AbschlussFach> = new ArrayList<AbschlussFach>();
 		for (let i: number = 0; i < this.faecher.size(); i++) {
-			const fach: GEAbschlussFach = this.faecher.get(i);
+			const fach: AbschlussFach = this.faecher.get(i);
 			if (filter.test(fach)) {
 				result.add(fach);
 			}
@@ -159,7 +162,7 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 *
 	 * @return die Anzahl der Fächer
 	 */
-	public getFaecherAnzahl(filter: Predicate<GEAbschlussFach>): number {
+	public getFaecherAnzahl(filter: Predicate<AbschlussFach>): number {
 		let count: number = 0;
 		for (const fach of this.faecher) {
 			if (filter.test(fach)) {
@@ -176,10 +179,10 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 *
 	 * @return eine Liste der Kürzel der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public getKuerzel(filter: Predicate<GEAbschlussFach>): List<string> {
+	public getKuerzel(filter: Predicate<AbschlussFach>): List<string> {
 		const result: ArrayList<string> = new ArrayList<string>();
 		for (let i: number = 0; i < this.faecher.size(); i++) {
-			const fach: GEAbschlussFach = this.faecher.get(i);
+			const fach: AbschlussFach = this.faecher.get(i);
 			if (filter.test(fach) && (fach.kuerzel !== null)) {
 				result.add(fach.kuerzel);
 			}
@@ -195,7 +198,7 @@ export class AbschlussFaecherGruppe extends JavaObject {
 	 *
 	 * @return die Zeichenkette mit einer Komma-separierten Liste der Fächerkürzel
 	 */
-	public getKuerzelListe(filter: Predicate<GEAbschlussFach>): string {
+	public getKuerzelListe(filter: Predicate<AbschlussFach>): string {
 		const sb: StringBuilder = new StringBuilder();
 		for (const fach of this.faecher) {
 			if (filter.test(fach)) {

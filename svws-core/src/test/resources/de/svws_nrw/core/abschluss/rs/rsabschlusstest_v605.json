@@ -1,0 +1,80 @@
+{
+    "_beschreibung": "Kl. 6 – E = 5, Fremdsprache F = 2, D und M = 4. F ist übriges Fach und kann ein Defizit in D/M/E nicht ausgleichen (§ 26 Nr. 1) → nicht versetzt.",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "06",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 4
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 5,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "F",
+                "bezeichnung": "Französisch",
+                "note": 2,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 4
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 4
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 4
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 4
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 4
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 4
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 4
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 4
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

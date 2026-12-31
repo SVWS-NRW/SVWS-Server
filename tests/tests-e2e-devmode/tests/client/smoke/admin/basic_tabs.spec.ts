@@ -82,7 +82,7 @@ test('Admins können entsprechende Schüler Tabs im DEV Mode einsehen', async ({
 	await expect(page.getByText('Abschnitt', { exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Versetzung/Abschluss' }).click();
-	await expect(page.getByText('TODO: istAbschlussPrognose')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Protokoll der Berechnung', exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Konferenz' }).click();
 	await expect(page.getByText('Abschnitt', { exact: true })).toBeVisible();

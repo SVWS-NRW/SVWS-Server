@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.function.Predicate;
 
 import de.svws_nrw.core.abschluss.AbschlussManager;
-import de.svws_nrw.core.data.abschluss.GEAbschlussFach;
+import de.svws_nrw.core.data.abschluss.AbschlussFach;
 import de.svws_nrw.core.types.ge.GELeistungsdifferenzierteKursart;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,7 +22,7 @@ import jakarta.validation.constraints.NotNull;
 public class AbschlussFaecherGruppe {
 
 	/** Eine Liste mit allen Fächern dieser Fachgruppe */
-	private final @NotNull ArrayList<GEAbschlussFach> faecher = new ArrayList<>();
+	private final @NotNull ArrayList<AbschlussFach> faecher = new ArrayList<>();
 
 
 	/**
@@ -32,11 +32,11 @@ public class AbschlussFaecherGruppe {
 	 * @param faecherNutzen     nur die gelisteten Fächer nutzen, null bedeutet grundsätzlich alle benoteten Fächer nutzen (außer den gefilterten)
 	 * @param faecherFiltern    null bedeutet keinen Filter verwenden, ansonsten werden die gelisteten Fächer gefiltert
 	 */
-	public AbschlussFaecherGruppe(final @NotNull List<GEAbschlussFach> faecherAlle, final List<String> faecherNutzen,
+	public AbschlussFaecherGruppe(final @NotNull List<AbschlussFach> faecherAlle, final List<String> faecherNutzen,
 			final List<String> faecherFiltern) {
 		// Gehe alle Leistungsdaten des Lernabschnittes durch und füge alle Fächer hinzu, die den Kriterien entsprechen
 		for (int i = 0; i < faecherAlle.size(); i++) {
-			final @NotNull GEAbschlussFach fach = faecherAlle.get(i);
+			final @NotNull AbschlussFach fach = faecherAlle.get(i);
 			if (fach.kuerzel == null) {
 				continue;
 			}
@@ -46,8 +46,11 @@ public class AbschlussFaecherGruppe {
 			if ((faecherNutzen != null) && !faecherNutzen.contains(fach.kuerzel)) {
 				continue;
 			}
-			faecher.add(AbschlussManager.erstelleAbschlussFach(fach.kuerzel, fach.bezeichnung, fach.note, GELeistungsdifferenzierteKursart.from(fach.kursart),
-					fach.istFremdsprache));
+			final @NotNull AbschlussFach kopie = AbschlussManager.erstelleAbschlussFach(fach.kuerzel, fach.bezeichnung, fach.note,
+					GELeistungsdifferenzierteKursart.from(fach.kursart), fach.istFremdsprache);
+			kopie.kuerzelSchule = fach.kuerzelSchule;
+			kopie.kuerzelStatistik = fach.kuerzelStatistik;
+			faecher.add(kopie);
 		}
 	}
 
@@ -71,7 +74,7 @@ public class AbschlussFaecherGruppe {
 				return false;
 			}
 		}
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if (!faecherAbgleich.contains(fach.kuerzel)) {
 				return false;
 			}
@@ -102,7 +105,7 @@ public class AbschlussFaecherGruppe {
 		if (kuerzel == null) {
 			return false;
 		}
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if (fach.kuerzel.equals(kuerzel)) {
 				return true;
 			}
@@ -118,10 +121,10 @@ public class AbschlussFaecherGruppe {
 	 *
 	 * @return die Liste der tatsächlich entfernten Fächer
 	 */
-	public @NotNull List<GEAbschlussFach> entferneFaecher(final @NotNull Predicate<GEAbschlussFach> filter) {
-		final @NotNull ArrayList<GEAbschlussFach> selected = new ArrayList<>();
+	public @NotNull List<AbschlussFach> entferneFaecher(final @NotNull Predicate<AbschlussFach> filter) {
+		final @NotNull ArrayList<AbschlussFach> selected = new ArrayList<>();
 		for (int i = 0; i < faecher.size(); i++) {
-			final @NotNull GEAbschlussFach fach = faecher.get(i);
+			final @NotNull AbschlussFach fach = faecher.get(i);
 			if (filter.test(fach)) {
 				selected.add(fach);
 			}
@@ -140,8 +143,8 @@ public class AbschlussFaecherGruppe {
 	 *
 	 * @return das Fach, sofern eines gefunden wurde, ansonsten false
 	 */
-	public GEAbschlussFach getFach(final @NotNull Predicate<GEAbschlussFach> filter) {
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+	public AbschlussFach getFach(final @NotNull Predicate<AbschlussFach> filter) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if (filter.test(fach)) {
 				return fach;
 			}
@@ -157,10 +160,10 @@ public class AbschlussFaecherGruppe {
 	 *
 	 * @return eine Liste der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public @NotNull List<GEAbschlussFach> getFaecher(final @NotNull Predicate<GEAbschlussFach> filter) {
-		final @NotNull ArrayList<GEAbschlussFach> result = new ArrayList<>();
+	public @NotNull List<AbschlussFach> getFaecher(final @NotNull Predicate<AbschlussFach> filter) {
+		final @NotNull ArrayList<AbschlussFach> result = new ArrayList<>();
 		for (int i = 0; i < faecher.size(); i++) {
-			final @NotNull GEAbschlussFach fach = faecher.get(i);
+			final @NotNull AbschlussFach fach = faecher.get(i);
 			if (filter.test(fach)) {
 				result.add(fach);
 			}
@@ -176,9 +179,9 @@ public class AbschlussFaecherGruppe {
 	 *
 	 * @return die Anzahl der Fächer
 	 */
-	public long getFaecherAnzahl(final @NotNull Predicate<GEAbschlussFach> filter) {
+	public long getFaecherAnzahl(final @NotNull Predicate<AbschlussFach> filter) {
 		long count = 0;
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if (filter.test(fach)) {
 				count++;
 			}
@@ -194,10 +197,10 @@ public class AbschlussFaecherGruppe {
 	 *
 	 * @return eine Liste der Kürzel der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public @NotNull List<String> getKuerzel(final @NotNull Predicate<GEAbschlussFach> filter) {
+	public @NotNull List<String> getKuerzel(final @NotNull Predicate<AbschlussFach> filter) {
 		final @NotNull ArrayList<String> result = new ArrayList<>();
 		for (int i = 0; i < faecher.size(); i++) {
-			final @NotNull GEAbschlussFach fach = faecher.get(i);
+			final @NotNull AbschlussFach fach = faecher.get(i);
 			if (filter.test(fach) && (fach.kuerzel != null)) {
 				result.add(fach.kuerzel);
 			}
@@ -214,9 +217,9 @@ public class AbschlussFaecherGruppe {
 	 *
 	 * @return die Zeichenkette mit einer Komma-separierten Liste der Fächerkürzel
 	 */
-	public @NotNull String getKuerzelListe(final @NotNull Predicate<GEAbschlussFach> filter) {
+	public @NotNull String getKuerzelListe(final @NotNull Predicate<AbschlussFach> filter) {
 		final @NotNull StringBuilder sb = new StringBuilder();
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if (filter.test(fach)) {
 				if (!sb.isEmpty()) {
 					sb.append(", ");
@@ -236,7 +239,7 @@ public class AbschlussFaecherGruppe {
 	@Override
 	public @NotNull String toString() {
 		final @NotNull StringBuilder sb = new StringBuilder();
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if (!sb.isEmpty()) {
 				sb.append(", ");
 			}

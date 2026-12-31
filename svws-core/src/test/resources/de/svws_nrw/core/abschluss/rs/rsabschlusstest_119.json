@@ -1,0 +1,109 @@
+{
+    "_beschreibung": "Kl. 10 – PÖ (Politik/Ökonomische Grundbildung) gehört zum Lernbereich Gesellschaftslehre und wird beim EESA durch die Lernbereichsnote ersetzt. Es bleiben zwei Defizite in KU und MU → EESA. Beim MSA zählt PÖ als Einzelfach, mit drei Defiziten in Fächergruppe 2 wird dieser nicht erreicht.",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 3,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PÖ",
+                "bezeichnung": "Politik/Ökonomische Grundbildung",
+                "note": 5
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 5
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 5
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 3
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": true,
+        "abschluss": "HA10",
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": false,
+        "abschluss": "MSA",
+        "npFaecher": [
+            "PÖ",
+            "KU",
+            "MU"
+        ]
+    }
+}

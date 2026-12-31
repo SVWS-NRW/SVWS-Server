@@ -1,0 +1,92 @@
+{
+    "_beschreibung": "Frage F4 (Realschule, Kl. 8): EK, BI und KU je 5, alle nicht gemahnt, kein Fach besser als ausreichend. Eines bleibt unberücksichtigt, zwei Defizite ohne Ausgleich → nicht versetzt. Nachprüfung in EK, BI oder KU (danach ein unberücksichtigtes und ein zählendes Defizit). Alternative Auslegung: keine Nachprüfung.",
+    "_quelle": "Auslegung noch mit der Fachabteilung zu klären",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": true,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "08",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 4
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 4,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 4,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 4
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 4
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 4
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 4
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 4
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 4
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": [
+            "EK",
+            "BI",
+            "KU"
+        ]
+    }
+}

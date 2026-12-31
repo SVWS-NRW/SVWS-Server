@@ -1,6 +1,6 @@
 import { BaseApi, type ApiFile } from '../api/BaseApi';
 import { AbschlussErgebnis } from '../core/data/abschluss/AbschlussErgebnis';
-import { GEAbschlussFaecher } from '../core/data/abschluss/GEAbschlussFaecher';
+import { AbschlussFaecher } from '../core/data/abschluss/AbschlussFaecher';
 import { GostBelegpruefungErgebnis } from '../core/abschluss/gost/GostBelegpruefungErgebnis';
 import { GostBelegpruefungsdaten } from '../core/data/gost/GostBelegpruefungsdaten';
 
@@ -28,13 +28,13 @@ export class ApiServerAlgorithmen extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: AbschlussErgebnis
 	 *
-	 * @param {GEAbschlussFaecher} data - der Request-Body für die HTTP-Methode
+	 * @param {AbschlussFaecher} data - der Request-Body für die HTTP-Methode
 	 *
 	 * @returns Das Ergebnis der Abschlussberechnung, ggf. mit Nachprüfungsmöglichkeiten
 	 */
-	public async getGesamtschuleAbschlussHA10(data: GEAbschlussFaecher): Promise<AbschlussErgebnis> {
+	public async getGesamtschuleAbschlussHA10(data: AbschlussFaecher): Promise<AbschlussErgebnis> {
 		const path = "/api/common/gesamtschule/abschluss/ha10";
-		const body: string = GEAbschlussFaecher.transpilerToJSON(data);
+		const body: string = AbschlussFaecher.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return AbschlussErgebnis.transpilerFromJSON(text);
@@ -52,13 +52,13 @@ export class ApiServerAlgorithmen extends BaseApi {
 	 *     - Rückgabe-Typ: AbschlussErgebnis
 	 *   Code 400: Es wurden ungültige Werte übergeben, so dass kein Abschluss berechnet werden kann.
 	 *
-	 * @param {GEAbschlussFaecher} data - der Request-Body für die HTTP-Methode
+	 * @param {AbschlussFaecher} data - der Request-Body für die HTTP-Methode
 	 *
 	 * @returns Das Ergebnis der Abschlussberechnung, ggf. mit Nachprüfungsmöglichkeiten
 	 */
-	public async getGesamtschuleAbschlussHA9(data: GEAbschlussFaecher): Promise<AbschlussErgebnis> {
+	public async getGesamtschuleAbschlussHA9(data: AbschlussFaecher): Promise<AbschlussErgebnis> {
 		const path = "/api/common/gesamtschule/abschluss/ha9";
-		const body: string = GEAbschlussFaecher.transpilerToJSON(data);
+		const body: string = AbschlussFaecher.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return AbschlussErgebnis.transpilerFromJSON(text);
@@ -75,13 +75,13 @@ export class ApiServerAlgorithmen extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: AbschlussErgebnis
 	 *
-	 * @param {GEAbschlussFaecher} data - der Request-Body für die HTTP-Methode
+	 * @param {AbschlussFaecher} data - der Request-Body für die HTTP-Methode
 	 *
 	 * @returns Das Ergebnis der Abschlussberechnung, ggf. mit Nachprüfungsmöglichkeiten
 	 */
-	public async getGesamtschuleAbschlussMSA(data: GEAbschlussFaecher): Promise<AbschlussErgebnis> {
+	public async getGesamtschuleAbschlussMSA(data: AbschlussFaecher): Promise<AbschlussErgebnis> {
 		const path = "/api/common/gesamtschule/abschluss/msa";
-		const body: string = GEAbschlussFaecher.transpilerToJSON(data);
+		const body: string = AbschlussFaecher.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return AbschlussErgebnis.transpilerFromJSON(text);
@@ -98,13 +98,13 @@ export class ApiServerAlgorithmen extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: AbschlussErgebnis
 	 *
-	 * @param {GEAbschlussFaecher} data - der Request-Body für die HTTP-Methode
+	 * @param {AbschlussFaecher} data - der Request-Body für die HTTP-Methode
 	 *
 	 * @returns Das Ergebnis der Abschlussberechnung, ggf. mit Nachprüfungsmöglichkeiten
 	 */
-	public async getGesamtschuleAbschlussMSAQ(data: GEAbschlussFaecher): Promise<AbschlussErgebnis> {
+	public async getGesamtschuleAbschlussMSAQ(data: AbschlussFaecher): Promise<AbschlussErgebnis> {
 		const path = "/api/common/gesamtschule/abschluss/msaq";
-		const body: string = GEAbschlussFaecher.transpilerToJSON(data);
+		const body: string = AbschlussFaecher.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return AbschlussErgebnis.transpilerFromJSON(text);
@@ -121,13 +121,13 @@ export class ApiServerAlgorithmen extends BaseApi {
 	 *     - Mime-Type: application/json
 	 *     - Rückgabe-Typ: AbschlussErgebnis
 	 *
-	 * @param {GEAbschlussFaecher} data - der Request-Body für die HTTP-Methode
+	 * @param {AbschlussFaecher} data - der Request-Body für die HTTP-Methode
 	 *
 	 * @returns Das Ergebnis der Prognoseberechnung, ggf. mit Nachprüfungsmöglichkeiten
 	 */
-	public async getGesamtschuleAbschlussPrognose(data: GEAbschlussFaecher): Promise<AbschlussErgebnis> {
+	public async getGesamtschuleAbschlussPrognose(data: AbschlussFaecher): Promise<AbschlussErgebnis> {
 		const path = "/api/common/gesamtschule/abschluss/prognose";
-		const body: string = GEAbschlussFaecher.transpilerToJSON(data);
+		const body: string = AbschlussFaecher.transpilerToJSON(data);
 		const result: string = await super.postJSON(path, body);
 		const text = result;
 		return AbschlussErgebnis.transpilerFromJSON(text);

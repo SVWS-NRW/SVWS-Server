@@ -8,15 +8,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.Response.Status;
-import de.svws_nrw.core.abschluss.ge.ServiceAbschlussHA10;
-import de.svws_nrw.core.abschluss.ge.ServiceAbschlussHA9;
-import de.svws_nrw.core.abschluss.ge.ServiceAbschlussMSA;
-import de.svws_nrw.core.abschluss.ge.ServiceBerechtigungMSAQ;
-import de.svws_nrw.core.abschluss.ge.ServicePrognose;
+import de.svws_nrw.controller.abschluesse.AbschlussControllerFactory;
 import de.svws_nrw.core.data.abschluss.AbschlussErgebnis;
-import de.svws_nrw.core.data.abschluss.GEAbschlussFaecher;
-import de.svws_nrw.db.utils.ApiOperationException;
+import de.svws_nrw.core.data.abschluss.AbschlussFaecher;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -61,15 +55,11 @@ public class APIAlgoGesamtschuleAbschluss {
 	public Response getGesamtschuleAbschlussHA9(
 			@RequestBody(description = "Die Fächerdaten für die Abschlussberechnung", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = GEAbschlussFaecher.class))) final GEAbschlussFaecher faecher,
+							schema = @Schema(implementation = AbschlussFaecher.class))) final AbschlussFaecher faecher,
 			@Context final HttpServletRequest request) {
-		final ServiceAbschlussHA9 ha9 = new ServiceAbschlussHA9();
-		final AbschlussErgebnis daten = ha9.berechne(faecher);
-		if (daten == null) {
-			return new ApiOperationException(Status.BAD_REQUEST).getResponse();
-		}
-		daten.log = ha9.getLog().getStrings();
-		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		return AbschlussControllerFactory
+				.getGesamtschuleAbschlussberechnungController()
+				.berechneHA9(faecher);
 	}
 
 
@@ -92,15 +82,11 @@ public class APIAlgoGesamtschuleAbschluss {
 	public Response getGesamtschuleAbschlussHA10(
 			@RequestBody(description = "Die Fächerdaten für die Abschlussberechnung", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = GEAbschlussFaecher.class))) final GEAbschlussFaecher faecher,
+							schema = @Schema(implementation = AbschlussFaecher.class))) final AbschlussFaecher faecher,
 			@Context final HttpServletRequest request) {
-		final ServiceAbschlussHA10 ha10 = new ServiceAbschlussHA10();
-		final AbschlussErgebnis daten = ha10.berechne(faecher);
-		if (daten == null) {
-			return new ApiOperationException(Status.BAD_REQUEST).getResponse();
-		}
-		daten.log = ha10.getLog().getStrings();
-		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		return AbschlussControllerFactory
+				.getGesamtschuleAbschlussberechnungController()
+				.berechneHA10(faecher);
 	}
 
 
@@ -123,15 +109,11 @@ public class APIAlgoGesamtschuleAbschluss {
 	public Response getGesamtschuleAbschlussMSA(
 			@RequestBody(description = "Die Fächerdaten für die Abschlussberechnung", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = GEAbschlussFaecher.class))) final GEAbschlussFaecher faecher,
+							schema = @Schema(implementation = AbschlussFaecher.class))) final AbschlussFaecher faecher,
 			@Context final HttpServletRequest request) {
-		final ServiceAbschlussMSA msa = new ServiceAbschlussMSA();
-		final AbschlussErgebnis daten = msa.berechne(faecher);
-		if (daten == null) {
-			return new ApiOperationException(Status.BAD_REQUEST).getResponse();
-		}
-		daten.log = msa.getLog().getStrings();
-		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		return AbschlussControllerFactory
+				.getGesamtschuleAbschlussberechnungController()
+				.berechneMSA(faecher);
 	}
 
 
@@ -154,15 +136,11 @@ public class APIAlgoGesamtschuleAbschluss {
 	public Response getGesamtschuleAbschlussMSAQ(
 			@RequestBody(description = "Die Fächerdaten für die Prüfung der Berechtigung", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = GEAbschlussFaecher.class))) final GEAbschlussFaecher faecher,
+							schema = @Schema(implementation = AbschlussFaecher.class))) final AbschlussFaecher faecher,
 			@Context final HttpServletRequest request) {
-		final ServiceBerechtigungMSAQ msaq = new ServiceBerechtigungMSAQ();
-		final AbschlussErgebnis daten = msaq.berechne(faecher);
-		if (daten == null) {
-			return new ApiOperationException(Status.BAD_REQUEST).getResponse();
-		}
-		daten.log = msaq.getLog().getStrings();
-		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		return AbschlussControllerFactory
+				.getGesamtschuleAbschlussberechnungController()
+				.berechneMSAQ(faecher);
 	}
 
 
@@ -184,15 +162,11 @@ public class APIAlgoGesamtschuleAbschluss {
 	public Response getGesamtschuleAbschlussPrognose(
 			@RequestBody(description = "Der Jahrgang und die Fächerdaten für die Prognose", required = true,
 					content = @Content(mediaType = MediaType.APPLICATION_JSON,
-							schema = @Schema(implementation = GEAbschlussFaecher.class))) final GEAbschlussFaecher faecher,
+							schema = @Schema(implementation = AbschlussFaecher.class))) final AbschlussFaecher faecher,
 			@Context final HttpServletRequest request) {
-		final ServicePrognose prognose = new ServicePrognose();
-		final AbschlussErgebnis daten = prognose.berechne(faecher);
-		if (daten == null) {
-			return new ApiOperationException(Status.BAD_REQUEST).getResponse();
-		}
-		daten.log = prognose.getLog().getStrings();
-		return Response.status(Status.OK).type(MediaType.APPLICATION_JSON).entity(daten).build();
+		return AbschlussControllerFactory
+				.getGesamtschuleAbschlussberechnungController()
+				.berechnePrognose(faecher);
 	}
 
 }

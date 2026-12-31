@@ -1,0 +1,104 @@
+{
+    "_beschreibung": "Kl. 10 – Normalfall: Alle Fächer gut → EESA, MSA und MSA_Q erworben",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 2
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 2
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 2,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 2,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 2
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 2
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 2
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 2
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 2
+            },
+            {
+                "kuerzel": "RE",
+                "bezeichnung": "Religion",
+                "note": 2
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 2
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 2
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 2
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 2
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 2
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": true,
+        "abschluss": "HA10",
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": true,
+        "abschluss": "MSA",
+        "npFaecher": null
+    },
+    "MSA_Q": {
+        "erworben": true,
+        "abschluss": "MSA_Q",
+        "npFaecher": null
+    }
+}

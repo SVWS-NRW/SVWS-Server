@@ -1,7 +1,10 @@
 import { BaseApi, type ApiFile } from '../api/BaseApi';
 import { AbgangsartKatalog } from '../core/data/schule/AbgangsartKatalog';
 import { Abiturdaten } from '../core/data/gost/Abiturdaten';
+import { Abschlussberechnung } from '../core/data/abschluss/Abschlussberechnung';
+import { AbschlussberechnungRequest } from '../core/data/abschluss/AbschlussberechnungRequest';
 import { Abschlussdaten } from '../core/data/abschluss/Abschlussdaten';
+import { AbschlussFaecher } from '../core/data/abschluss/AbschlussFaecher';
 import { Abteilung } from '../core/data/schule/Abteilung';
 import { AbteilungKlassenzuordnung } from '../core/data/schule/AbteilungKlassenzuordnung';
 import { AllgemeineMerkmaleKatalogEintrag } from '../core/data/schule/AllgemeineMerkmaleKatalogEintrag';
@@ -65,7 +68,6 @@ import { Floskel } from '../core/data/schule/Floskel';
 import { Floskelgruppe } from '../core/data/schule/Floskelgruppe';
 import { FoerderschwerpunktEintrag } from '../core/data/schule/FoerderschwerpunktEintrag';
 import { FoerderschwerpunktKatalogEintrag } from '../asd/data/schule/FoerderschwerpunktKatalogEintrag';
-import { GEAbschlussFaecher } from '../core/data/abschluss/GEAbschlussFaecher';
 import { GostBelegpruefungErgebnis } from '../core/abschluss/gost/GostBelegpruefungErgebnis';
 import { GostBelegpruefungsErgebnisse } from '../core/data/gost/GostBelegpruefungsErgebnisse';
 import { GostBeratungslehrer } from '../core/data/gost/GostBeratungslehrer';
@@ -689,6 +691,76 @@ export class ApiServer extends BaseApi {
 
 
 	/**
+	 * Implementierung der POST-Methode berechneSchuelerAbschluesse für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/abschnitt/{abschnitt : \d+}/berechnung/multiple
+	 *
+	 * Führt die Versetzungs- und Abschlussberechnung für mehrere Schüler durch und speichert die Ergebnisse in deren Lernabschnitten. Bereits vorhandene Angaben werden dabei überschrieben. Ist für einen Schüler keine Berechnung möglich, so bleiben seine Daten unverändert. Bisher wird nur die Realschule unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Ergebnisse der Berechnung
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<Abschlussberechnung>
+	 *   Code 400: Die Schulform wird nicht unterstützt oder die Eingabedaten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten zu ändern.
+	 *   Code 404: Der Schuljahresabschnitt oder ein Lernabschnitt eines Schülers wurde nicht gefunden.
+	 *
+	 * @param {AbschlussberechnungRequest} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Ergebnisse der Berechnung
+	 */
+	public async berechneSchuelerAbschluesse(data: AbschlussberechnungRequest, schema: string, abschnitt: number): Promise<List<Abschlussberechnung>> {
+		const path = "/db/{schema}/abschluesse/abschnitt/{abschnitt : \\d+}/berechnung/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = AbschlussberechnungRequest.transpilerToJSON(data);
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<Abschlussberechnung>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(Abschlussberechnung.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
+	 * Implementierung der POST-Methode getSchuelerAbschlussFaecherMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/abschnitt/{abschnitt : \d+}/faecher/multiple
+	 *
+	 * Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten der Schüler in dem Schuljahresabschnitt zusammen. Bisher wird nur die Realschule unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Abschlussinformationen der Schüler
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: List<AbschlussFaecher>
+	 *   Code 400: Die Schulform wird nicht unterstützt oder die Eingabedaten sind fehlerhaft.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.
+	 *   Code 404: Der Schuljahresabschnitt oder ein Lernabschnitt eines Schülers wurde nicht gefunden.
+	 *
+	 * @param {List<number>} data - der Request-Body für die HTTP-Methode
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Abschlussinformationen der Schüler
+	 */
+	public async getSchuelerAbschlussFaecherMultiple(data: List<number>, schema: string, abschnitt: number): Promise<List<AbschlussFaecher>> {
+		const path = "/db/{schema}/abschluesse/abschnitt/{abschnitt : \\d+}/faecher/multiple"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const body: string = "[" + (data.toArray() as Array<number>).map(d => JSON.stringify(d)).join() + "]";
+		const result: string = await super.postJSON(path, body);
+		const obj = JSON.parse(result);
+		const ret = new ArrayList<AbschlussFaecher>();
+		obj.forEach((elem: any) => {
+			const text: string = JSON.stringify(elem);
+			ret.add(AbschlussFaecher.transpilerFromJSON(text));
+		});
+		return ret;
+	}
+
+
+	/**
 	 * Implementierung der GET-Methode getSchuelerAbschlussinformationen für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/schueler/{id : \d+}/abschnitt/{abschnitt : \d+}
 	 *
 	 * Liest die Informationen zum erreichten Schulabschluss des Schülers zu der angegebenen ID und dem angegeben Schuljahresabschnittaus der Datenbank und liefert diese zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Schülerdaten besitzt.
@@ -714,6 +786,36 @@ export class ApiServer extends BaseApi {
 		const result: string = await super.getJSON(path);
 		const text = result;
 		return Abschlussdaten.transpilerFromJSON(text);
+	}
+
+
+	/**
+	 * Implementierung der GET-Methode getSchuelerAbschlussFaecher für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/schueler/{id : \d+}/abschnitt/{abschnitt : \d+}/faecher
+	 *
+	 * Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten des Schülers in dem Schuljahresabschnitt zusammen. Bisher wird nur die Realschule unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.
+	 *
+	 * Mögliche HTTP-Antworten:
+	 *   Code 200: Die Abschlussinformationen des Schülers
+	 *     - Mime-Type: application/json
+	 *     - Rückgabe-Typ: AbschlussFaecher
+	 *   Code 400: Die Schulform wird nicht unterstützt.
+	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.
+	 *   Code 404: Der Schuljahresabschnitt oder ein Lernabschnitt eines Schülers wurde nicht gefunden.
+	 *
+	 * @param {string} schema - der Pfad-Parameter schema
+	 * @param {number} id - der Pfad-Parameter id
+	 * @param {number} abschnitt - der Pfad-Parameter abschnitt
+	 *
+	 * @returns Die Abschlussinformationen des Schülers
+	 */
+	public async getSchuelerAbschlussFaecher(schema: string, id: number, abschnitt: number): Promise<AbschlussFaecher> {
+		const path = "/db/{schema}/abschluesse/schueler/{id : \\d+}/abschnitt/{abschnitt : \\d+}/faecher"
+			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
+			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
+			.replace(/{abschnitt\s*(:[^{}]+({[^{}]+})*)?}/g, abschnitt.toString());
+		const result: string = await super.getJSON(path);
+		const text = result;
+		return AbschlussFaecher.transpilerFromJSON(text);
 	}
 
 
@@ -4689,7 +4791,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Leistungsdaten des Schülers
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: GEAbschlussFaecher
+	 *     - Rückgabe-Typ: AbschlussFaecher
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.
 	 *   Code 404: Kein Schüler-Eintrag mit der angegebenen ID gefunden
 	 *
@@ -4698,13 +4800,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Leistungsdaten des Schülers
 	 */
-	public async getGesamtschuleSchuelerPrognoseLeistungsdaten(schema: string, id: number): Promise<GEAbschlussFaecher> {
+	public async getGesamtschuleSchuelerPrognoseLeistungsdaten(schema: string, id: number): Promise<AbschlussFaecher> {
 		const path = "/db/{schema}/gesamtschule/schueler/{id : \\d+}/prognose_leistungsdaten"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return GEAbschlussFaecher.transpilerFromJSON(text);
+		return AbschlussFaecher.transpilerFromJSON(text);
 	}
 
 
@@ -4716,7 +4818,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Leistungsdaten des Schülers
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: GEAbschlussFaecher
+	 *     - Rückgabe-Typ: AbschlussFaecher
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.
 	 *   Code 404: Kein Schüler-Eintrag mit der angegebenen ID gefunden
 	 *
@@ -4726,14 +4828,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Leistungsdaten des Schülers
 	 */
-	public async getGesamtschuleSchuelerPrognosLeistungsdatenFuerAbschnitt(schema: string, id: number, abschnittID: number): Promise<GEAbschlussFaecher> {
+	public async getGesamtschuleSchuelerPrognosLeistungsdatenFuerAbschnitt(schema: string, id: number, abschnittID: number): Promise<AbschlussFaecher> {
 		const path = "/db/{schema}/gesamtschule/schueler/{id : \\d+}/prognose_leistungsdaten/abschnitt/{abschnittID : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
 			.replace(/{abschnittID\s*(:[^{}]+({[^{}]+})*)?}/g, abschnittID.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return GEAbschlussFaecher.transpilerFromJSON(text);
+		return AbschlussFaecher.transpilerFromJSON(text);
 	}
 
 
@@ -4745,7 +4847,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Leistungsdaten des Schülers
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: GEAbschlussFaecher
+	 *     - Rückgabe-Typ: AbschlussFaecher
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.
 	 *   Code 404: Kein Schüler-Eintrag mit der angegebenen ID gefunden
 	 *
@@ -4754,13 +4856,13 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Leistungsdaten des Schülers
 	 */
-	public async getGesamtschuleSchuelerPrognoseLeistungsdatenQuartal(schema: string, id: number): Promise<GEAbschlussFaecher> {
+	public async getGesamtschuleSchuelerPrognoseLeistungsdatenQuartal(schema: string, id: number): Promise<AbschlussFaecher> {
 		const path = "/db/{schema}/gesamtschule/schueler/{id : \\d+}/prognose_leistungsdaten/quartal"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return GEAbschlussFaecher.transpilerFromJSON(text);
+		return AbschlussFaecher.transpilerFromJSON(text);
 	}
 
 
@@ -4772,7 +4874,7 @@ export class ApiServer extends BaseApi {
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Leistungsdaten des Schülers
 	 *     - Mime-Type: application/json
-	 *     - Rückgabe-Typ: GEAbschlussFaecher
+	 *     - Rückgabe-Typ: AbschlussFaecher
 	 *   Code 403: Der SVWS-Benutzer hat keine Rechte, um die Leistungsdaten anzusehen.
 	 *   Code 404: Kein Schüler-Eintrag mit der angegebenen ID gefunden
 	 *
@@ -4782,14 +4884,14 @@ export class ApiServer extends BaseApi {
 	 *
 	 * @returns Die Leistungsdaten des Schülers
 	 */
-	public async getGesamtschuleSchuelerPrognosLeistungsdatenQuartalFuerAbschnitt(schema: string, id: number, abschnittID: number): Promise<GEAbschlussFaecher> {
+	public async getGesamtschuleSchuelerPrognosLeistungsdatenQuartalFuerAbschnitt(schema: string, id: number, abschnittID: number): Promise<AbschlussFaecher> {
 		const path = "/db/{schema}/gesamtschule/schueler/{id : \\d+}/prognose_leistungsdaten/quartal/abschnitt/{abschnittID : \\d+}"
 			.replace(/{schema\s*(:[^{}]+({[^{}]+})*)?}/g, schema)
 			.replace(/{id\s*(:[^{}]+({[^{}]+})*)?}/g, id.toString())
 			.replace(/{abschnittID\s*(:[^{}]+({[^{}]+})*)?}/g, abschnittID.toString());
 		const result: string = await super.getJSON(path);
 		const text = result;
-		return GEAbschlussFaecher.transpilerFromJSON(text);
+		return AbschlussFaecher.transpilerFromJSON(text);
 	}
 
 

@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 
 import { AbschlussManager } from "@core/core/abschluss/AbschlussManager";
-import { ServicePrognose } from "@core/core/abschluss/ge/ServicePrognose";
+import { ServiceGEPrognose } from "@core/core/abschluss/ge/ServiceGEPrognose";
 import { AbschlussErgebnis } from "@core/core/data/abschluss/AbschlussErgebnis";
-import { GEAbschlussFaecher } from "@core/core/data/abschluss/GEAbschlussFaecher";
+import { AbschlussFaecher } from "@core/core/data/abschluss/AbschlussFaecher";
 
 const test_dir = resolve(import.meta.dirname, "../../../../../../svws-core/src/test/resources/de/svws_nrw/abschluesse/ge/test");
 const files = readdirSync(test_dir);
@@ -15,7 +15,7 @@ describe.each(files)("Testfall %s", (file) => {
 	const testfall = new GEAbschlussTestfall(data_raw);
 	console.log(`${file}...`);
 	test(`Testfall ${file}`, () => {
-		const abschlussBerechnung = new ServicePrognose();
+		const abschlussBerechnung = new ServiceGEPrognose();
 		const output = abschlussBerechnung.berechne(testfall.input);
 		const testAbschluss = AbschlussManager.equalsAbschluesse(output.abschluss, testfall.prognose.abschluss);
 		if (testAbschluss === false) {
@@ -28,7 +28,7 @@ describe.each(files)("Testfall %s", (file) => {
 
 class GEAbschlussTestfall {
 	/** Die Fachinformationen für die Abschlussberechnung. */
-	public input: GEAbschlussFaecher;
+	public input: AbschlussFaecher;
 
 	/** Das erwartete Ergebnis bei der Prognoseberechnung. */
 	public prognose = new AbschlussErgebnis();
@@ -47,7 +47,7 @@ class GEAbschlussTestfall {
 
 	constructor(o: string) {
 		const testfall = JSON.parse(o);
-		this.input = GEAbschlussFaecher.transpilerFromJSON(JSON.stringify(testfall.input));
+		this.input = AbschlussFaecher.transpilerFromJSON(JSON.stringify(testfall.input));
 		if (testfall.Prognose !== null) {
 			this.prognose = AbschlussErgebnis.transpilerFromJSON(JSON.stringify(testfall.Prognose));
 		}

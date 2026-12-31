@@ -1,0 +1,98 @@
+{
+    "_beschreibung": "Kl. 10 – Das Fach des Wahlpflichtunterrichts (Wirtschaft) gehört nicht zum Lernbereich GL. Es bleibt beim EESA als übriges Fach mit Note 5 erhalten. Defizite: WP1 5, MU 5, SP 5 (3 Defizite) → kein EESA; Nachprüfung in WP1, MU oder SP (§ 44 Abs. 2 Nr. 1)",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wahlpflichtfach Wirtschaft",
+                "note": 5,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "RE",
+                "bezeichnung": "Religion",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 5
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 5
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 3
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": false,
+        "abschluss": "HA10",
+        "npFaecher": [
+            "MU",
+            "SP",
+            "WP1"
+        ]
+    }
+}

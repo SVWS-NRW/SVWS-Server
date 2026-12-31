@@ -6,8 +6,8 @@ import java.util.List;
 
 import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
 import de.svws_nrw.core.data.abschluss.AbschlussErgebnis;
-import de.svws_nrw.core.data.abschluss.GEAbschlussFach;
-import de.svws_nrw.core.data.abschluss.GEAbschlussFaecher;
+import de.svws_nrw.core.data.abschluss.AbschlussFach;
+import de.svws_nrw.core.data.abschluss.AbschlussFaecher;
 import de.svws_nrw.core.types.ge.GELeistungsdifferenzierteKursart;
 import jakarta.validation.constraints.NotNull;
 
@@ -149,9 +149,9 @@ public final class AbschlussManager {
 	 *
 	 * @return das Abschlussfach
 	 */
-	public static @NotNull GEAbschlussFach erstelleAbschlussFach(final @NotNull String kuerzel, final String bezeichnung, final int note,
+	public static @NotNull AbschlussFach erstelleAbschlussFach(final @NotNull String kuerzel, final String bezeichnung, final int note,
 			final @NotNull GELeistungsdifferenzierteKursart kursart, final Boolean istFremdsprache) {
-		final @NotNull GEAbschlussFach fach = new GEAbschlussFach();
+		final @NotNull AbschlussFach fach = new AbschlussFach();
 		fach.kuerzel = kuerzel;
 		fach.bezeichnung = ((bezeichnung == null) || "".equals(bezeichnung)) ? "---" : bezeichnung;
 		fach.note = note;
@@ -170,9 +170,9 @@ public final class AbschlussManager {
 	 *
 	 * @return die Liste mit den Fachkürzeln
 	 */
-	public static @NotNull List<String> getKuerzel(final @NotNull List<GEAbschlussFach> faecher) {
+	public static @NotNull List<String> getKuerzel(final @NotNull List<AbschlussFach> faecher) {
 		final @NotNull ArrayList<String> result = new ArrayList<>();
-		for (final @NotNull GEAbschlussFach fach : faecher) {
+		for (final @NotNull AbschlussFach fach : faecher) {
 			if ((fach.kuerzel == null) || result.contains(fach.kuerzel)) {
 				continue;
 			}
@@ -190,13 +190,13 @@ public final class AbschlussManager {
 	 *
 	 * @return true, falls vier leistungsdifferenzierte Fächer belegt wurden, sonst false
 	 */
-	public static boolean pruefeHat4LeistungsdifferenzierteFaecher(final @NotNull GEAbschlussFaecher abschlussFaecher) {
+	public static boolean pruefeHat4LeistungsdifferenzierteFaecher(final @NotNull AbschlussFaecher abschlussFaecher) {
 		if (abschlussFaecher.faecher == null) {
 			return false;
 		}
 		int count = 0;
-		final @NotNull List<GEAbschlussFach> faecher = abschlussFaecher.faecher;
-		for (final GEAbschlussFach fach : faecher) {
+		final @NotNull List<AbschlussFach> faecher = abschlussFaecher.faecher;
+		for (final AbschlussFach fach : faecher) {
 			if (fach == null) {
 				continue;
 			}
@@ -218,13 +218,13 @@ public final class AbschlussManager {
 	 *
 	 * @return true, falls keine Duplikate vorkommen, sonst false
 	 */
-	public static boolean pruefeKuerzelDuplikate(final @NotNull GEAbschlussFaecher abschlussFaecher) {
+	public static boolean pruefeKuerzelDuplikate(final @NotNull AbschlussFaecher abschlussFaecher) {
 		if (abschlussFaecher.faecher == null) {
 			return true;
 		}
 		final @NotNull HashSet<String> kuerzel = new HashSet<>();
-		final @NotNull List<GEAbschlussFach> faecher = abschlussFaecher.faecher;
-		for (final GEAbschlussFach fach : faecher) {
+		final @NotNull List<AbschlussFach> faecher = abschlussFaecher.faecher;
+		for (final AbschlussFach fach : faecher) {
 			if ((fach == null) || (fach.kuerzel == null)) {
 				continue;
 			}

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import de.svws_nrw.core.data.abschluss.AbschlussErgebnis;
-import de.svws_nrw.core.data.abschluss.GEAbschlussFaecher;
+import de.svws_nrw.core.data.abschluss.AbschlussFaecher;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
 /** Diese Klasse stelt die Testfälle für die Prognoseberechnung an der Gesamtschule zur Verfügung. */
@@ -15,7 +15,7 @@ public class GEAbschlussTestfall {
 
 	/** Die Fachinformationen für die Abschlussberechnung. */
 	@JsonProperty("input")
-	public GEAbschlussFaecher input;
+	public AbschlussFaecher input;
 
 	/** Das erwartete Ergebnis bei der Prognoseberechnung. */
 	@JsonProperty("Prognose")

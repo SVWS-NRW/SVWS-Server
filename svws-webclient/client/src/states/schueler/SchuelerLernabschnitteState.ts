@@ -43,6 +43,7 @@ import { GenericDatenStateImpl } from "../GenericDatenStateImpl";
 import { api } from "~/router/Api";
 import { StundentafelnListeState } from "~/states/StundentafelnListeState";
 
+import { SchuelerAbschlussState } from "./SchuelerAbschlussState";
 import { SchuelerFoerderempfehlungenState } from "./SchuelerFoerderempfehlungenState";
 import { SchuelerGostKlausurenState } from "./SchuelerGostKlausurenState";
 
@@ -123,6 +124,9 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	/** Die Kursarten, die ein Abiturfach voraussetzen */
 	private static readonly KURSARTEN_MIT_ABITURFACH: ReadonlySet<ZulaessigeKursart> = new Set([ZulaessigeKursart.LK1, ZulaessigeKursart.LK2,
 		ZulaessigeKursart.AB3, ZulaessigeKursart.AB4, ZulaessigeKursart.AB5]);
+
+	/** Der State für die Abschlussdaten des ausgewählten Lernabschnitts, sie werden nur für die zugehörige Ansicht geladen */
+	public readonly abschluss = new SchuelerAbschlussState(this);
 
 	/** Der State für die Förderempfehlungen des ausgewählten Lernabschnitts, sie werden nur für die zugehörige Ansicht geladen */
 	public readonly foerderempfehlungen = new SchuelerFoerderempfehlungenState(() => this.lernabschnitt.id);
@@ -250,19 +254,6 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	}
 
 	/**
-	 * Gibt die Klasse mit der ID aus dem Schuljahresabschnitt des ausgewählten Lernabschnitts zurück.
-	 *
-	 * @param id   die ID der Klasse
-	 *
-	 * @returns die Klasse
-	 *
-	 * @throws DeveloperNotificationException   wenn es keine Klasse mit der ID gibt
-	 */
-	public getKlasseOrException(id: number): KlassenDaten {
-		return DeveloperNotificationException.ifNull("Die Klasse mit der ID " + id, this.auswahlOrException().klassen.get(id));
-	}
-
-	/**
 	 * Gibt die sortierte Liste der Kurse im Schuljahresabschnitt des ausgewählten Lernabschnitts zurück.
 	 *
 	 * @returns die Kurse
@@ -359,7 +350,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	 *
 	 * @returns die Schulgliederung oder null, falls keine zugeordnet ist
 	 */
-	private get gliederung(): Schulgliederung | null {
+	public get gliederung(): Schulgliederung | null {
 		const idSchulgliederung = this.lernabschnitt.idSchulgliederung;
 		return (idSchulgliederung === null) ? null : Schulgliederung.data().getWertByIDOrNull(idSchulgliederung);
 	}
@@ -679,6 +670,7 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 	}
 
 	public override reset(): void {
+		this.abschluss.reset();
 		this.foerderempfehlungen.reset();
 		this.klausuren.reset();
 		this.stundentafeln.reset();
@@ -717,6 +709,15 @@ export class SchuelerLernabschnitteState extends GenericDatenStateImpl<SchuelerL
 		}
 		this.commit();
 	};
+
+	/**
+	 * Lädt die Daten des ausgewählten Lernabschnitts neu, z.B. nachdem der Server diese durch eine andere Methode angepasst hat.
+	 */
+	public async reloadLernabschnitt(): Promise<void> {
+		const daten = this.lernabschnitt;
+		Object.assign(daten, await api.server.getSchuelerLernabschnittsdatenByID(api.schema, daten.id));
+		this.commit();
+	}
 
 	/**
 	 * Passt die Leistungsdaten mit der ID an.

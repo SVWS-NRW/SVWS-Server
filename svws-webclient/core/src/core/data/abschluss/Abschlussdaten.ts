@@ -1,4 +1,6 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
+import { ArrayList } from '../../../java/util/ArrayList';
+import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
 
 export class Abschlussdaten extends JavaObject {
@@ -9,6 +11,11 @@ export class Abschlussdaten extends JavaObject {
 	public idLernabschnitt: number = 0;
 
 	/**
+	 * Die ID des Schülers oder null, wenn die Daten keinem Schüler zugeordnet sind
+	 */
+	public idSchueler: number | null = null;
+
+	/**
 	 * Die Prüfungsordnung, welche der Abschlussberechnung zugrunde liegt.
 	 */
 	public pruefungsordnung: string | null = null;
@@ -17,6 +24,11 @@ export class Abschlussdaten extends JavaObject {
 	 * Die ID des erreichten allgemeinbildende Abschlusses
 	 */
 	public idAbschluss: number | null = null;
+
+	/**
+	 * Die Angabe zu dem erreichten allgemeinbildenden Abschluss, wenn diese keinem Abschluss des Katalogs zugeordnet werden kann, und ansonsten null
+	 */
+	public kuerzelAbschlussNichtZugeordnet: string | null = null;
 
 	/**
 	 * Die ID des erreichten berufsbezogenen Abschlusses am Berufskolleg
@@ -32,6 +44,16 @@ export class Abschlussdaten extends JavaObject {
 	 * Die Art des Abschlusses für den Lernabschnitt (0 = Jahrgang ohne Abschluss, 1 = Abschluss erreicht, 2 = ohne Abschluss, 3 = ohne Abschluss mit Nachprüfung)
 	 */
 	public idAbschlussart: number | null = null;
+
+	/**
+	 * Die ID des Versetzungsvermerks
+	 */
+	public idVersetzungsvermerk: number | null = null;
+
+	/**
+	 * Die Kürzel der Fächer, in denen eine Nachprüfung möglich ist
+	 */
+	public npFaecher: List<string> = new ArrayList<string>();
 
 	/**
 	 * Die textuelle Ausgabe des Prüfungsalgorithmus für die Versetzungs-/Abschlussberechnung
@@ -72,13 +94,21 @@ export class Abschlussdaten extends JavaObject {
 		if (obj.idLernabschnitt === undefined)
 			throw new Error('invalid json format, missing attribute idLernabschnitt');
 		result.idLernabschnitt = obj.idLernabschnitt;
+		result.idSchueler = (obj.idSchueler === undefined) ? null : obj.idSchueler === null ? null : obj.idSchueler;
 		result.pruefungsordnung = (obj.pruefungsordnung === undefined) ? null : obj.pruefungsordnung === null ? null : obj.pruefungsordnung;
 		result.idAbschluss = (obj.idAbschluss === undefined) ? null : obj.idAbschluss === null ? null : obj.idAbschluss;
+		result.kuerzelAbschlussNichtZugeordnet = (obj.kuerzelAbschlussNichtZugeordnet === undefined) ? null : obj.kuerzelAbschlussNichtZugeordnet === null ? null : obj.kuerzelAbschlussNichtZugeordnet;
 		result.idAbschlussBerufsbildend = (obj.idAbschlussBerufsbildend === undefined) ? null : obj.idAbschlussBerufsbildend === null ? null : obj.idAbschlussBerufsbildend;
 		if (obj.istAbschlussPrognose === undefined)
 			throw new Error('invalid json format, missing attribute istAbschlussPrognose');
 		result.istAbschlussPrognose = obj.istAbschlussPrognose;
 		result.idAbschlussart = (obj.idAbschlussart === undefined) ? null : obj.idAbschlussart === null ? null : obj.idAbschlussart;
+		result.idVersetzungsvermerk = (obj.idVersetzungsvermerk === undefined) ? null : obj.idVersetzungsvermerk === null ? null : obj.idVersetzungsvermerk;
+		if (obj.npFaecher !== undefined) {
+			for (const elem of obj.npFaecher) {
+				result.npFaecher.add(elem);
+			}
+		}
 		result.textErgebnisPruefungsalgorithmus = (obj.textErgebnisPruefungsalgorithmus === undefined) ? null : obj.textErgebnisPruefungsalgorithmus === null ? null : obj.textErgebnisPruefungsalgorithmus;
 		result.idAbschlussQuartalsprognose = (obj.idAbschlussQuartalsprognose === undefined) ? null : obj.idAbschlussQuartalsprognose === null ? null : obj.idAbschlussQuartalsprognose;
 		result.textErgebniseQuartalsprognose = (obj.textErgebniseQuartalsprognose === undefined) ? null : obj.textErgebniseQuartalsprognose === null ? null : obj.textErgebniseQuartalsprognose;
@@ -88,11 +118,22 @@ export class Abschlussdaten extends JavaObject {
 	public static transpilerToJSON(obj: Abschlussdaten): string {
 		let result = '{';
 		result += '"idLernabschnitt" : ' + obj.idLernabschnitt.toString() + ',';
+		result += '"idSchueler" : ' + ((obj.idSchueler === null) ? 'null' : obj.idSchueler.toString()) + ',';
 		result += '"pruefungsordnung" : ' + ((obj.pruefungsordnung === null) ? 'null' : JSON.stringify(obj.pruefungsordnung)) + ',';
 		result += '"idAbschluss" : ' + ((obj.idAbschluss === null) ? 'null' : obj.idAbschluss.toString()) + ',';
+		result += '"kuerzelAbschlussNichtZugeordnet" : ' + ((obj.kuerzelAbschlussNichtZugeordnet === null) ? 'null' : JSON.stringify(obj.kuerzelAbschlussNichtZugeordnet)) + ',';
 		result += '"idAbschlussBerufsbildend" : ' + ((obj.idAbschlussBerufsbildend === null) ? 'null' : obj.idAbschlussBerufsbildend.toString()) + ',';
 		result += '"istAbschlussPrognose" : ' + obj.istAbschlussPrognose.toString() + ',';
 		result += '"idAbschlussart" : ' + ((obj.idAbschlussart === null) ? 'null' : obj.idAbschlussart.toString()) + ',';
+		result += '"idVersetzungsvermerk" : ' + ((obj.idVersetzungsvermerk === null) ? 'null' : obj.idVersetzungsvermerk.toString()) + ',';
+		result += '"npFaecher" : [ ';
+		for (let i = 0; i < obj.npFaecher.size(); i++) {
+			const elem = obj.npFaecher.get(i);
+			result += JSON.stringify(elem);
+			if (i < obj.npFaecher.size() - 1)
+				result += ',';
+		}
+		result += ' ]' + ',';
 		result += '"textErgebnisPruefungsalgorithmus" : ' + ((obj.textErgebnisPruefungsalgorithmus === null) ? 'null' : JSON.stringify(obj.textErgebnisPruefungsalgorithmus)) + ',';
 		result += '"idAbschlussQuartalsprognose" : ' + ((obj.idAbschlussQuartalsprognose === null) ? 'null' : obj.idAbschlussQuartalsprognose.toString()) + ',';
 		result += '"textErgebniseQuartalsprognose" : ' + ((obj.textErgebniseQuartalsprognose === null) ? 'null' : JSON.stringify(obj.textErgebniseQuartalsprognose)) + ',';
@@ -106,11 +147,17 @@ export class Abschlussdaten extends JavaObject {
 		if (obj.idLernabschnitt !== undefined) {
 			result += '"idLernabschnitt" : ' + obj.idLernabschnitt.toString() + ',';
 		}
+		if (obj.idSchueler !== undefined) {
+			result += '"idSchueler" : ' + ((obj.idSchueler === null) ? 'null' : obj.idSchueler.toString()) + ',';
+		}
 		if (obj.pruefungsordnung !== undefined) {
 			result += '"pruefungsordnung" : ' + ((obj.pruefungsordnung === null) ? 'null' : JSON.stringify(obj.pruefungsordnung)) + ',';
 		}
 		if (obj.idAbschluss !== undefined) {
 			result += '"idAbschluss" : ' + ((obj.idAbschluss === null) ? 'null' : obj.idAbschluss.toString()) + ',';
+		}
+		if (obj.kuerzelAbschlussNichtZugeordnet !== undefined) {
+			result += '"kuerzelAbschlussNichtZugeordnet" : ' + ((obj.kuerzelAbschlussNichtZugeordnet === null) ? 'null' : JSON.stringify(obj.kuerzelAbschlussNichtZugeordnet)) + ',';
 		}
 		if (obj.idAbschlussBerufsbildend !== undefined) {
 			result += '"idAbschlussBerufsbildend" : ' + ((obj.idAbschlussBerufsbildend === null) ? 'null' : obj.idAbschlussBerufsbildend.toString()) + ',';
@@ -120,6 +167,19 @@ export class Abschlussdaten extends JavaObject {
 		}
 		if (obj.idAbschlussart !== undefined) {
 			result += '"idAbschlussart" : ' + ((obj.idAbschlussart === null) ? 'null' : obj.idAbschlussart.toString()) + ',';
+		}
+		if (obj.idVersetzungsvermerk !== undefined) {
+			result += '"idVersetzungsvermerk" : ' + ((obj.idVersetzungsvermerk === null) ? 'null' : obj.idVersetzungsvermerk.toString()) + ',';
+		}
+		if (obj.npFaecher !== undefined) {
+			result += '"npFaecher" : [ ';
+			for (let i = 0; i < obj.npFaecher.size(); i++) {
+				const elem = obj.npFaecher.get(i);
+				result += JSON.stringify(elem);
+				if (i < obj.npFaecher.size() - 1)
+					result += ',';
+			}
+			result += ' ]' + ',';
 		}
 		if (obj.textErgebnisPruefungsalgorithmus !== undefined) {
 			result += '"textErgebnisPruefungsalgorithmus" : ' + ((obj.textErgebnisPruefungsalgorithmus === null) ? 'null' : JSON.stringify(obj.textErgebnisPruefungsalgorithmus)) + ',';

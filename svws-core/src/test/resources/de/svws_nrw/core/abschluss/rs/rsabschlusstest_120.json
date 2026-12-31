@@ -1,0 +1,114 @@
+{
+    "_beschreibung": "Kl. 10 – Geschichte ist mit der an der Realschule nicht zulässigen Kursart WPII eingetragen. Fächer mit einer Kursart des Wahlpflichtunterrichts gehören nicht zum Lernbereich Gesellschaftslehre, das Defizit wird daher beim EESA nicht durch die Lernbereichsnote ersetzt. Mit KU und MU sind es drei Defizite in Fächergruppe 2 → kein EESA und kein MSA, eine Nachprüfung ist jeweils möglich.",
+    "_quelle": "synthetisch",
+    "schulform": "R",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "WP1",
+                "bezeichnung": "Wirtschaft",
+                "note": 3,
+                "kursart": "WP1WW"
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 5,
+                "kursart": "WPII"
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PÖ",
+                "bezeichnung": "Politik/Ökonomische Grundbildung",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 5
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 5
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 3
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": false,
+        "abschluss": "HA10",
+        "npFaecher": [
+            "GE",
+            "KU",
+            "MU"
+        ]
+    },
+    "MSA": {
+        "erworben": false,
+        "abschluss": "MSA",
+        "npFaecher": [
+            "GE",
+            "KU",
+            "MU"
+        ]
+    }
+}

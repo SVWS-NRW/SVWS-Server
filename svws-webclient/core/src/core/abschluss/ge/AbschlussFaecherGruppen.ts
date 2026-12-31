@@ -1,5 +1,5 @@
 import { JavaObject } from '../../../java/lang/JavaObject';
-import { GEAbschlussFach } from '../../../core/data/abschluss/GEAbschlussFach';
+import { AbschlussFach } from '../../../core/data/abschluss/AbschlussFach';
 import { StringBuilder } from '../../../java/lang/StringBuilder';
 import type { List } from '../../../java/util/List';
 import { Class } from '../../../java/lang/Class';
@@ -61,8 +61,8 @@ export class AbschlussFaecherGruppen extends JavaObject {
 	 *
 	 * @return eine Liste der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public getFaecher(filter: Predicate<GEAbschlussFach>): List<GEAbschlussFach> {
-		const faecher: List<GEAbschlussFach> = this.fg1.getFaecher(filter);
+	public getFaecher(filter: Predicate<AbschlussFach>): List<AbschlussFach> {
+		const faecher: List<AbschlussFach> = this.fg1.getFaecher(filter);
 		faecher.addAll(this.fg2.getFaecher(filter));
 		return faecher;
 	}
@@ -75,7 +75,7 @@ export class AbschlussFaecherGruppen extends JavaObject {
 	 *
 	 * @return die Anzahl der Fächer
 	 */
-	public getFaecherAnzahl(filter: Predicate<GEAbschlussFach>): number {
+	public getFaecherAnzahl(filter: Predicate<AbschlussFach>): number {
 		return this.fg1.getFaecherAnzahl(filter) + this.fg2.getFaecherAnzahl(filter);
 	}
 
@@ -87,7 +87,7 @@ export class AbschlussFaecherGruppen extends JavaObject {
 	 *
 	 * @return eine Liste der Kürzel der Fächer, die dem Filterkriterium entsprechen
 	 */
-	public getKuerzel(filter: Predicate<GEAbschlussFach>): List<string> {
+	public getKuerzel(filter: Predicate<AbschlussFach>): List<string> {
 		const faecher: List<string> = this.fg1.getKuerzel(filter);
 		faecher.addAll(this.fg2.getKuerzel(filter));
 		return faecher;
@@ -101,7 +101,7 @@ export class AbschlussFaecherGruppen extends JavaObject {
 	 *
 	 * @return die Zeichenkette mit einer Komma-separierten Liste der Fächerkürzel
 	 */
-	public getKuerzelListe(filter: Predicate<GEAbschlussFach>): string;
+	public getKuerzelListe(filter: Predicate<AbschlussFach>): string;
 
 	/**
 	 * Erstellt eine Zeichenkette mit einer Komma-separierten Liste der Kürzel aller Fächer
@@ -113,14 +113,14 @@ export class AbschlussFaecherGruppen extends JavaObject {
 	 *
 	 * @return die Zeichenkette mit einer Komma-separierten Liste der Fächerkürzel
 	 */
-	public getKuerzelListe(filterFG1: Predicate<GEAbschlussFach>, filterFG2: Predicate<GEAbschlussFach>): string;
+	public getKuerzelListe(filterFG1: Predicate<AbschlussFach>, filterFG2: Predicate<AbschlussFach>): string;
 
 	/**
 	 * Implementation for method overloads of 'getKuerzelListe'
 	 */
-	public getKuerzelListe(__param0: Predicate<GEAbschlussFach>, __param1?: Predicate<GEAbschlussFach>): string {
+	public getKuerzelListe(__param0: Predicate<AbschlussFach>, __param1?: Predicate<AbschlussFach>): string {
 		if (((__param0 !== undefined) && ((__param0 !== undefined) && (__param0 instanceof Object) && (__param0 !== null) && ('test' in __param0) && (typeof __param0.test === 'function')) || (__param0 === null)) && (__param1 === undefined)) {
-			const filter: Predicate<GEAbschlussFach> = cast_java_util_function_Predicate(__param0);
+			const filter: Predicate<AbschlussFach> = cast_java_util_function_Predicate(__param0);
 			const sb: StringBuilder = new StringBuilder();
 			const faecher: List<string> = this.getKuerzel(filter);
 			for (const fach of faecher) {
@@ -131,8 +131,8 @@ export class AbschlussFaecherGruppen extends JavaObject {
 			}
 			return sb.toString();
 		} else if (((__param0 !== undefined) && ((__param0 !== undefined) && (__param0 instanceof Object) && (__param0 !== null) && ('test' in __param0) && (typeof __param0.test === 'function')) || (__param0 === null)) && ((__param1 !== undefined) && ((__param1 !== undefined) && (__param1 instanceof Object) && (__param1 !== null) && ('test' in __param1) && (typeof __param1.test === 'function')) || (__param1 === null))) {
-			const filterFG1: Predicate<GEAbschlussFach> = cast_java_util_function_Predicate(__param0);
-			const filterFG2: Predicate<GEAbschlussFach> = cast_java_util_function_Predicate(__param1);
+			const filterFG1: Predicate<AbschlussFach> = cast_java_util_function_Predicate(__param0);
+			const filterFG2: Predicate<AbschlussFach> = cast_java_util_function_Predicate(__param1);
 			const sb: StringBuilder = new StringBuilder();
 			const faecherFG1: List<string> = this.fg1.getKuerzel(filterFG1);
 			const faecherFG2: List<string> = this.fg2.getKuerzel(filterFG2);

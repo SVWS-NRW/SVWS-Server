@@ -1,0 +1,378 @@
+package de.svws_nrw.core.abschluss.ge;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Predicate;
+
+import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
+import de.svws_nrw.core.Service;
+import de.svws_nrw.core.abschluss.AbschlussManager;
+import de.svws_nrw.core.data.abschluss.AbschlussErgebnis;
+import de.svws_nrw.core.data.abschluss.AbschlussFach;
+import de.svws_nrw.core.data.abschluss.AbschlussFaecher;
+import de.svws_nrw.core.logger.LogLevel;
+import de.svws_nrw.core.types.ge.GELeistungsdifferenzierteKursart;
+import jakarta.validation.constraints.NotNull;
+
+
+/**
+ * Diese Klasse stellt einen Service zur Berechnung zur Verfügung, ob die Berechtigung zum
+ * Besuch der Gymnasialen Oberstufe in Kombination mit dem Mittleren Schulabschluss
+ * nach Klasse 10 erworben wurde.
+ */
+public class ServiceGEBerechtigungMSAQ extends Service {
+
+	private static final @NotNull Predicate<AbschlussFach> filterDefizite =
+			(final @NotNull AbschlussFach f) -> (f.note > 3) || ((GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note > 2));
+	private static final @NotNull Predicate<AbschlussFach> filterDefizite1NS =
+			(final @NotNull AbschlussFach f) -> ((!GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note == 4))
+					|| ((GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note == 3));
+	private static final @NotNull Predicate<AbschlussFach> filterDefizite2NS =
+			(final @NotNull AbschlussFach f) -> ((!GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note == 5))
+					|| ((GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note == 4));
+
+	private static final @NotNull Predicate<AbschlussFach> filterDefizitWP =
+			(final @NotNull AbschlussFach f) -> (f.note > 3) && "WP".equalsIgnoreCase(f.kuerzel);
+	private static final @NotNull Predicate<AbschlussFach> filterDefizitNichtWP = (final @NotNull AbschlussFach f) -> (f.note > 3)
+			|| (((GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note > 2)) && !"WP".equalsIgnoreCase(f.kuerzel));
+
+	private static final @NotNull Predicate<AbschlussFach> filterFG1NichtAusgleichbar =
+			(final @NotNull AbschlussFach f) -> (f.note > 4) || ((GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note > 3));
+	private static final @NotNull Predicate<AbschlussFach> filterFG2NichtAusgleichbar =
+			(final @NotNull AbschlussFach f) -> (f.note > 5) || ((GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note > 3));
+	private static final @NotNull Predicate<AbschlussFach> filterAusgleiche =
+			(final @NotNull AbschlussFach f) -> !f.ausgleich && ((f.note < 2) || ((!GELeistungsdifferenzierteKursart.G.hat(f.kursart)) && (f.note < 3)));
+
+	private static final @NotNull Predicate<AbschlussFach> filterEKurse =
+			(final @NotNull AbschlussFach f) -> (GELeistungsdifferenzierteKursart.E.hat(f.kursart));
+
+	/** Die Zeichenkette, welche zum Trennen von Teilen des Logs verwendet wird. */
+	private static final @NotNull String LOG_SEPERATOR = "______________________________";
+
+	/**
+	 * Leerer Standardkonstruktor.
+	 */
+	public ServiceGEBerechtigungMSAQ() {
+		// leer
+	}
+
+	/**
+	 * Führt die Abschlussberechnung (bzw. Berechtigungsberechnung) anhand der übergebenen
+	 * Abschlussfächer durch und gibt das Berechnungsergebnis zurück.
+	 *
+	 * @param input    die Abschlussfächer
+	 *
+	 * @return das Ergebnis der Abschlussberechnung
+	 */
+	public @NotNull AbschlussErgebnis berechne(final @NotNull AbschlussFaecher input) {
+		logger.logLn(LogLevel.INFO, "Prüfe MSA-Q:");
+		logger.logLn(LogLevel.DEBUG, "============");
+
+		// Prüfe, ob genügend leistungsdifferenzierte Kurse vorkommen
+		if ((input.faecher == null) || (!AbschlussManager.pruefeHat4LeistungsdifferenzierteFaecher(input))) {
+			logger.logLn(LogLevel.DEBUG, LOG_SEPERATOR);
+			logger.logLn(LogLevel.DEBUG, " => Fehler: Es wurden nicht genügend leistungsdifferenzierte Fächer gefunden.");
+			return AbschlussManager.getErgebnis(null, false);
+		}
+
+		// Prüfe, ob Fächerkürzel mehrfach zur Abschlussprüfung übergeben wurden
+		if (!AbschlussManager.pruefeKuerzelDuplikate(input)) {
+			logger.logLn(LogLevel.DEBUG, LOG_SEPERATOR);
+			logger.logLn(LogLevel.DEBUG, " => Fehler: Es wurden Fächer mit dem gleichen Kürzel zur Abschlussprüfung übergeben. Dies ist nicht zulässig.");
+			return AbschlussManager.getErgebnis(null, false);
+		}
+
+		// Bestimme die Fächergruppen für die Berechnung des Abschlusses
+		final @NotNull AbschlussFaecherGruppen faecher = ServiceGEAbschlussMSA.getFaechergruppen(input.faecher);
+
+		// Prüfe, ob alle nötigen Fächer in der FG1 vorhanden sind
+		if (!faecher.fg1.istVollstaendig(Arrays.asList("D", "M", "E", "WP"))) {
+			logger.logLn(LogLevel.DEBUG, LOG_SEPERATOR);
+			logger.logLn(LogLevel.DEBUG, " => Fehler: Es wurden nicht alle nötigen Leistungen für die Fächergruppe 1 gefunden.");
+			return AbschlussManager.getErgebnis(null, false);
+		}
+
+		// Prüfe, ob Fächer in der Fächergruppe II vorhanden sind
+		if (faecher.fg2.isEmpty()) {
+			logger.logLn(LogLevel.DEBUG, LOG_SEPERATOR);
+			logger.logLn(LogLevel.DEBUG, " => Fehler: Keine Leistungen für die Fächergruppe 2 gefunden.");
+			return AbschlussManager.getErgebnis(null, false);
+		}
+
+		// Prüfe ob mindestens drei E-Kurse vorhanden sind.
+		final long anzahlEKurse = faecher.getFaecherAnzahl(filterEKurse);
+		if (anzahlEKurse < 3) {
+			logger.logLn(LogLevel.DEBUG, LOG_SEPERATOR);
+			logger.logLn(LogLevel.INFO, " => kein MSA-Q (FOR-Q) - nicht genügend E-Kurse belegt");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		} else if (anzahlEKurse > 3) {
+			logger.logLn(LogLevel.DEBUG, " - Verbessern der E-Kurs-Noten für die Defizitberechnung, falls mehr als 3 E-Kurse vorhanden sind:");
+
+			// Verbessere den vierten E-Kurs, d.h. den aus FG2
+			final @NotNull List<AbschlussFach> tmpFaecher = faecher.fg2.getFaecher(filterEKurse);
+			for (final @NotNull AbschlussFach f : tmpFaecher) {
+				final int note = f.note;
+				final int note_neu = (note == 1) ? 1 : (note - 1);
+				logger.logLn(LogLevel.DEBUG, "   " + f.kuerzel + ":(E)" + note + "->(G)" + note_neu);
+				f.note = note_neu;
+				f.kursart = GELeistungsdifferenzierteKursart.G.kuerzel;
+			}
+		}
+
+		// Gibt die Fächer und Noten der Fächergruppen aus, welche bei der Berechnung des Abschlusses verwendet werden
+		logger.logLn(LogLevel.DEBUG, " -> FG1: Fächer " + faecher.fg1.toString());
+		logger.logLn(LogLevel.DEBUG, " -> FG2: Fächer " + faecher.fg2.toString());
+
+		// Prüfe anhand der Defizite, ob ein Abschluss erworben wurde
+		final @NotNull AbschlussErgebnis abschlussergebnis = this.pruefeDefizite(faecher, "");
+		if (abschlussergebnis.erworben) {
+			logger.logLn(LogLevel.DEBUG, LOG_SEPERATOR);
+			logger.logLn(LogLevel.INFO, " => MSA-Q (FOR-Q): APO-SI §43 (4)");
+		} else if (AbschlussManager.hatNachpruefungsmoeglichkeit(abschlussergebnis)) {
+			logger.logLn(LogLevel.INFO, " => kein MSA-Q (FOR-Q) - Nachprüfungsmöglichkeite(en) in " + AbschlussManager.getNPFaecherString(abschlussergebnis));
+		} else {
+			logger.logLn(LogLevel.INFO, " => kein MSA-Q (FOR-Q) - KEINE Nachprüfungsmöglichkeiten!");
+		}
+		return abschlussergebnis;
+	}
+
+
+
+
+	/**
+	 * Prüft in Bezug auf Defizite, ob der Abschluss erworben wurde.
+	 *
+	 * @param faecher      die Abschlussfächer nach Fächergruppen sortiert
+	 * @param logIndent    die Einrückung für das Logging
+	 *
+	 * @return das Ergebnis der Abschlussberechnung in Bezug die Defizitberechnung
+	 */
+	private @NotNull AbschlussErgebnis pruefeDefizite(final @NotNull AbschlussFaecherGruppen faecher, final @NotNull String logIndent) {
+		// Bestimme die Defizite in den beiden Fächergruppen
+		final @NotNull List<AbschlussFach> fg1Defizite = faecher.fg1.getFaecher(filterDefizite);
+		final @NotNull List<AbschlussFach> fg2Defizite = faecher.fg2.getFaecher(filterDefizite);
+
+		if (!fg1Defizite.isEmpty()) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> FG1: Defizit" + (fg1Defizite.size() > 1 ? "e" : "") + ": "
+					+ faecher.fg1.getKuerzelListe(filterDefizite));
+		}
+		if (!fg2Defizite.isEmpty()) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> FG2: Defizit" + (fg2Defizite.size() > 1 ? "e" : "") + ": "
+					+ faecher.fg2.getKuerzelListe(filterDefizite));
+		}
+
+		// Prüfe, ob in FG1 oder FG2 Fächer vorhanden sind, die nicht ausgeglichen werden können und in denen keine Nachprüfung möglich ist
+		boolean nachpruefungGenutzt = false;
+		final @NotNull List<AbschlussFach> npFaecher = new ArrayList<>();
+		final @NotNull List<AbschlussFach> fg1NichtAusgleichbar = faecher.fg1.getFaecher(filterFG1NichtAusgleichbar);
+		final @NotNull List<AbschlussFach> fg2NichtAusgleichbar = faecher.fg2.getFaecher(filterFG2NichtAusgleichbar);
+		if ((!fg1NichtAusgleichbar.isEmpty()) || (!fg2NichtAusgleichbar.isEmpty())) {
+			final @NotNull String str_faecher = faecher.getKuerzelListe(filterFG1NichtAusgleichbar, filterFG2NichtAusgleichbar);
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> Defizit(e) in " + str_faecher + " aufgrund zu hoher Abweichungen nicht ausgleichbar.");
+			// Prüfe, ob die Besonderheit vorliegt, dass nur das leistungsdifferenzierte Fach in der FG2 um zwei Notenstufen abweicht -> Nachprüfungsmöglichkeit
+			if ((fg1NichtAusgleichbar.isEmpty()) && (fg2NichtAusgleichbar.size() == 1)
+					&& (GELeistungsdifferenzierteKursart.G.hat(fg2NichtAusgleichbar.get(0).kursart)) && (fg2NichtAusgleichbar.get(0).note == 4)) {
+				// In diesem Fall muss auf jeden Fall im leistungsdifferenzierten Fach der FG2 eine Nachprüfung stattfinden, damit ggf. die Berechtigung über die Ausgleichsregelung möglich werden kann
+				logger.logLn(LogLevel.DEBUG, logIndent + "   -> Nachprüfung muss falls möglich in " + fg2NichtAusgleichbar.get(0).kuerzel + " stattfinden!");
+				nachpruefungGenutzt = true;
+				npFaecher.add(fg2NichtAusgleichbar.get(0));
+			} else {
+				// Nachprüfung nicht möglich, Berechtigung MSA_Q nicht erreicht
+				return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+			}
+		}
+
+		// Bestimme die möglichen Ausgleichsfächer in FG1
+		final @NotNull List<AbschlussFach> fg1Ausgleichsfaecher = faecher.fg1.getFaecher(filterAusgleiche);
+		final AbschlussFach wpDefizit = faecher.fg1.getFach(filterDefizitWP);
+
+		// Prüfe Defizite in FG1 auf Ausgleich
+		if ((fg1Defizite.size() > 2) || ((fg1Defizite.size() == 2) && (wpDefizit == null))) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> zu viele Defizite in FG1");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		} else if ((fg1Defizite.size() == 2) && (wpDefizit != null) && (fg1Ausgleichsfaecher.isEmpty())) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> zu viele Defizite in FG1 - kein Ausgleich möglich");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		} else if ((fg1Defizite.size() == 2) && (wpDefizit != null) && (!fg1Ausgleichsfaecher.isEmpty()) && (!nachpruefungGenutzt)) {
+			// Ausgleich in dem nicht WP-Fach
+			final AbschlussFach defizitFach = faecher.fg1.getFach(filterDefizitNichtWP);
+			if (defizitFach == null) {
+				throw new NullPointerException();
+			}
+			final @NotNull AbschlussFach ausgleichsFach = fg1Ausgleichsfaecher.get(0);
+			defizitFach.ausgeglichen = true;
+			ausgleichsFach.ausgleich = true;
+			logger.logLn(LogLevel.DEBUG, "%s -> Ausgleich von %s durch %s.".formatted(
+					logIndent,
+					defizitFach.kuerzel,
+					ausgleichsFach.kuerzel
+			));
+			// Nachprüfung in WP nötig
+			nachpruefungGenutzt = true;
+			npFaecher.add(wpDefizit);
+			// Prüfe nun hiermit FG2
+			final @NotNull AbschlussErgebnis abschlussergebnis = pruefeFG2(faecher, logIndent, npFaecher, nachpruefungGenutzt);
+			if (abschlussergebnis.erworben) {
+				return AbschlussManager.getErgebnisNachpruefung(SchulabschlussAllgemeinbildend.MSA_Q, AbschlussManager.getKuerzel(npFaecher));
+			}
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		}
+
+		// Prüfe, ob ein einzelnes, nicht-WP-Defizit ausgeglichen werden kann
+		if ((fg1Defizite.size() == 1) && (wpDefizit == null) && (fg1Ausgleichsfaecher.isEmpty())) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> kein Defizit-Ausgleich in FG1");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		}
+
+		// Nutze Ausgleichsregelung bei einem Nicht-WP-Fach-Defizit
+		if ((fg1Defizite.size() == 1) && (wpDefizit == null)) {
+			final AbschlussFach defizitFach = faecher.fg1.getFach(filterDefizitNichtWP);
+			if (defizitFach == null) {
+				throw new NullPointerException();
+			}
+			final @NotNull AbschlussFach ausgleichsFach = fg1Ausgleichsfaecher.get(0);
+			defizitFach.ausgeglichen = true;
+			ausgleichsFach.ausgleich = true;
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> Ausgleich von " + defizitFach.kuerzel + " durch " + ausgleichsFach.kuerzel);
+		}
+
+		// Prüfe FG2: Ist das WP-Fach das einzige FG1-Defizit, so wird eine Fallunterscheidung nötig - Ausgleich oder Nachprüfung
+		if ((fg1Defizite.size() == 1) && (wpDefizit != null)) {
+			// Prüfe FG2 mit der Option eines Ausgleichsfaches - bestimme ggf. Nachprüfungsmöglichkeiten
+			if (!fg1Ausgleichsfaecher.isEmpty()) {
+				// Nutze Ausgleichsregelung und prüfe dann FG2 mit Nachprüfungsoption
+				final @NotNull AbschlussFach defizitFach = wpDefizit;
+				final @NotNull AbschlussFach ausgleichsFach = fg1Ausgleichsfaecher.get(0);
+				defizitFach.ausgeglichen = true;
+				ausgleichsFach.ausgleich = true;
+				logger.logLn(LogLevel.DEBUG, logIndent + " -> Prüfe FG2 mit der Option Ausgleich von " + defizitFach.kuerzel + " durch "
+						+ ausgleichsFach.kuerzel);
+
+				// Prüfe FG2 - falls ein Abschluss mit der Ausgleichs-Option möglich ist - kann die Prüfung insgesamt beendet werden
+				final @NotNull AbschlussErgebnis abschlussergebnis = pruefeFG2(faecher, logIndent + "  ", npFaecher, nachpruefungGenutzt);
+				if (abschlussergebnis.erworben) {
+					return abschlussergebnis;
+				}
+
+				// Für die weitere Prüfung wird der Ausgleich zurückgenommen
+				defizitFach.ausgeglichen = false;
+				ausgleichsFach.ausgleich = false;
+			}
+
+			// Prüfe FG2 mit der Option der Nachprüfung in WP, dabei muss berücksichtigt werden, ob in FG2 bereits eine Nachprüfung im leistungsdifferenzierten Fach nötig ist!
+			if (nachpruefungGenutzt) {
+				logger.logLn(LogLevel.DEBUG, logIndent
+						+ " -> Eine Nachprüfung im WP-Fach und in dem leistungsdifferenzierten Fach der FG2 ist nicht gleichzeitig möglich.");
+				return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+			}
+			wpDefizit.ausgleich = true;
+			wpDefizit.note--; // verbessere zwischenzeitlich
+			final @NotNull AbschlussErgebnis abschlussergebnis = pruefeFG2(faecher, logIndent, npFaecher, true);
+			wpDefizit.note++; // verschlechtere wieder
+			wpDefizit.ausgleich = false;
+			if (abschlussergebnis.erworben) {
+				npFaecher.add(wpDefizit);
+			}
+			return AbschlussManager.getErgebnisNachpruefung(SchulabschlussAllgemeinbildend.MSA_Q, AbschlussManager.getKuerzel(npFaecher));
+		}
+
+		// Prüfe FG2: keine weiteren Defizite vorhanden
+		@NotNull String logFg2Indent = logIndent;
+		if (fg2NichtAusgleichbar.size() == 1) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> Prüfe FG2 mit Nachprüfung in " + fg2NichtAusgleichbar.get(0).kuerzel);
+			logFg2Indent += "  ";
+		}
+		final @NotNull AbschlussErgebnis abschlussergebnis = pruefeFG2(faecher, logFg2Indent, npFaecher, nachpruefungGenutzt);
+		if (((fg2NichtAusgleichbar.size() == 1) && abschlussergebnis.erworben)
+				|| ((!abschlussergebnis.erworben) && (AbschlussManager.hatNachpruefungsmoeglichkeit(abschlussergebnis)))) {
+			return AbschlussManager.getErgebnisNachpruefung(SchulabschlussAllgemeinbildend.MSA_Q, AbschlussManager.getKuerzel(npFaecher));
+		}
+		return abschlussergebnis;
+	}
+
+
+
+	/**
+	 * Führt eine Detailprüfung in der Fächergruppe 2 durch. Diese Methode wird ggf. mehrfach - auch rekursiv - aufgerufen.
+	 *
+	 * @param faecher               die Abschlussfächer nach Fächergruppen sortiert
+	 * @param logIndent             die Einrückung für das Logging
+	 * @param npFaecher             die Liste der Nachprüfungsfächer, die bisher schon feststehen
+	 * @param nachpruefungGenutzt   gibt an, ob die Nachprüfungsmöglichkeit bereits eingesetzt werden musste
+	 *
+	 * @return das Ergebnis der Abschlussberechnung in Bezug auf den Stand dieser Detailprüfung
+	 */
+	private @NotNull AbschlussErgebnis pruefeFG2(final @NotNull AbschlussFaecherGruppen faecher, final @NotNull String logIndent,
+			final @NotNull List<AbschlussFach> npFaecher, final boolean nachpruefungGenutzt) {
+		final @NotNull List<AbschlussFach> gesAusgleichsfaecher = faecher.getFaecher(filterAusgleiche);
+
+		final @NotNull List<AbschlussFach> fg2Defizite1NS = faecher.fg2.getFaecher(filterDefizite1NS);
+		final @NotNull List<AbschlussFach> fg2Defizite2NS = faecher.fg2.getFaecher(filterDefizite2NS);
+		final int fg2_defizit_anzahl = fg2Defizite1NS.size() + fg2Defizite2NS.size();
+
+		// Wenn keine Defizite vorhanden sind, dann braucht nicht weiter geprüft zu werden...
+		if (fg2_defizit_anzahl == 0) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> keine Defizite in FG2");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, true);
+		}
+
+		// Entweder müssen Defizite ausgeglichen werden oder per Nachprüfung nachträglich behebbar sein
+		if ((fg2Defizite2NS.size() > 2) || (fg2_defizit_anzahl > (nachpruefungGenutzt ? 3 : 4))) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> zu viele Defizite in FG2 - mit Ausgleich und Nachprüfung kein Abschluss möglich");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		}
+
+		// Prüfe, ob auch mit Nachprüfung nicht genug Ausgleichsmöglichkeiten geschaffen werden können
+		if (gesAusgleichsfaecher.size() < (fg2_defizit_anzahl - (nachpruefungGenutzt ? 0 : 1))) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> zu viele Defizite in FG2 - nicht genügend Ausgleichsfächer vorhanden");
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, false);
+		}
+
+		// Prüfe für den Fall, dass 2 FG2-Fächer mit Defiziten mit zwei Notenstufen vorhanden sind, ob eine Nachprüfung in einem der Fächer möglich ist.
+		if (fg2Defizite2NS.size() == 2) {
+			for (final AbschlussFach defizitFach : fg2Defizite2NS) {
+				defizitFach.ausgeglichen = true;
+				defizitFach.ausgleich = true;
+				defizitFach.note--; // verbessere zwischenzeitlich
+				logger.logLn(LogLevel.DEBUG, logIndent + " -> Prüfe erneut mit Nachprüfung in " + defizitFach.kuerzel);
+				final @NotNull AbschlussErgebnis abschlussergebnis = pruefeFG2(faecher, logIndent + "  ", npFaecher, true);
+				logger.logLn(LogLevel.DEBUG, logIndent + "   -> Nachprüfung in " + defizitFach.kuerzel + (abschlussergebnis.erworben
+						? " möglich" : " nicht möglich"));
+				if (abschlussergebnis.erworben) {
+					npFaecher.add(defizitFach);
+				}
+				defizitFach.ausgeglichen = true;
+				defizitFach.ausgleich = true;
+				defizitFach.note++; // verschlechtere wieder
+			}
+			return AbschlussManager.getErgebnisNachpruefung(SchulabschlussAllgemeinbildend.MSA_Q, AbschlussManager.getKuerzel(npFaecher));
+		}
+
+		// Prüfe, ob genug Ausgleichsfächer für FG2 vorhanden sind.
+		if (gesAusgleichsfaecher.size() >= fg2_defizit_anzahl) {
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> genug Ausgleichsfächer vorhanden." + (nachpruefungGenutzt ? "" : " Nachprüfung nicht nötig."));
+			return AbschlussManager.getErgebnis(SchulabschlussAllgemeinbildend.MSA_Q, true);
+		}
+
+		// Prüfe Nachprüfungsmöglichkeiten
+		for (final AbschlussFach defizitFach : fg2Defizite1NS) {
+			defizitFach.ausgeglichen = true;
+			defizitFach.ausgleich = true;
+			defizitFach.note--; // verbessere zwischenzeitlich
+			logger.logLn(LogLevel.DEBUG, logIndent + " -> Prüfe erneut mit Nachprüfung in " + defizitFach.kuerzel);
+			final @NotNull AbschlussErgebnis abschlussergebnis = pruefeFG2(faecher, logIndent + "  ", npFaecher, true);
+			logger.logLn(LogLevel.DEBUG, logIndent + "   -> Nachprüfung in " + defizitFach.kuerzel + (abschlussergebnis.erworben
+					? " möglich" : " nicht möglich"));
+			if (abschlussergebnis.erworben) {
+				npFaecher.add(defizitFach);
+			}
+			defizitFach.ausgeglichen = true;
+			defizitFach.ausgleich = true;
+			defizitFach.note++; // verschlechtere wieder
+		}
+
+		return AbschlussManager.getErgebnisNachpruefung(SchulabschlussAllgemeinbildend.MSA_Q, AbschlussManager.getKuerzel(npFaecher));
+	}
+
+}

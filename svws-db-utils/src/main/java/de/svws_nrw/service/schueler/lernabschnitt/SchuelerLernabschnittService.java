@@ -25,6 +25,7 @@ import de.svws_nrw.core.utils.schule.PruefungsordnungUtils;
 import de.svws_nrw.data.TransactionSupport;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerPSFachBemerkungen;
+import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittBemerkungenMapper;
 import de.svws_nrw.mapper.schueler.lernabschnittsdaten.SchuelerLernabschnittsdatenMapper;
@@ -187,11 +188,12 @@ public final class SchuelerLernabschnittService {
 	 */
 	public SchuelerLernabschnittsdaten create(final SchuelerLernabschnittCreateRequest dto) {
 		return TransactionSupport.transactional(() -> {
-			final int schuljahr = loadSchuljahr(dto.schuljahresabschnitt);
+			final var abschnitte = loadAbschnitte(List.of(dto.schuljahresabschnitt));
+			final int schuljahr = abschnitte.get(dto.schuljahresabschnitt).Jahr;
 			checkKompetenz(dto);
 			validateSchuelerOhneLernabschnitt(dto.schuelerID, dto.schuljahresabschnitt);
 			final var schulform = eigeneSchuleService.getSchulform();
-			final var context = SchuelerLernabschnittBulkValidationContext.load(dto, lehrerRepository, klassenRepository,
+			final var context = SchuelerLernabschnittBulkValidationContext.load(dto, abschnitte, lehrerRepository, klassenRepository,
 					foerderschwerpunktRepository, schuelerschwerpunktRepository, fachklasseRepository, jahrgangRepository);
 			validateCreateRequest(dto, schuljahr, schulform, context);
 			final var neu = createLernabschnitt(dto, schuljahr, schulform, context);
@@ -213,8 +215,9 @@ public final class SchuelerLernabschnittService {
 		return TransactionSupport.transactional(() -> {
 			final var entity = loadLernabschnitt(id);
 			final var schulform = eigeneSchuleService.getSchulform();
-			final int schuljahr = loadSchuljahr(entity.Schuljahresabschnitts_ID);
-			final var context = loadValidationContext(List.of(dto), List.of(entity));
+			final var abschnitte = loadAbschnitte(List.of(entity.Schuljahresabschnitts_ID));
+			final int schuljahr = abschnitte.get(entity.Schuljahresabschnitts_ID).Jahr;
+			final var context = loadValidationContext(List.of(dto), List.of(entity), abschnitte);
 			patchLernabschnitt(entity, dto, schuljahr, schulform, context);
 			epJahre.propagate(entity, schulform, hasLaufbahnChange(dto));
 			return toApi(entity, schuljahr, schulform);
@@ -239,12 +242,13 @@ public final class SchuelerLernabschnittService {
 		}
 		return TransactionSupport.transactional(() -> {
 			final var entitiesById = loadLernabschnitte(requests);
-			final var schuljahrByIdAbschnitt = loadSchuljahrByIdAbschnitt(entitiesById.values().stream()
+			final var abschnitte = loadAbschnitte(entitiesById.values().stream()
 					.map(entity -> entity.Schuljahresabschnitts_ID)
 					.toList());
+			final var schuljahrByIdAbschnitt = getSchuljahrByIdAbschnitt(abschnitte);
 			final var schulform = eigeneSchuleService.getSchulform();
 			final var lernabschnitteBySchueler = loadLernabschnitteFuerEpJahre(requests, entitiesById, schulform);
-			final var context = loadValidationContext(requests, entitiesById.values());
+			final var context = loadValidationContext(requests, entitiesById.values(), abschnitte);
 			for (final var request : requests) {
 				final var entity = entitiesById.get(request.id);
 				patchLernabschnitt(entity, request, schuljahrByIdAbschnitt.get(entity.Schuljahresabschnitts_ID), schulform, context);
@@ -261,8 +265,8 @@ public final class SchuelerLernabschnittService {
 	}
 
 	private SchuelerLernabschnittBulkValidationContext loadValidationContext(final List<? extends SchuelerLernabschnittsdatenPatchRequest> dtos,
-			final Collection<DTOSchuelerLernabschnittsdaten> entities) {
-		return SchuelerLernabschnittBulkValidationContext.load(dtos, entities, lehrerRepository, klassenRepository, foerderschwerpunktRepository,
+			final Collection<DTOSchuelerLernabschnittsdaten> entities, final Map<Long, DTOSchuljahresabschnitte> abschnitte) {
+		return SchuelerLernabschnittBulkValidationContext.load(dtos, entities, abschnitte, lehrerRepository, klassenRepository, foerderschwerpunktRepository,
 				schuelerschwerpunktRepository, fachklasseRepository, jahrgangRepository);
 	}
 
@@ -418,6 +422,7 @@ public final class SchuelerLernabschnittService {
 			final SchuelerLernabschnittBulkValidationContext context) {
 		validateReferenzen(dto, schuljahr, schulform, context);
 		validateKlasseImSchuljahresabschnitt(dto.klassenID, dto.schuljahresabschnitt, context);
+		validateFolgeklasseImFolgeabschnitt(dto.folgeklassenID, dto.schuljahresabschnitt, context);
 		validateEpJahreAenderbar(dto, schulform, context);
 		validateDatumEndeNichtVorAnfang(dto.datumAnfang, dto.datumEnde);
 		validateFehlstundenUnentschuldigtNichtUeberGesamt(dto.fehlstundenGesamt, dto.fehlstundenUnentschuldigt);
@@ -453,6 +458,7 @@ public final class SchuelerLernabschnittService {
 			final DTOSchuelerLernabschnittsdaten entity, final SchuelerLernabschnittBulkValidationContext context) {
 		validateReferenzen(dto, schuljahr, schulform, context);
 		dto.klassenID.ifPresent(idKlasse -> validateKlasseImSchuljahresabschnitt(idKlasse, entity.Schuljahresabschnitts_ID, context));
+		dto.folgeklassenID.ifPresent(idKlasse -> validateFolgeklasseImFolgeabschnitt(idKlasse, entity.Schuljahresabschnitts_ID, context));
 		validateEpJahreAenderbar(dto, schulform, entity, context);
 		validateDatum(dto, entity);
 		validateFehlstunden(dto, entity);
@@ -550,6 +556,20 @@ public final class SchuelerLernabschnittService {
 				.ifPresent(klasse -> {
 					throw new ApiOperationException(Status.BAD_REQUEST,
 							"Die Klasse mit der ID %d gehört nicht zum Schuljahresabschnitt des Lernabschnitts.".formatted(idKlasse));
+				});
+	}
+
+	private static void validateFolgeklasseImFolgeabschnitt(final Long idFolgeklasse, final Long idSchuljahresabschnitt,
+			final SchuelerLernabschnittBulkValidationContext context) {
+		if (idFolgeklasse == null) {
+			return;
+		}
+		final Long idFolgeabschnitt = context.abschnittById().get(idSchuljahresabschnitt).FolgeAbschnitt_ID;
+		context.findKlasse(idFolgeklasse)
+				.filter(klasse -> !Objects.equals(klasse.Schuljahresabschnitts_ID, idFolgeabschnitt))
+				.ifPresent(klasse -> {
+					throw new ApiOperationException(Status.BAD_REQUEST,
+							"Die Folgeklasse mit der ID %d gehört nicht zum folgenden Schuljahresabschnitt des Lernabschnitts.".formatted(idFolgeklasse));
 				});
 	}
 
@@ -735,7 +755,7 @@ public final class SchuelerLernabschnittService {
 	// Schuljahr und Mapping ins API-Modell
 
 	private int loadSchuljahr(final long idSchuljahresabschnitt) {
-		return loadSchuljahrByIdAbschnitt(List.of(idSchuljahresabschnitt)).get(idSchuljahresabschnitt);
+		return loadAbschnitte(List.of(idSchuljahresabschnitt)).get(idSchuljahresabschnitt).Jahr;
 	}
 
 	/**
@@ -746,6 +766,14 @@ public final class SchuelerLernabschnittService {
 	 * @return die Map von der Schuljahresabschnitt-ID auf das Schuljahr (z. B. 2024)
 	 */
 	private Map<Long, Integer> loadSchuljahrByIdAbschnitt(final List<Long> idsSchuljahresabschnitte) {
+		return getSchuljahrByIdAbschnitt(loadAbschnitte(idsSchuljahresabschnitte));
+	}
+
+	private static Map<Long, Integer> getSchuljahrByIdAbschnitt(final Map<Long, DTOSchuljahresabschnitte> abschnittById) {
+		return abschnittById.values().stream().collect(Collectors.toMap(abschnitt -> abschnitt.ID, abschnitt -> abschnitt.Jahr));
+	}
+
+	private Map<Long, DTOSchuljahresabschnitte> loadAbschnitte(final List<Long> idsSchuljahresabschnitte) {
 		if (CollectionUtils.isEmpty(idsSchuljahresabschnitte)) {
 			return Collections.emptyMap();
 		}
@@ -753,18 +781,15 @@ public final class SchuelerLernabschnittService {
 		final var uniqueIds = idsSchuljahresabschnitte.stream()
 				.distinct()
 				.toList();
-		final var schuljahrByIdAbschnitt = schuljahresabschnitteRepo.findListByIds(uniqueIds).stream()
-				.collect(Collectors.toMap(
-						abschnitt -> abschnitt.ID,
-						abschnitt -> abschnitt.Jahr
-				));
-		validateAllAbschnitteFound(uniqueIds, schuljahrByIdAbschnitt);
-		return schuljahrByIdAbschnitt;
+		final var abschnittById = schuljahresabschnitteRepo.findListByIds(uniqueIds).stream()
+				.collect(Collectors.toMap(abschnitt -> abschnitt.ID, Function.identity()));
+		validateAllAbschnitteFound(uniqueIds, abschnittById);
+		return abschnittById;
 	}
 
-	private static void validateAllAbschnitteFound(final List<Long> uniqueIds, final Map<Long, Integer> schuljahrByIdAbschnitt) {
+	private static void validateAllAbschnitteFound(final List<Long> uniqueIds, final Map<Long, DTOSchuljahresabschnitte> abschnittById) {
 		final var missing = uniqueIds.stream()
-				.filter(id -> !schuljahrByIdAbschnitt.containsKey(id))
+				.filter(id -> !abschnittById.containsKey(id))
 				.toList();
 		if (!missing.isEmpty()) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Keine Schuljahresabschnitte gefunden für IDs: " + missing);

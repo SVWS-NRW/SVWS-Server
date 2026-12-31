@@ -1,28 +1,21 @@
 <template>
-	<div class="w-250 p-4">
-		<svws-ui-content-card>
-			<svws-ui-input-wrapper :grid="2">
-				<svws-ui-todo>TODO: istAbschlussPrognose</svws-ui-todo>
-				<svws-ui-todo>TODO: versetzungsvermerk</svws-ui-todo>
-				<svws-ui-todo>TODO: abschlussart</svws-ui-todo>
-				<svws-ui-select title="Folgeklasse" :readonly v-model="folgeklasse" :items="lernabschnitte.klassen" :item-text="i => `${i.kuerzel}`" autocomplete />
-			</svws-ui-input-wrapper>
-			<svws-ui-spacing />
-			<svws-ui-input-wrapper>
-				<svws-ui-todo> TODO: abschluss </svws-ui-todo>
-				<svws-ui-todo> TODO: abschlussBerufsbildend </svws-ui-todo>
-			</svws-ui-input-wrapper>
-			<svws-ui-spacing />
-			<svws-ui-textarea-input placeholder="Text für Abschluss-Berechnung" :readonly :model-value="lernabschnitte.lernabschnitt.textErgebnisPruefungsalgorithmus"
-				@change="textErgebnisPruefungsalgorithmus => lernabschnitte.patchLernabschnitt({ textErgebnisPruefungsalgorithmus })"
-				resizeable="vertical" :autoresize="true" />
-			<svws-ui-spacing :size="2" />
-			<template #actions v-if="!readonly">
-				<div class="col-span-full flex gap-4">
-					<svws-ui-button type="primary"> Versetzungs-/Abschluss-Berechnung </svws-ui-button>
-				</div>
-			</template>
-		</svws-ui-content-card>
+	<div class="page page-grid-cards">
+		<div class="flex flex-col gap-y-8 lg:gap-y-12">
+			<svws-ui-content-card title="Versetzung">
+				<svws-ui-input-wrapper :grid="2">
+					<ui-select label="Versetzungsvermerk" v-model="versetzungsvermerk" :manager="versetzungsvermerkManager" :readonly searchable />
+					<svws-ui-select title="Folgeklasse" :readonly v-model="folgeklasse" :items="abschluss.folgeklassen" :item-text="i => `${i.kuerzel}`" autocomplete />
+				</svws-ui-input-wrapper>
+			</svws-ui-content-card>
+			<schueler-abschluss-sek1-ergebnis v-if="abschluss.bereich === 'Realschule'" />
+			<svws-ui-content-card v-else title="Abschluss">
+				<p class="text-ui-secondary">Die Anzeige und die Berechnung des Abschlusses werden für diese Schulform noch nicht unterstützt.</p>
+			</svws-ui-content-card>
+		</div>
+		<div class="flex flex-col gap-y-8 lg:gap-y-12">
+			<schueler-abschluss-realschule v-if="(abschluss.bereich === 'Realschule') && abschluss.hatBerechnung" />
+			<schueler-abschluss-protokoll />
+		</div>
 	</div>
 </template>
 
@@ -31,26 +24,31 @@
 	import { computed } from 'vue';
 
 	import type { KlassenDaten } from '@core/asd/data/klassen/KlassenDaten';
-	import { BenutzerKompetenz } from '@core/core/types/benutzer/BenutzerKompetenz';
-	import { useBenutzerState } from '@ui/states/BenutzerState';
+	import type { VersetzungsvermerkKatalogEintrag } from '@core/asd/data/schueler/VersetzungsvermerkKatalogEintrag';
+	import { Versetzungsvermerk } from '@core/asd/types/schueler/Versetzungsvermerk';
+	import { useSchuleState } from '@ui/states/SchuleState';
+	import { CoreTypeSelectManager } from '@ui/ui/controls/select/manager/CoreTypeSelectManager';
 
 	import { useSchuelerAuswahlState } from "~/states/schueler/SchuelerAuswahlState";
 
 	const lernabschnitte = useSchuelerAuswahlState().lernabschnitte;
-	const benutzerState = useBenutzerState();
+	const abschluss = lernabschnitte.abschluss;
 
-	const readonly = computed<boolean>(() => !(benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_FUNKTIONSBEZOGEN_AENDERN)
-		|| benutzerState.benutzerHatKompetenz(BenutzerKompetenz.SCHUELER_LEISTUNGSDATEN_ALLE_AENDERN))
-	);
+	const readonly = computed<boolean>(() => !abschluss.hatKompetenzUpdate);
+
+	const versetzungsvermerkManager = new CoreTypeSelectManager({
+		clazz: Versetzungsvermerk.class,
+		schuljahr: computed<number>(() => lernabschnitte.schuljahr),
+		schulformen: useSchuleState().schulform,
+	});
+
+	const versetzungsvermerk = computed<VersetzungsvermerkKatalogEintrag | null>({
+		get: () => abschluss.versetzungsvermerk,
+		set: (value) => void lernabschnitte.patchLernabschnitt({ idVersetzungsvermerk: value?.id ?? null }),
+	});
 
 	const folgeklasse = computed<KlassenDaten | undefined>({
-		get: () => {
-			const id = lernabschnitte.lernabschnitt.folgeklassenID;
-			if (id === null) {
-				return undefined;
-			}
-			return lernabschnitte.getKlasseOrException(id);
-		},
+		get: () => abschluss.folgeklasse ?? undefined,
 		set: (value) => void lernabschnitte.patchLernabschnitt({ folgeklassenID: (value === undefined) ? null : value.id }),
 	});
 

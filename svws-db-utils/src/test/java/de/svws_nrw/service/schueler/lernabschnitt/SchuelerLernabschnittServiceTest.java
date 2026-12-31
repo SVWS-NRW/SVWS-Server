@@ -52,6 +52,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -205,6 +206,12 @@ class SchuelerLernabschnittServiceTest {
 
 	private DTOSchuljahresabschnitte createSchuljahresabschnitt(final long id) {
 		return new DTOSchuljahresabschnitte(id, SCHULJAHR, 1);
+	}
+
+	private void stubFolgeabschnitt(final Long idFolgeabschnitt) {
+		final var abschnitt = createSchuljahresabschnitt(ID_SCHULJAHRESABSCHNITT);
+		abschnitt.FolgeAbschnitt_ID = idFolgeabschnitt;
+		when(schuljahresabschnitteRepo.findListByIds(anyCollection())).thenReturn(List.of(abschnitt));
 	}
 
 	private DTOJahrgang createJahrgang(final long id, final String asdJahrgang) {
@@ -754,6 +761,37 @@ class SchuelerLernabschnittServiceTest {
 					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
 					.hasMessage("Es existiert kein Lehrer mit der ID 99.");
 			verifyNoInteractions(mapper);
+		}
+
+		@ParameterizedTest(name = "Folgeabschnitt {0}, Abschnitt der Klasse {1}")
+		@CsvSource({ "21, 20", "21, 22", ", 21" })
+		@DisplayName("Folgeklasse gehört nicht zum folgenden Schuljahresabschnitt - BAD_REQUEST")
+		void patch_folgeklasseFalscherSchuljahresabschnitt(final Long idFolgeabschnitt, final long idAbschnittKlasse) {
+			stubFolgeabschnitt(idFolgeabschnitt);
+			existingKlassen.put(46L, createKlasse(46L, idAbschnittKlasse, null));
+			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
+			dto.folgeklassenID = JsonNullable.of(46L);
+
+			assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, dto))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage("Die Folgeklasse mit der ID 46 gehört nicht zum folgenden Schuljahresabschnitt des Lernabschnitts.");
+			verifyNoInteractions(mapper);
+		}
+
+		@Test
+		@DisplayName("Folgeklasse aus dem folgenden Schuljahresabschnitt oder null - wird übernommen, ohne weitere Abfrage der Schuljahresabschnitte")
+		void patch_folgeklasse() {
+			stubFolgeabschnitt(21L);
+			existingKlassen.put(46L, createKlasse(46L, 21L, null));
+			final var dto = new SchuelerLernabschnittsdatenPatchRequest();
+			dto.folgeklassenID = JsonNullable.of(46L);
+			service.patch(ID_LERNABSCHNITT, dto);
+			verify(schuljahresabschnitteRepo).findListByIds(anyCollection());
+
+			dto.folgeklassenID = JsonNullable.of(null);
+			service.patch(ID_LERNABSCHNITT, dto);
+			verify(mapper, times(2)).patch(any(), any(), anyInt(), any());
 		}
 
 		@Test
@@ -1388,6 +1426,21 @@ class SchuelerLernabschnittServiceTest {
 			service.create(createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT));
 
 			verify(repository).create(any(DTOSchuelerLernabschnittsdaten.class));
+		}
+
+		@Test
+		@DisplayName("Folgeklasse gehört nicht zum folgenden Schuljahresabschnitt - BAD_REQUEST")
+		void create_folgeklasseFalscherSchuljahresabschnitt() {
+			stubFolgeabschnitt(21L);
+			existingKlassen.put(46L, createKlasse(46L, ID_SCHULJAHRESABSCHNITT, null));
+			final var dto = createRequest(ID_SCHUELER, ID_SCHULJAHRESABSCHNITT);
+			dto.folgeklassenID = 46L;
+
+			assertThatThrownBy(() -> service.create(dto))
+					.isInstanceOf(ApiOperationException.class)
+					.hasFieldOrPropertyWithValue("status", Response.Status.BAD_REQUEST)
+					.hasMessage("Die Folgeklasse mit der ID 46 gehört nicht zum folgenden Schuljahresabschnitt des Lernabschnitts.");
+			verify(repository, never()).create(any(DTOSchuelerLernabschnittsdaten.class));
 		}
 
 		@Test

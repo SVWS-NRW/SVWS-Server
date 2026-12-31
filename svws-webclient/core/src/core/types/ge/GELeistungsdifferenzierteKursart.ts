@@ -52,6 +52,9 @@ export class GELeistungsdifferenzierteKursart extends JavaEnum<GELeistungsdiffer
 	 * @return das resultierende Objekt dieser Aufzählung
 	 */
 	public static from(kuerzel: string | null): GELeistungsdifferenzierteKursart {
+		if (kuerzel === null) {
+			return GELeistungsdifferenzierteKursart.Sonstige;
+		}
 		switch (kuerzel) {
 			case "E": {
 				return GELeistungsdifferenzierteKursart.E;
