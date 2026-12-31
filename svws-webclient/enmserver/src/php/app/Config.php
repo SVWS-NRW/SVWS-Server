@@ -49,6 +49,12 @@ class Config {
     // Die Lebensdauer für ein Access-Token einer Client-Verbindung für das Ändern des Initialkennwortes (Default: 10 min)
     protected int $lifetimeChangePasswordToken = 600;
 
+    // Die Lebensdauer des Cookies, welches den Anmeldevorgang über OpenID Connect begleitet (Default: 10 min)
+    protected int $lifetimeOidcState = 600;
+
+    // Die Lebensdauer des einmalig verwendbaren Tokens nach der Anmeldung über OpenID Connect (Default: 1 min)
+    protected int $lifetimeOidcLoginToken = 60;
+
     // Die Größe des Zeitfensters bei der TOTP-Token-Prüfung in Sekunden (Default: 30 sec)
     protected int $totpTimeslice = 30;
 
@@ -213,6 +219,44 @@ class Config {
      */
     public function getClientTotpAuthSessionKey(): string {
         return hash_hmac('sha256', 'WeNoM-TOTP-Auth-Session', $this->getClientSecret());
+    }
+
+
+    /**
+     * Erzeugt einen neuen, vom Client-Secret abgeleiteten, Schlüssel für das Cookie, welches während der Anmeldung
+     * über OpenID Connect state, nonce und den PKCE-Verifier enthält.
+     */
+    public function getOidcStateKey(): string {
+        return hash_hmac('sha256', 'WeNoM-OIDC-State', $this->getClientSecret());
+    }
+
+
+    /**
+     * Erzeugt einen neuen, vom Client-Secret abgeleiteten, Schlüssel für das einmalig verwendbare Token, mit welchem
+     * der Client nach der Anmeldung über OpenID Connect sein Access-Token abholt.
+     */
+    public function getOidcLoginSessionKey(): string {
+        return hash_hmac('sha256', 'WeNoM-OIDC-Login-Session', $this->getClientSecret());
+    }
+
+
+    /**
+     * Gibt die Lebensdauer des Cookies zurück, welches den Anmeldevorgang über OpenID Connect begleitet (Default: 10 min).
+     *
+     * @return int die Lebensdauer in Sekunden
+     */
+    public function getLifetimeOidcState(): int {
+        return $this->lifetimeOidcState;
+    }
+
+
+    /**
+     * Gibt die Lebensdauer des einmalig verwendbaren Tokens nach der Anmeldung über OpenID Connect zurück (Default: 1 min).
+     *
+     * @return int die Lebensdauer in Sekunden
+     */
+    public function getLifetimeOidcLoginToken(): int {
+        return $this->lifetimeOidcLoginToken;
     }
 
 

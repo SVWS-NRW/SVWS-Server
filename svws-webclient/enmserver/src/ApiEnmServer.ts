@@ -22,6 +22,12 @@ export interface ApiLoginData {
 	} | null;
 }
 
+export interface ApiOidcConfig {
+	enabled: boolean;
+	buttonLabel: string | null;
+	passwordLogin: boolean;
+}
+
 export class ApiEnmServer extends BaseApi {
 
 	/**
@@ -61,6 +67,33 @@ export class ApiEnmServer extends BaseApi {
 		this.setBearerToken(jwt.token);
 
 		return { idLehrer: jwt.id, token: jwt.token, isTotp, isChangePassword, setup };
+	}
+
+
+	/**
+	 * Liest über die URL https://{hostname}/api/oidc_config aus, ob die Anmeldung über OpenID Connect (SSO)
+	 * eingerichtet ist und ob die Anmeldung mit Kennwort weiterhin angeboten wird.
+	 *
+	 * @returns die Einstellungen zur Anmeldung über OpenID Connect
+	 */
+	public async getOidcConfig(): Promise<ApiOidcConfig> {
+		const response = await super.getTextBased("/api/oidc_config", 'application/json');
+		return JSON.parse(response.data) as ApiOidcConfig;
+	}
+
+
+	/**
+	 * Schließt die Anmeldung über OpenID Connect ab. Der Server hat nach der Rückleitung vom Identity Provider ein
+	 * einmalig verwendbares Cookie gesetzt, gegen welches hier das Json-Web-Token für die weiteren API-Zugriffe
+	 * abgeholt wird.
+	 *
+	 * @returns die ID des angemeldeten Lehrers, das JWT und die dienstliche E-Mail-Adresse als Benutzername
+	 */
+	public async loginOidc(): Promise<{ idLehrer: number, token: string, user: string }> {
+		const response = await super.postTextBased("/api/login_oidc", 'application/json', 'application/json', null);
+		const jwt = JSON.parse(response.data);
+		this.setBearerToken(jwt.token);
+		return { idLehrer: jwt.id, token: jwt.token, user: jwt.user };
 	}
 
 

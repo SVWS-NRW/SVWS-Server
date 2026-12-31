@@ -1,6 +1,9 @@
 # Anmeldung
 Bei erfolgreicher Verbindung zum WebNotenManager wird das Anmeldefenster angezeigt
 
+## Anmeldung mit dem Schulkonto
+Hat Ihre Schule die Anmeldung über ein zentrales Schulkonto (Single Sign-On) eingerichtet, so wird oben ein entsprechender Button angezeigt. Sie werden zur Anmeldeseite Ihrer Schule weitergeleitet und kommen danach angemeldet in den WebNotenManager zurück. Ein eigenes WeNoM-Kennwort und ein zweiter Faktor in WeNoM entfallen dabei. Voraussetzung ist, dass Ihre dienstliche E-Mail-Adresse in SchILD mit der Adresse Ihres Schulkontos übereinstimmt.
+
 ## Benutzername
 Hier wird der Benutzername verwendet, der angemeldet werden soll und auf dem ausgewählten Schema verfügbar ist.
 

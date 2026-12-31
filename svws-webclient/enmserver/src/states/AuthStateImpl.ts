@@ -1,4 +1,4 @@
-import { ApiEnmServer } from "@wenom/ApiEnmServer";
+import { ApiEnmServer, type ApiOidcConfig } from "@wenom/ApiEnmServer";
 import { RouteManager } from "@wenom/router/RouteManager";
 import { ref, shallowRef } from "vue";
 
@@ -28,6 +28,19 @@ interface JWTPayload {
 	iat: number;
 
 }
+
+
+/**
+ * Die Meldungen zu den Fehlercodes, mit welchen der Server nach einer gescheiterten Anmeldung über OpenID Connect zurückleitet
+ */
+const oidcFehlermeldungen: Record<string, string> = {
+	state: "Der Anmeldevorgang ist abgelaufen. Bitte versuchen Sie es erneut.",
+	denied: "Die Anmeldung wurde abgebrochen.",
+	no_email: "Ihr Schulkonto liefert keine bestätigte E-Mail-Adresse. Bitte wenden Sie sich an Ihren Systemadministrator.",
+	unknown_user: "Zu Ihrem Schulkonto gibt es keinen Zugang in WeNoM. Ihre dienstliche E-Mail-Adresse in SchILD muss mit der Adresse Ihres Schulkontos übereinstimmen.",
+	not_allowed: "Ihr Schulkonto ist für WeNoM nicht freigegeben. Bitte wenden Sie sich an Ihren Systemadministrator.",
+	ambiguous_user: "Ihre E-Mail-Adresse ist in WeNoM mehreren Lehrkräften zugeordnet. Bitte wenden Sie sich an Ihren Systemadministrator.",
+};
 
 
 /**
@@ -76,6 +89,20 @@ class AuthStateImpl implements AuthState {
 
 	// eine Nachricht über den Anmeldezustand
 	private readonly _message = ref<string | null>(null);
+
+	// Die Einstellungen zur Anmeldung über OpenID Connect oder null, solange sie nicht geladen sind
+	private readonly _oidcConfig = shallowRef<ApiOidcConfig | null>(null);
+
+	// Gibt an, ob der Browser gerade vom Identity Provider zurückkommt und die SSO-Anmeldung abgeschlossen werden kann
+	private readonly _pendingOidcLogin = ref<boolean>(false);
+
+
+	/**
+	 * Erstellt den Zustand und wertet dabei eine Rückleitung von der Anmeldung über OpenID Connect aus.
+	 */
+	public constructor() {
+		this.readOidcRedirect();
+	}
 
 
 	/** Gibt die Version der Anwendung zurück */
@@ -159,6 +186,36 @@ class AuthStateImpl implements AuthState {
 	 */
 	public get message(): string | null {
 		return this._message.value;
+	}
+
+	/** Gibt die Einstellungen zur Anmeldung über OpenID Connect (SSO) zurück oder null, solange sie nicht geladen sind */
+	public get oidcConfig(): ApiOidcConfig | null {
+		return this._oidcConfig.value;
+	}
+
+	/** Gibt an, ob der Browser gerade vom Identity Provider zurückkommt und die SSO-Anmeldung abgeschlossen werden kann */
+	public get pendingOidcLogin(): boolean {
+		return this._pendingOidcLogin.value;
+	}
+
+	/**
+	 * Wertet die Parameter sso und sso_error aus, mit welchen der Server nach der Anmeldung über OpenID Connect
+	 * zum Client zurückleitet, und entfernt sie aus der Adresse.
+	 */
+	private readOidcRedirect(): void {
+		const url = new URL(globalThis.location.href);
+		const ok = url.searchParams.get("sso");
+		const error = url.searchParams.get("sso_error");
+		if ((ok === null) && (error === null)) {
+			return;
+		}
+		this._pendingOidcLogin.value = (ok === "ok");
+		if (error !== null) {
+			this._message.value = Object.hasOwn(oidcFehlermeldungen, error) ? oidcFehlermeldungen[error] : "Die Anmeldung über das Schulkonto ist fehlgeschlagen. Bitte wenden Sie sich an Ihren Systemadministrator.";
+		}
+		url.searchParams.delete("sso");
+		url.searchParams.delete("sso_error");
+		globalThis.history.replaceState(globalThis.history.state, "", url.toString());
 	}
 
 	/**
@@ -285,6 +342,57 @@ class AuthStateImpl implements AuthState {
 				return false;
 			}
 			this._message.value = "Benutzername oder Passwort falsch.";
+			return false;
+		}
+	}
+
+
+	/**
+	 * Lädt die Einstellungen zur Anmeldung über OpenID Connect vom Server. Ist das nicht möglich, so wird nur
+	 * die Anmeldung mit Kennwort angeboten.
+	 */
+	public async loadOidcConfig(): Promise<void> {
+		try {
+			this._oidcConfig.value = await new ApiEnmServer().getOidcConfig();
+		} catch {
+			this._oidcConfig.value = { enabled: false, buttonLabel: null, passwordLogin: true };
+		}
+	}
+
+	/**
+	 * Startet die Anmeldung über OpenID Connect, indem der Browser zum Identity Provider weitergeleitet wird.
+	 */
+	public startOidcLogin(): void {
+		this._message.value = null;
+		globalThis.location.assign("/api/oidc_start");
+	}
+
+	/**
+	 * Schließt die Anmeldung über OpenID Connect nach der Rückleitung vom Identity Provider ab. Ein zweiter Faktor
+	 * oder eine Kennwortänderung entfallen dabei, das übernimmt der Identity Provider.
+	 *
+	 * @returns eine Promise bezüglich des Login-Erfolgs
+	 */
+	public async finishOidcLogin(): Promise<boolean> {
+		this._pendingOidcLogin.value = false;
+		try {
+			this._message.value = null;
+			this._api = new ApiEnmServer();
+			this._api.onUnauthorized = async () => {
+				if (!this.authenticated) {
+					return false;
+				}
+				await this.logout();
+				return true;
+			};
+			const result = await this._api.loginOidc();
+			this._username = result.user;
+			await this.receivedAccessToken(result.token);
+			await this.finalizeLogin();
+			return true;
+		} catch {
+			await this.logout();
+			this._message.value = "Die Anmeldung über das Schulkonto ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
 			return false;
 		}
 	}
