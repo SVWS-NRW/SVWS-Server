@@ -4,11 +4,15 @@ import static de.svws_nrw.data.TransactionSupport.transactional;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 
 import de.svws_nrw.asd.types.jahrgang.Jahrgaenge;
 import de.svws_nrw.asd.types.schueler.Versetzungsvermerk;
 import de.svws_nrw.asd.types.schule.SchulabschlussAllgemeinbildend;
 import de.svws_nrw.asd.types.schule.Schulform;
+import de.svws_nrw.core.abschluss.gy.GYAbschlussManager;
+import de.svws_nrw.core.abschluss.hs.HSAbschlussManager;
 import de.svws_nrw.core.abschluss.rs.RSAbschlussManager;
 import de.svws_nrw.core.data.abschluss.Abschlussdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
@@ -28,6 +32,24 @@ public final class AbschlussService {
 
 	/** Die Prüfungsordnung der Realschule, wie sie bei den Lernabschnitten gespeichert wird */
 	private static final String PRUEFORDNUNG_REALSCHULE = "R/APO-SI05/5-10";
+
+	/** Die Prüfungsordnung am Gymnasium, wie sie bei dem Lernabschnitt gespeichert wird */
+	private static final String PRUEFORDNUNG_GYMNASIUM = "GY/APO-SI05/5-10";
+
+	/** Die Prüfungsordnung der Hauptschule bis zur Klasse 9 */
+	private static final String PRUEFORDNUNG_HAUPTSCHULE = "H/APO-SI05/5-9";
+
+	/** Die Prüfungsordnung der Hauptschule in der Klasse 10 Typ A */
+	private static final String PRUEFORDNUNG_HAUPTSCHULE_10A = "H/APO-SI05/10A";
+
+	/** Die Prüfungsordnung der Hauptschule in der Klasse 10 Typ B */
+	private static final String PRUEFORDNUNG_HAUPTSCHULE_10B = "H/APO-SI05/10B";
+
+	/** Die Angabe zu dem ESA am Gymnasium, wenn dieser am Ende der Klasse 9 ohne die Versetzung erworben wurde */
+	private static final String ESA_GYMNASIUM_OHNE_VERSETZUNG = "GY/APO-SI05/ESA_OV";
+
+	/** Die Jahrgänge der gymnasialen Oberstufe, für welche die APO-S I nicht gilt */
+	private static final Set<String> JAHRGAENGE_GYMNASIALE_OBERSTUFE = Set.of("EF", "Q1", "Q2", "11", "12", "13");
 
 	private final SchuljahresabschnitteRepository schuljahresabschnitteRepository;
 	private final EigeneSchuleRepository schuleRepository;
@@ -65,8 +87,53 @@ public final class AbschlussService {
 	}
 
 
-	private static String toApiPruefOrdnungRealschule(final String val) {
-		return PRUEFORDNUNG_REALSCHULE.equals(val) ? "APO-SI05" : null;
+	private static String toApiPruefOrdnungSek1(final Schulform schulform, final String val) {
+		final var pruefOrdnungen = switch (schulform) {
+			case H -> List.of(PRUEFORDNUNG_HAUPTSCHULE, PRUEFORDNUNG_HAUPTSCHULE_10A, PRUEFORDNUNG_HAUPTSCHULE_10B);
+			case GY -> List.of(PRUEFORDNUNG_GYMNASIUM);
+			default -> List.of(PRUEFORDNUNG_REALSCHULE);
+		};
+		return ((val != null) && pruefOrdnungen.contains(val)) ? "APO-SI05" : null;
+	}
+
+
+	/**
+	 * Bestimmt anhand der Prüfungsordnung den Typ der Klasse 10 an der Hauptschule.
+	 *
+	 * @param val   die Prüfungsordnung, wie sie bei dem Lernabschnitt gespeichert ist
+	 *
+	 * @return der Typ oder null, wenn sich aus der Prüfungsordnung keiner ergibt
+	 */
+	static String getTypKlasse10(final String val) {
+		return switch (val) {
+			case PRUEFORDNUNG_HAUPTSCHULE_10A -> HSAbschlussManager.TYP_A;
+			case PRUEFORDNUNG_HAUPTSCHULE_10B -> HSAbschlussManager.TYP_B;
+			case null, default -> null;
+		};
+	}
+
+
+	/**
+	 * Bestimmt die Prüfungsordnung nach der APO-S I, die bei dem Lernabschnitt zu speichern ist. An der Hauptschule gibt diese in der Klasse 10
+	 * auch den Typ an, der daher bereits eingetragen sein muss.
+	 *
+	 * @param entity      der Lernabschnitt
+	 * @param schulform   die Schulform
+	 *
+	 * @return die Prüfungsordnung
+	 */
+	private static String getPruefOrdnungSek1(final DTOSchuelerLernabschnittsdaten entity, final Schulform schulform) {
+		if (schulform != Schulform.H) {
+			return (schulform == Schulform.GY) ? PRUEFORDNUNG_GYMNASIUM : PRUEFORDNUNG_REALSCHULE;
+		}
+		if (!"10".equals(entity.ASDJahrgang)) {
+			return PRUEFORDNUNG_HAUPTSCHULE;
+		}
+		if (getTypKlasse10(entity.PruefOrdnung) == null) {
+			throw new ApiOperationException(Status.BAD_REQUEST,
+					"Bei dem Lernabschnitt muss zunächst die Prüfungsordnung für die Klasse 10 Typ A oder Typ B eingetragen werden.");
+		}
+		return entity.PruefOrdnung;
 	}
 
 
@@ -85,7 +152,9 @@ public final class AbschlussService {
 
 	/**
 	 * Bestimmt den Abschluss aus der Angabe in einem Lernabschnitt, z.B. R/APO-SI05/ESA. Dabei werden auch die älteren Kürzel
-	 * berücksichtigt, die in vorhandenen Daten noch vorkommen können (z.B. HA für den ESA und FOR für den MSA).
+	 * berücksichtigt, die in vorhandenen Daten noch vorkommen können (z.B. HA für den ESA und FOR für den MSA). An der Hauptschule wird der
+	 * ESA danach unterschieden, ob er mit der Berechtigung zum Besuch der Klasse 10 Typ B verbunden ist, am Gymnasium danach, ob er mit oder
+	 * ohne die Versetzung (ESA_OV) erworben wurde.
 	 *
 	 * @param val   die Angabe in dem Lernabschnitt
 	 *
@@ -97,8 +166,9 @@ public final class AbschlussService {
 		}
 		return switch (val.substring(val.lastIndexOf('/') + 1)) {
 			case "OA" -> SchulabschlussAllgemeinbildend.OA;
-			case "ESA", "HA" -> SchulabschlussAllgemeinbildend.HA9;
-			case "EESA", "HA10" -> SchulabschlussAllgemeinbildend.HA10;
+			case "V9(10A)_ESA", "V9(10A)", "OA10A_ESA", "OA10A", "ESA_OV", "HA_OV" -> SchulabschlussAllgemeinbildend.HA9A;
+			case "ESA", "HA", "V9(10B)_ESA", "V9(10B)", "OA10B" -> SchulabschlussAllgemeinbildend.HA9;
+			case "EESA", "HA10", "SI_EESA", "SI" -> SchulabschlussAllgemeinbildend.HA10;
 			case "MSA", "FOR" -> SchulabschlussAllgemeinbildend.MSA;
 			case "MSAQ-E", "FORQ-E" -> SchulabschlussAllgemeinbildend.MSA_Q;
 			case "MSAQ-Q", "FORQ-Q" -> SchulabschlussAllgemeinbildend.MSA_Q1;
@@ -133,15 +203,16 @@ public final class AbschlussService {
 
 
 	/**
-	 * Erstellt die Abschlussdaten zu einem Lernabschnitt an einer Realschule.
+	 * Erstellt die Abschlussdaten zu einem Lernabschnitt an einer Schulform, an der in der Sekundarstufe I eine Versetzung erfolgt.
 	 *
 	 * @param dto         der Lernabschnitt
+	 * @param schulform   die Schulform
 	 * @param schuljahr   das Schuljahr des Lernabschnittes
 	 *
 	 * @return die Abschlussdaten
 	 */
-	static Abschlussdaten toApiRealschule(final DTOSchuelerLernabschnittsdaten dto, final int schuljahr) {
-		return toApi(dto, "R", toApiPruefOrdnungRealschule(dto.PruefOrdnung), schuljahr, schuljahr);
+	static Abschlussdaten toApiSek1(final DTOSchuelerLernabschnittsdaten dto, final Schulform schulform, final int schuljahr) {
+		return toApi(dto, schulform.name(), toApiPruefOrdnungSek1(schulform, dto.PruefOrdnung), schuljahr, schuljahr);
 	}
 
 
@@ -168,13 +239,24 @@ public final class AbschlussService {
 	}
 
 
+	private static void validateJahrgangSek1(final DTOSchuelerLernabschnittsdaten entity, final Schulform schulform) {
+		if ((schulform == Schulform.GY) && (entity.ASDJahrgang != null) && JAHRGAENGE_GYMNASIALE_OBERSTUFE.contains(entity.ASDJahrgang)) {
+			throw new ApiOperationException(Status.BAD_REQUEST,
+					"Die Gymnasiale Oberstufe wird aktuell von dieser API-Methode noch nicht unterstützt.");
+		}
+	}
+
+
 	private Abschlussdaten getBySchulform(final DTOSchuelerLernabschnittsdaten lernabschnittsdaten) {
 		final var schulformKuerzel = schuleRepository.getFirst().SchulformKuerzel;
 		final var schulform = Schulform.data().getWertByKuerzelOrException(schulformKuerzel);
 		final var schuljahresabschnitt = schuljahresabschnitteRepository.getById(lernabschnittsdaten.Schuljahresabschnitts_ID);
 		return switch (schulform) {
 			case GE, SK, PS -> toApiGesamtschule(lernabschnittsdaten, schulform, schuljahresabschnitt);
-			case R -> toApiRealschule(lernabschnittsdaten, schuljahresabschnitt.Jahr);
+			case H, R, GY -> {
+				validateJahrgangSek1(lernabschnittsdaten, schulform);
+				yield toApiSek1(lernabschnittsdaten, schulform, schuljahresabschnitt.Jahr);
+			}
 			default -> throw new ApiOperationException(Status.BAD_REQUEST,
 					"Die Schulform %s wird aktuell von der API noch nicht unterstützt.".formatted(schulformKuerzel));
 		};
@@ -248,6 +330,35 @@ public final class AbschlussService {
 	}
 
 
+	/**
+	 * Bestimmt die Angabe zu einem Abschluss, wie sie bei dem Lernabschnitt gespeichert wird. An der Hauptschule gibt es für den ESA mit und
+	 * ohne Berechtigung zum Besuch der Klasse 10 Typ B sowie für die beiden Typen der Klasse 10 eigene Kürzel. Am Gymnasium gibt es für den
+	 * ESA, der ohne die Versetzung erworben wird, ein eigenes Kürzel.
+	 *
+	 * @param schulform      die Schulform
+	 * @param pruefOrdnung   die Prüfungsordnung, wie sie bei dem Lernabschnitt gespeichert ist
+	 * @param schuljahr      das Schuljahr
+	 * @param val            die ID des Abschlusses oder null
+	 *
+	 * @return die Angabe oder null, wenn kein Abschluss angegeben ist oder es zu diesem keine Angabe gibt
+	 */
+	private static String fromApiSchulabschlussSek1(final Schulform schulform, final String pruefOrdnung, final int schuljahr, final Long val) {
+		final String kuerzel = fromApiSchulabschlussAllgemeinbildend(schulform.name(), toApiPruefOrdnungSek1(schulform, pruefOrdnung), schuljahr, val);
+		if (schulform == Schulform.GY) {
+			return (SchulabschlussAllgemeinbildend.data().getWertByIDOrNull(val) == SchulabschlussAllgemeinbildend.HA9A) ? ESA_GYMNASIUM_OHNE_VERSETZUNG : kuerzel;
+		}
+		if (schulform != Schulform.H) {
+			return kuerzel;
+		}
+		return switch (SchulabschlussAllgemeinbildend.data().getWertByIDOrNull(val)) {
+			case HA9A -> PRUEFORDNUNG_HAUPTSCHULE_10A.equals(pruefOrdnung) ? "H/APO-SI05/OA10A_ESA" : "H/APO-SI05/V9(10A)_ESA";
+			case HA9 -> PRUEFORDNUNG_HAUPTSCHULE_10B.equals(pruefOrdnung) ? "H/APO-SI05/OA10B" : "H/APO-SI05/V9(10B)_ESA";
+			case HA10 -> PRUEFORDNUNG_HAUPTSCHULE_10A.equals(pruefOrdnung) ? "H/APO-SI05/SI_EESA" : kuerzel;
+			case null, default -> kuerzel;
+		};
+	}
+
+
 	private static void patchGesamtschule(final DTOSchuelerLernabschnittsdaten entity, final Schulform schulform,
 			final DTOSchuljahresabschnitte schuljahresabschnitt, final AbschlussPatchRequest patch) {
 		// Bestimme den Jahrgang des Lernabschnittes
@@ -290,70 +401,78 @@ public final class AbschlussService {
 			}
 			entity.Abschluss_B = null;
 		});
-		patchAbschluss(entity, "GE", pruefOrdnung, schuljahr, patch);
+		patchAbschluss(entity, val -> fromApiSchulabschlussAllgemeinbildend("GE", pruefOrdnung, schuljahr, val), patch);
 		patchVersetzung(entity, schulform, schuljahresabschnitt.Jahr, patch);
 	}
 
 
-	private static void patchRealschule(final DTOSchuelerLernabschnittsdaten entity, final int schuljahr, final AbschlussPatchRequest patch) {
+	private static void patchSek1(final DTOSchuelerLernabschnittsdaten entity, final Schulform schulform, final int schuljahr,
+			final AbschlussPatchRequest patch) {
 		patch.istAbschlussPrognose.ifPresent(val -> entity.AbschlIstPrognose = val);
 		patch.pruefungsordnung.ifPresent(val -> {
 			if (!"APO-SI05".equals(val)) {
 				throw new ApiOperationException(Status.BAD_REQUEST, "Die Prüfungsordnung wird aktuell für diese Schulform nicht unterstützt.");
 			}
-			entity.PruefOrdnung = PRUEFORDNUNG_REALSCHULE;
+			entity.PruefOrdnung = getPruefOrdnungSek1(entity, schulform);
 		});
-		patch.idAbschluss.ifPresent(val -> validateAbschlussRealschule(entity, entity.Abschluss, val, schuljahr));
-		patch.idAbschlussQuartalsprognose.ifPresent(val -> validateAbschlussRealschule(entity, entity.PrognoseAbschluss, val, schuljahr));
+		patch.idAbschluss.ifPresent(val -> validateAbschlussSek1(entity, schulform, entity.Abschluss, val, schuljahr));
+		patch.idAbschlussQuartalsprognose.ifPresent(val -> validateAbschlussSek1(entity, schulform, entity.PrognoseAbschluss, val, schuljahr));
 		patch.idAbschlussBerufsbildend.ifPresent(val -> {
 			if (val != null) {
-				throw new ApiOperationException(Status.BAD_REQUEST, "An einer Realschule kann kein berufsbildender Abschluss erworben werden.");
+				throw new ApiOperationException(Status.BAD_REQUEST, "An der Schulform %s kann kein berufsbildender Abschluss erworben werden.".formatted(schulform.name()));
 			}
 			entity.Abschluss_B = null;
 		});
-		patchAbschluss(entity, "R", toApiPruefOrdnungRealschule(entity.PruefOrdnung), schuljahr, patch);
-		patchVersetzung(entity, Schulform.R, schuljahr, patch);
+		patchAbschluss(entity, val -> fromApiSchulabschlussSek1(schulform, entity.PruefOrdnung, schuljahr, val), patch);
+		patchVersetzung(entity, schulform, schuljahr, patch);
 	}
 
 
 	/**
-	 * Prüft, ob der Abschluss in dem Jahrgang des Lernabschnittes an der Realschule erworben werden kann. Ein bereits eingetragener
+	 * Prüft, ob der Abschluss in dem Jahrgang des Lernabschnittes an der Schulform erworben werden kann. Ein bereits eingetragener
 	 * Abschluss bleibt gültig.
 	 *
 	 * @param entity        der Lernabschnitt
+	 * @param schulform     die Schulform
 	 * @param bisher        die bisherige Angabe zu dem Abschluss in dem Lernabschnitt
 	 * @param idAbschluss   die ID des neuen Abschlusses oder null, wenn der Abschluss entfernt wird
 	 * @param schuljahr     das Schuljahr des Lernabschnittes
 	 */
-	private static void validateAbschlussRealschule(final DTOSchuelerLernabschnittsdaten entity, final String bisher, final Long idAbschluss,
-			final int schuljahr) {
+	private static void validateAbschlussSek1(final DTOSchuelerLernabschnittsdaten entity, final Schulform schulform, final String bisher,
+			final Long idAbschluss, final int schuljahr) {
 		if (idAbschluss == null) {
 			return;
 		}
-		final String pruefungsordnung = toApiPruefOrdnungRealschule(entity.PruefOrdnung);
+		final String pruefungsordnung = toApiPruefOrdnungSek1(schulform, entity.PruefOrdnung);
 		if (pruefungsordnung == null) {
 			throw new ApiOperationException(Status.BAD_REQUEST, "Ein Abschluss kann nur zusammen mit einer gültigen Prüfungsordnung angegeben werden.");
 		}
-		if (idAbschluss.equals(toApiSchulabschlussAllgemeinbildend("R", pruefungsordnung, schuljahr, bisher))) {
+		if (idAbschluss.equals(toApiSchulabschlussAllgemeinbildend(schulform.name(), pruefungsordnung, schuljahr, bisher))) {
 			return;
 		}
+		// Ein neuer Abschluss setzt an der Hauptschule in der Klasse 10 die Angabe des Typs voraus
+		getPruefOrdnungSek1(entity, schulform);
 		final var abschluss = SchulabschlussAllgemeinbildend.data().getWertByIDOrNull(idAbschluss);
-		final boolean istZulaessig = RSAbschlussManager.getAbschluesse(entity.ASDJahrgang).contains(abschluss);
+		final var abschluesse = switch (schulform) {
+			case H -> HSAbschlussManager.getAbschluesse(entity.ASDJahrgang, getTypKlasse10(entity.PruefOrdnung));
+			case GY -> GYAbschlussManager.getAbschluesse(entity.ASDJahrgang);
+			default -> RSAbschlussManager.getAbschluesse(entity.ASDJahrgang, entity.Schulgliederung);
+		};
+		final boolean istZulaessig = abschluesse.contains(abschluss);
 		if (!istZulaessig || !idAbschluss.equals(SchulabschlussAllgemeinbildend.data().getIDByWertAndSchuljahr(abschluss, schuljahr))) {
 			throw new ApiOperationException(Status.BAD_REQUEST,
-					"Der Abschluss mit der ID %d kann im Schuljahr %d im Jahrgang %s an einer Realschule nicht erworben werden."
-							.formatted(idAbschluss, schuljahr, entity.ASDJahrgang));
+					"Der Abschluss mit der ID %d kann im Schuljahr %d im Jahrgang %s an der Schulform %s nicht erworben werden."
+							.formatted(idAbschluss, schuljahr, entity.ASDJahrgang, schulform.name()));
 		}
 	}
 
 
-	private static void patchAbschluss(final DTOSchuelerLernabschnittsdaten entity, final String praefix, final String pruefOrdnung,
-			final int schuljahr, final AbschlussPatchRequest patch) {
-		patch.idAbschluss.ifPresent(val -> entity.Abschluss = fromApiSchulabschlussAllgemeinbildend(praefix, pruefOrdnung, schuljahr, val));
+	private static void patchAbschluss(final DTOSchuelerLernabschnittsdaten entity, final Function<Long, String> fromApiAbschluss,
+			final AbschlussPatchRequest patch) {
+		patch.idAbschluss.ifPresent(val -> entity.Abschluss = fromApiAbschluss.apply(val));
 		patch.idAbschlussart.ifPresent(val -> entity.AbschlussArt = (val == null) ? null : val.intValue());
 		patch.textErgebnisPruefungsalgorithmus.ifPresent(val -> entity.PruefAlgoErgebnis = val);
-		patch.idAbschlussQuartalsprognose
-				.ifPresent(val -> entity.PrognoseAbschluss = fromApiSchulabschlussAllgemeinbildend(praefix, pruefOrdnung, schuljahr, val));
+		patch.idAbschlussQuartalsprognose.ifPresent(val -> entity.PrognoseAbschluss = fromApiAbschluss.apply(val));
 		patch.textErgebniseQuartalsprognose.ifPresent(val -> entity.PrognoseLog = val);
 	}
 
@@ -384,16 +503,17 @@ public final class AbschlussService {
 
 
 	/**
-	 * Überträgt die Ergebnisse einer Abschlussberechnung an der Realschule in den Lernabschnitt. Der Versetzungsvermerk wird nur
+	 * Überträgt die Ergebnisse einer Abschlussberechnung nach der APO-S I in den Lernabschnitt. Der Versetzungsvermerk wird nur
 	 * verändert, wenn die Berechnung einen neuen ergeben hat, d.h. nicht vor dem Ende des Schuljahres.
 	 *
 	 * @param entity      der Lernabschnitt
+	 * @param schulform   die Schulform
 	 * @param daten       die Ergebnisse
 	 * @param schuljahr   das Schuljahr des Lernabschnittes
 	 */
-	static void applyRealschule(final DTOSchuelerLernabschnittsdaten entity, final Abschlussdaten daten, final int schuljahr) {
-		entity.PruefOrdnung = PRUEFORDNUNG_REALSCHULE;
-		entity.Abschluss = fromApiSchulabschlussAllgemeinbildend("R", daten.pruefungsordnung, schuljahr, daten.idAbschluss);
+	static void applySek1(final DTOSchuelerLernabschnittsdaten entity, final Schulform schulform, final Abschlussdaten daten, final int schuljahr) {
+		entity.PruefOrdnung = getPruefOrdnungSek1(entity, schulform);
+		entity.Abschluss = fromApiSchulabschlussSek1(schulform, entity.PruefOrdnung, schuljahr, daten.idAbschluss);
 		entity.AbschlussArt = (daten.idAbschlussart == null) ? null : daten.idAbschlussart.intValue();
 		entity.AbschlIstPrognose = daten.istAbschlussPrognose;
 		entity.PruefAlgoErgebnis = daten.textErgebnisPruefungsalgorithmus;
@@ -422,9 +542,10 @@ public final class AbschlussService {
 				patchGesamtschule(entity, schulform, schuljahresabschnitt, patch);
 				yield toApiGesamtschule(entity, schulform, schuljahresabschnitt);
 			}
-			case R -> {
-				patchRealschule(entity, schuljahresabschnitt.Jahr, patch);
-				yield toApiRealschule(entity, schuljahresabschnitt.Jahr);
+			case H, R, GY -> {
+				validateJahrgangSek1(entity, schulform);
+				patchSek1(entity, schulform, schuljahresabschnitt.Jahr, patch);
+				yield toApiSek1(entity, schulform, schuljahresabschnitt.Jahr);
 			}
 			default -> throw new ApiOperationException(Status.BAD_REQUEST,
 					"Die Schulform %s wird aktuell von der API noch nicht unterstützt.".formatted(schulformKuerzel));

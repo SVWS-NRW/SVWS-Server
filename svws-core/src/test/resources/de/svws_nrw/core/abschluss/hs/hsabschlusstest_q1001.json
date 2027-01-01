@@ -1,0 +1,105 @@
+{
+    "_beschreibung": "Kl. 10B – alle Fächer befriedigend oder besser → MSA mit Berechtigung zur gymnasialen Oberstufe",
+    "_quelle": "synthetisch",
+    "schulform": "H",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "typKlasse10": "B",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 2
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 2
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "AT",
+                "bezeichnung": "Arbeitslehre Technik",
+                "note": 3
+            },
+            {
+                "kuerzel": "AW",
+                "bezeichnung": "Arbeitslehre Wirtschaft",
+                "note": 3
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            }
+        ]
+    },
+    "EESA": {
+        "erworben": true,
+        "abschluss": "HA10",
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": true,
+        "abschluss": "MSA",
+        "npFaecher": null
+    },
+    "MSA_Q": {
+        "erworben": true,
+        "abschluss": "MSA_Q",
+        "npFaecher": null
+    }
+}

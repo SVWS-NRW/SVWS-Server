@@ -12,7 +12,7 @@ import { AbschlussFaecher } from "@core/core/data/abschluss/AbschlussFaecher";
 import { ArrayList } from "@core/java/util/ArrayList";
 
 import SchuelerAbschlussProtokoll from "~/components/schueler/lernabschnitte/versetzung/SchuelerAbschlussProtokoll.vue";
-import SchuelerAbschlussRealschule from "~/components/schueler/lernabschnitte/versetzung/SchuelerAbschlussRealschule.vue";
+import SchuelerAbschlussSek1Berechnung from "~/components/schueler/lernabschnitte/versetzung/SchuelerAbschlussSek1Berechnung.vue";
 import SchuelerAbschlussSek1Ergebnis from "~/components/schueler/lernabschnitte/versetzung/SchuelerAbschlussSek1Ergebnis.vue";
 import SchuelerLernabschnittVersetzungAbschluss from "~/components/schueler/lernabschnitte/versetzung/SchuelerLernabschnittVersetzungAbschluss.vue";
 
@@ -70,6 +70,7 @@ describe("Versetzung/Abschluss", () => {
 				hatKompetenzUpdate: true,
 				hatAnderePruefungsordnung: false,
 				hatEintraege: false,
+				fehltTypKlasse10: false,
 				faecherSortiert: [...faecher.faecher],
 				istFaechergruppe1: () => true,
 				patch: vi.fn(),
@@ -78,14 +79,16 @@ describe("Versetzung/Abschluss", () => {
 		});
 	});
 
-	test("Rahmen | Die Ansicht der Realschule wird nur dort angezeigt", async () => {
+	test.each(["Hauptschule", "Realschule", "Gymnasium"])("Rahmen | Die Ansicht wird nur bei den unterstützten Bereichen angezeigt: %s", async (bereich) => {
+		context.lernabschnitte.abschluss.bereich = bereich;
 		const wrapper = mountComponent(SchuelerLernabschnittVersetzungAbschluss);
-		expect(wrapper.findComponent({ name: "SchuelerAbschlussRealschule" }).exists()).toBe(true);
+		expect(wrapper.findComponent({ name: "SchuelerAbschlussSek1Berechnung" }).exists()).toBe(true);
 		expect(wrapper.findComponent({ name: "SchuelerAbschlussSek1Ergebnis" }).exists()).toBe(true);
 
 		context.lernabschnitte.abschluss.bereich = null;
+		context.lernabschnitte.abschluss.hatBerechnung = false;
 		await nextTick();
-		expect(wrapper.findComponent({ name: "SchuelerAbschlussRealschule" }).exists()).toBe(false);
+		expect(wrapper.findComponent({ name: "SchuelerAbschlussSek1Berechnung" }).exists()).toBe(false);
 		expect(wrapper.findComponent({ name: "SchuelerAbschlussSek1Ergebnis" }).exists()).toBe(false);
 		expect(wrapper.findComponent({ name: "SchuelerAbschlussProtokoll" }).exists()).toBe(true);
 		expect(wrapper.text()).toContain("noch nicht unterstützt");
@@ -94,7 +97,7 @@ describe("Versetzung/Abschluss", () => {
 	test("Rahmen | Ist die Berechnung nicht freigegeben, so bleiben der Abschluss und das Protokoll", () => {
 		context.lernabschnitte.abschluss.hatBerechnung = false;
 		const wrapper = mountComponent(SchuelerLernabschnittVersetzungAbschluss);
-		expect(wrapper.findComponent({ name: "SchuelerAbschlussRealschule" }).exists()).toBe(false);
+		expect(wrapper.findComponent({ name: "SchuelerAbschlussSek1Berechnung" }).exists()).toBe(false);
 		expect(wrapper.findComponent({ name: "SchuelerAbschlussSek1Ergebnis" }).exists()).toBe(true);
 		expect(wrapper.findComponent({ name: "SchuelerAbschlussProtokoll" }).exists()).toBe(true);
 	});
@@ -109,7 +112,7 @@ describe("Versetzung/Abschluss", () => {
 	});
 
 	test("Berechnung | Ohne vorhandene Angaben erfolgt keine Rückfrage", async () => {
-		const wrapper = mountComponent(SchuelerAbschlussRealschule);
+		const wrapper = mountComponent(SchuelerAbschlussSek1Berechnung);
 		await findButton(wrapper, "Versetzung und Abschluss berechnen").trigger("click");
 		expect(context.lernabschnitte.abschluss.berechne).toHaveBeenCalledWith(true);
 		expect(wrapper.find(".modal").exists()).toBe(false);
@@ -117,7 +120,7 @@ describe("Versetzung/Abschluss", () => {
 
 	test("Berechnung | Vorhandene Angaben werden erst nach der Rückfrage ersetzt", async () => {
 		context.lernabschnitte.abschluss.hatEintraege = true;
-		const wrapper = mountComponent(SchuelerAbschlussRealschule);
+		const wrapper = mountComponent(SchuelerAbschlussSek1Berechnung);
 		await findButton(wrapper, "Versetzung und Abschluss berechnen").trigger("click");
 		expect(context.lernabschnitte.abschluss.berechne).not.toHaveBeenCalled();
 
@@ -132,7 +135,7 @@ describe("Versetzung/Abschluss", () => {
 
 	test("Berechnung | Ist sie nicht möglich, so wird der Grund angezeigt", async () => {
 		context.lernabschnitte.abschluss.berechne.mockResolvedValue(createBerechnung(false, "______", "Das Fach Mathematik fehlt."));
-		const wrapper = mountComponent(SchuelerAbschlussRealschule);
+		const wrapper = mountComponent(SchuelerAbschlussSek1Berechnung);
 		await findButton(wrapper, "Versetzung und Abschluss berechnen").trigger("click");
 		await flushPromises();
 		expect(wrapper.findAll("[role=alert] p").map(p => p.text()).slice(1)).toEqual(["Das Fach Mathematik fehlt."]);
@@ -145,7 +148,7 @@ describe("Versetzung/Abschluss", () => {
 
 	test("Berechnung | Ohne Kompetenz und vor einem Wechsel nicht verfügbar", async () => {
 		context.lernabschnitte.abschluss.hatKompetenzUpdate = false;
-		const wrapper = mountComponent(SchuelerAbschlussRealschule);
+		const wrapper = mountComponent(SchuelerAbschlussSek1Berechnung);
 		expect(wrapper.find("button").exists()).toBe(false);
 
 		context.lernabschnitte.abschluss.hatKompetenzUpdate = true;
@@ -182,6 +185,28 @@ describe("Versetzung/Abschluss", () => {
 		const [abschluss, abschlussart] = mountComponent(SchuelerAbschlussSek1Ergebnis).findAllComponents({ name: "UiSelect" });
 		expect(abschluss.props("readonly")).toBe(true);
 		expect(abschlussart.props("readonly")).toBe(false);
+	});
+
+	test("Ergebnis | Hauptschule: Ohne den Typ der Klasse 10 ist der Abschluss gesperrt und es wird darauf hingewiesen", async () => {
+		const wrapper = mountComponent(SchuelerAbschlussSek1Ergebnis);
+		expect(wrapper.text()).not.toContain("Typ A");
+		context.lernabschnitte.abschluss.fehltTypKlasse10 = true;
+		await nextTick();
+		expect(wrapper.text()).toContain("Klasse 10 Typ A oder Typ B");
+		expect(wrapper.findComponent({ name: "UiSelect" }).props("readonly")).toBe(true);
+	});
+
+	test("Berechnung | Titel und Erläuterung richten sich nach dem Bereich", async () => {
+		const wrapper = mountComponent(SchuelerAbschlussSek1Berechnung);
+		expect(wrapper.text()).toContain("§ 26 APO-S I");
+		context.lernabschnitte.abschluss.bereich = "Hauptschule";
+		await nextTick();
+		expect(wrapper.text()).toContain("§ 25 APO-S I");
+		expect(wrapper.html()).toContain("für die Hauptschule");
+		context.lernabschnitte.abschluss.bereich = "Gymnasium";
+		await nextTick();
+		expect(wrapper.text()).toContain("§ 27 APO-S I");
+		expect(wrapper.html()).toContain("für das Gymnasium");
 	});
 
 	test("Ergebnis | Eine Prognose wird nur angezeigt, wenn sie vorgesehen ist", async () => {

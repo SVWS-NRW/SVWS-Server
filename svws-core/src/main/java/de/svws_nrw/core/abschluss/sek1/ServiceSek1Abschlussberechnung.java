@@ -39,11 +39,18 @@ public abstract class ServiceSek1Abschlussberechnung extends Service {
 	/** Abschlussart: Es wurde kein Abschluss erreicht, eine Nachprüfung ist aber möglich */
 	private static final long ABSCHLUSSART_NACHPRUEFUNG = 3;
 
+	/** Der ESA, wie er an der Schulform erworben wird, wenn nicht gesondert die Berechtigung zum Besuch der Klasse 10 Typ B festgestellt wird */
+	private final @NotNull SchulabschlussAllgemeinbildend esaOhneBerechtigung;
+
 	/**
-	 * Leerer Standardkonstruktor.
+	 * Erstellt einen neuen Service.
+	 *
+	 * @param esaOhneBerechtigung   der ESA, wie er an der Schulform erworben wird, wenn nicht gesondert die Berechtigung zum Besuch der
+	 *                              Klasse 10 Typ B der Hauptschule festgestellt wird
 	 */
-	protected ServiceSek1Abschlussberechnung() {
-		// leer
+	protected ServiceSek1Abschlussberechnung(final @NotNull SchulabschlussAllgemeinbildend esaOhneBerechtigung) {
+		super();
+		this.esaOhneBerechtigung = esaOhneBerechtigung;
 	}
 
 
@@ -103,11 +110,12 @@ public abstract class ServiceSek1Abschlussberechnung extends Service {
 	/**
 	 * Gibt an, ob in der Klasse 10 nach den aktuellen Noten die Versetzungsanforderungen der Schulform erfüllt sind (§ 40 Abs. 5 APO-S I).
 	 *
+	 * @param input    die Abschlussinformationen
 	 * @param result   das Gesamtergebnis nach der Berechnung in der Klasse 10
 	 *
 	 * @return true, falls die Anforderungen erfüllt sind, ansonsten false
 	 */
-	protected abstract boolean hatVersetzungsanforderungen10(@NotNull Abschlussberechnung result);
+	protected abstract boolean hatVersetzungsanforderungen10(@NotNull AbschlussFaecher input, @NotNull Abschlussberechnung result);
 
 
 	/**
@@ -193,16 +201,16 @@ public abstract class ServiceSek1Abschlussberechnung extends Service {
 		}
 
 		// Klasse 9: Mit der Versetzung ist der ESA erworben, ansonsten ist dieser gesondert zu prüfen
-		boolean hatESA = versetzung.erworben;
-		if (!hatESA) {
+		String abschluss = versetzung.erworben ? versetzung.abschluss : null;
+		if (!versetzung.erworben) {
 			final @NotNull AbschlussErgebnis esa = berechneESA(input);
-			hatESA = esa.erworben;
+			abschluss = esa.erworben ? esa.abschluss : null;
 			if (result.daten.npFaecher.isEmpty()) {
 				setNachpruefungsfaecher(result, esa);
 			}
 		}
-		if (hatESA) {
-			result.daten.idAbschluss = getIdAbschluss(SchulabschlussAllgemeinbildend.HA9, input.schuljahr);
+		if (abschluss != null) {
+			result.daten.idAbschluss = getIdAbschluss(SchulabschlussAllgemeinbildend.data().getWertByBezeichner(abschluss), input.schuljahr);
 			result.daten.idAbschlussart = ABSCHLUSSART_ERREICHT;
 		} else {
 			result.daten.idAbschlussart = result.daten.npFaecher.isEmpty() ? ABSCHLUSSART_OHNE : ABSCHLUSSART_NACHPRUEFUNG;
@@ -220,14 +228,14 @@ public abstract class ServiceSek1Abschlussberechnung extends Service {
 	 * @param result             das Ergebnis der Berechnung nach den aktuellen Noten, welches angepasst wird
 	 */
 	private void setErgebnisVorJahresende(final @NotNull AbschlussFaecher input, final int anzahlAbschnitte, final @NotNull Abschlussberechnung result) {
-		final boolean istErfuellt = "10".equals(input.jahrgang) && hatVersetzungsanforderungen10(result);
+		final boolean istErfuellt = "10".equals(input.jahrgang) && hatVersetzungsanforderungen10(input, result);
 		final boolean istHalbjahreszeugnis = (2 * input.abschnitt == anzahlAbschnitte);
 		result.daten.idVersetzungsvermerk = null;
 		result.daten.npFaecher = new ArrayList<>();
 		if (istHalbjahreszeugnis && istErfuellt && (getAbschlussBisher(input) == null)) {
 			logger.logLn(LogLevel.INFO, "Ein bereits erworbener ESA ist nicht bekannt. Dieser wird mit dem Halbjahreszeugnis der Klasse 10 erworben, "
 					+ "da die Versetzungsanforderungen erfüllt sind (§ 40 Abs. 5 APO-S I).");
-			result.daten.idAbschluss = getIdAbschluss(SchulabschlussAllgemeinbildend.HA9, input.schuljahr);
+			result.daten.idAbschluss = getIdAbschluss(esaOhneBerechtigung, input.schuljahr);
 			result.daten.idAbschlussart = ABSCHLUSSART_ERREICHT;
 			return;
 		}
@@ -235,6 +243,51 @@ public abstract class ServiceSek1Abschlussberechnung extends Service {
 				+ "und kein Abschluss vergeben wird.");
 		result.daten.idAbschluss = null;
 		result.daten.idAbschlussart = null;
+	}
+
+
+	/**
+	 * Fasst die Ergebnisse der einzelnen Prüfungen in der Klasse 10 zusammen, wenn dort keine Versetzung erfolgt.
+	 *
+	 * @param input                 die Abschlussinformationen
+	 * @param istJahresende         gibt an, ob die Berechnung am Ende des Schuljahres erfolgt und somit Abschlüsse vergeben werden
+	 * @param istEESAFeststellbar   gibt an, ob die für den EESA erforderlichen Noten vorhanden sind
+	 * @param eesa                  das Ergebnis für den EESA
+	 * @param msa                   das Ergebnis für den MSA oder null, wenn dieser in dem Bildungsgang nicht erworben werden kann
+	 * @param msaq                  das Ergebnis für die Berechtigung zum Besuch der gymnasialen Oberstufe oder null, wenn der MSA nicht erreicht ist
+	 * @param result                das Gesamtergebnis
+	 */
+	protected void setErgebnis10(final @NotNull AbschlussFaecher input, final boolean istJahresende, final boolean istEESAFeststellbar,
+			final @NotNull AbschlussErgebnis eesa, final AbschlussErgebnis msa, final AbschlussErgebnis msaq, final @NotNull Abschlussberechnung result) {
+		if (msaq != null) {
+			setAbschluss10(input, result, msaq.erworben ? SchulabschlussAllgemeinbildend.MSA_Q : SchulabschlussAllgemeinbildend.MSA);
+			result.daten.idVersetzungsvermerk = getIdVermerk(Versetzungsvermerk.ABSCHLUSS, input.schuljahr);
+			setNachpruefungsfaecher(result, msaq);
+			return;
+		}
+
+		// Ohne MSA hängt das Ergebnis vom EESA ab
+		if (istJahresende && !istEESAFeststellbar) {
+			logger.logLn(LogLevel.INFO, "Es wird kein Ergebnis eingetragen, da " + ((msa == null) ? "" : "der MSA nicht erreicht ist und ")
+					+ "der EESA nicht festgestellt werden kann.");
+			result.istBerechnet = false;
+			return;
+		}
+
+		if (msa != null) {
+			setNachpruefungsfaecher(result, msa);
+		}
+		if (eesa.erworben) {
+			setAbschluss10(input, result, SchulabschlussAllgemeinbildend.HA10);
+			result.daten.idVersetzungsvermerk = getIdVermerk(Versetzungsvermerk.ABSCHLUSS, input.schuljahr);
+			return;
+		}
+		if (result.daten.npFaecher.isEmpty()) {
+			setNachpruefungsfaecher(result, eesa);
+		}
+		result.daten.idVersetzungsvermerk = getIdVermerk(
+				result.daten.npFaecher.isEmpty() ? Versetzungsvermerk.NICHT_VERSETZT : Versetzungsvermerk.NICHT_VERSETZT_NACHPRUEFUNG, input.schuljahr);
+		setAbschluss10(input, result, null);
 	}
 
 
@@ -278,20 +331,20 @@ public abstract class ServiceSek1Abschlussberechnung extends Service {
 
 	/**
 	 * Bestimmt den Abschluss der Sekundarstufe I, der bereits vor dem Lernabschnitt erworben wurde. Berechtigungen, die es an der
-	 * Realschule und am Gymnasium nicht gibt, bleiben dabei unberücksichtigt.
+	 * Schulform nicht gibt, bleiben dabei unberücksichtigt.
 	 *
 	 * @param input   die Abschlussinformationen
 	 *
 	 * @return der Abschluss (ESA, EESA oder MSA mit seinen Berechtigungen) oder null, wenn keiner bekannt ist
 	 */
-	private static SchulabschlussAllgemeinbildend getAbschlussBisher(final @NotNull AbschlussFaecher input) {
+	private SchulabschlussAllgemeinbildend getAbschlussBisher(final @NotNull AbschlussFaecher input) {
 		final SchulabschlussAllgemeinbildend bisher = SchulabschlussAllgemeinbildend.data().getWertByIDOrNull(input.idAbschlussBisher);
 		if ((bisher == null) || (bisher.ordinal() < SchulabschlussAllgemeinbildend.HA9A.ordinal())
 				|| (bisher.ordinal() > SchulabschlussAllgemeinbildend.MSA_Q1.ordinal())) {
 			return null;
 		}
 		if (bisher.ordinal() < SchulabschlussAllgemeinbildend.HA10.ordinal()) {
-			return SchulabschlussAllgemeinbildend.HA9;
+			return (bisher == SchulabschlussAllgemeinbildend.HA9A) ? esaOhneBerechtigung : SchulabschlussAllgemeinbildend.HA9;
 		}
 		return (bisher == SchulabschlussAllgemeinbildend.HA10_Q) ? SchulabschlussAllgemeinbildend.HA10 : bisher;
 	}

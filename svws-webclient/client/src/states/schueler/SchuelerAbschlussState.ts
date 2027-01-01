@@ -6,8 +6,13 @@ import { Versetzungsvermerk } from "@core/asd/types/schueler/Versetzungsvermerk"
 import { SchulabschlussAllgemeinbildend } from "@core/asd/types/schule/SchulabschlussAllgemeinbildend";
 import { Schulform } from "@core/asd/types/schule/Schulform";
 import { Schulgliederung } from "@core/asd/types/schule/Schulgliederung";
+import { GYAbschlussManager } from "@core/core/abschluss/gy/GYAbschlussManager";
+import { ServiceGYAbschlussberechnung } from "@core/core/abschluss/gy/ServiceGYAbschlussberechnung";
+import { HSAbschlussManager } from "@core/core/abschluss/hs/HSAbschlussManager";
+import { ServiceHSAbschlussberechnung } from "@core/core/abschluss/hs/ServiceHSAbschlussberechnung";
 import { RSAbschlussManager } from "@core/core/abschluss/rs/RSAbschlussManager";
 import { ServiceRSAbschlussberechnung } from "@core/core/abschluss/rs/ServiceRSAbschlussberechnung";
+import type { ServiceSek1Abschlussberechnung } from "@core/core/abschluss/sek1/ServiceSek1Abschlussberechnung";
 import type { Abschlussberechnung } from "@core/core/data/abschluss/Abschlussberechnung";
 import type { Abschlussdaten } from "@core/core/data/abschluss/Abschlussdaten";
 import type { AbschlussFach } from "@core/core/data/abschluss/AbschlussFach";
@@ -26,7 +31,7 @@ import { StundentafelnListeState } from "~/states/StundentafelnListeState";
 import type { SchuelerLernabschnitteState } from "./SchuelerLernabschnitteState";
 
 /** Die Bildungsgänge, für die es eine eigene Ansicht der Versetzungs- und Abschlussberechnung gibt */
-export type SchuelerAbschlussBereich = "Realschule";
+export type SchuelerAbschlussBereich = "Hauptschule" | "Realschule" | "Gymnasium";
 
 /** Der reaktive State der Abschlussdaten */
 interface SchuelerAbschlussReactiveState {
@@ -49,8 +54,8 @@ interface SchuelerAbschlussReactiveState {
  */
 export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReactiveState> {
 
-	/** Die Prüfungsordnung, nach der an der Realschule Abschlüsse vergeben werden */
-	private static readonly PRUEFUNGSORDNUNG_REALSCHULE = "APO-SI05";
+	/** Die Prüfungsordnung, nach der in der Sekundarstufe I Abschlüsse vergeben werden */
+	private static readonly PRUEFUNGSORDNUNG = "APO-SI05";
 
 	/** Der State der Lernabschnitte mit dem ausgewählten Lernabschnitt */
 	private readonly _lernabschnitte: SchuelerLernabschnitteState;
@@ -67,12 +72,17 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 
 	/**
 	 * Gibt an, nach welchen Regeln die Versetzung und der Abschluss des ausgewählten Lernabschnitts bestimmt werden. Danach richtet
-	 * sich, welche Ansicht angezeigt wird und welche Berechnung verwendet wird.
+	 * sich, welche Ansicht angezeigt wird und welche Berechnung verwendet wird. Am Gymnasium ist dies nur in der Sekundarstufe I möglich.
 	 *
 	 * @returns der Bereich oder null, wenn dieser noch nicht unterstützt wird
 	 */
 	public get bereich(): SchuelerAbschlussBereich | null {
-		return (useSchuleState().schulform === Schulform.R) ? "Realschule" : null;
+		switch (useSchuleState().schulform) {
+			case Schulform.H: return "Hauptschule";
+			case Schulform.R: return "Realschule";
+			case Schulform.GY: return (this._lernabschnitte.statistikJahrgang?.istGymOb() ?? false) ? null : "Gymnasium";
+			default: return null;
+		}
 	}
 
 	/**
@@ -81,7 +91,7 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 	 * @returns true, wenn eine Berechnung zur Verfügung steht
 	 */
 	public get hatBerechnung(): boolean {
-		return (this.bereich === "Realschule") && useServerState().hasDev;
+		return (this.bereich !== null) && useServerState().hasDev;
 	}
 
 	/**
@@ -150,14 +160,27 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 		return [...new Set([...kuerzel, ...this.daten?.npFaecher ?? []])];
 	}
 
+	/** Die Kürzel der Fächer der Fächergruppe 1 in dem Jahrgang des Lernabschnitts */
+	private get kuerzelFaechergruppe1(): string[] {
+		const faecher = this.faecher;
+		if (faecher === null) {
+			return [];
+		}
+		switch (this.bereich) {
+			case "Hauptschule": return [...HSAbschlussManager.getFaecherFG1(faecher.jahrgang, faecher.typKlasse10)];
+			case "Gymnasium": return [...GYAbschlussManager.getFaecherFG1(faecher.faecher)];
+			default: return [...RSAbschlussManager.getFaecherFG1(faecher.jahrgang, faecher.schulgliederung)];
+		}
+	}
+
 	/**
-	 * Gibt die Fächer für die Anzeige zurück. Zuerst kommen die Fächer der Fächergruppe 1 in der Reihenfolge D, M, E, WP I, danach die
+	 * Gibt die Fächer für die Anzeige zurück. Zuerst kommen die Fächer der Fächergruppe 1 in der Reihenfolge der Regelungen, danach die
 	 * übrigen Fächer nach der Sortierung der Fächer der Schule und zuletzt die Lernbereichsnoten.
 	 *
 	 * @returns die sortierten Fächer
 	 */
 	public get faecherSortiert(): AbschlussFach[] {
-		const kuerzelFG1 = [...RSAbschlussManager.getFaecherFG1(this.faecher?.jahrgang ?? null)];
+		const kuerzelFG1 = this.kuerzelFaechergruppe1;
 		const faecherSchule = this.faecherSchule.map(f => f.kuerzel);
 		const getIndex = (liste: string[], kuerzel: string | null) => {
 			const index = liste.findIndex(k => k === kuerzel);
@@ -170,14 +193,45 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 	}
 
 	/**
-	 * Gibt an, ob das Fach in dem Jahrgang des Lernabschnitts bei der Versetzung bzw. beim MSA zur Fächergruppe 1 gehört.
+	 * Gibt an, ob das Fach in dem Jahrgang des Lernabschnitts bei der Versetzung bzw. beim Abschluss zur Fächergruppe 1 gehört.
 	 *
 	 * @param fach   das Fach
 	 *
 	 * @returns true, wenn das Fach zur Fächergruppe 1 gehört
 	 */
 	public istFaechergruppe1(fach: AbschlussFach): boolean {
-		return RSAbschlussManager.getFaecherFG1(this.faecher?.jahrgang ?? null).contains(fach.kuerzel);
+		return this.kuerzelFaechergruppe1.includes(fach.kuerzel);
+	}
+
+	/**
+	 * Gibt den Typ der Klasse 10 an der Hauptschule zurück. Dieser ergibt sich aus der Prüfungsordnung des ausgewählten Lernabschnitts.
+	 *
+	 * @returns der Typ oder null, wenn sich aus der Prüfungsordnung keiner ergibt
+	 */
+	private get typKlasse10(): string | null {
+		switch (this._lernabschnitte.lernabschnitt.pruefungsOrdnung) {
+			case "H/APO-SI05/10A": return HSAbschlussManager.TYP_A;
+			case "H/APO-SI05/10B": return HSAbschlussManager.TYP_B;
+			default: return null;
+		}
+	}
+
+	/**
+	 * Gibt an, ob bei dem ausgewählten Lernabschnitt an der Hauptschule in der Klasse 10 noch die Prüfungsordnung mit dem Typ der Klasse
+	 * fehlt. Ohne diese können dort weder ein Abschluss noch eine Berechnung gespeichert werden.
+	 *
+	 * @returns true, wenn der Typ der Klasse 10 fehlt
+	 */
+	public get fehltTypKlasse10(): boolean {
+		return (this.bereich === "Hauptschule") && (this._lernabschnitte.statistikJahrgang === Jahrgaenge.JAHRGANG_10) && (this.typKlasse10 === null);
+	}
+
+	private getAbschluesseJahrgang(jahrgang: string | null, gliederung: string | null): Iterable<SchulabschlussAllgemeinbildend> {
+		switch (this.bereich) {
+			case "Hauptschule": return HSAbschlussManager.getAbschluesse(jahrgang, this.typKlasse10);
+			case "Gymnasium": return GYAbschlussManager.getAbschluesse(jahrgang);
+			default: return RSAbschlussManager.getAbschluesse(jahrgang, gliederung);
+		}
 	}
 
 	/**
@@ -187,12 +241,12 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 	 * @returns die Katalogeinträge der Abschlüsse
 	 */
 	public get abschluesse(): SchulabschlussAllgemeinbildendKatalogEintrag[] {
-		if (this.bereich !== "Realschule") {
+		if (this.bereich === null) {
 			return [];
 		}
-		const { schuljahr, statistikJahrgang } = this._lernabschnitte;
-		const abschluesse = [...RSAbschlussManager.getAbschluesse(statistikJahrgang?.daten(schuljahr)?.schluessel ?? null)]
-			.map(abschluss => abschluss.daten(schuljahr));
+		const { schuljahr, statistikJahrgang, gliederung } = this._lernabschnitte;
+		const jahrgang = statistikJahrgang?.daten(schuljahr)?.schluessel ?? null;
+		const abschluesse = [...this.getAbschluesseJahrgang(jahrgang, gliederung?.daten(schuljahr)?.kuerzel ?? null)].map(abschluss => abschluss.daten(schuljahr));
 		const idAbschluss = this.daten?.idAbschluss ?? null;
 		if ((idAbschluss !== null) && !abschluesse.some(eintrag => eintrag?.id === idAbschluss)) {
 			abschluesse.push(SchulabschlussAllgemeinbildend.data().getEintragByID(idAbschluss));
@@ -296,10 +350,18 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 		// Ein Abschluss kann nur zusammen mit einer Prüfungsordnung gespeichert werden
 		const istOhnePruefungsordnung = (daten.pruefungsordnung === null) && !this.hatAnderePruefungsordnung;
 		const patch = ((data.idAbschluss ?? null) !== null) && istOhnePruefungsordnung
-			? { pruefungsordnung: SchuelerAbschlussState.PRUEFUNGSORDNUNG_REALSCHULE, ...data } : data;
+			? { pruefungsordnung: SchuelerAbschlussState.PRUEFUNGSORDNUNG, ...data } : data;
 		this.setPatchedState({ daten: await api.server.patchSchuelerAbschlussinformationen(patch, api.schema, daten.idLernabschnitt) });
 		await this._lernabschnitte.reloadLernabschnitt();
 	};
+
+	private createBerechnung(): ServiceSek1Abschlussberechnung {
+		switch (this.bereich) {
+			case "Hauptschule": return new ServiceHSAbschlussberechnung();
+			case "Gymnasium": return new ServiceGYAbschlussberechnung();
+			default: return new ServiceRSAbschlussberechnung();
+		}
+	}
 
 	/**
 	 * Führt die Versetzungs- und Abschlussberechnung durch und speichert das Ergebnis, sofern eine Berechnung möglich war. Der
@@ -315,7 +377,7 @@ export class SchuelerAbschlussState extends StateManager<SchuelerAbschlussReacti
 			return null;
 		}
 		const anzahlAbschnitte = useSchuleState().stammdaten.schuleAbschnitte.anzahlAbschnitte;
-		const ergebnis = new ServiceRSAbschlussberechnung().berechne(faecher, mahnungen, anzahlAbschnitte);
+		const ergebnis = this.createBerechnung().berechne(faecher, mahnungen, anzahlAbschnitte);
 		if (ergebnis.istBerechnet) {
 			const { pruefungsordnung, idAbschluss, idAbschlussart, istAbschlussPrognose, idVersetzungsvermerk, npFaecher, textErgebnisPruefungsalgorithmus } = ergebnis.daten;
 			const patch: Partial<Abschlussdaten> = { pruefungsordnung, idAbschluss, idAbschlussart, istAbschlussPrognose, npFaecher, textErgebnisPruefungsalgorithmus };

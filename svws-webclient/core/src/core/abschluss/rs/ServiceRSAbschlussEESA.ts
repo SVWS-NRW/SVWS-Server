@@ -36,7 +36,7 @@ export class ServiceRSAbschlussEESA extends Service {
 		if (!RSAbschlussManager.pruefeFaecher(input, this.logger)) {
 			return AbschlussManager.getErgebnis(null, false);
 		}
-		if (!Sek1AbschlussRegeln.pruefeLernbereichsnoten(input.faecher, this.logger)) {
+		if (!Sek1AbschlussRegeln.pruefeLernbereichsnoten(input.faecher, "Gesellschaftslehre", "VV 41.1.3", this.logger)) {
 			return AbschlussManager.getErgebnis(null, false);
 		}
 		if (Sek1AbschlussRegeln.pruefeAnforderungenEESA(input.faecher, this.logger)) {

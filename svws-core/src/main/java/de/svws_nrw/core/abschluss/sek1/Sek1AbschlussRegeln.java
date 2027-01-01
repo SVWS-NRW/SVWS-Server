@@ -162,6 +162,80 @@ public final class Sek1AbschlussRegeln {
 
 
 	/**
+	 * Prüft die Versetzungsanforderungen des Gymnasiums (§ 27 APO-S I). Zulässig sind
+	 * <ul>
+	 *   <li>ein mangelhaftes Fach in der Fächergruppe 1, wenn es durch eine mindestens befriedigende Leistung in einem anderen Fach dieser
+	 *       Fächergruppe ausgeglichen wird (Satz 1 Nr. 1) und es in den übrigen Fächern kein Defizit gibt (Satz 2),</li>
+	 *   <li>ein Defizit in den übrigen Fächern (Satz 1 Nr. 2a) oder</li>
+	 *   <li>zwei Defizite in den übrigen Fächern, darunter höchstens ein ungenügendes, wenn es eine mindestens befriedigende Leistung in einem
+	 *       beliebigen Fach gibt (Satz 1 Nr. 2b).</li>
+	 * </ul>
+	 *
+	 * @param faecher   die Fächergruppen, die Fächergruppe 1 besteht aus Deutsch, Mathematik sowie der ersten und zweiten Fremdsprache
+	 * @param logger    der Logger
+	 *
+	 * @return true, falls die Anforderungen erfüllt sind, ansonsten false
+	 */
+	public static boolean pruefeAnforderungenGymnasium(final @NotNull Sek1AbschlussFaecherGruppen faecher, final @NotNull Logger logger) {
+		logger.logLn(LogLevel.DEBUG, " -> FG1: Fächer " + faecher.fg1.toString());
+		logger.logLn(LogLevel.DEBUG, " -> FG2: Fächer " + faecher.fg2.toString());
+
+		if (faecher.fg1.getFaecherAnzahl(Sek1AbschlussManager.ungenuegend) > 0) {
+			logger.logLn(LogLevel.INFO, " -> FG1: ungenügend in " + faecher.fg1.getKuerzelListe(Sek1AbschlussManager.ungenuegend)
+					+ " kann nicht ausgeglichen werden (§ 27 Satz 1 Nr. 1)");
+			return false;
+		}
+		final int defiziteFG1 = faecher.fg1.getFaecherAnzahl(Sek1AbschlussManager.mangelhaft);
+		final int defiziteFG2 = faecher.fg2.getFaecherAnzahl(Sek1AbschlussManager.defizit);
+		if (defiziteFG1 > 0) {
+			logger.logLn(LogLevel.DEBUG, " -> FG1: Defizite " + faecher.fg1.getKuerzelListe(Sek1AbschlussManager.mangelhaft));
+		}
+		if (defiziteFG2 > 0) {
+			logger.logLn(LogLevel.DEBUG, " -> FG2: Defizite " + faecher.fg2.getKuerzelListe(Sek1AbschlussManager.defizit));
+		}
+
+		if (defiziteFG1 > 1) {
+			logger.logLn(LogLevel.INFO, " -> FG1: höchstens ein Defizit ist zulässig, vorhanden sind " + defiziteFG1 + " (§ 27 Satz 1 Nr. 1)");
+			return false;
+		}
+		final AbschlussFach ausgleichFG1 = faecher.fg1.getFach(Sek1AbschlussManager.ausgleich);
+		if (defiziteFG1 == 1) {
+			if (defiziteFG2 > 0) {
+				logger.logLn(LogLevel.INFO, " -> neben dem Defizit in FG1 ist kein Defizit in FG2 zulässig, vorhanden sind " + defiziteFG2
+						+ " (§ 27 Satz 2)");
+				return false;
+			}
+			if (ausgleichFG1 == null) {
+				logger.logLn(LogLevel.INFO, " -> kein Ausgleich für das Defizit in FG1 durch eine mindestens befriedigende Leistung in der FG1 vorhanden (§ 27 Satz 1 Nr. 1)");
+				return false;
+			}
+			logger.logLn(LogLevel.DEBUG, " -> Gleiche das Defizit in FG1 mit " + Sek1AbschlussManager.getKuerzelLog(ausgleichFG1) + " aus.");
+			return true;
+		}
+
+		if (defiziteFG2 <= 1) {
+			return true;
+		}
+		if (defiziteFG2 > 2) {
+			logger.logLn(LogLevel.INFO, " -> FG2: höchstens zwei Defizite sind zulässig, vorhanden sind " + defiziteFG2 + " (§ 27 Satz 1 Nr. 2)");
+			return false;
+		}
+		if (faecher.fg2.getFaecherAnzahl(Sek1AbschlussManager.ungenuegend) > 1) {
+			logger.logLn(LogLevel.INFO, " -> FG2: von zwei Defiziten darf nur eines ungenügend sein (§ 27 Satz 1 Nr. 2b)");
+			return false;
+		}
+		final AbschlussFach ausgleichFG2 = faecher.fg2.getFach(Sek1AbschlussManager.ausgleich);
+		final AbschlussFach ausgleich = (ausgleichFG2 != null) ? ausgleichFG2 : ausgleichFG1;
+		if (ausgleich == null) {
+			logger.logLn(LogLevel.INFO, " -> kein Ausgleich für die beiden Defizite in FG2 durch eine mindestens befriedigende Leistung vorhanden (§ 27 Satz 1 Nr. 2b)");
+			return false;
+		}
+		logger.logLn(LogLevel.DEBUG, " -> Gleiche ein Defizit in FG2 mit " + Sek1AbschlussManager.getKuerzelLog(ausgleich) + " aus.");
+		return true;
+	}
+
+
+	/**
 	 * Prüft die Anforderungen für den Ersten Schulabschluss an der Realschule und am Gymnasium, wenn am Ende der Klasse 9 keine
 	 * Versetzung erfolgt. Es gelten die Versetzungsanforderungen der Hauptschule mit den Regelungen der VV 40.4:
 	 * <ul>
@@ -197,18 +271,22 @@ public final class Sek1AbschlussRegeln {
 
 
 	/**
-	 * Prüft, ob die Lernbereichsnoten vorhanden sind, ohne die der Erweiterte Erste Schulabschluss an der Realschule und am Gymnasium nicht
-	 * festgestellt werden kann. Nach der VV 41.1.3 zu § 41 Abs. 1 APO-S I wird für die Lernbereiche Naturwissenschaften und
-	 * Gesellschaftslehre jeweils eine Gesamtnote gebildet, welche die Fachlehrkräfte gemeinsam festsetzen. Eine zusätzliche Benotung der
+	 * Prüft, ob die Lernbereichsnoten vorhanden sind, ohne die der Erweiterte Erste Schulabschluss an der Realschule, am Gymnasium und in
+	 * der Klasse 10 Typ A der Hauptschule nicht festgestellt werden kann. Nach den VV 41.1.1 (Hauptschule) und 41.1.3 (Realschule und
+	 * Gymnasium) zu § 41 Abs. 1 APO-S I wird für die Lernbereiche Naturwissenschaften und Gesellschaftslehre bzw. an der Hauptschule
+	 * Wirtschaft und Arbeitswelt jeweils eine Gesamtnote gebildet, welche die Fachlehrkräfte gemeinsam festsetzen. Eine zusätzliche Benotung der
 	 * Einzelfächer findet nicht statt. Die Noten der Einzelfächer können eine fehlende Lernbereichsnote daher nicht ersetzen und es kann
 	 * auch keine Gesamtnote aus ihnen berechnet werden. Fehlt eine Lernbereichsnote, so wird dies im Log ausgegeben.
 	 *
-	 * @param faecher   die Fächer
-	 * @param logger    der Logger
+	 * @param faecher           die Fächer
+	 * @param bezeichnungLBAL   die Bezeichnung des Lernbereichs, dessen Note mit dem Kürzel LBAL übergeben wird
+	 * @param vorschrift        die Verwaltungsvorschrift für die Ausgabe im Log
+	 * @param logger            der Logger
 	 *
 	 * @return true, falls beide Lernbereichsnoten vorhanden sind, ansonsten false
 	 */
-	public static boolean pruefeLernbereichsnoten(final @NotNull List<AbschlussFach> faecher, final @NotNull Logger logger) {
+	public static boolean pruefeLernbereichsnoten(final @NotNull List<AbschlussFach> faecher, final @NotNull String bezeichnungLBAL,
+			final @NotNull String vorschrift, final @NotNull Logger logger) {
 		boolean hatLBNW = false;
 		boolean hatLBAL = false;
 		for (final @NotNull AbschlussFach fach : faecher) {
@@ -218,9 +296,9 @@ public final class Sek1AbschlussRegeln {
 		if (hatLBNW && hatLBAL) {
 			return true;
 		}
-		final @NotNull String fehlend = hatLBNW ? "Gesellschaftslehre" : (hatLBAL ? "Naturwissenschaften" : "Naturwissenschaften und Gesellschaftslehre");
+		final @NotNull String fehlend = hatLBNW ? bezeichnungLBAL : (hatLBAL ? "Naturwissenschaften" : ("Naturwissenschaften und " + bezeichnungLBAL));
 		logger.logLn(LogLevel.DEBUG, Sek1AbschlussManager.LOG_SEPERATOR);
-		logger.logLn(LogLevel.INFO, " => Der EESA kann nicht festgestellt werden, es fehlt die Lernbereichsnote für " + fehlend + " (VV 41.1.3).");
+		logger.logLn(LogLevel.INFO, " => Der EESA kann nicht festgestellt werden, es fehlt die Lernbereichsnote für " + fehlend + " (" + vorschrift + ").");
 		return false;
 	}
 
@@ -383,7 +461,7 @@ public final class Sek1AbschlussRegeln {
 		if (istAbschlussVerbunden) {
 			for (final @NotNull AbschlussFach fach : nichtGemahnt) {
 				logger.logLn(LogLevel.INFO, " -> " + Sek1AbschlussManager.getKuerzelLog(fach)
-						+ ": nicht gemahnt, zählt aber, da mit der Versetzung ein Abschluss verbunden ist (§ 7 Abs. 4 Satz 3 APO-S I)");
+						+ ": nicht gemahnt, zählt aber, da mit der Versetzung ein Abschluss oder eine Berechtigung verbunden ist (§ 7 Abs. 4 Satz 3 APO-S I)");
 			}
 			return faecher;
 		}

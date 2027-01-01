@@ -393,11 +393,13 @@ class TestRSAbschluesse {
 	@Test
 	@DisplayName("getAbschluesse | Klasse 9: ESA, Klasse 10: alle, sonst keine")
 	void testAbschluesse() {
-		assertEquals(List.of(SchulabschlussAllgemeinbildend.HA9), RSAbschlussManager.getAbschluesse("09"));
+		assertEquals(List.of(SchulabschlussAllgemeinbildend.HA9), RSAbschlussManager.getAbschluesse("09", null));
 		assertEquals(List.of(SchulabschlussAllgemeinbildend.HA9, SchulabschlussAllgemeinbildend.HA10, SchulabschlussAllgemeinbildend.MSA,
-				SchulabschlussAllgemeinbildend.MSA_Q), RSAbschlussManager.getAbschluesse("10"));
-		assertTrue(RSAbschlussManager.getAbschluesse("08").isEmpty());
-		assertTrue(RSAbschlussManager.getAbschluesse(null).isEmpty());
+				SchulabschlussAllgemeinbildend.MSA_Q), RSAbschlussManager.getAbschluesse("10", "R"));
+		assertTrue(RSAbschlussManager.getAbschluesse("08", null).isEmpty());
+		assertTrue(RSAbschlussManager.getAbschluesse(null, null).isEmpty());
+		assertEquals(List.of(SchulabschlussAllgemeinbildend.HA9), RSAbschlussManager.getAbschluesse("09", "H"));
+		assertEquals(List.of(SchulabschlussAllgemeinbildend.HA9, SchulabschlussAllgemeinbildend.HA10), RSAbschlussManager.getAbschluesse("10", "H"));
 	}
 
 	/**
@@ -502,7 +504,7 @@ class TestRSAbschluesse {
 	}
 
 	/**
-	 * Für den Bildungsgang der Hauptschule und bei zieldifferentem Unterricht findet keine Berechnung nach den Regeln der Realschule statt.
+	 * Bei zieldifferentem Unterricht findet keine Berechnung nach den Regeln der Realschule statt.
 	 *
 	 * @param schulgliederung   die Schulgliederung
 	 * @param zieldifferent     gibt an, ob der Schüler zieldifferent unterrichtet wird
@@ -511,7 +513,6 @@ class TestRSAbschluesse {
 	@ParameterizedTest
 	@DisplayName("Gesamtberechnung | andere Bildungsgänge")
 	@CsvSource(nullValues = "-", value = {
-			"H, -, Hauptschule",
 			"R, true, zieldifferent",
 			"-, true, zieldifferent",
 			"R, false, -",
@@ -528,6 +529,63 @@ class TestRSAbschluesse {
 			assertTrue(ergebnis.log.getFirst().contains(meldung));
 			assertNull(ergebnis.daten.textErgebnisPruefungsalgorithmus);
 		}
+	}
+
+	/**
+	 * Im Hauptschulbildungsgang gelten für die Versetzung die Regeln der Hauptschule und in der Klasse 10 wird nur der EESA geprüft (§ 16 APO-S I).
+	 *
+	 * @param jahrgang    der Jahrgang
+	 * @param noten       die Noten, E_H hinter der Note kennzeichnet einen Erweiterungskurs
+	 * @param vermerk     das Kürzel des erwarteten Versetzungsvermerks
+	 * @param abschluss   der erwartete Abschluss
+	 * @param meldung     ein Teil des erwarteten Protokolls
+	 */
+	@ParameterizedTest
+	@DisplayName("Gesamtberechnung | Hauptschulbildungsgang")
+	@CsvSource(nullValues = "-", value = {
+			// In der Klasse 7 gehört E zur Fächergruppe 1, in der Klasse 8 zu den übrigen Fächern
+			"07, D:4 M:4 E:4 BI:4 KU:5, V, -, § 25",
+			"08, D:4 M:4 E:5 BI:4 KU:4, V, -, § 25",
+			"09, D:4 M:4 E:4 BI:4 KU:4, V, HA9, im Hauptschulbildungsgang",
+			"09, D:3 M:3 E:3:E_H BI:2 KU:2, V, HA9, im Bildungsgang der Realschule",
+			"09, D:5 M:5 E:5 BI:5 KU:5, N, -, nicht",
+			"10, D:4 M:4 E:4 BI:4 KU:4 LBNW:4 LBAL:4, A, HA10, § 41 (1)",
+			"10, D:2 M:2 E:2 BI:2 KU:2 LBNW:2 LBAL:2, A, HA10, § 41 (1)"
+	})
+	void testGesamtberechnungHauptschulbildungsgang(final String jahrgang, final String noten, final String vermerk,
+			final SchulabschlussAllgemeinbildend abschluss, final String meldung) {
+		final AbschlussFaecher input = input(jahrgang, noten);
+		input.schulgliederung = "H";
+		for (final String eintrag : noten.split(" ")) {
+			if (eintrag.endsWith("E_H")) {
+				input.faecher.stream().filter(f -> eintrag.startsWith(f.kuerzel + ":")).forEach(f -> f.kursart = "E_H");
+			}
+		}
+		final Abschlussberechnung ergebnis = new ServiceRSAbschlussberechnung().berechne(input, true, 2);
+		assertTrue(ergebnis.istBerechnet);
+		assertEquals(vermerk, Versetzungsvermerk.data().getEintragByID(ergebnis.daten.idVersetzungsvermerk).kuerzel);
+		assertEquals(abschluss, SchulabschlussAllgemeinbildend.data().getWertByIDOrNull(ergebnis.daten.idAbschluss));
+		assertTrue(String.join("\n", ergebnis.log).contains(meldung));
+		assertFalse(String.join("\n", ergebnis.log).contains("MSA"));
+	}
+
+	/**
+	 * Der Hauptschulbildungsgang beginnt mit der Klasse 7 und benötigt für den EESA die Lernbereichsnoten.
+	 */
+	@Test
+	@DisplayName("Gesamtberechnung | Hauptschulbildungsgang ohne Ergebnis")
+	void testGesamtberechnungHauptschulbildungsgangOhneErgebnis() {
+		final AbschlussFaecher klasse6 = input("06", "D:4 M:4 E:4");
+		klasse6.schulgliederung = "H";
+		final Abschlussberechnung ergebnis6 = new ServiceRSAbschlussberechnung().berechne(klasse6, true, 2);
+		assertFalse(ergebnis6.istBerechnet);
+		assertTrue(ergebnis6.log.getFirst().contains("§ 16"));
+
+		final AbschlussFaecher klasse10 = input("10", "D:4 M:4 E:4 BI:4");
+		klasse10.schulgliederung = "H";
+		final Abschlussberechnung ergebnis10 = new ServiceRSAbschlussberechnung().berechne(klasse10, true, 2);
+		assertNull(ergebnis10.daten.idAbschluss);
+		assertTrue(String.join("\n", ergebnis10.log).contains("VV 41.1.3"));
 	}
 
 	/**

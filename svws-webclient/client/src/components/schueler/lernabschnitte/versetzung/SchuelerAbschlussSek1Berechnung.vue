@@ -1,5 +1,5 @@
 <template>
-	<svws-ui-content-card v-if="abschluss.daten !== null" title="Berechnung nach der APO-S I für die Realschule">
+	<svws-ui-content-card v-if="abschluss.daten !== null" :title="`Berechnung nach der APO-S I für ${(abschluss.bereich === 'Gymnasium') ? 'das' : 'die'} ${abschluss.bereich}`">
 		<p v-if="abschluss.faecher === null" class="text-ui-secondary">
 			Die Berechnung ist nur für den aktuellen Lernabschnitt des Schuljahresabschnittes möglich, nicht für Lernabschnitte vor einem Wechsel.
 		</p>
@@ -21,7 +21,7 @@
 					<td class="col-span-full text-left text-ui-secondary">Es sind keine Leistungsdaten für die Berechnung vorhanden.</td>
 				</template>
 			</ui-table-grid>
-			<p class="text-ui-secondary">Grau hinterlegt: Fächergruppe nach § 26 APO-S I (Versetzung und MSA). Die Noten können unter „Leistungsdaten“ bearbeitet werden.</p>
+			<p class="text-ui-secondary">Grau hinterlegt: {{ hinweisFaechergruppe }}. Die Noten können unter „Leistungsdaten“ bearbeitet werden.</p>
 			<template v-if="abschluss.hatKompetenzUpdate">
 				<svws-ui-checkbox type="toggle" v-model="mahnungen" title="Nicht ausreichende Leistungen, die nicht gemahnt wurden, können bei der Versetzung unberücksichtigt bleiben (§ 7 Abs. 4 APO-S I)">
 					Fehlende Mahnungen bei der Versetzung berücksichtigen
@@ -56,6 +56,7 @@
 	import { computed, ref, watch } from "vue";
 
 	import { SchulabschlussAllgemeinbildend } from "@core/asd/types/schule/SchulabschlussAllgemeinbildend";
+	import { RSAbschlussManager } from "@core/core/abschluss/rs/RSAbschlussManager";
 	import { Sek1AbschlussManager } from "@core/core/abschluss/sek1/Sek1AbschlussManager";
 	import type { AbschlussFach } from "@core/core/data/abschluss/AbschlussFach";
 	import { GridManager } from "@ui/ui/controls/tablegrid/GridManager";
@@ -87,6 +88,22 @@
 	const abschlussBisher = computed<string | null>(() => {
 		const id = abschluss.faecher?.idAbschlussBisher ?? null;
 		return (id === null) ? null : SchulabschlussAllgemeinbildend.data().getEintragByID(id)?.text ?? null;
+	});
+
+	/** Die Regelungen, nach denen sich die grau hinterlegten Fächer richten */
+	const hinweisFaechergruppe = computed<string>(() => {
+		if (abschluss.bereich === "Gymnasium") {
+			return "Fächergruppe nach § 27 APO-S I mit der ersten und zweiten Fremdsprache" + ((abschluss.faecher?.jahrgang === "10") ? " (Versetzung und MSA)" : " (Versetzung)");
+		}
+		const istRealschule = (abschluss.bereich === "Realschule");
+		if (istRealschule && !RSAbschlussManager.istHauptschulbildungsgang(abschluss.faecher?.schulgliederung ?? null)) {
+			return "Fächergruppe nach § 26 APO-S I (Versetzung und MSA)";
+		}
+		switch (abschluss.faecher?.jahrgang) {
+			case "09": return "Fächergruppe nach § 25 APO-S I, für die Voraussetzungen der Klasse 10 Typ B zählt auch Englisch dazu (§ 25 Abs. 3)";
+			case "10": return istRealschule ? "Fächergruppe für den EESA nach § 41 APO-S I" : "Fächergruppe für den Abschluss der Klasse 10, beim Typ A für den EESA nach § 41 und beim Typ B für den MSA nach § 42 APO-S I";
+			default: return "Fächergruppe nach § 25 APO-S I (Versetzung)";
+		}
 	});
 
 	const gridManager = new GridManager<number, FachRow, FachRow[]>({

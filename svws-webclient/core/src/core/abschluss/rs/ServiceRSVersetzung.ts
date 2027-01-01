@@ -43,7 +43,7 @@ export class ServiceRSVersetzung extends Service {
 	 * @return true, falls die Versetzungsanforderungen erfüllt sind, ansonsten false
 	 */
 	private static istVersetzt(faecher: List<AbschlussFach>, jahrgang: string, mahnungen: boolean, logger: Logger): boolean {
-		const kuerzelFG1: List<string> = RSAbschlussManager.getFaecherFG1(jahrgang);
+		const kuerzelFG1: List<string> = RSAbschlussManager.getFaecherFG1(jahrgang, null);
 		const gewertet: List<AbschlussFach> = !mahnungen ? faecher : Sek1AbschlussRegeln.beruecksichtigeMahnungen(faecher, kuerzelFG1, JavaObject.equalsTranspiler("09", (jahrgang)), { test: (angepasst: List<AbschlussFach>) => Sek1AbschlussRegeln.pruefeAnforderungenRealschule(new Sek1AbschlussFaecherGruppen(angepasst, kuerzelFG1), new Logger()) }, logger);
 		return Sek1AbschlussRegeln.pruefeAnforderungenRealschule(new Sek1AbschlussFaecherGruppen(gewertet, kuerzelFG1), logger);
 	}

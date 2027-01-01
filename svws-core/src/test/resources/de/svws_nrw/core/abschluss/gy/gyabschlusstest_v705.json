@@ -1,0 +1,93 @@
+{
+    "_beschreibung": "Kl. 7 – ohne Sprachenfolge: L7 (Kursart WPIGY) gilt als 2. Fremdsprache. L7 = 5, D, M, E = 4 → kein Ausgleich, nicht versetzt; Nachprüfung in L7",
+    "_quelle": "synthetisch",
+    "schulform": "GY",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "07",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 4
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 4,
+                "istFremdsprache": true
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik/Wirtschaft",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            },
+            {
+                "kuerzel": "L7",
+                "bezeichnung": "Latein",
+                "note": 5,
+                "istFremdsprache": true,
+                "kursart": "WPIGY"
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": [
+            "L7"
+        ]
+    }
+}

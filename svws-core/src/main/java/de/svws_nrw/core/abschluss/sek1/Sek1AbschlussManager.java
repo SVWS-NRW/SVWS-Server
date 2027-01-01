@@ -92,6 +92,7 @@ public final class Sek1AbschlussManager {
 		kopie.bezeichnung = fach.bezeichnung;
 		kopie.note = note;
 		kopie.istFremdsprache = fach.istFremdsprache;
+		kopie.positionSprachenfolge = fach.positionSprachenfolge;
 		kopie.kursart = fach.kursart;
 		kopie.istGemahnt = fach.istGemahnt;
 		kopie.noteHalbjahr = fach.noteHalbjahr;

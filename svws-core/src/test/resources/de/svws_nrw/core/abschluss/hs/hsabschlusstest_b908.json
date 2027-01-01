@@ -1,0 +1,101 @@
+{
+    "_beschreibung": "Kl. 9 – Erweiterungskurs M nur mit Note 4 → Erweiterungskurs-Bedingung nicht erfüllt → keine Versetzung 10B",
+    "_quelle": "synthetisch",
+    "schulform": "H",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "09",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 2
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4,
+                "kursart": "E_H"
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 2,
+                "istFremdsprache": true,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 2
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 2
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 2
+            },
+            {
+                "kuerzel": "AT",
+                "bezeichnung": "Arbeitslehre Technik",
+                "note": 4
+            },
+            {
+                "kuerzel": "AW",
+                "bezeichnung": "Arbeitslehre Wirtschaft",
+                "note": 4
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 2
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 4
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik",
+                "note": 4
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 4
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 4
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 4
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 4
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": true,
+        "abschluss": "HA9A",
+        "npFaecher": null
+    },
+    "Versetzung10B": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

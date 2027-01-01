@@ -1,0 +1,96 @@
+{
+    "_beschreibung": "Kl. 8 – zwei Sechsen in übrigen Fächern (E, MU) → nicht versetzt, keine Nachprüfung",
+    "_quelle": "synthetisch",
+    "schulform": "H",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "08",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 6,
+                "istFremdsprache": true,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "AT",
+                "bezeichnung": "Arbeitslehre Technik",
+                "note": 3
+            },
+            {
+                "kuerzel": "AW",
+                "bezeichnung": "Arbeitslehre Wirtschaft",
+                "note": 3
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 6
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

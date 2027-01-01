@@ -1,0 +1,101 @@
+{
+    "_beschreibung": "Kl. 9 – kein Erweiterungskurs: alle Fächer 2 → keine Versetzung 10B, Nachprüfung zwecklos",
+    "_quelle": "synthetisch",
+    "schulform": "H",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "09",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 2
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 2,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 2,
+                "istFremdsprache": true,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 2
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 2
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 2
+            },
+            {
+                "kuerzel": "AT",
+                "bezeichnung": "Arbeitslehre Technik",
+                "note": 2
+            },
+            {
+                "kuerzel": "AW",
+                "bezeichnung": "Arbeitslehre Wirtschaft",
+                "note": 2
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 2
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 2
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik",
+                "note": 2
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 2
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 2
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 2
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 2
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": true,
+        "abschluss": "HA9A",
+        "npFaecher": null
+    },
+    "Versetzung10B": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

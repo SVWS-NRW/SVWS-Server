@@ -1,0 +1,93 @@
+{
+    "_beschreibung": "Kl. 7 – BI = 5 und PH = 6, Ausgleich durch ein befriedigendes Fach → versetzt (§ 27 Nr. 2b)",
+    "_quelle": "synthetisch",
+    "schulform": "GY",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "07",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true,
+                "positionSprachenfolge": 1
+            },
+            {
+                "kuerzel": "F7",
+                "bezeichnung": "Französisch",
+                "note": 3,
+                "istFremdsprache": true,
+                "kursart": "WPIGY",
+                "positionSprachenfolge": 2
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik/Wirtschaft",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 5
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 6
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": true,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

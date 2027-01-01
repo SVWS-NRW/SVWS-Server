@@ -80,7 +80,7 @@ describe("SchuelerAbschlussState", () => {
 		givenDaten(createFaecher("09", "D:3 M:3 E:3 WP1:3"));
 	});
 
-	test.each([["R"], ["GY"]] as const)("Folgeklassen | Schulform %s: sortierte Klassen des folgenden Schuljahresabschnittes, die nur einmal geladen werden", async (schulform) => {
+	test.each([["R"], ["BK"]] as const)("Folgeklassen | Schulform %s: sortierte Klassen des folgenden Schuljahresabschnittes, die nur einmal geladen werden", async (schulform) => {
 		schule.schulform = Schulform[schulform];
 		const { state, lernabschnitte } = createState({ folgeklassenID: 21 });
 		expect(state.folgeklassen).toEqual([]);
@@ -110,14 +110,97 @@ describe("SchuelerAbschlussState", () => {
 		expect(state.faecher?.faecher.size()).toBe(4);
 	});
 
-	test("Laden | Bei anderen Schulformen erfolgt keine Anfrage an den Server", async () => {
-		schule.schulform = Schulform.GY;
-		const { state } = createState();
+	test.each([["GE", "JAHRGANG_10"], ["GY", "EF"], ["GY", "Q2"]] as const)("Laden | Schulform %s, %s: keine Anfrage an den Server", async (schulform, jahrgang) => {
+		schule.schulform = Schulform[schulform];
+		const { state, lernabschnitte } = createState();
+		lernabschnitte.statistikJahrgang = Jahrgaenge[jahrgang];
 		await state.load();
 		expect(state.bereich).toBeNull();
 		expect(state.abschluesse).toEqual([]);
 		expect(mocks.getSchuelerAbschlussinformationenByLernabschnittID).not.toHaveBeenCalled();
 		expect(state.daten).toBeNull();
+	});
+
+	test("Hauptschule | Berechnung in der Klasse 9 mit dem ESA nach der Versetzung in die Klasse 10 Typ A", async () => {
+		schule.schulform = Schulform.H;
+		givenDaten(createFaecher("09", "D:4 M:4 E:4 SP:4"));
+		const { state } = createState();
+		await state.load();
+		expect(state.bereich).toBe("Hauptschule");
+		expect((await state.berechne(true))?.istBerechnet).toBe(true);
+		expect(mocks.patchSchuelerAbschlussinformationen.mock.calls[0][0]).toMatchObject({ pruefungsordnung: "APO-SI05",
+			idAbschluss: getIdAbschluss(SchulabschlussAllgemeinbildend.HA9A), idVersetzungsvermerk: Versetzungsvermerk.VERSETZT.daten(2025)!.id });
+	});
+
+	test.each([
+		["JAHRGANG_08", null, false, []],
+		["JAHRGANG_09", "H/APO-SI05/5-9", false, ["HA9A", "HA9"]],
+		["JAHRGANG_10", "H/APO-SI05/10A", false, ["HA9A", "HA9", "HA10"]],
+		["JAHRGANG_10", "H/APO-SI05/10B", false, ["HA9A", "HA9", "HA10", "MSA", "MSA_Q"]],
+		["JAHRGANG_10", "H/APO-SI05/5-9", true, ["HA9A", "HA9", "HA10", "MSA", "MSA_Q"]],
+		["JAHRGANG_10", null, true, ["HA9A", "HA9", "HA10", "MSA", "MSA_Q"]],
+	] as const)("Hauptschule | %s, Prüfungsordnung %s: Typ der Klasse 10 fehlt %s", async (jahrgang, pruefungsOrdnung, fehltTyp, abschluesse) => {
+		schule.schulform = Schulform.H;
+		const { state, lernabschnitte } = createState({ pruefungsOrdnung });
+		lernabschnitte.statistikJahrgang = Jahrgaenge[jahrgang];
+		await state.load();
+		expect(state.fehltTypKlasse10).toBe(fehltTyp);
+		expect(state.abschluesse.map(a => a.id)).toEqual(abschluesse.map(a => getIdAbschluss(SchulabschlussAllgemeinbildend[a])));
+	});
+
+	test("Gymnasium | Berechnung in der Klasse 10 mit dem MSA ohne Versetzung und Fächergruppe 1 nach der Sprachenfolge", async () => {
+		schule.schulform = Schulform.GY;
+		const faecher = createFaecher("10", "BI:5 L5:3 E:5 M:2 D:3");
+		Object.assign(faecher.faecher.get(1), { istFremdsprache: true, positionSprachenfolge: 1 });
+		Object.assign(faecher.faecher.get(2), { istFremdsprache: true, positionSprachenfolge: 2 });
+		givenDaten(faecher);
+		const { state } = createState();
+		await state.load();
+		expect(state.bereich).toBe("Gymnasium");
+		expect(state.faecherSortiert.map(f => f.kuerzel)).toEqual(["D", "M", "L5", "E", "BI"]);
+		expect(state.istFaechergruppe1(faecher.faecher.get(0))).toBe(false);
+		expect((await state.berechne(true))?.istBerechnet).toBe(true);
+		expect(mocks.patchSchuelerAbschlussinformationen.mock.calls[0][0]).toMatchObject({ pruefungsordnung: "APO-SI05",
+			idAbschluss: getIdAbschluss(SchulabschlussAllgemeinbildend.MSA), idVersetzungsvermerk: Versetzungsvermerk.NICHT_VERSETZT_NACHPRUEFUNG.daten(2025)!.id });
+	});
+
+	test.each([
+		["JAHRGANG_08", []],
+		["JAHRGANG_09", ["HA9A", "HA9"]],
+		["JAHRGANG_10", ["HA9", "HA10", "MSA", "MSA_Q", "MSA_Q1"]],
+	] as const)("Gymnasium | Abschlüsse in %s", async (jahrgang, erwartet) => {
+		schule.schulform = Schulform.GY;
+		const { state, lernabschnitte } = createState();
+		lernabschnitte.statistikJahrgang = Jahrgaenge[jahrgang];
+		await state.load();
+		expect(state.abschluesse.map(a => a.id)).toEqual(erwartet.map(a => getIdAbschluss(SchulabschlussAllgemeinbildend[a])));
+	});
+
+	test("Hauptschulbildungsgang der Realschule | Fächergruppe 1 und Abschlüsse richten sich nach der Schulgliederung", async () => {
+		givenDaten(Object.assign(createFaecher("10", "D:3 M:3 E:3 LBNW:3 LBAL:3"), { schulgliederung: "H" }));
+		const { state, lernabschnitte } = createState();
+		lernabschnitte.gliederung = Schulgliederung.H;
+		await state.load();
+		expect(state.faecherSortiert.map(f => f.kuerzel)).toEqual(["D", "M", "LBNW", "LBAL", "E"]);
+		expect(state.abschluesse.map(a => a.id)).toEqual([SchulabschlussAllgemeinbildend.HA9, SchulabschlussAllgemeinbildend.HA10].map(getIdAbschluss));
+		await state.berechne(true);
+		expect(mocks.patchSchuelerAbschlussinformationen.mock.calls[0][0].idAbschluss).toBe(getIdAbschluss(SchulabschlussAllgemeinbildend.HA10));
+	});
+
+	test.each([
+		["07", null, "D M E", "LBNW LBAL"],
+		["09", null, "D M", "E LBNW LBAL"],
+		["10", "A", "D M LBNW LBAL", "E"],
+		["10", "B", "D M E", "LBNW LBAL"],
+	])("Hauptschule | Fächergruppe 1 im Jahrgang %s, Typ %s", async (jahrgang, typKlasse10, faecherFG1, uebrige) => {
+		schule.schulform = Schulform.H;
+		givenDaten(Object.assign(createFaecher(jahrgang, "SP:3 LBNW:3 E:3 M:3 D:3"), { typKlasse10 }));
+		const { state } = createState();
+		await state.load();
+		const istFG1 = (kuerzel: string) => state.istFaechergruppe1(Object.assign(new AbschlussFach(), { kuerzel }));
+		expect(faecherFG1.split(" ").every(istFG1)).toBe(true);
+		expect(uebrige.split(" ").some(istFG1)).toBe(false);
+		expect(state.faecherSortiert.slice(0, 2).map(f => f.kuerzel)).toEqual(["D", "M"]);
 	});
 
 	test("Laden | Außerhalb des Entwicklungsmodus gibt es nur die Abschlussdaten, aber keine Berechnung", async () => {
@@ -132,7 +215,7 @@ describe("SchuelerAbschlussState", () => {
 		expect(mocks.patchSchuelerAbschlussinformationen).toHaveBeenCalledTimes(1);
 	});
 
-	test.each([["R", true, true], ["R", false, false], ["GY", true, false]] as const)("Berechnung | Schulform %s, Entwicklungsmodus %s: verfügbar %s", (schulform, hasDev, erwartet) => {
+	test.each([["R", true, true], ["R", false, false], ["H", true, true], ["H", false, false], ["GY", true, true], ["GY", false, false], ["GE", true, false]] as const)("Berechnung | Schulform %s, Entwicklungsmodus %s: verfügbar %s", (schulform, hasDev, erwartet) => {
 		schule.schulform = Schulform[schulform];
 		server.hasDev = hasDev;
 		expect(createState().state.hatBerechnung).toBe(erwartet);

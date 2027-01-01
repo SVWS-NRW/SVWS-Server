@@ -156,7 +156,7 @@ public class APIAbschluesse {
 	@Path("schueler/{id : \\d+}/abschnitt/{abschnitt : \\d+}/faecher")
 	@Operation(summary = "Liefert die Informationen für die Abschlussberechnung eines Schülers.",
 			description = "Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten des Schülers in dem Schuljahresabschnitt "
-					+ "zusammen. Bisher wird nur die Realschule unterstützt. "
+					+ "zusammen. Bisher werden nur die Hauptschule, die Realschule und das Gymnasium (Sekundarstufe I) unterstützt. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Abschlussinformationen des Schülers",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AbschlussFaecher.class)))
@@ -187,7 +187,7 @@ public class APIAbschluesse {
 	@Path("abschnitt/{abschnitt : \\d+}/faecher/multiple")
 	@Operation(summary = "Liefert die Informationen für die Abschlussberechnung mehrerer Schüler.",
 			description = "Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten der Schüler in dem Schuljahresabschnitt "
-					+ "zusammen. Bisher wird nur die Realschule unterstützt. "
+					+ "zusammen. Bisher werden nur die Hauptschule, die Realschule und das Gymnasium (Sekundarstufe I) unterstützt. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Abschlussinformationen der Schüler",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = AbschlussFaecher.class))))
@@ -222,7 +222,7 @@ public class APIAbschluesse {
 	@Operation(summary = "Führt die Versetzungs- und Abschlussberechnung für mehrere Schüler durch und speichert die Ergebnisse.",
 			description = "Führt die Versetzungs- und Abschlussberechnung für mehrere Schüler durch und speichert die Ergebnisse in deren Lernabschnitten. "
 					+ "Bereits vorhandene Angaben werden dabei überschrieben. Ist für einen Schüler keine Berechnung möglich, so bleiben seine Daten "
-					+ "unverändert. Bisher wird nur die Realschule unterstützt. "
+					+ "unverändert. Bisher werden nur die Hauptschule, die Realschule und das Gymnasium (Sekundarstufe I) unterstützt. "
 					+ "Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.")
 	@ApiResponse(responseCode = "200", description = "Die Ergebnisse der Berechnung",
 			content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Abschlussberechnung.class))))

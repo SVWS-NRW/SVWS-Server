@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -226,8 +227,8 @@ class AbschlussServiceTest {
 		if (istGueltig) {
 			assertThat(service.patch(ID_LERNABSCHNITT, patch).idAbschluss).isEqualTo(id(abschluss));
 		} else {
-			assertPatchRealschuleUngueltig(p -> p.idAbschluss = JsonNullable.of(id(abschluss)));
-			assertPatchRealschuleUngueltig(p -> p.idAbschlussQuartalsprognose = JsonNullable.of(id(abschluss)));
+			assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(abschluss)));
+			assertPatchUngueltig(p -> p.idAbschlussQuartalsprognose = JsonNullable.of(id(abschluss)));
 		}
 	}
 
@@ -266,6 +267,143 @@ class AbschlussServiceTest {
 		assertThat(lernabschnitt.MoeglNPFaecher).isEqualTo("INFO,BIO");
 	}
 
+	@ParameterizedTest
+	@DisplayName("getByIdLernabschnitt | Hauptschule: auch ältere Kürzel werden den Abschlüssen zugeordnet")
+	@CsvSource(nullValues = "-", value = { "5-9, V9(10A)_ESA, HA9A", "5-9, V9(10A), HA9A", "5-9, V9(10B)_ESA, HA9", "5-9, V9(10B), HA9", "5-9, HA, HA9",
+			"10A, OA10A_ESA, HA9A", "10A, OA10A, HA9A", "10A, SI_EESA, HA10", "10A, SI, HA10", "10A, OA10A_OA, -", "10B, OA10B, HA9", "10B, EESA, HA10",
+			"10B, HA10, HA10", "10B, MSA, MSA", "10B, FOR, MSA", "10B, MSAQ-E, MSA_Q", "10B, FORQ-E, MSA_Q", "10B, AGZ_FSL, -" })
+	void getByIdLernabschnitt_hauptschule(final String pruefungsordnung, final String kuerzel, final SchulabschlussAllgemeinbildend abschluss) {
+		schule.SchulformKuerzel = "H";
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/" + pruefungsordnung;
+		lernabschnitt.Abschluss = "H/APO-SI05/" + kuerzel;
+
+		final var result = service.getByIdLernabschnitt(ID_LERNABSCHNITT);
+
+		assertThat(result.pruefungsordnung).isEqualTo("APO-SI05");
+		assertThat(result.idAbschluss).isEqualTo((abschluss == null) ? null : id(abschluss));
+		assertThat(result.kuerzelAbschlussNichtZugeordnet).isEqualTo((abschluss == null) ? lernabschnitt.Abschluss : null);
+	}
+
+	@ParameterizedTest
+	@DisplayName("patch | Hauptschule: der Abschluss wird passend zum Jahrgang und zum Typ der Klasse 10 gespeichert und wieder gelesen")
+	@CsvSource(nullValues = "-", value = { "09, -, HA9A, 5-9, V9(10A)_ESA", "09, -, HA9, 5-9, V9(10B)_ESA", "10, 10A, HA9A, 10A, OA10A_ESA",
+			"10, 10A, HA10, 10A, SI_EESA", "10, 10B, HA9, 10B, OA10B", "10, 10B, HA10, 10B, EESA", "10, 10B, MSA, 10B, MSA", "10, 10B, MSA_Q, 10B, MSAQ-E" })
+	void patch_hauptschuleAbschluesse(final String jahrgang, final String bisher, final SchulabschlussAllgemeinbildend abschluss, final String pruefungsordnung,
+			final String kuerzel) {
+		schule.SchulformKuerzel = "H";
+		lernabschnitt.ASDJahrgang = jahrgang;
+		lernabschnitt.PruefOrdnung = (bisher == null) ? null : ("H/APO-SI05/" + bisher);
+		final var patch = new AbschlussPatchRequest();
+		patch.pruefungsordnung = JsonNullable.of("APO-SI05");
+		patch.idAbschluss = JsonNullable.of(id(abschluss));
+
+		assertThat(service.patch(ID_LERNABSCHNITT, patch).idAbschluss).isEqualTo(id(abschluss));
+		assertThat(lernabschnitt.PruefOrdnung).isEqualTo("H/APO-SI05/" + pruefungsordnung);
+		assertThat(lernabschnitt.Abschluss).isEqualTo("H/APO-SI05/" + kuerzel);
+
+		patch.idAbschluss = JsonNullable.of(null);
+		assertThat(service.patch(ID_LERNABSCHNITT, patch).idAbschluss).isNull();
+		assertThat(lernabschnitt.Abschluss).isNull();
+	}
+
+	@Test
+	@DisplayName("patch | Hauptschule: Abschlüsse, die im Jahrgang oder Typ nicht erworben werden können, und ein fehlender Typ führen zu BAD_REQUEST")
+	void patch_hauptschuleUngueltig() {
+		schule.SchulformKuerzel = "H";
+		assertPatchUngueltig(p -> p.pruefungsordnung = JsonNullable.of("APO-SI05"));
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/5-9";
+		assertPatchUngueltig(p -> p.pruefungsordnung = JsonNullable.of("APO-SI05"));
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/10A";
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.MSA)));
+		lernabschnitt.ASDJahrgang = "09";
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/5-9";
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.HA10)));
+	}
+
+	@ParameterizedTest
+	@DisplayName("patch | Hauptschule: ohne den Typ der Klasse 10 kann kein Abschluss gesetzt werden, auch wenn die Prüfungsordnung nicht angegeben ist")
+	@EnumSource(value = SchulabschlussAllgemeinbildend.class, names = { "HA9A", "HA9", "HA10", "MSA", "MSA_Q" })
+	void patch_hauptschuleOhneTyp(final SchulabschlussAllgemeinbildend abschluss) {
+		schule.SchulformKuerzel = "H";
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/5-9";
+
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(abschluss)));
+		assertPatchUngueltig(p -> p.idAbschlussQuartalsprognose = JsonNullable.of(id(abschluss)));
+		assertThat(lernabschnitt.Abschluss).isNull();
+		assertThat(lernabschnitt.PrognoseAbschluss).isNull();
+	}
+
+	@Test
+	@DisplayName("patch | Hauptschule: ohne den Typ der Klasse 10 kann ein eingetragener Abschluss unverändert angegeben und entfernt werden")
+	void patch_hauptschuleOhneTypBisherigerAbschluss() {
+		schule.SchulformKuerzel = "H";
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/5-9";
+		lernabschnitt.Abschluss = "H/APO-SI05/MSA";
+		final var patch = new AbschlussPatchRequest();
+		patch.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.MSA));
+
+		assertThat(service.patch(ID_LERNABSCHNITT, patch).idAbschluss).isEqualTo(id(SchulabschlussAllgemeinbildend.MSA));
+		patch.idAbschluss = JsonNullable.of(null);
+		assertThat(service.patch(ID_LERNABSCHNITT, patch).idAbschluss).isNull();
+		assertThat(lernabschnitt.Abschluss).isNull();
+	}
+
+	@ParameterizedTest
+	@DisplayName("getByIdLernabschnitt | Gymnasium: auch ältere Kürzel werden den Abschlüssen zugeordnet")
+	@CsvSource(nullValues = "-", value = { "09, ESA, HA9", "09, ESA_OV, HA9A", "09, HA, HA9", "09, HA_OV, HA9A", "10, EESA, HA10", "10, HA10, HA10",
+			"10, MSA, MSA", "10, FOR, MSA", "10, MSAQ-E, MSA_Q", "10, FORQ-E, MSA_Q", "10, MSAQ-Q, MSA_Q1", "10, FORQ-Q, MSA_Q1", "09, VSZ9, -" })
+	void getByIdLernabschnitt_gymnasium(final String jahrgang, final String kuerzel, final SchulabschlussAllgemeinbildend abschluss) {
+		schule.SchulformKuerzel = "GY";
+		lernabschnitt.ASDJahrgang = jahrgang;
+		lernabschnitt.PruefOrdnung = "GY/APO-SI05/5-10";
+		lernabschnitt.Abschluss = "GY/APO-SI05/" + kuerzel;
+
+		final var result = service.getByIdLernabschnitt(ID_LERNABSCHNITT);
+
+		assertThat(result.pruefungsordnung).isEqualTo("APO-SI05");
+		assertThat(result.idAbschluss).isEqualTo((abschluss == null) ? null : id(abschluss));
+		assertThat(result.kuerzelAbschlussNichtZugeordnet).isEqualTo((abschluss == null) ? lernabschnitt.Abschluss : null);
+	}
+
+	@ParameterizedTest
+	@DisplayName("patch | Gymnasium: der ESA wird mit dem Kürzel gespeichert, welches dem Abschluss fest zugeordnet ist, unabhängig vom Versetzungsvermerk")
+	@CsvSource(value = { "09, HA9, ESA", "09, HA9A, ESA_OV", "10, HA9, ESA" })
+	void patch_gymnasiumESA(final String jahrgang, final SchulabschlussAllgemeinbildend abschluss, final String kuerzel) {
+		schule.SchulformKuerzel = "GY";
+		lernabschnitt.ASDJahrgang = jahrgang;
+		final var patchAbschluss = new AbschlussPatchRequest();
+		patchAbschluss.pruefungsordnung = JsonNullable.of("APO-SI05");
+		patchAbschluss.idAbschluss = JsonNullable.of(id(abschluss));
+		patchAbschluss.idAbschlussQuartalsprognose = JsonNullable.of(id(abschluss));
+		final var result = service.patch(ID_LERNABSCHNITT, patchAbschluss);
+		assertThat(result.idAbschluss).isEqualTo(id(abschluss));
+		assertThat(result.idAbschlussQuartalsprognose).isEqualTo(id(abschluss));
+		assertThat(lernabschnitt.PruefOrdnung).isEqualTo("GY/APO-SI05/5-10");
+		assertThat(lernabschnitt.PrognoseAbschluss).isEqualTo("GY/APO-SI05/" + kuerzel);
+
+		for (final var vermerk : List.of(Versetzungsvermerk.VERSETZT, Versetzungsvermerk.NICHT_VERSETZT)) {
+			final var patchVermerk = new AbschlussPatchRequest();
+			patchVermerk.idVersetzungsvermerk = JsonNullable.of(id(vermerk));
+			assertThat(service.patch(ID_LERNABSCHNITT, patchVermerk).idAbschluss).isEqualTo(id(abschluss));
+			assertThat(lernabschnitt.Abschluss).isEqualTo("GY/APO-SI05/" + kuerzel);
+		}
+	}
+
+	@Test
+	@DisplayName("Gymnasium: die Oberstufe und Abschlüsse, die im Jahrgang nicht erworben werden können, führen zu BAD_REQUEST")
+	void gymnasiumUngueltig() {
+		schule.SchulformKuerzel = "GY";
+		lernabschnitt.ASDJahrgang = "09";
+		lernabschnitt.PruefOrdnung = "GY/APO-SI05/5-10";
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.MSA)));
+		lernabschnitt.ASDJahrgang = "10";
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.HA9A)));
+		lernabschnitt.ASDJahrgang = "EF";
+		assertPatchUngueltig(p -> p.pruefungsordnung = JsonNullable.of("APO-SI05"));
+		assertThatThrownBy(() -> service.getByIdLernabschnitt(ID_LERNABSCHNITT)).isInstanceOf(ApiOperationException.class)
+				.hasFieldOrPropertyWithValue("status", Status.BAD_REQUEST);
+	}
+
 	@Test
 	@DisplayName("patch | null entfernt Abschluss, Versetzungsvermerk und Nachprüfungsfächer")
 	void patch_null() {
@@ -286,7 +424,7 @@ class AbschlussServiceTest {
 		assertThat(lernabschnitt.MoeglNPFaecher).isNull();
 	}
 
-	private void assertPatchRealschuleUngueltig(final Consumer<AbschlussPatchRequest> angabe) {
+	private void assertPatchUngueltig(final Consumer<AbschlussPatchRequest> angabe) {
 		final var patch = new AbschlussPatchRequest();
 		angabe.accept(patch);
 		assertThatThrownBy(() -> service.patch(ID_LERNABSCHNITT, patch)).isInstanceOf(ApiOperationException.class)
@@ -297,15 +435,15 @@ class AbschlussServiceTest {
 	@DisplayName("patch | Realschule: ungültige Angaben führen zu BAD_REQUEST")
 	void patch_realschuleUngueltig() {
 		schule.SchulformKuerzel = "R";
-		assertPatchRealschuleUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.MSA)));
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.MSA)));
 		lernabschnitt.PruefOrdnung = "R/APO-SI05/5-10";
-		assertPatchRealschuleUngueltig(p -> p.pruefungsordnung = JsonNullable.of("APO-SI20"));
-		assertPatchRealschuleUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.FHR)));
-		assertPatchRealschuleUngueltig(p -> p.idAbschluss = JsonNullable.of(999999L));
-		assertPatchRealschuleUngueltig(p -> p.idAbschlussBerufsbildend = JsonNullable.of(1L));
-		assertPatchRealschuleUngueltig(p -> p.idVersetzungsvermerk = JsonNullable.of(999999L));
-		assertPatchRealschuleUngueltig(p -> p.npFaecher = JsonNullable.of(Arrays.asList("BI", null)));
-		assertPatchRealschuleUngueltig(p -> p.npFaecher = JsonNullable.of(List.of("BI,KU")));
+		assertPatchUngueltig(p -> p.pruefungsordnung = JsonNullable.of("APO-SI20"));
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.FHR)));
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(999999L));
+		assertPatchUngueltig(p -> p.idAbschlussBerufsbildend = JsonNullable.of(1L));
+		assertPatchUngueltig(p -> p.idVersetzungsvermerk = JsonNullable.of(999999L));
+		assertPatchUngueltig(p -> p.npFaecher = JsonNullable.of(Arrays.asList("BI", null)));
+		assertPatchUngueltig(p -> p.npFaecher = JsonNullable.of(List.of("BI,KU")));
 		verify(schuelerLernabschnittRepository, never()).update(lernabschnitt);
 	}
 
@@ -316,10 +454,10 @@ class AbschlussServiceTest {
 		lernabschnitt.PruefOrdnung = "R/APO-SI05/5-10";
 		lernabschnitt.Abschluss = "R/APO-SI05/ESA";
 		final long idAlt = SchulabschlussAllgemeinbildend.HA9.daten(2009).id;
-		assertPatchRealschuleUngueltig(p -> p.idAbschluss = JsonNullable.of(idAlt));
-		assertPatchRealschuleUngueltig(p -> p.idAbschlussQuartalsprognose = JsonNullable.of(idAlt));
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(idAlt));
+		assertPatchUngueltig(p -> p.idAbschlussQuartalsprognose = JsonNullable.of(idAlt));
 		schuljahr = 2009;
-		assertPatchRealschuleUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.HA9)));
+		assertPatchUngueltig(p -> p.idAbschluss = JsonNullable.of(id(SchulabschlussAllgemeinbildend.HA9)));
 		assertThat(lernabschnitt.Abschluss).isEqualTo("R/APO-SI05/ESA");
 	}
 

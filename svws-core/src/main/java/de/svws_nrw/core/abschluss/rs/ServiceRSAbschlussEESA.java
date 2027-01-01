@@ -60,7 +60,7 @@ public class ServiceRSAbschlussEESA extends Service {
 			return AbschlussManager.getErgebnis(null, false);
 		}
 		// Die Gesamtnoten der Lernbereiche sind nach der VV 41.1.3 erforderlich, die Noten der Einzelfächer genügen nicht
-		if (!Sek1AbschlussRegeln.pruefeLernbereichsnoten(input.faecher, logger)) {
+		if (!Sek1AbschlussRegeln.pruefeLernbereichsnoten(input.faecher, "Gesellschaftslehre", "VV 41.1.3", logger)) {
 			return AbschlussManager.getErgebnis(null, false);
 		}
 		if (Sek1AbschlussRegeln.pruefeAnforderungenEESA(input.faecher, logger)) {

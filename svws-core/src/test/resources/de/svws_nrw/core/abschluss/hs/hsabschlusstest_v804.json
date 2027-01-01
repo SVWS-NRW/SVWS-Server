@@ -1,0 +1,84 @@
+{
+    "_beschreibung": "Kl. 8 – D = 5 und EK = 6 nicht gemahnt, BI = 6 gemahnt. Unberücksichtigt bleibt das günstigste Fach: ohne D blieben zwei Sechsen (EK, BI) → nicht versetzt; ohne EK nur D = 5 und BI = 6 → versetzt.",
+    "_quelle": "synthetisch",
+    "schulform": "H",
+    "mahnungenBeruecksichtigen": true,
+    "input": {
+        "schuljahr": 2025,
+        "abschnitt": 2,
+        "jahrgang": "08",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true,
+                "kursart": "G_H"
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 6,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 6,
+                "istGemahnt": true
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "AT",
+                "bezeichnung": "Arbeitslehre Technik",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": true,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

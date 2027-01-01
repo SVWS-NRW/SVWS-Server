@@ -7,13 +7,13 @@
 					<svws-ui-select title="Folgeklasse" :readonly v-model="folgeklasse" :items="abschluss.folgeklassen" :item-text="i => `${i.kuerzel}`" autocomplete />
 				</svws-ui-input-wrapper>
 			</svws-ui-content-card>
-			<schueler-abschluss-sek1-ergebnis v-if="abschluss.bereich === 'Realschule'" />
+			<schueler-abschluss-sek1-ergebnis v-if="abschluss.bereich !== null" />
 			<svws-ui-content-card v-else title="Abschluss">
-				<p class="text-ui-secondary">Die Anzeige und die Berechnung des Abschlusses werden für diese Schulform noch nicht unterstützt.</p>
+				<p class="text-ui-secondary">Die Anzeige und die Berechnung des Abschlusses werden für diese Schulform bzw. diesen Jahrgang noch nicht unterstützt.</p>
 			</svws-ui-content-card>
 		</div>
 		<div class="flex flex-col gap-y-8 lg:gap-y-12">
-			<schueler-abschluss-realschule v-if="(abschluss.bereich === 'Realschule') && abschluss.hatBerechnung" />
+			<schueler-abschluss-sek1-berechnung v-if="abschluss.hatBerechnung" />
 			<schueler-abschluss-protokoll />
 		</div>
 	</div>

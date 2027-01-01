@@ -56,7 +56,7 @@ public class ServiceRSVersetzung extends Service {
 	 */
 	private static boolean istVersetzt(final @NotNull List<AbschlussFach> faecher, final @NotNull String jahrgang, final boolean mahnungen,
 			final @NotNull Logger logger) {
-		final @NotNull List<String> kuerzelFG1 = RSAbschlussManager.getFaecherFG1(jahrgang);
+		final @NotNull List<String> kuerzelFG1 = RSAbschlussManager.getFaecherFG1(jahrgang, null);
 		final @NotNull List<AbschlussFach> gewertet = !mahnungen ? faecher
 				: Sek1AbschlussRegeln.beruecksichtigeMahnungen(faecher, kuerzelFG1, "09".equals(jahrgang),
 						(final @NotNull List<AbschlussFach> angepasst) -> Sek1AbschlussRegeln.pruefeAnforderungenRealschule(

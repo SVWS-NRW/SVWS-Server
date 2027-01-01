@@ -693,7 +693,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode berechneSchuelerAbschluesse für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/abschnitt/{abschnitt : \d+}/berechnung/multiple
 	 *
-	 * Führt die Versetzungs- und Abschlussberechnung für mehrere Schüler durch und speichert die Ergebnisse in deren Lernabschnitten. Bereits vorhandene Angaben werden dabei überschrieben. Ist für einen Schüler keine Berechnung möglich, so bleiben seine Daten unverändert. Bisher wird nur die Realschule unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
+	 * Führt die Versetzungs- und Abschlussberechnung für mehrere Schüler durch und speichert die Ergebnisse in deren Lernabschnitten. Bereits vorhandene Angaben werden dabei überschrieben. Ist für einen Schüler keine Berechnung möglich, so bleiben seine Daten unverändert. Bisher werden nur die Hauptschule, die Realschule und das Gymnasium (Sekundarstufe I) unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Leistungsdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Ergebnisse der Berechnung
@@ -728,7 +728,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der POST-Methode getSchuelerAbschlussFaecherMultiple für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/abschnitt/{abschnitt : \d+}/faecher/multiple
 	 *
-	 * Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten der Schüler in dem Schuljahresabschnitt zusammen. Bisher wird nur die Realschule unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.
+	 * Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten der Schüler in dem Schuljahresabschnitt zusammen. Bisher werden nur die Hauptschule, die Realschule und das Gymnasium (Sekundarstufe I) unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Abschlussinformationen der Schüler
@@ -792,7 +792,7 @@ export class ApiServer extends BaseApi {
 	/**
 	 * Implementierung der GET-Methode getSchuelerAbschlussFaecher für den Zugriff auf die URL https://{hostname}/db/{schema}/abschluesse/schueler/{id : \d+}/abschnitt/{abschnitt : \d+}/faecher
 	 *
-	 * Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten des Schülers in dem Schuljahresabschnitt zusammen. Bisher wird nur die Realschule unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.
+	 * Stellt die Informationen für die Abschlussberechnung aus den Leistungsdaten des Schülers in dem Schuljahresabschnitt zusammen. Bisher werden nur die Hauptschule, die Realschule und das Gymnasium (Sekundarstufe I) unterstützt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Leistungsdaten besitzt.
 	 *
 	 * Mögliche HTTP-Antworten:
 	 *   Code 200: Die Abschlussinformationen des Schülers

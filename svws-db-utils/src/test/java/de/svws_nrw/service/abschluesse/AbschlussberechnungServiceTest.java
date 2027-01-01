@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -49,12 +50,14 @@ import de.svws_nrw.db.dto.current.schild.faecher.DTOFach;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchueler;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLeistungsdaten;
 import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerLernabschnittsdaten;
+import de.svws_nrw.db.dto.current.schild.schueler.DTOSchuelerSprachenfolge;
 import de.svws_nrw.db.dto.current.schild.schule.DTOEigeneSchule;
 import de.svws_nrw.db.dto.current.schild.schule.DTOSchuljahresabschnitte;
 import de.svws_nrw.db.utils.ApiOperationException;
 import de.svws_nrw.repo.schueler.SchuelerRepository;
 import de.svws_nrw.repo.schueler.leistungsdaten.SchuelerLeistungsdatenRepository;
 import de.svws_nrw.repo.schueler.lernabschnitt.SchuelerLernabschnittRepository;
+import de.svws_nrw.repo.schueler.sprachenfolge.SchuelerSprachenfolgeRepository;
 import de.svws_nrw.repo.schule.EigeneSchuleRepository;
 import de.svws_nrw.repo.schule.SchuljahresabschnitteRepository;
 import de.svws_nrw.repo.schule.kataloge.fach.FachRepository;
@@ -91,6 +94,9 @@ class AbschlussberechnungServiceTest {
 	private SchuelerRepository schuelerRepository;
 
 	@Mock
+	private SchuelerSprachenfolgeRepository schuelerSprachenfolgeRepository;
+
+	@Mock
 	private FachRepository fachRepository;
 
 	@Mock
@@ -117,7 +123,7 @@ class AbschlussberechnungServiceTest {
 		transactionSupportMock.when(() -> TransactionSupport.transactional(any(Supplier.class)))
 				.thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(0).get());
 		service = new AbschlussberechnungService(schuljahresabschnitteRepository, schuleRepository, schuelerLernabschnittRepository,
-				schuelerLeistungsdatenRepository, schuelerRepository, fachRepository, benutzerKompetenzService);
+				schuelerLeistungsdatenRepository, schuelerRepository, schuelerSprachenfolgeRepository, fachRepository, benutzerKompetenzService);
 
 		schule = new DTOEigeneSchule(1L, 0L, 0L, false, 0L, false, false, 0L, 0L);
 		schule.AnzahlAbschnitte = 2;
@@ -190,6 +196,38 @@ class AbschlussberechnungServiceTest {
 		}
 	}
 
+	/**
+	 * Erstellt einen Lernabschnitt am Gymnasium mit gemahnten Noten in D, M, E, Französisch ab Klasse 7 und Biologie.
+	 *
+	 * @param jahrgang   der Jahrgang
+	 * @param noten      die Noten in der Reihenfolge der Fächer
+	 *
+	 * @return der Lernabschnitt
+	 */
+	private DTOSchuelerLernabschnittsdaten givenLernabschnittGymnasium(final String jahrgang, final String... noten) {
+		schule.SchulformKuerzel = "GY";
+		givenFach(6, "F", "F7", true);
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, jahrgang);
+		lernabschnitt.Schulgliederung = "GY9";
+		final long[] idsFaecher = { 1, 2, 3, 6, 5 };
+		for (int i = 0; i < noten.length; i++) {
+			final var leistung = givenLeistung(lernabschnitt, idsFaecher[i], noten[i]);
+			leistung.Kursart = (i == 3) ? "WPIGY" : null;
+			leistung.Warnung = true;
+		}
+		return lernabschnitt;
+	}
+
+	private static DTOSchuelerSprachenfolge createSprache(final long id, final String sprache, final Integer reihenfolge) {
+		final var result = new DTOSchuelerSprachenfolge(id, ID_SCHUELER, sprache);
+		result.ReihenfolgeNr = reihenfolge;
+		return result;
+	}
+
+	private void givenSprachenfolge(final DTOSchuelerSprachenfolge... sprachen) {
+		when(schuelerSprachenfolgeRepository.getMapBySchuelerIds(List.of(ID_SCHUELER))).thenReturn(Map.of(ID_SCHUELER, List.of(sprachen)));
+	}
+
 	private AbschlussFaecher getFaecher() {
 		return service.getFaecher(List.of(ID_SCHUELER), ID_ABSCHNITT_2).getFirst();
 	}
@@ -252,8 +290,8 @@ class AbschlussberechnungServiceTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "AG, 2", "AG, 5", "AGGT, 2", "VSU, 2", "VSU, 5", "LRS, 2", "FOGT, 2", "FDS, 2", "SPFU, 2", "KMFOE, 2", "DFG, 2", "DFK, 2", "DF, 2" })
-	@DisplayName("getFaecher | Arbeitsgemeinschaften und Förderunterricht werden unabhängig von der Note weggelassen")
+	@CsvSource({ "AG, 2", "AG, 5", "AGGT, 2", "ZUV, 2", "VSU, 2", "VSU, 5", "LRS, 2", "FOGT, 2", "FDS, 2", "SPFU, 2", "KMFOE, 2", "DFG, 2", "DFK, 2", "DF, 2" })
+	@DisplayName("getFaecher | Arbeitsgemeinschaften, zusätzliche Veranstaltungen und Förderunterricht werden unabhängig von der Note weggelassen")
 	void getFaecher_skipsArbeitsgemeinschaftenAndFoerderunterricht(final String kursart, final String note) {
 		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "08");
 		givenLeistung(lernabschnitt, 1, "4").Kursart = "PUK";
@@ -446,7 +484,274 @@ class AbschlussberechnungServiceTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = Schulform.class, names = { "GE", "GY", "H", "SK", "SR" })
+	@CsvSource(nullValues = "-", value = { "10, H/APO-SI05/10A, A", "10, H/APO-SI05/10B, B", "10, H/APO-SI05/5-9, -", "10, -, -", "09, H/APO-SI05/10A, -" })
+	@DisplayName("getFaecher | Hauptschule: der Typ der Klasse 10 ergibt sich aus der Prüfungsordnung")
+	void getFaecher_hauptschuleTyp(final String jahrgang, final String pruefungsordnung, final String typ) {
+		schule.SchulformKuerzel = "H";
+		givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, jahrgang).PruefOrdnung = pruefungsordnung;
+
+		assertThat(getFaecher().typKlasse10).isEqualTo(typ);
+	}
+
+	@Test
+	@DisplayName("getFaecher | Hauptschule: Wahlpflichtfächer erhalten eigene Kürzel, nicht versetzungswirksamer Unterricht entfällt")
+	void getFaecher_hauptschuleKursarten() {
+		schule.SchulformKuerzel = "H";
+		givenFach(6, "SP", "SP", false);
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
+		givenLeistung(lernabschnitt, 3, "3").Kursart = "E_H";
+		givenLeistung(lernabschnitt, 5, "4").Kursart = "PUK";
+		givenLeistung(lernabschnitt, 5, "2").Kursart = "WP1NT";
+		givenLeistung(lernabschnitt, 6, "1").Kursart = "WPF";
+		givenLeistung(lernabschnitt, 1, "5").Kursart = "ZUV";
+		givenLeistung(lernabschnitt, 6, "5").Kursart = "AG";
+		givenLeistung(lernabschnitt, 6, "5").Kursart = "AGGT";
+		givenLeistung(lernabschnitt, 2, "5").Kursart = "VSU";
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.kuerzelSchule, f -> f.kursart, f -> f.note).containsExactly(
+				tuple("E", "E", "E_H", 3), tuple("BI", "BIO", "PUK", 4), tuple("WP1", "BIO", "WP1NT", 2), tuple("WP2", "SP", "WPF", 1));
+	}
+
+	@Test
+	@DisplayName("getFaecher | Hauptschule: Halbjahresnoten werden im Pflicht- und Wahlpflichtunterricht getrennt zugeordnet, die einer AG gar nicht")
+	void getFaecher_hauptschuleNotenHalbjahr() {
+		schule.SchulformKuerzel = "H";
+		givenFach(6, "SP", "SP", false);
+		final var halbjahr = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_1, "09");
+		givenLeistung(halbjahr, 6, "1").Kursart = "AG";
+		givenLeistung(halbjahr, 5, "2").Kursart = "WP1NT";
+		givenLeistung(halbjahr, 5, "5").Kursart = "PUK";
+		givenLeistung(halbjahr, 6, "4").Kursart = null;
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
+		givenLeistung(lernabschnitt, 5, "5").Kursart = "PUK";
+		givenLeistung(lernabschnitt, 5, "3").Kursart = "WP1NT";
+		givenLeistung(lernabschnitt, 6, "4").Kursart = "PUK";
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.noteHalbjahr).containsExactly(tuple("BI", 5), tuple("WP1", 2), tuple("SP", 4));
+	}
+
+	@Test
+	@DisplayName("getFaecher | Hauptschule: ein Vermerk über die Versetzung nach Klasse 10 ohne Abschluss zählt als ESA ohne Berechtigung für Typ B")
+	void getFaecher_hauptschuleAbschlussBisher() {
+		schule.SchulformKuerzel = "H";
+		final var vorjahr = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_VORJAHR, "09");
+		vorjahr.PruefOrdnung = "H/APO-SI05/5-9";
+		vorjahr.VersetzungKrz = "V";
+		givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "10");
+		assertThat(getFaecher().idAbschlussBisher).isEqualTo(SchulabschlussAllgemeinbildend.HA9A.daten(2026).id);
+
+		vorjahr.Abschluss = "H/APO-SI05/OA";
+		assertThat(getFaecher().idAbschlussBisher).isEqualTo(SchulabschlussAllgemeinbildend.HA9A.daten(2026).id);
+
+		vorjahr.Abschluss = "H/APO-SI05/V9(10B)_ESA";
+		assertThat(getFaecher().idAbschlussBisher).isEqualTo(SchulabschlussAllgemeinbildend.HA9.daten(2026).id);
+	}
+
+	@Test
+	@DisplayName("berechne | Hauptschulbildungsgang der Realschule: Regeln der Hauptschule mit der Prüfungsordnung der Realschule")
+	void berechne_hauptschulbildungsgang() {
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
+		lernabschnitt.Schulgliederung = "H";
+		givenNoten(lernabschnitt, "4", "4", "5", "4", "4");
+		givenLeistung(lernabschnitt, 5, "5").Kursart = "WPF";
+		givenLeistung(lernabschnitt, 1, "6").Kursart = "ZUV";
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel).containsExactly("D", "M", "E", "WP1", "BI", "WP2");
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isTrue();
+		assertThat(lernabschnitt.PruefOrdnung).isEqualTo("R/APO-SI05/5-10");
+		assertThat(lernabschnitt.PruefAlgoErgebnis).contains("Klasse 10 Typ A");
+	}
+
+	@Test
+	@DisplayName("berechne | Hauptschule: Ergebnis in der Klasse 9 mit der Prüfungsordnung und dem Kürzel der Hauptschule")
+	void berechne_hauptschuleKlasse9() {
+		schule.SchulformKuerzel = "H";
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
+		givenNoten(lernabschnitt, "4", "4", "4", "4", "4");
+
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isTrue();
+		assertThat(lernabschnitt.PruefOrdnung).isEqualTo("H/APO-SI05/5-9");
+		assertThat(lernabschnitt.Abschluss).isEqualTo("H/APO-SI05/V9(10A)_ESA");
+		assertThat(lernabschnitt.VersetzungKrz).isEqualTo("V");
+	}
+
+	@Test
+	@DisplayName("berechne | Hauptschule: ohne Typ der Klasse 10 wird nichts geändert, ansonsten bleibt die Prüfungsordnung mit dem Typ erhalten")
+	void berechne_hauptschuleKlasse10() {
+		schule.SchulformKuerzel = "H";
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "10");
+		lernabschnitt.Gesamtnote_NW = 4;
+		lernabschnitt.Gesamtnote_GS = 4;
+		givenNoten(lernabschnitt, "4", "4", "4", "4", "4");
+
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isFalse();
+		assertThat(lernabschnitt.PruefOrdnung).isNull();
+		assertThat(lernabschnitt.Abschluss).isNull();
+
+		lernabschnitt.PruefOrdnung = "H/APO-SI05/10A";
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isTrue();
+		assertThat(lernabschnitt.PruefOrdnung).isEqualTo("H/APO-SI05/10A");
+		assertThat(lernabschnitt.Abschluss).isEqualTo("H/APO-SI05/SI_EESA");
+	}
+
+	@Test
+	@DisplayName("getFaecher | Gymnasium: die Position der Fremdsprachen ergibt sich aus der Sprachenfolge und ohne Angabe aus dem Beginn")
+	void getFaecher_gymnasiumSprachenfolge() {
+		final var lernabschnitt = givenLernabschnittGymnasium("09", "3", "3", "3", "3", "3");
+		givenFach(7, "S", "S9", true);
+		givenLeistung(lernabschnitt, 7, "3").Kursart = "WPII";
+		givenSprachenfolge(createSprache(1, "F", 1), createSprache(2, "E", 2), createSprache(3, "S", null));
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.positionSprachenfolge).containsExactly(
+				tuple("D", null), tuple("M", null), tuple("E", 2), tuple("F7", 1), tuple("BI", null), tuple("S9", 3));
+	}
+
+	@ParameterizedTest
+	@DisplayName("berechne | Gymnasium: für die erste oder zweite Fremdsprache ohne Note rückt keine andere Fremdsprache nach")
+	@CsvSource(value = {
+			"10, S9, FS3, F:1 E:2, die erste Fremdsprache",
+			"10, L7, PUK, F:1 E:2, die erste Fremdsprache",
+			"10, L7, PUK, E:1 F:2, die zweite Fremdsprache",
+			"10, S9, F3, E:1 F:2, die zweite Fremdsprache",
+			"08, L7, PUK, E:1 F:2, die zweite Fremdsprache",
+			"10, L7, FS3, '', die zweite Fremdsprache",
+			// Ohne Angaben in der Sprachenfolge beginnen beide Fremdsprachen in der Klasse 7
+			"10, L7, PUK, '', die Sprachenfolge ist unklar: L (L7)"
+	})
+	void berechne_gymnasiumFremdspracheOhneNote(final String jahrgang, final String weitere, final String kursart, final String sprachenfolge,
+			final String meldung) {
+		final var lernabschnitt = givenLernabschnittGymnasium(jahrgang, "3", "3", "3", null, "3");
+		givenFach(7, weitere.substring(0, 1), weitere, true);
+		givenLeistung(lernabschnitt, 7, "3").Kursart = kursart;
+		givenSprachenfolge(Stream.of(sprachenfolge.split(" ")).filter(s -> !s.isEmpty()).map(s -> s.split(":"))
+				.map(s -> createSprache(Long.parseLong(s[1]), s[0], Integer.valueOf(s[1]))).toArray(DTOSchuelerSprachenfolge[]::new));
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel).containsExactly("D", "M", "E", "BI", weitere);
+		final var ergebnis = service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst();
+		assertThat(ergebnis.istBerechnet).isFalse();
+		assertThat(String.join("\n", ergebnis.log)).containsIgnoringCase(meldung);
+		assertThat(lernabschnitt.Abschluss).isNull();
+	}
+
+	@Test
+	@DisplayName("getFaecher | Gymnasium: eine Position der Sprachenfolge ist auch dann vergeben, wenn die Fremdsprache nicht belegt ist")
+	void getFaecher_gymnasiumFremdspracheNichtBelegt() {
+		givenLernabschnittGymnasium("09", "3", "3", "3", "3", "3");
+		givenSprachenfolge(createSprache(1, "E", 1), createSprache(2, "L", 2));
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.positionSprachenfolge).contains(tuple("E", 1), tuple("F7", 3));
+	}
+
+	@Test
+	@DisplayName("getFaecher | Gymnasium: Englisch wird der Sprachenfolge auch dann zugeordnet, wenn es nicht als Fremdsprache gekennzeichnet ist")
+	void getFaecher_gymnasiumEnglischOhneKennzeichen() {
+		faecher.get(3L).IstFremdsprache = false;
+		givenLernabschnittGymnasium("09", "3", "3", "3", "3", "3");
+		givenSprachenfolge(createSprache(1, "E", 1), createSprache(2, "F", 2));
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.positionSprachenfolge).contains(tuple("E", 1), tuple("F7", 2));
+	}
+
+	@Test
+	@DisplayName("getFaecher | Gymnasium: eine weitere Belegung derselben Fremdsprache ohne Note hat keinen Einfluss auf die Position")
+	void getFaecher_gymnasiumFremdspracheDoppelt() {
+		final var lernabschnitt = givenLernabschnittGymnasium("09", "3", "3", "3", "3", "3");
+		givenLeistung(lernabschnitt, 6, null).Kursart = "FS3";
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.positionSprachenfolge).contains(tuple("E", 1), tuple("F7", 2));
+	}
+
+	@ParameterizedTest
+	@DisplayName("berechne | herkunftssprachlicher Unterricht wird nicht gewertet, erkennbar an der Kursart oder dem Fach")
+	@CsvSource(nullValues = "-", value = { "H, TM, MEU", "H, TM, -", "R, TM, MEU", "R, TM, -", "GY, TM, MEU", "GY, TM, -", "GY, T7, MEU" })
+	void berechne_herkunftssprachlicherUnterricht(final String schulform, final String kuerzelStatistik, final String kursart) {
+		final DTOSchuelerLernabschnittsdaten lernabschnitt;
+		if ("GY".equals(schulform)) {
+			lernabschnitt = givenLernabschnittGymnasium("09", "4", "4", "4", "4", "4");
+		} else {
+			lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
+			givenNoten(lernabschnitt, "4", "4", "4", "4", "4");
+			schule.SchulformKuerzel = schulform;
+		}
+		givenFach(7, "TÜ", kuerzelStatistik, true);
+		givenLeistung(lernabschnitt, 7, "6").Kursart = kursart;
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzelSchule).doesNotContain("TÜ");
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isTrue();
+		assertThat(lernabschnitt.VersetzungKrz).isEqualTo("V");
+	}
+
+	@Test
+	@DisplayName("getFaecher | an anderen Schulformen wird die Sprachenfolge nicht abgefragt")
+	void getFaecher_ohneSprachenfolge() {
+		givenNoten(givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09"), "3", "3", "3");
+
+		assertThat(getFaecher().faecher).extracting(f -> f.positionSprachenfolge).containsOnlyNulls();
+		verify(schuelerSprachenfolgeRepository, never()).getMapBySchuelerIds(anyCollection());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "WPII", "F3", "SPA", "FS3" })
+	@DisplayName("berechne | Gymnasium: ein Fach kann zugleich im Pflicht- und im Wahlpflichtunterricht belegt sein")
+	void berechne_gymnasiumWahlpflicht(final String kursart) {
+		final var lernabschnitt = givenLernabschnittGymnasium("09", "3", "3", "3", "3", "3");
+		givenLeistung(lernabschnitt, 5, "4").Kursart = kursart;
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.note).contains(tuple("BI", 3), tuple("WP2", 4));
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isTrue();
+	}
+
+	@Test
+	@DisplayName("getFaecher | Gymnasium: Wahlpflichtfächer erhalten eigene Kürzel und Halbjahresnoten, nicht versetzungswirksamer Unterricht entfällt")
+	void getFaecher_gymnasiumKursarten() {
+		final var halbjahr = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_1, "09");
+		givenLeistung(halbjahr, 5, "2").Kursart = "WPII";
+		givenLeistung(halbjahr, 5, "4").Kursart = null;
+		final var lernabschnitt = givenLernabschnittGymnasium("09", "3", "3", "3", "3", "5");
+		givenLeistung(lernabschnitt, 5, "4").Kursart = "WPII";
+		givenLeistung(lernabschnitt, 4, "1").Kursart = "AG";
+
+		assertThat(getFaecher().faecher).extracting(f -> f.kuerzel, f -> f.kuerzelSchule, f -> f.note, f -> f.noteHalbjahr).containsExactly(
+				tuple("D", "D", 3, null), tuple("M", "M", 3, null), tuple("E", "E", 3, null), tuple("F7", "F", 3, null),
+				tuple("BI", "BIO", 5, 4), tuple("WP2", "BIO", 4, 2));
+	}
+
+	@ParameterizedTest
+	@CsvSource(nullValues = "-", value = {
+			"08, '4,4,4,5,4', -, NP, F",
+			"09, '3,3,3,3,5', GY/APO-SI05/ESA, V, -",
+			"09, '3,3,5,5,3', GY/APO-SI05/ESA_OV, NP, 'E,F'",
+			"10, '3,3,3,3,3', GY/APO-SI05/MSAQ-E, V, -",
+			"10, '3,2,3,5,5', GY/APO-SI05/MSA, NP, 'F,BIO'"
+	})
+	@DisplayName("berechne | Gymnasium: Abschluss, Versetzungsvermerk und Nachprüfungsfächer werden gespeichert")
+	void berechne_gymnasium(final String jahrgang, final String noten, final String abschluss, final String vermerk, final String npFaecher) {
+		final var lernabschnitt = givenLernabschnittGymnasium(jahrgang, noten.split(","));
+
+		final var result = service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst();
+
+		assertThat(result.istBerechnet).isTrue();
+		assertThat(result.daten.kuerzelAbschlussNichtZugeordnet).isNull();
+		assertThat(lernabschnitt.PruefOrdnung).isEqualTo("GY/APO-SI05/5-10");
+		assertThat(lernabschnitt.Abschluss).isEqualTo(abschluss);
+		assertThat(lernabschnitt.VersetzungKrz).isEqualTo(vermerk);
+		assertThat(lernabschnitt.MoeglNPFaecher).isEqualTo(npFaecher);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "EF, GY9", "05, GY9", "08, GY8" })
+	@DisplayName("berechne | Gymnasium: in der Oberstufe, der Klasse 5 und im achtjährigen Bildungsgang bleiben die Daten unverändert")
+	void berechne_gymnasiumKeineBerechnung(final String jahrgang, final String gliederung) {
+		final var lernabschnitt = givenLernabschnittGymnasium(jahrgang, "3", "3", "3", "3", "3");
+		lernabschnitt.Schulgliederung = gliederung;
+
+		assertThat(service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2).getFirst().istBerechnet).isFalse();
+		assertThat(lernabschnitt.PruefOrdnung).isNull();
+		assertThat(lernabschnitt.VersetzungKrz).isNull();
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Schulform.class, names = { "GE", "SK", "SR" })
 	@DisplayName("andere Schulformen führen zu BAD_REQUEST")
 	void otherSchulform(final Schulform schulform) {
 		schule.SchulformKuerzel = schulform.daten(2026).kuerzel;
@@ -587,18 +892,15 @@ class AbschlussberechnungServiceTest {
 	}
 
 	@Test
-	@DisplayName("berechne | Hauptschulbildungsgang und zieldifferenter Unterricht werden nicht berechnet")
-	void berechne_andereBildungsgaenge() {
-		final var hauptschule = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
-		hauptschule.Schulgliederung = "H";
-		givenNoten(hauptschule, "3", "3", "3", "3", "3");
-		final var zieldifferent = givenLernabschnitt(ID_SCHUELER_2, ID_ABSCHNITT_2, "09");
-		zieldifferent.ZieldifferentesLernen = true;
-		givenNoten(zieldifferent, "3", "3", "3", "3", "3");
+	@DisplayName("berechne | zieldifferenter Unterricht wird nicht berechnet")
+	void berechne_zieldifferent() {
+		final var lernabschnitt = givenLernabschnitt(ID_SCHUELER, ID_ABSCHNITT_2, "09");
+		lernabschnitt.ZieldifferentesLernen = true;
+		givenNoten(lernabschnitt, "3", "3", "3", "3", "3");
 
-		final var result = service.berechne(createRequest(ID_SCHUELER, ID_SCHUELER_2), ID_ABSCHNITT_2);
+		final var result = service.berechne(createRequest(ID_SCHUELER), ID_ABSCHNITT_2);
 
-		assertThat(result).allSatisfy(e -> {
+		assertThat(result).singleElement().satisfies(e -> {
 			assertThat(e.istBerechnet).isFalse();
 			assertThat(e.log).hasSize(1);
 		});

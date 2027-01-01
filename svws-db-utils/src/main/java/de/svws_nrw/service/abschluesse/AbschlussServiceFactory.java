@@ -98,6 +98,7 @@ public final class AbschlussServiceFactory {
 				schuelerRepositoryFactory.getSchuelerLernabschnittRepository(),
 				schuelerRepositoryFactory.getSchuelerLeistungsdatenRepository(),
 				schuelerRepositoryFactory.getSchuelerRepository(),
+				schuelerRepositoryFactory.getSchuelerSprachenfolgeRepository(),
 				katalogRepositoryFactory.getFachRepository(),
 				benutzerServiceFactory.getBenutzerKompetenzService());
 	}

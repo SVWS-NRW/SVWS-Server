@@ -1,0 +1,128 @@
+{
+    "_beschreibung": "Kl. 10 – Mahnung: BI = 5 nicht gemahnt, PH = 5, sonst alles 4. Nicht gemahnt zählt (Berechtigung, § 7 Abs. 4 Satz 3) → keine EF, kein MSA; Nachprüfung in BI oder PH. EESA mit Lernbereichsnoten 4 → EESA",
+    "_quelle": "synthetisch",
+    "schulform": "GY",
+    "mahnungenBeruecksichtigen": true,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 4
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 4
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 4,
+                "istFremdsprache": true,
+                "positionSprachenfolge": 1
+            },
+            {
+                "kuerzel": "F7",
+                "bezeichnung": "Französisch",
+                "note": 4,
+                "istFremdsprache": true,
+                "kursart": "WPIGY",
+                "positionSprachenfolge": 2
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 4
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 4
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik/Wirtschaft",
+                "note": 4
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 5,
+                "istGemahnt": false
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 5
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 4
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 4
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 4
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 4
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 4
+            },
+            {
+                "kuerzel": "WP2",
+                "kuerzelSchule": "WP2 IF",
+                "kuerzelStatistik": "IF",
+                "bezeichnung": "WP2 Informatik",
+                "note": 4,
+                "kursart": "WPII"
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 4
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 4
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": [
+            "BI",
+            "PH"
+        ]
+    },
+    "EESA": {
+        "erworben": true,
+        "abschluss": "HA10",
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": false,
+        "abschluss": "MSA",
+        "npFaecher": [
+            "BI",
+            "PH"
+        ]
+    }
+}

@@ -1,0 +1,121 @@
+{
+    "_beschreibung": "Kl. 10 – alles befriedigend: MSA und Versetzung in die EF (MSA_Q); Q1-Zulassung nicht erfüllt (Kernfächer nur befriedigend)",
+    "_quelle": "synthetisch",
+    "schulform": "GY",
+    "mahnungenBeruecksichtigen": false,
+    "input": {
+        "schuljahr": 2026,
+        "abschnitt": 2,
+        "jahrgang": "10",
+        "faecher": [
+            {
+                "kuerzel": "D",
+                "bezeichnung": "Deutsch",
+                "note": 3
+            },
+            {
+                "kuerzel": "M",
+                "bezeichnung": "Mathematik",
+                "note": 3
+            },
+            {
+                "kuerzel": "E",
+                "bezeichnung": "Englisch",
+                "note": 3,
+                "istFremdsprache": true,
+                "positionSprachenfolge": 1
+            },
+            {
+                "kuerzel": "F7",
+                "bezeichnung": "Französisch",
+                "note": 3,
+                "istFremdsprache": true,
+                "kursart": "WPIGY",
+                "positionSprachenfolge": 2
+            },
+            {
+                "kuerzel": "GE",
+                "bezeichnung": "Geschichte",
+                "note": 3
+            },
+            {
+                "kuerzel": "EK",
+                "bezeichnung": "Erdkunde",
+                "note": 3
+            },
+            {
+                "kuerzel": "PK",
+                "bezeichnung": "Politik/Wirtschaft",
+                "note": 3
+            },
+            {
+                "kuerzel": "BI",
+                "bezeichnung": "Biologie",
+                "note": 3
+            },
+            {
+                "kuerzel": "PH",
+                "bezeichnung": "Physik",
+                "note": 3
+            },
+            {
+                "kuerzel": "CH",
+                "bezeichnung": "Chemie",
+                "note": 3
+            },
+            {
+                "kuerzel": "KU",
+                "bezeichnung": "Kunst",
+                "note": 3
+            },
+            {
+                "kuerzel": "MU",
+                "bezeichnung": "Musik",
+                "note": 3
+            },
+            {
+                "kuerzel": "SP",
+                "bezeichnung": "Sport",
+                "note": 3
+            },
+            {
+                "kuerzel": "KR",
+                "bezeichnung": "Katholische Religionslehre",
+                "note": 3
+            },
+            {
+                "kuerzel": "WP2",
+                "kuerzelSchule": "WP2 IF",
+                "kuerzelStatistik": "IF",
+                "bezeichnung": "WP2 Informatik",
+                "note": 3,
+                "kursart": "WPII"
+            },
+            {
+                "kuerzel": "LBNW",
+                "bezeichnung": "Lernbereich Naturwissenschaften",
+                "note": 3
+            },
+            {
+                "kuerzel": "LBAL",
+                "bezeichnung": "Lernbereich Gesellschaftslehre",
+                "note": 3
+            }
+        ]
+    },
+    "Versetzung": {
+        "erworben": true,
+        "abschluss": "MSA_Q",
+        "npFaecher": null
+    },
+    "MSA": {
+        "erworben": true,
+        "abschluss": "MSA",
+        "npFaecher": null
+    },
+    "Q1": {
+        "erworben": false,
+        "abschluss": null,
+        "npFaecher": null
+    }
+}

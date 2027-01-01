@@ -116,10 +116,21 @@ describe("Gesamtberechnung", () => {
 	});
 
 	test.each([
-		["Bildungsgang der Hauptschule", { schulgliederung: "H" }],
-		["zieldifferenter Unterricht", { istZieldifferent: true }],
-	])("Keine Berechnung | %s", (_, angaben) => {
-		const input = Object.assign(createInput("09", "D:3 M:3 E:3 WP1:3"), angaben);
+		["09", "D:4 M:4 E:4 BI:4", "HA9", "im Hauptschulbildungsgang"],
+		["10", "D:3 M:3 E:3 BI:3 LBNW:3 LBAL:3", "HA10", "§ 41 (1)"],
+	])("Hauptschulbildungsgang | Klasse %s", (jahrgang, noten, abschluss, meldung) => {
+		const input = Object.assign(createInput(jahrgang, noten), { schulgliederung: "H" });
+		const { istBerechnet, daten, log } = new ServiceRSAbschlussberechnung().berechne(input, true, 2);
+		expect(istBerechnet).toBe(true);
+		expect(SchulabschlussAllgemeinbildend.data().getWertByID(daten.idAbschluss!).name()).toBe(abschluss);
+		expect([...log].join("\n")).toContain(meldung);
+	});
+
+	test.each([
+		["Hauptschulbildungsgang vor der Klasse 7", "06", { schulgliederung: "H" }],
+		["zieldifferenter Unterricht", "09", { istZieldifferent: true }],
+	])("Keine Berechnung | %s", (_, jahrgang, angaben) => {
+		const input = Object.assign(createInput(jahrgang, "D:3 M:3 E:3 WP1:3"), angaben);
 		const { istBerechnet, daten, log } = new ServiceRSAbschlussberechnung().berechne(input, true, 2);
 		expect(istBerechnet).toBe(false);
 		expect(log.size()).toBe(1);
